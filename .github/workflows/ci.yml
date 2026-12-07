@@ -1,0 +1,36 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
+      - run: make lint typecheck test
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make up
+      - run: |
+          curl --fail http://localhost:8000/healthz
+          curl --fail http://localhost:8000/readyz
+          curl --fail http://localhost:8000/v1/chat/completions \
+            -H 'Authorization: Bearer local-dev-key' \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"mock-echo","messages":[{"role":"user","content":"hello"}]}'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: make down

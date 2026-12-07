@@ -1,0 +1,78 @@
+import logging
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from app.providers.errors import ProviderError
+
+
+class GatewayError(Exception):
+    def __init__(
+        self, status: int, message: str, code: str, error_type: str = "invalid_request_error"
+    ) -> None:
+        self.status = status
+        self.message = message
+        self.code = code
+        self.error_type = error_type
+        super().__init__(message)
+
+
+def error_body(message: str, code: str, error_type: str = "server_error") -> dict[str, Any]:
+    return {"error": {"message": message, "type": error_type, "param": None, "code": code}}
+
+
+def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONResponse:
+    headers = {"X-Request-ID": getattr(request.state, "request_id", "unknown")}
+    if status == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return JSONResponse(body, status_code=status, headers=headers)
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(GatewayError)
+    async def gateway_error(request: Request, exc: GatewayError) -> JSONResponse:
+        return error_response(
+            request, exc.status, error_body(exc.message, exc.code, exc.error_type)
+        )
+
+    @app.exception_handler(ProviderError)
+    async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
+        return error_response(request, exc.status_code, error_body(exc.message, exc.code))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return error_response(
+            request,
+            400,
+            error_body(
+                "Invalid request body or parameters.", "invalid_request", "invalid_request_error"
+            ),
+        )
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        return error_response(
+            request,
+            exc.status_code,
+            error_body(
+                "The requested resource or method is not available.",
+                f"http_{exc.status_code}",
+                "invalid_request_error",
+            ),
+        )
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        logging.getLogger("gateway").error(
+            "unexpected_error",
+            extra={
+                "request_id": getattr(request.state, "request_id", "unknown"),
+                "exception_type": type(exc).__name__,
+            },
+        )
+        return error_response(
+            request, 500, error_body("An internal server error occurred.", "internal_error")
+        )

@@ -1,0 +1,61 @@
+import logging
+import re
+import time
+import uuid
+
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import Request
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.core.errors import error_body, error_response
+
+
+class RequestIDMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        candidate = Headers(scope=scope).get("x-request-id", "")
+        request_id = (
+            candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else uuid.uuid4().hex
+        )
+        scope.setdefault("state", {})["request_id"] = request_id
+        started = time.monotonic()
+        status = 500
+        response_started = False
+
+        async def send_with_id(message: Message) -> None:
+            nonlocal status, response_started
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                response_started = True
+                MutableHeaders(scope=message)["X-Request-ID"] = request_id
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        except Exception as exc:
+            logging.getLogger("gateway").error(
+                "unexpected_error",
+                extra={"request_id": request_id, "exception_type": type(exc).__name__},
+            )
+            if not response_started:
+                response = error_response(
+                    Request(scope),
+                    500,
+                    error_body("An internal server error occurred.", "internal_error"),
+                )
+                await response(scope, receive, send_with_id)
+        finally:
+            logging.getLogger("gateway").info(
+                "request_complete",
+                extra={
+                    "request_id": request_id,
+                    "method": scope["method"],
+                    "status": status,
+                    "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                },
+            )

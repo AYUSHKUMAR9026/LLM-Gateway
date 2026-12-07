@@ -1,0 +1,34 @@
+# Illustrative metadata; verify prices and model availability before production use.
+models:
+  - name: mock-echo
+    provider: mock
+    upstream_model: echo
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    tier: small
+    context_window: 8192
+    enabled: true
+  - name: gpt-4o-mini
+    provider: openai
+    upstream_model: gpt-4o-mini
+    input_price_per_1m: 0.15
+    output_price_per_1m: 0.60
+    tier: small
+    context_window: 128000
+    enabled: true
+  - name: llama-3.3-70b
+    provider: groq
+    upstream_model: llama-3.3-70b-versatile
+    input_price_per_1m: 0.59
+    output_price_per_1m: 0.79
+    tier: medium
+    context_window: 131072
+    enabled: true
+  - name: gemini-flash
+    provider: gemini
+    upstream_model: gemini-2.5-flash
+    input_price_per_1m: 0.30
+    output_price_per_1m: 2.50
+    tier: medium
+    context_window: 1048576
+    enabled: true
