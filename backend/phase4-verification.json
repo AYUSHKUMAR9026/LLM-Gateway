@@ -1,0 +1,198 @@
+{
+  "phase": 4,
+  "branch": "phase-4-deployment-balancing",
+  "tests": 349,
+  "coverage_percent": 99.95621716287215,
+  "new_module_coverage": {
+    "health": 100,
+    "balancing": 100,
+    "executor": 100
+  },
+  "local_checks": "Ruff, formatting, strict mypy, all 349 tests pass. Isolated migration upgrade/downgrade/upgrade passed.",
+  "hosted_source_ci": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/47855066014",
+  "hosted_source_ci_result": "All Python 3.11/3.12/3.13 and Compose jobs passed.",
+  "benchmark_summary": {
+    "happy": {
+      "phase3": {
+        "mean_ms": 65.61640749994694,
+        "p50_ms": 51.44619999919087,
+        "p95_ms": 145.9261999989394,
+        "throughput_rps": 292.9692935955072
+      },
+      "phase4": {
+        "mean_ms": 63.83038800015129,
+        "p50_ms": 47.73310000018682,
+        "p95_ms": 142.35980000012205,
+        "throughput_rps": 300.6182966821307
+      }
+    },
+    "difference_mean_ms": -1.234179399889399,
+    "interval": [
+      -5.700021527940746,
+      3.2316627281619477
+    ],
+    "distribution": {
+      "weighted_round_robin": {
+        "counts": {
+          "d0": 1000,
+          "d1": 667,
+          "d2": 333
+        },
+        "shares": {
+          "d0": 0.5,
+          "d1": 0.3335,
+          "d2": 0.1665
+        }
+      },
+      "weighted_random": {
+        "counts": {
+          "d1": 712,
+          "d0": 946,
+          "d2": 342
+        },
+        "shares": {
+          "d1": 0.356,
+          "d0": 0.473,
+          "d2": 0.171
+        }
+      },
+      "least_inflight": {
+        "counts": {
+          "d2": 666,
+          "d0": 675,
+          "d1": 659
+        },
+        "shares": {
+          "d2": 0.333,
+          "d0": 0.3375,
+          "d1": 0.3295
+        }
+      },
+      "latency_ewma": {
+        "counts": {
+          "d0": 1046,
+          "d1": 208,
+          "d2": 746
+        },
+        "shares": {
+          "d0": 0.523,
+          "d1": 0.104,
+          "d2": 0.373
+        }
+      }
+    },
+    "incident": {
+      "enabled": {
+        "client_error_rate": 0.0,
+        "first_failure_to_open_s": 0.07467700000051991,
+        "extra_p95_ms": 7.417900000291411,
+        "recovery_to_traffic_s": 0.06965729999865289,
+        "failed_attempts": [
+          7,
+          6,
+          6,
+          6,
+          5
+        ],
+        "states": [
+          "CLOSED",
+          "CLOSED",
+          "CLOSED",
+          "CLOSED",
+          "CLOSED"
+        ]
+      },
+      "disabled": {
+        "client_error_rate": 0.0,
+        "first_failure_to_open_s": null,
+        "extra_p95_ms": 46.49069999868516,
+        "recovery_to_traffic_s": 0.029422399999020854,
+        "failed_attempts": [
+          57,
+          59,
+          56,
+          57,
+          59
+        ],
+        "states": [
+          "CLOSED",
+          "CLOSED",
+          "CLOSED",
+          "CLOSED",
+          "CLOSED"
+        ]
+      }
+    },
+    "logging": {
+      "persisted": 14024,
+      "expected": 14024,
+      "failed": 0,
+      "dropped": 0,
+      "http_errors": 0
+    },
+    "coverage": 99.95621716287215
+  },
+  "raw_results": "backend/benchmark-phase4.json",
+  "checklist": [
+    {
+      "criterion": 1,
+      "result": "PASS",
+      "evidence": "Weighted shares within three binomial standard errors at N=2000; legacy config tests pass."
+    },
+    {
+      "criterion": 2,
+      "result": "PASS",
+      "evidence": "Isolation, sliding window, backoff/reset, limited half-open probes and recovery pass."
+    },
+    {
+      "criterion": 3,
+      "result": "PASS",
+      "evidence": "4xx neutral; 429 separate capped cooldown without hard-backoff growth; auth separate cooldown."
+    },
+    {
+      "criterion": 4,
+      "result": "PASS",
+      "evidence": "HTTP last-resort probe and 503/Retry-After; bounded capacity/probe admission wait."
+    },
+    {
+      "criterion": 5,
+      "result": "PASS",
+      "evidence": "200-request mixed HTTP stress, 100 cancellations, disconnects/timeouts/streams; zero leaked slots and log loss."
+    },
+    {
+      "criterion": 6,
+      "result": "PASS",
+      "evidence": "Different deployment retried first; both primary deployments fail then backup succeeds; tenant permission enforced."
+    },
+    {
+      "criterion": 7,
+      "result": "PASS",
+      "evidence": "Protected admin state/overrides, deployment usage and attempt attribution; credentials remain private."
+    },
+    {
+      "criterion": 8,
+      "result": "PASS",
+      "evidence": "Complete five alternating Phase 3/4 pairs, 2000 per strategy, five enabled/disabled incident pairs; all raw data saved."
+    },
+    {
+      "criterion": 9,
+      "result": "PASS",
+      "evidence": "349 tests and static checks; 99.9562% coverage exceeds previous 99.944%; hosted source CI passed."
+    },
+    {
+      "criterion": 10,
+      "result": "PASS",
+      "evidence": "README diagrams, syntax, all settings, per-process limits, commands, deferred phases and measurements updated."
+    }
+  ],
+  "decisions_and_caveats": [
+    "Per-process passive state behind asynchronous HealthStateStore; no Redis or later-phase features.",
+    "Manual disable, missing credentials, slot/probe limits and existing attempt caps cannot be bypassed. Last-resort capacity admission waits at most 0.1 seconds by default, within deadline.",
+    "Health applies to implicit legacy deployments. All-open 502/429 terminal statuses intentionally become 503; rate limits permit alternate candidates immediately.",
+    "Admin last_state_change uses documented monotonic seconds; overrides are runtime only.",
+    "Happy-path paired 95% interval contains zero; no statistically distinguishable difference, equivalence or negative-overhead claim.",
+    "Random distribution differs by up to 2.7 percentage points; within three standard errors. P2C and EWMA do not promise weighted request shares.",
+    "Both incident modes had zero client errors. Benefit measured in failed attempts and extra p95, with cooldown rediscovery tradeoff.",
+    "Final session uses identical high-resolution selector loop for both phases to avoid default Windows early short-timer wakeups. Interrupted sessions retained separately, not pooled."
+  ]
+}

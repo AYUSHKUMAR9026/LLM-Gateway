@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.usage_logger = writer
             app.state.authenticator = Authenticator(database.sessions, config, writer)
             app.state.http_client = client
-            app.state.gateway = Gateway(registry, build_providers(config, client), config)
+            app.state.gateway = Gateway(registry, build_providers(config, client, registry), config)
             try:
                 yield
             finally:

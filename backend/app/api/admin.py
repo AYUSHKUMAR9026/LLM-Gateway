@@ -126,3 +126,36 @@ async def attempts(request_id: UUID, request: Request) -> list[AttemptView]:
     async with request.app.state.database.sessions() as session:
         rows = await UsageRepository(session).attempts(request_id)
     return [AttemptView.model_validate(row) for row in rows]
+
+
+@router.get("/deployments")
+async def deployments(request: Request) -> list[dict[str, object]]:
+    gateway = request.app.state.gateway
+    result = []
+    for model in gateway.models.models:
+        for deployment in model.routes():
+            state = await gateway.health.snapshot(deployment.id)
+            result.append(
+                {
+                    **deployment.model_dump(exclude={"mock"}),
+                    "model": model.name,
+                    "enabled": model.enabled and deployment.enabled and not state["disabled"],
+                    "available": deployment.id in gateway.available,
+                    **state,
+                }
+            )
+    return result
+
+
+@router.post("/deployments/{deployment_id}/{action}")
+async def deployment_override(
+    deployment_id: str, action: str, request: Request
+) -> dict[str, object]:
+    if action not in ("disable", "enable", "reset-circuit"):
+        raise GatewayError(404, "Unknown deployment action.", "not_found")
+    gateway = request.app.state.gateway
+    if not any(d.id == deployment_id for m in gateway.models.models for d in m.routes()):
+        raise GatewayError(404, "Unknown deployment.", "not_found")
+    await gateway.health.override(deployment_id, action)
+    rows = await deployments(request)
+    return next(row for row in rows if row["id"] == deployment_id)

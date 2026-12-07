@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import RequestAttempt, RequestLog
 
-GroupBy = Literal["day", "model", "provider", "tenant"]
+GroupBy = Literal["day", "model", "provider", "tenant", "deployment"]
 
 
 class UsageRepository:
@@ -63,6 +63,7 @@ class UsageRepository:
             "model": RequestLog.resolved_model,
             "provider": RequestLog.provider,
             "tenant": RequestLog.tenant_id,
+            "deployment": RequestLog.deployment_id,
         }[group_by]
         query = select(
             group.label("group"),

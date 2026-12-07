@@ -1,0 +1,121 @@
+{
+  "happy": {
+    "phase3": {
+      "mean_ms": 65.61640749994694,
+      "p50_ms": 51.44619999919087,
+      "p95_ms": 145.9261999989394,
+      "throughput_rps": 292.9692935955072
+    },
+    "phase4": {
+      "mean_ms": 63.83038800015129,
+      "p50_ms": 47.73310000018682,
+      "p95_ms": 142.35980000012205,
+      "throughput_rps": 300.6182966821307
+    }
+  },
+  "difference_mean_ms": -1.234179399889399,
+  "interval": [
+    -5.700021527940746,
+    3.2316627281619477
+  ],
+  "distribution": {
+    "weighted_round_robin": {
+      "counts": {
+        "d0": 1000,
+        "d1": 667,
+        "d2": 333
+      },
+      "shares": {
+        "d0": 0.5,
+        "d1": 0.3335,
+        "d2": 0.1665
+      }
+    },
+    "weighted_random": {
+      "counts": {
+        "d1": 712,
+        "d0": 946,
+        "d2": 342
+      },
+      "shares": {
+        "d1": 0.356,
+        "d0": 0.473,
+        "d2": 0.171
+      }
+    },
+    "least_inflight": {
+      "counts": {
+        "d2": 666,
+        "d0": 675,
+        "d1": 659
+      },
+      "shares": {
+        "d2": 0.333,
+        "d0": 0.3375,
+        "d1": 0.3295
+      }
+    },
+    "latency_ewma": {
+      "counts": {
+        "d0": 1046,
+        "d1": 208,
+        "d2": 746
+      },
+      "shares": {
+        "d0": 0.523,
+        "d1": 0.104,
+        "d2": 0.373
+      }
+    }
+  },
+  "incident": {
+    "enabled": {
+      "client_error_rate": 0.0,
+      "first_failure_to_open_s": 0.07467700000051991,
+      "extra_p95_ms": 7.417900000291411,
+      "recovery_to_traffic_s": 0.06965729999865289,
+      "failed_attempts": [
+        7,
+        6,
+        6,
+        6,
+        5
+      ],
+      "states": [
+        "CLOSED",
+        "CLOSED",
+        "CLOSED",
+        "CLOSED",
+        "CLOSED"
+      ]
+    },
+    "disabled": {
+      "client_error_rate": 0.0,
+      "first_failure_to_open_s": null,
+      "extra_p95_ms": 46.49069999868516,
+      "recovery_to_traffic_s": 0.029422399999020854,
+      "failed_attempts": [
+        57,
+        59,
+        56,
+        57,
+        59
+      ],
+      "states": [
+        "CLOSED",
+        "CLOSED",
+        "CLOSED",
+        "CLOSED",
+        "CLOSED"
+      ]
+    }
+  },
+  "logging": {
+    "persisted": 14024,
+    "expected": 14024,
+    "failed": 0,
+    "dropped": 0,
+    "http_errors": 0
+  },
+  "coverage": 99.95621716287215
+}

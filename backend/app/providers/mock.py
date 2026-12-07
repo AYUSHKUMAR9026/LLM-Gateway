@@ -1,7 +1,9 @@
 import asyncio
 import hashlib
+import random
 import re
-from collections.abc import AsyncGenerator
+import time
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from typing import TypedDict
 
 from app.providers.base import LLMProvider, ProviderRequest
@@ -13,6 +15,7 @@ from app.providers.errors import (
     ProviderTimeout,
     ProviderUnavailable,
 )
+from app.registry.models import MockScript
 from app.schemas.chat import (
     AssistantMessage,
     Choice,
@@ -52,8 +55,35 @@ class ChunkMetadata(TypedDict):
 
 
 class MockProvider(LLMProvider):
-    def __init__(self, latency_ms: float = 0) -> None:
+    def __init__(
+        self,
+        latency_ms: float = 0,
+        *,
+        script: MockScript | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] | None = None,
+    ) -> None:
         self.delay = latency_ms / 1000
+        self.script, self.clock, self.sleep = script, clock, sleep or asyncio.sleep
+        self.rng = random.Random(script.seed if script else 0)
+        self.requests = 0
+        self.incident_started: float | None = None
+
+    async def scripted(self) -> None:
+        script = self.script
+        if script is None:
+            return
+        self.requests += 1
+        await self.sleep((script.latency_ms + self.rng.uniform(0, script.random_latency_ms)) / 1000)
+        if script.healthy_requests is not None and self.requests > script.healthy_requests:
+            if self.incident_started is None:
+                self.incident_started = self.clock()
+            if self.clock() - self.incident_started < script.unavailable_seconds:
+                raise ProviderUnavailable()
+        if script.retry_after is not None:
+            raise ProviderRateLimited(429, script.retry_after)
+        if self.rng.random() < script.failure_probability:
+            raise ProviderUnavailable()
 
     def check_failure(self, request: ProviderRequest, *, streaming: bool) -> None:
         suffix = request.upstream_model.partition(":")[2]
@@ -101,15 +131,17 @@ class MockProvider(LLMProvider):
         )
 
     async def complete(self, request: ProviderRequest) -> NormalizedResponse:
-        await asyncio.sleep(self.delay)
+        await self.sleep(self.delay)
+        await self.scripted()
         self.check_failure(request, streaming=False)
         return self.response(request)
 
     async def stream(self, request: ProviderRequest) -> AsyncGenerator[NormalizedChunk, None]:
         failure = request.mock_failure or request.upstream_model.partition(":")[2]
         if failure.startswith("slow_first_"):
-            await asyncio.sleep(float(failure.removeprefix("slow_first_")) / 1000)
-        await asyncio.sleep(self.delay)
+            await self.sleep(float(failure.removeprefix("slow_first_")) / 1000)
+        await self.sleep(self.delay)
+        await self.scripted()
         self.check_failure(request, streaming=True)
         response = self.response(request)
         common: ChunkMetadata = {
@@ -125,8 +157,8 @@ class MockProvider(LLMProvider):
             if failure.startswith("stall_"):
                 _, count, delay = failure.split("_")
                 if index + 1 == int(count):
-                    await asyncio.sleep(float(delay) / 1000)
-            await asyncio.sleep(self.delay)
+                    await self.sleep(float(delay) / 1000)
+            await self.sleep(self.delay)
             yield NormalizedChunk(
                 **common,
                 choices=[

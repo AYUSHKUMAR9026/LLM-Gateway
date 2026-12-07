@@ -21,10 +21,16 @@ jobs:
           docker compose up --detach --wait postgres
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
-      - name: Require 90 percent executor coverage
+      - name: Require 90 percent execution and health coverage
         working-directory: backend
         run: |
-          python -c 'import json; d=json.load(open("coverage.json")); s=d["files"]["app/services/executor.py"]["summary"]; assert s["percent_covered"] >= 90, s'
+          python - <<'PY'
+          import json
+          data = json.load(open("coverage.json"))
+          for name in ("executor", "health", "balancing"):
+              summary = data["files"][f"app/services/{name}.py"]["summary"]
+              assert summary["percent_covered"] >= 90, (name, summary)
+          PY
       - if: always()
         run: docker compose down
   compose:

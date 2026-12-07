@@ -108,6 +108,8 @@ async def test_disconnect_cancels_upstream(
             assert rows[0].status == "error"
             assert rows[0].error_type == "client_disconnected"
             assert rows[0].http_status == (499 if before_first else 200)
+            deployment = await app.state.gateway.health.snapshot("gpt-4o-mini")
+            assert deployment["in_flight"] == deployment["probes"] == 0
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)

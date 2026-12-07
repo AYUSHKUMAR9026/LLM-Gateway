@@ -109,6 +109,7 @@ class RequestAccounting:
                 "resolved_model": model.name if model else None,
                 "provider": model.provider if model else None,
                 "upstream_model": model.upstream_model if model else None,
+                "deployment_id": model.deployment_id if model else None,
                 "status": "error" if error is not None else "success",
                 "error_type": error_type,
                 "http_status": 200 if self.response_started else status,

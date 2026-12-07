@@ -32,6 +32,36 @@ models:
     tier: medium
     context_window: 1048576
     enabled: true
+  - name: mock-balanced
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    tier: small
+    context_window: 8192
+    enabled: true
+    balancing: weighted_round_robin
+    fallbacks: [mock-echo]
+    deployments:
+      - id: mock-east
+        provider: mock
+        upstream_model: echo
+        weight: 3
+        label: east
+      - id: mock-west
+        provider: mock
+        upstream_model: echo
+        weight: 2
+        label: west
+      - id: mock-slow
+        provider: mock
+        upstream_model: echo
+        mock:
+          latency_ms: 80
+      - id: mock-flaky
+        provider: mock
+        upstream_model: echo
+        mock:
+          failure_probability: 0.5
+          seed: 17
   - name: mock-primary
     provider: mock
     upstream_model: echo:unavailable

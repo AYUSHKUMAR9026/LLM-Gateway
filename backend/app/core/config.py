@@ -4,11 +4,14 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.services.health import HealthConfig
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[3] / ".env",
         extra="ignore",
+        env_nested_delimiter="__",
         hide_input_in_errors=True,
     )
 
@@ -72,4 +75,6 @@ class Settings(BaseSettings):
     first_chunk_timeout_seconds: float = Field(default=10, gt=0)
     stream_idle_timeout_seconds: float = Field(default=30, gt=0)
     fallback_max_chain_length: int = Field(default=4, ge=1)
+    health: HealthConfig = Field(default_factory=HealthConfig)
+    mock_enabled: bool = True
     mock_latency_ms: float = Field(default=0, ge=0)

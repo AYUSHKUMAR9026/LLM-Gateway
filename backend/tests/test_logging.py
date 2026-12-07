@@ -61,11 +61,11 @@ def test_cost_snapshot_and_single_log(client: TestClient, auth: dict[str, str]) 
 @pytest.mark.parametrize(
     "failure,status,code",
     [
-        ("timeout", 502, "provider_timeout"),
-        ("rate_limit", 429, "provider_rate_limited"),
-        ("unavailable", 502, "provider_unavailable"),
+        ("timeout", 503, "provider_unavailable"),
+        ("rate_limit", 503, "provider_unavailable"),
+        ("unavailable", 503, "provider_unavailable"),
         ("bad_request", 400, "provider_bad_request"),
-        ("auth_error", 502, "provider_auth_error"),
+        ("auth_error", 503, "provider_unavailable"),
         ("malformed_stream", 502, "provider_error"),
     ],
 )

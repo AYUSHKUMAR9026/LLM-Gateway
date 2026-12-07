@@ -1,10 +1,11 @@
-# LLM Gateway - Phase 3
+# LLM Gateway - Phase 4
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
 Redis is provisioned but unused. A dedicated executor provides bounded retries, deadlines, and
-static automatic fallback. Routing policy, rate limits, and response caching remain deferred.
+deployment balancing, passive health tracking and circuit breakers. Routing policy, rate limits,
+and response caching remain deferred.
 
 ## Architecture
 
@@ -14,7 +15,7 @@ flowchart LR
     API --> Auth[Tenant-key authentication]
     Auth --> Gateway[Gateway service + accounting]
     YAML[Validated model registry] --> Gateway
-    Gateway --> Selector[CandidateSelector: static fallback order]
+    Gateway --> Selector[BalancedSelector: deployments then fallback models]
     Selector --> Executor[Executor: deadline + retry policy]
     Executor --> Providers[OpenAI / Groq / Gemini / Mock]
     Providers --> Pool[Shared async httpx pool]
@@ -134,6 +135,7 @@ erDiagram
         int attempt_number
         text provider
         text upstream_model
+        text deployment_id "nullable; Phase 4"
         string status
         text error_type
         int http_status
@@ -151,6 +153,7 @@ erDiagram
         text resolved_model
         text provider
         text upstream_model
+        text deployment_id "nullable; Phase 4"
         string status
         text error_type
         int http_status
@@ -187,9 +190,8 @@ the request identity. Partitioning and retention jobs are **not** implemented in
 
 Gateway owns authorization, model resolution and accounting. `CandidateSelector.select(request,
 primary)` supplies ordered candidates; `StaticFallbackSelector` expands registry edges depth first,
-preserving declaration order and deduplicating targets. Phase 4 can replace this selector and inspect
-execution reports without changing provider adapters or the HTTP API. No balancing, breaker or health
-tracking is implemented. `Executor.execute` yields normalized responses/chunks and fills the supplied
+preserving declaration order and deduplicating targets. Phase 4 uses `BalancedSelector` and an asynchronous `HealthStateStore` interface.
+The static selector remains available for legacy/custom execution policies. `Executor.execute` yields normalized responses/chunks and fills the supplied
 per-request `ExecutionReport`: attempts, skipped candidates with reasons, final target, fallback flag,
 and elapsed seconds. Clock, async sleep, uniform random source and timeout runner are injectable.
 
@@ -209,7 +211,7 @@ flowchart TD
     J --> D
     I -- No --> N
     N -- Yes --> C
-    N -- No --> K[502 upstream failure / 429 last rate limit]
+    N -- No --> K[503 with Retry-After when all routes are blocked]
     G -- Stream failure or timeout --> L[SSE error then DONE; no restart]
     G -- Success --> M[Log successful usage and all attempts]
 ```
@@ -221,7 +223,8 @@ wait, capped by `RETRY_AFTER_MAX_SECONDS`. If the original upstream wait cannot 
 deadline plus the minimum useful attempt budget, execution skips retries on that target immediately.
 A client disconnect cancels the upstream call or backoff before any new attempt starts.
 Provider credential failures log the provider name at ERROR, never the key, and immediately try the
-next allowed target. Malformed responses and ordinary bad requests are not retry/fallback triggers.
+next allowed target. Malformed provider responses count as deployment failures and may use another
+deployment; ordinary bad requests remain terminal.
 
 The hard request deadline starts at HTTP ingress and covers body reads, authentication, all targets,
 backoff, and stream lifetime. Authentication and body-read timeouts happen before accounting;
@@ -229,8 +232,8 @@ authenticated requests reaching the gateway always produce their best-effort log
 bounded by the remaining budget. `REQUEST_MIN_ATTEMPT_SECONDS` reserves a configurable minimum useful
 budget before starting an attempt; this is a conservative admission heuristic, not a prediction of
 upstream latency. Deadline exhaustion returns `request_deadline_exceeded` (504). Exhausted upstream
-timeouts/unavailability return 502. A final rate limit returns 429 with a sanitized, capped numeric
-Retry-After when available. Messages never include raw upstream response bodies or credentials.
+timeouts/unavailability return 502 when a circuit has not blocked all routes. All-open or saturated
+chains use the Phase 4 last-resort policy and then 503 with a sanitized, capped Retry-After. Messages never include raw upstream response bodies or credentials.
 
 | Environment variable | Default | Meaning |
 | --- | --- | --- |
@@ -328,7 +331,7 @@ gateway aliases, validated by the admin service. `/v1/models` filters by these p
 only enabled entries. Requests using `provider/upstream_model` or a mock failure suffix resolve to the
 same canonical alias before checking permissions. Denied models return 403; unknown models return 404. Disabled primaries are skipped in favor
 of their configured allowed fallback chain. Models whose provider lacks a key remain discoverable; execution skips them and tries allowed
-fallbacks, returning 502 if no target can serve the request.
+fallbacks, returning 503 with Retry-After when no target can serve the request.
 
 ## Completion API
 
@@ -361,8 +364,8 @@ error events followed by `[DONE]` with HTTP 200. Clients must check for error ev
 
 All errors use `{"error":{"message":"...","type":"...","param":null,"code":"..."}}`, including
 validation (400), unknown resources (404), conflicts (409), and body limits (413). An exhausted gateway deadline
-maps to 504; exhausted upstream failures to 502; final rate limits to 429; bad requests to 400;
-and malformed responses to 502. Unexpected exceptions return generic 500 responses with no details.
+maps to 504; all-blocked deployments to 503 with Retry-After; other upstream failures to 502;
+bad requests to 400; and malformed responses to 502 when no eligible fallback succeeds. Unexpected exceptions return generic 500 responses with no details.
 Only retryable provider errors receive retries; auth misconfiguration can immediately fall back.
 
 `X-Request-ID` compatibility is preserved: valid caller strings are echoed, otherwise generated.
@@ -414,7 +417,7 @@ Invoke-RestMethod 'http://localhost:8000/admin/usage?group_by=model&provider=moc
 ```
 
 `/admin/usage` supports `tenant_id`, canonical `model`, `provider`, `from` (inclusive), `to`
-(exclusive), and `group_by=day|model|provider|tenant`. Dates require a timezone; day buckets use UTC.
+(exclusive), and `group_by=day|model|provider|tenant|deployment`. Dates require a timezone; day buckets use UTC.
 Responses contain requests, success/error counts, prompt/completion/total tokens, total Decimal cost
 (JSON string), average latency, and continuous p95 latency. Unknown-model failures form null model/
 provider groups when unfiltered. Percentiles describe recorded request latency, including failures.
@@ -630,8 +633,8 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 
 1. Foundation and unified gateway - complete.
 2. Multi-tenancy, API keys, request logging and cost tracking - complete.
-3. Retries, timeouts and fallback - implemented here.
-4. Load balancing and circuit breaker.
+3. Retries, timeouts and fallback - complete.
+4. Load balancing and circuit breaker - implemented here.
 5. Rate limiting and budgets.
 6. Exact and semantic caching.
 7. Cache safety and invalidation.
@@ -643,8 +646,284 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 
 ## Deferred to later phases
 
-Load balancing and circuit breakers; rate limits/budgets; response caches,
+Rate limits/budgets; response caches,
 embeddings, cache invalidation; model routing policy; evaluations/cascades; metrics/tracing and
 Prometheus/Grafana; dashboard; broad benchmarking/production hardening; monthly log partitioning,
 retention automation, and durable logging. Redis is unused. The small auth lookup cache and narrow
 logging benchmark are explicit Phase 2 requirements, not implementations of later roadmap phases.
+
+## Phase 4 deployment health design
+
+Health is passive and in memory **per API process**. Workers and instances have independent
+circuit states, in-flight limits, EWMA samples and admin overrides. A configured concurrency limit
+is per worker, not a fleet-wide limit. Restarting clears this state. `HealthStateStore` is an
+asynchronous protocol so a future shared implementation can replace it without executor changes.
+Redis remains unused in Phase 4.
+
+```mermaid
+stateDiagram-v2
+    [*] --> CLOSED
+    CLOSED --> OPEN: failure threshold / 429 / authentication error / disable
+    OPEN --> HALF_OPEN: cooldown expires and user request admitted
+    OPEN --> HALF_OPEN: last-resort user probe
+    HALF_OPEN --> OPEN: probe fails (increased cooldown)
+    HALF_OPEN --> CLOSED: consecutive successful probes
+    OPEN --> CLOSED: admin enable or reset
+    CLOSED --> CLOSED: successful response or complete stream
+```
+
+Normal cooldown doubles after each trip, up to its configured maximum, and resets after sustained
+successful traffic. Rate limits have a short separate cooldown honoring capped Retry-After;
+authentication errors have a long separate cooldown. Request-caused 4xx errors and client
+cancellations do not count as failures. Streams count as successful only on normal completion.
+No background health requests are sent.
+
+### Deployments and selection
+
+```mermaid
+flowchart TD
+    A[Resolve model and tenant allow-list] --> B[Requested model deployments]
+    B --> C[Exclude disabled, unavailable, open or saturated routes]
+    C --> D[Order with the model balancing strategy]
+    D --> E[Atomic slot and half-open probe admission]
+    E --> F[Attempt under existing deadline and attempt caps]
+    F -->|retryable failure| G[Different deployment of same model first]
+    G -->|model attempts exhausted| H[Next allowed model in static fallback chain]
+    F -->|complete response or normal stream end| I[Record outcome and release slot]
+    F -->|error, timeout, cancellation or disconnect| I
+    E -->|all blocked| J[One last-resort user probe: earliest cooldown]
+    J -->|failure or admission unavailable| K[OpenAI-style 503 with Retry-After]
+```
+
+The selector retains excluded open/saturated routes as admission-only candidates; they receive no
+ordinary traffic. The executor rechecks admission atomically before dispatch. This prevents a
+selection/admission race from exceeding concurrency or half-open limits. Configured disabled routes,
+missing credentials and manual disable are never bypassed. If capacity/probe slots are exhausted,
+last-resort admission waits up to `HEALTH__LAST_RESORT_WAIT_SECONDS` (within the original request
+deadline); a slot that remains unavailable produces 503. Last resort never exceeds a configured
+concurrency/probe limit or the existing total attempt cap. It is counted/logged as `last_resort`
+only when an attempt is admitted. Cooldown bypass is deliberate: a request can recover service
+before a conservative passive cooldown expires, at the cost of one protected user probe per request.
+
+Retry-After is the earliest remaining eligible circuit cooldown, rounded up to whole seconds with
+a minimum of one; the HTTP header retains the existing `RETRY_AFTER_MAX_SECONDS` cap. It is a
+retry hint, not a reservation. With no credentials or no enabled routes, there is no safe candidate
+to probe and the response is 503 without an upstream call. Once a stream is committed it is never
+restarted, including when it was the last-resort probe. Client-visible stream errors remain SSE
+errors followed by `[DONE]`. Phase 4 intentionally changes all-open terminal statuses from the
+Phase 3 502/429 policy to 503; a 429 cooldown also moves immediately to another route/model.
+
+```yaml
+models:
+  - name: llama-pool
+    input_price_per_1m: 0.59
+    output_price_per_1m: 0.79
+    tier: medium
+    context_window: 131072
+    enabled: true
+    balancing: least_inflight
+    # fallbacks: [another-registered-model]
+    deployments:
+      - id: groq-east
+        provider: groq
+        upstream_model: llama-3.3-70b-versatile
+        api_key_env: GROQ_EAST_API_KEY
+        base_url: https://api.groq.com/openai/v1
+        weight: 3
+        enabled: true
+        max_concurrency: 20
+        label: east
+      - id: groq-west
+        provider: groq
+        upstream_model: llama-3.3-70b-versatile
+        api_key_env: GROQ_WEST_API_KEY
+        weight: 1
+        input_price_per_million: 0.60
+        output_price_per_million: 0.80
+```
+
+Deployment IDs must be globally unique, including implicit legacy IDs (the gateway model alias).
+Explicit real-provider deployments require a valid environment variable name. Missing or blank keys
+warn and mark that deployment unavailable; no key value enters the registry or admin response.
+Supply custom key variables in the process/container environment. The legacy provider settings still
+read `.env`. Adapters have separate credentials, headers and URLs and share the app's HTTP pool.
+Prices default to the model's Decimal prices; overrides use the `*_price_per_million` names above.
+Migration `0003` adds nullable `deployment_id` to attempts and final request logs, and can be downgraded.
+Historical rows retain null. `X-Gateway-Deployment` identifies the serving route; all Phase 3 response
+headers and the requested alias in the response body remain supported.
+
+| Strategy | Behavior |
+| --- | --- |
+| `weighted_round_robin` | Smooth deterministic weighted schedule, stable declaration-order tie breaks |
+| `weighted_random` | Weighted sampling without replacement for each request's candidate order |
+| `least_inflight` (default) | Random two-choice comparison of in-flight/weight; randomized ties |
+| `latency_ewma` | Prefer lower successful total latency, or content TTFT for streams; cold routes sampled first; random exploration |
+
+Weights target selection shares for the two weighted strategies. P2C balances concurrent work and
+EWMA favors measured latency; neither promises weighted request shares. Their distributions depend
+on overlap, latency and exploration. A single implicit deployment retains the original provider,
+upstream name and price resolution, with Phase 4 health admission applied. Candidate eligibility
+still enforces canonical tenant permissions and the Phase 3 approximate context pre-flight.
+
+The supplied `mock-balanced` example includes two healthy routes weighted 3:2, a slow route and a
+seeded flaky route, plus a fallback to `mock-echo`. It needs no upstream keys. To exercise it:
+
+```bash
+export GATEWAY_MODEL=mock-balanced
+uv run --directory backend python ../examples/openai_client_demo.py
+curl http://localhost:8000/admin/deployments -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -X POST http://localhost:8000/admin/deployments/mock-east/disable -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+```powershell
+$env:GATEWAY_MODEL = 'mock-balanced'
+uv run --directory backend python ../examples/openai_client_demo.py
+$adminHeaders = @{ Authorization = "Bearer $env:ADMIN_TOKEN" }
+Invoke-RestMethod http://localhost:8000/admin/deployments -Headers $adminHeaders
+Invoke-RestMethod -Method Post http://localhost:8000/admin/deployments/mock-east/disable -Headers $adminHeaders
+```
+
+Replace `disable` with `enable` or `reset-circuit` to force-close/reset the circuit. Overrides are
+runtime only, affect the serving process only, and disappear on restart. Enabling cannot override a
+YAML-disabled model/deployment or create missing credentials. Admin state includes per-state transition
+counters, last-resort/attempt/error/byte/chunk counters, bounded recent outcomes, EWMA, in-flight/probe
+counts and time remaining. `last_state_change` is local monotonic-clock seconds, not a wall timestamp.
+`GET /admin/usage?group_by=deployment` groups persisted usage by the final deployment, including a
+null group for historical/undispatched requests. Existing ADMIN_TOKEN authentication protects all routes.
+
+### Phase 4 configuration reference
+
+Settings use nested environment names (`HEALTH__...`) and validate on startup. All durations below
+are seconds. Defaults require no additional environment variables.
+
+| Environment variable | Default | Meaning |
+| --- | --- | --- |
+| `MOCK_ENABLED` | true | Enable mock adapters and their YAML scripts |
+| `HEALTH__ENABLED` | true | Circuit admission/tripping switch; false is intended for benchmark comparison; slot tracking remains active |
+| `HEALTH__CONSECUTIVE_FAILURES` | 3 | Hard failures to trip |
+| `HEALTH__WINDOW_SIZE` | 100 | Maximum eligible outcomes in the count-based sliding window |
+| `HEALTH__MINIMUM_REQUESTS` | 10 | Minimum outcomes before checking window failure rate |
+| `HEALTH__FAILURE_RATE` | 0.5 | Window failure fraction that trips |
+| `HEALTH__COOLDOWN_SECONDS` | 10 | Initial hard-failure cooldown |
+| `HEALTH__MAX_COOLDOWN_SECONDS` | 300 | Maximum exponential hard-failure cooldown |
+| `HEALTH__HEALTHY_RESET_SECONDS` | 60 | Sustained healthy period before resetting trip backoff |
+| `HEALTH__PROBE_CONCURRENCY` | 1 | Strict maximum concurrent half-open/forced probes |
+| `HEALTH__PROBE_SUCCESSES` | 2 | Consecutive successful probes required to close |
+| `HEALTH__RATE_LIMIT_SECONDS` | 1 | 429 cooldown when Retry-After is absent |
+| `HEALTH__RATE_LIMIT_MAX_SECONDS` | 30 | Maximum 429 cooldown including Retry-After |
+| `HEALTH__AUTH_COOLDOWN_SECONDS` | 300 | Separate authentication-error cooldown |
+| `HEALTH__LAST_RESORT_WAIT_SECONDS` | 0.1 | Maximum admission wait when capacity/probe slots are occupied |
+| `HEALTH__EWMA_ALPHA` | 0.2 | New sample contribution to latency EWMA |
+| `HEALTH__EXPLORATION_PROBABILITY` | 0.05 | EWMA random exploration probability |
+
+Every deployment setting is shown in the YAML example; `id`, `provider`, `upstream_model` are required,
+`api_key_env` is required for real providers, `weight` defaults to 1, `enabled` to true, and
+`base_url`, `max_concurrency`, `label`, and both price overrides are optional. Model `balancing`
+defaults to `least_inflight`; the `deployments` block is optional for legacy models. An enabled model
+must declare at least one enabled deployment, even if credentials are currently unavailable.
+
+Mock-only optional `mock` settings: `latency_ms=0` plus uniform `[0, random_latency_ms=0]` delay;
+`failure_probability=0` with private `seed=0` RNG; `healthy_requests=null` followed by one
+`unavailable_seconds=0` incident then recovery; `retry_after=null` for persistent rate limiting with
+that Retry-After value. These settings are inactive when `MOCK_ENABLED=false`. Existing suffix/header
+failure scripts remain supported. Clock, sleep and RNG injection make unit tests independent of real
+sleeping. Production benchmarks deliberately use real time and loopback HTTP.
+
+Reproduce all Phase 4 benchmarks in one session (same command in bash and PowerShell):
+
+```sh
+git worktree add --detach ../llm-gateway-phase3 ac3a502
+uv run --directory backend --frozen python -m scripts.benchmark_phase4 --phase3-source ../../llm-gateway-phase3/backend
+```
+
+This alternates five Phase 3/4 pairs of 200 requests at concurrency 20, then measures 2,000 requests
+per strategy and the same fixed passive incident with the breaker enabled/disabled in five alternating pairs. It uses the
+same interpreter, worker command, loopback HTTP, payload, real test PostgreSQL and warm authentication
+for both revisions. Raw per-request measurements, transition events, summaries and a paired 95% t
+interval are saved in `backend/benchmark-phase4.json`. No coverage or simultaneous test workload
+should run during measurement. The incident uses target offered load (80 req/s; actual timing is retained), a two-second failure
+window, 5 ms healthy responses and 40 ms failed attempts, so retry latency is measurable.
+
+### Phase 4 measured acceptance results
+
+The local Linux Docker suite passes **349 tests** with **99.9562%** total coverage, above the
+Phase 3 99.944% result. Health, balancing, executor and deployment provider construction have
+**100% coverage**. Ruff, formatting and strict mypy pass. Migration `0003` passed an isolated
+upgrade/downgrade/upgrade check. [Hosted implementation CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/47855066014)
+passed Python 3.11/3.12/3.13 plus the Compose migration and official SDK smoke test. The branch's
+latest hosted status is also reported with the delivered change.
+
+One complete Windows session compared Phase 3 `ac3a502` and the Phase 4 gateway source at `f8e80cb`.
+Both revisions used the same interpreter/dependencies, worker, warm auth, logging, PostgreSQL,
+loopback HTTP and high-resolution selector loop. The loop uses perf_counter time/resolution:
+default Windows asyncio may wake sub-15.6-ms timers early under active I/O, which invalidated an
+earlier incident run. Final figures below exclude interrupted runs, retained separately as
+`benchmark-phase4-interrupted*.json`. These local measurements do not predict production capacity;
+the measurement loop is explicit and may differ from a production server's default event loop.
+
+Happy path: five alternating pairs, 200 requests per trial, concurrency 20, no failures and zero
+mock latency. Table entries are medians of the five trial summaries.
+
+| Measurement | Phase 3 | Phase 4 |
+| --- | ---: | ---: |
+| Mean latency (ms) | 65.616 | 63.830 |
+| p50 (ms) | 51.446 | 47.733 |
+| p95 (ms) | 145.926 | 142.360 |
+| Throughput (req/s) | 292.969 | 300.618 |
+
+The paired mean-latency difference was **-1.234 ms**, with a 95% Student-t interval of
+**[-5.700, 3.232] ms**. It is **not statistically distinguishable from zero**. This is not evidence
+of negative overhead or equivalence; five pairs are a small, noisy local sample.
+
+Distribution: 2,000 requests per strategy over three deployments weighted 3:2:1; zero mock latency.
+
+| Strategy | Deployment 0 | Deployment 1 | Deployment 2 | Weighted nominal shares |
+| --- | ---: | ---: | ---: | --- |
+| `weighted_round_robin` | 50.00% | 33.35% | 16.65% | 50.00 / 33.33 / 16.67% |
+| `weighted_random` | 47.30% | 35.60% | 17.10% | 50.00 / 33.33 / 16.67% |
+| `least_inflight` | 33.75% | 32.95% | 33.30% | 50.00 / 33.33 / 16.67% |
+| `latency_ewma` | 52.30% | 10.40% | 37.30% | 50.00 / 33.33 / 16.67% |
+
+The weighted strategies fall within three binomial standard errors per share at N=2,000. Random
+sampling deviated by up to **2.7 percentage points**, which is visible rather than rounded away.
+The deterministic 12,000-draw unit test separately passes a two-percentage-point tolerance. P2C and
+EWMA do not target weighted request shares: zero-latency mocks leave little concurrent work for
+P2C to balance, while EWMA follows quantized local timing and exploration. Their shares should not
+be read as a weighted-random correctness test.
+
+Failover/recovery: five alternating enabled/disabled pairs, two deployments, target offered load
+80 req/s (actual starts retained; Windows scheduling lowers achieved rate), failure window t=1..3 s,
+healthy latency 5 ms and failing attempts 40 ms. Medians across five trials per mode:
+
+| Measurement | Breaker enabled | Breaker disabled |
+| --- | ---: | ---: |
+| Client error rate during incident | 0.00% | 0.00% |
+| First failed attempt to OPEN (ms) | 74.677 | N/A |
+| Extra p95 versus pre-incident latency (ms) | 7.418 | 46.491 |
+| Recovery to first returned traffic (ms) | 69.657 | 29.422 |
+| Failed upstream attempts per trial | 6 | 57 |
+
+Both modes served requests through retries, so no client-error-rate advantage is claimed. The
+measured benefit is fewer failed upstream attempts and lower extra p95; cooldown slightly delays
+rediscovery. Every enabled trial recovered to CLOSED with zero in-flight/probe slots. All
+**14,024/14,024** expected benchmark log rows persisted, with zero drops, write failures or client
+errors. These are descriptive incident measurements, not a confidence-bound guarantee for production.
+
+Raw per-request data, trial summaries and transition events: `backend/benchmark-phase4.json`.
+Compact benchmark summary: `backend/phase4-benchmark-summary.json`. Acceptance checklist and
+caveats: `backend/phase4-verification.json`. Full local test output: `backend/phase4-test-output.txt`.
+`benchmark-phase4.failure.json` is the preserved failure diagnostic from an earlier interrupted
+session, not the outcome of the complete final session.
+
+| Acceptance criterion | Result |
+| --- | --- |
+| 1. Weighted distribution and legacy configuration | PASS with documented Phase 4 health-status changes |
+| 2. Isolation and recovery | PASS |
+| 3. Client, rate-limit and auth outcomes | PASS |
+| 4. All-down behavior | PASS; last-resort admission preserves concurrency/deadline limits |
+| 5. In-flight correctness | PASS |
+| 6. Retry and fallback | PASS |
+| 7. Admin and secrecy | PASS |
+| 8. Benchmarks | PASS; complete-session raw JSON retained |
+| 9. Prior behaviors and local/hosted checks | PASS |
+| 10. Documentation and scope | PASS |

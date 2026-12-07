@@ -101,6 +101,7 @@ class AttemptView(BaseModel):
     attempt_number: int
     provider: str
     upstream_model: str
+    deployment_id: str | None
     status: Literal["success", "error"]
     error_type: str | None
     http_status: int | None
