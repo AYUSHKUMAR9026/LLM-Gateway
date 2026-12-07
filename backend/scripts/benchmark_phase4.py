@@ -293,7 +293,18 @@ def main() -> None:
             scenario,
             *extra,
         ]
-        completed = subprocess.run(command, check=True, capture_output=True, text=True)
+        completed = subprocess.run(command, capture_output=True, text=True)
+        if completed.returncode:
+            failure = {
+                "command": command,
+                "returncode": completed.returncode,
+                "stderr": completed.stderr,
+                "stdout": completed.stdout,
+            }
+            args.output.with_suffix(".failure.json").write_text(
+                json.dumps(failure, indent=2), encoding="utf-8"
+            )
+            raise RuntimeError(f"Benchmark worker failed: {completed.stderr}")
         data: dict[str, Any] = json.loads(completed.stdout)
         return data
 
