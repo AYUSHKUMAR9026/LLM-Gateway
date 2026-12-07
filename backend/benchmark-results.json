@@ -1,6 +1,6 @@
 {
   "recorded_at": "2026-12-07 09:37:38 UTC",
-  "environment": "Local Docker Desktop, Python 3.12, PostgreSQL 16; MockProvider latency 0; body logging off; default batching.",
+  "environment": "Local Docker Desktop, Python 3.12, PostgreSQL 16; MockProvider latency 0; body logging off; default batching; operational log level ERROR in both modes.",
   "http": {
     "requests_per_trial": 200,
     "concurrency": 20,

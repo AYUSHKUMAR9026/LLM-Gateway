@@ -1,3 +1,5 @@
+import json
+import logging
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -6,6 +8,7 @@ from pydantic import SecretStr, ValidationError
 
 from app.core.config import Settings
 from app.core.keys import generate_key, hash_key, key_prefix, verify_key
+from app.core.logging import JsonFormatter
 from app.db.models import Base
 from app.schemas.chat import ChatRequest, Message
 from app.services.cost import calculate_cost, estimate_tokens, estimate_usage
@@ -23,6 +26,15 @@ def test_keys() -> None:
     with patch("app.core.keys.hmac.compare_digest", return_value=True) as compare:
         assert verify_key(raw, "expected", "secret")
         compare.assert_called_once()
+
+
+def test_tenant_keys_are_redacted_without_storing_raw_keys() -> None:
+    _, raw = generate_key()
+    record = logging.LogRecord("gateway", logging.INFO, "", 1, "request_complete", (), None)
+    record.request_id = raw
+    output = JsonFormatter([]).format(record)
+    assert raw not in output
+    assert json.loads(output)["request_id"] == "[REDACTED]"
 
 
 @pytest.mark.parametrize(

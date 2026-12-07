@@ -59,6 +59,7 @@ def test_auth_db_failure_and_readiness(client: TestClient) -> None:
     with patch.object(state.database, "ready", new=AsyncMock(return_value=False)):
         response = client.get("/readyz")
     assert response.status_code == 503 and response.json()["database"] == {"connected": False}
+    assert response.json()["error"]["code"] == "database_unavailable"
 
 
 def test_cli_commands(client: TestClient, capsys: pytest.CaptureFixture[str]) -> None:

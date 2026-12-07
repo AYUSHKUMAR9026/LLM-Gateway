@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from datetime import UTC, datetime
 
 from app.core.config import Settings
@@ -21,6 +22,7 @@ class JsonFormatter(logging.Formatter):
                 data[key] = getattr(record, key)
         for field, value in data.items():
             if isinstance(value, str):
+                value = re.sub(r"lgw_[A-Za-z0-9]{8}_[A-Za-z0-9_-]{32,}", "[REDACTED]", value)
                 for secret in self.secrets:
                     value = value.replace(secret, "[REDACTED]")
                 data[field] = value

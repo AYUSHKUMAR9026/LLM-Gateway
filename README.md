@@ -407,7 +407,8 @@ SQLAlchemy. Tests cover auth, tenant isolation, admin CRUD/pagination/aggregates
 estimated usage, body privacy, full queues, failed writers, shutdown, disconnects, and exactly-once
 record submission for 200 requests with 20 concurrent. Real paid-provider smoke tests still require
 your credentials. The benchmark performs five alternating pairs of 200 mock requests at concurrency
-20, with warm auth, real PostgreSQL, real loopback HTTP through Uvicorn, and coverage disabled. It reports all
+20, with warm auth, real PostgreSQL, real loopback HTTP through Uvicorn, and coverage disabled.
+Operational request logs are suppressed equally in both modes to isolate accounting. It reports all
 trials, median mean/p50/p95 latency, throughput, persisted row counts, and a paired 95% Student-t
 interval for the mean-latency difference. Garbage is collected between trials; GC remains enabled
 during timing. Five pairs give a noisy estimate, not an equivalence guarantee. This isolates accounting
