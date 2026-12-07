@@ -9,7 +9,7 @@ def main() -> None:
     # The SDK is a dev/example dependency only. Adapters use httpx, never this client.
     with OpenAI(
         base_url=os.getenv("GATEWAY_BASE_URL", "http://localhost:8000/v1"),
-        api_key=os.getenv("GATEWAY_API_KEY", "local-dev-key"),
+        api_key=os.environ["GATEWAY_TENANT_KEY"],
     ) as client:
         model = os.getenv("GATEWAY_MODEL", "mock-echo")
         response = client.chat.completions.create(

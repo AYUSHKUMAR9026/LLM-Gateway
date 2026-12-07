@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -10,8 +11,10 @@ class ModelEntry(BaseModel):
     name: str = Field(min_length=1, pattern=r"^[^/\s]+$")
     provider: Literal["openai", "groq", "gemini", "mock"]
     upstream_model: str = Field(min_length=1)
-    input_price_per_1m: float = Field(ge=0, allow_inf_nan=False)
-    output_price_per_1m: float = Field(ge=0, allow_inf_nan=False)
+    input_price_per_1m: Decimal = Field(ge=0, allow_inf_nan=False, max_digits=24, decimal_places=12)
+    output_price_per_1m: Decimal = Field(
+        ge=0, allow_inf_nan=False, max_digits=24, decimal_places=12
+    )
     tier: Literal["small", "medium", "powerful"]
     context_window: int = Field(gt=0)
     enabled: bool
@@ -32,7 +35,8 @@ class ModelRegistry(BaseModel):
     @classmethod
     def load(cls, path: Path) -> "ModelRegistry":
         with path.open(encoding="utf-8") as source:
-            return cls.model_validate(yaml.safe_load(source))
+            # Read scalars as strings so registry prices never pass through binary floats.
+            return cls.model_validate(yaml.load(source, Loader=yaml.BaseLoader))
 
     def resolve(self, name: str) -> ModelEntry:
         for model in self.models:

@@ -1,0 +1,93 @@
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import Settings
+from app.core.errors import GatewayError
+from app.core.keys import generate_key, hash_key
+from app.db.session import SessionFactory
+from app.registry.models import ModelRegistry
+from app.repositories.keys import KeyRepository
+from app.repositories.tenants import TenantRepository
+from app.schemas.admin import KeyCreate, KeyCreated, KeyView, TenantCreate, TenantPatch, TenantView
+
+
+def missing() -> GatewayError:
+    return GatewayError(404, "The requested resource does not exist.", "not_found")
+
+
+def conflict() -> GatewayError:
+    return GatewayError(409, "The resource already exists.", "conflict")
+
+
+class AdminService:
+    def __init__(self, sessions: SessionFactory, settings: Settings, models: ModelRegistry) -> None:
+        self.sessions, self.settings, self.models = sessions, settings, models
+
+    def validate_models(self, names: list[str] | None) -> None:
+        aliases = {model.name for model in self.models.models}
+        if names is not None and (
+            len(set(names)) != len(names) or any(n not in aliases for n in names)
+        ):
+            raise GatewayError(
+                400,
+                "allowed_models must contain unique registry aliases.",
+                "invalid_allowed_models",
+            )
+
+    async def create_tenant(self, data: TenantCreate) -> TenantView:
+        self.validate_models(data.allowed_models)
+        try:
+            async with self.sessions.begin() as session:
+                tenant = await TenantRepository(session).create(**data.model_dump())
+                return TenantView.model_validate(tenant)
+        except IntegrityError as exc:
+            raise conflict() from exc
+
+    async def tenant(self, tenant_id: UUID) -> TenantView:
+        async with self.sessions() as session:
+            tenant = await TenantRepository(session).get(tenant_id)
+            if tenant is None:
+                raise missing()
+            return TenantView.model_validate(tenant)
+
+    async def update_tenant(self, tenant_id: UUID, data: TenantPatch) -> TenantView:
+        self.validate_models(data.allowed_models)
+        async with self.sessions.begin() as session:
+            repo = TenantRepository(session)
+            tenant = await repo.get(tenant_id)
+            if tenant is None:
+                raise missing()
+            tenant = await repo.update(tenant, data.model_dump(exclude_unset=True))
+            return TenantView.model_validate(tenant)
+
+    async def create_key(self, tenant_id: UUID, data: KeyCreate) -> KeyCreated:
+        prefix, raw = generate_key()
+        try:
+            async with self.sessions.begin() as session:
+                if await TenantRepository(session).get(tenant_id) is None:
+                    raise missing()
+                key = await KeyRepository(session).create(
+                    tenant_id,
+                    data.name,
+                    prefix,
+                    hash_key(raw, self.settings.key_hash_secret.get_secret_value()),
+                    data.expires_at,
+                )
+                return KeyCreated(**KeyView.model_validate(key).model_dump(), key=raw)
+        except IntegrityError as exc:
+            raise conflict() from exc
+
+    async def revoke(self, key_id: UUID) -> KeyView:
+        async with self.sessions.begin() as session:
+            key = await KeyRepository(session).revoke(key_id)
+            if key is None:
+                raise missing()
+            return KeyView.model_validate(key)
+
+    async def seed(self) -> KeyCreated:
+        # PostgreSQL conflict handling makes repeated/concurrent seed runs tenant-idempotent.
+        async with self.sessions.begin() as session:
+            tenant = await TenantRepository(session).ensure_demo()
+            tenant_id = tenant.id
+        return await self.create_key(tenant_id, KeyCreate(name="seed"))

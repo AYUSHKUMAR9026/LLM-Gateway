@@ -1,12 +1,13 @@
 [project]
 name = "llm-gateway"
-version = "0.1.0"
-description = "Phase 1 unified LLM gateway"
+version = "0.2.0"
+description = "Unified LLM gateway with tenant authentication and request accounting"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1",
   "pydantic>=2.10,<3", "pydantic-settings>=2.7,<3",
   "httpx>=0.28,<1", "pyyaml>=6,<7",
+  "sqlalchemy[asyncio]>=2.0,<2.1", "asyncpg>=0.30,<1", "alembic>=1.14,<2",
 ]
 
 [dependency-groups]
@@ -27,9 +28,12 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 python_version = "3.11"
 strict = true
 
+[tool.coverage.run]
+concurrency = ["thread", "greenlet"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
-addopts = "--cov=app.providers --cov=app.registry --cov=app.services --cov-report=term-missing --cov-fail-under=85"
+addopts = "--cov=app --cov-report=term-missing --cov-report=json --cov-fail-under=90"

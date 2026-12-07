@@ -1,0 +1,195 @@
+{
+  "recorded_at": "2026-12-07 09:37:38 UTC",
+  "environment": "Local Docker Desktop, Python 3.12, PostgreSQL 16; MockProvider latency 0; body logging off; default batching; operational log level ERROR in both modes.",
+  "http": {
+    "requests_per_trial": 200,
+    "concurrency": 20,
+    "paired_trials": 5,
+    "transport": "loopback HTTP through Uvicorn; real PostgreSQL; warm auth; no coverage tracing",
+    "summary": {
+      "disabled": {
+        "mean_ms": 61.364,
+        "p50_ms": 55.292,
+        "p95_ms": 115.079,
+        "requests_per_second": 300.36
+      },
+      "enabled": {
+        "mean_ms": 58.422,
+        "p50_ms": 50.359,
+        "p95_ms": 115.644,
+        "requests_per_second": 318.132
+      }
+    },
+    "paired_mean_delta_ms": -0.95,
+    "paired_delta_95pct_t_interval_ms": [
+      -9.429,
+      7.529
+    ],
+    "trials": {
+      "disabled": [
+        {
+          "mean_ms": 50.81782883507003,
+          "p50_ms": 47.025725000821694,
+          "p95_ms": 95.85660100128734,
+          "requests_per_second": 367.6004201954501
+        },
+        {
+          "mean_ms": 61.363723670046966,
+          "p50_ms": 55.507535499600635,
+          "p95_ms": 115.07918700044684,
+          "requests_per_second": 300.3603024572402
+        },
+        {
+          "mean_ms": 62.00418999495923,
+          "p50_ms": 55.29205149923655,
+          "p95_ms": 122.5838880000083,
+          "requests_per_second": 302.74401407074845
+        },
+        {
+          "mean_ms": 66.41602129999228,
+          "p50_ms": 57.98790700009704,
+          "p95_ms": 128.030743000636,
+          "requests_per_second": 272.6017390065567
+        },
+        {
+          "mean_ms": 59.466917075124,
+          "p50_ms": 54.62619050013018,
+          "p95_ms": 108.87399800049025,
+          "requests_per_second": 296.2720248136986
+        }
+      ],
+      "enabled": [
+        {
+          "mean_ms": 54.49513346004096,
+          "p50_ms": 48.94693950063811,
+          "p95_ms": 101.27518400076951,
+          "requests_per_second": 338.4629251177922
+        },
+        {
+          "mean_ms": 64.09218378997139,
+          "p50_ms": 58.2801370001107,
+          "p95_ms": 125.46182699952624,
+          "requests_per_second": 285.27697485838974
+        },
+        {
+          "mean_ms": 67.53601878501286,
+          "p50_ms": 64.99285549944034,
+          "p95_ms": 134.19837299989013,
+          "requests_per_second": 269.5049784706011
+        },
+        {
+          "mean_ms": 58.42157398492418,
+          "p50_ms": 50.359012000626535,
+          "p95_ms": 115.6443029994989,
+          "requests_per_second": 318.13239081958346
+        },
+        {
+          "mean_ms": 50.77489150495239,
+          "p50_ms": 48.253961999762396,
+          "p95_ms": 76.52215699999942,
+          "requests_per_second": 371.5312417524775
+        }
+      ]
+    },
+    "expected_log_rows": 1005,
+    "persisted_log_rows": 1005,
+    "dropped": 0,
+    "failed": 0
+  },
+  "asgi_diagnostic": {
+    "requests_per_trial": 200,
+    "concurrency": 20,
+    "paired_trials": 5,
+    "transport": "in-process ASGI; real PostgreSQL; warm auth; no coverage tracing",
+    "summary": {
+      "disabled": {
+        "mean_ms": 4.986,
+        "p50_ms": 4.416,
+        "p95_ms": 8.161,
+        "requests_per_second": 2132.616
+      },
+      "enabled": {
+        "mean_ms": 5.975,
+        "p50_ms": 5.439,
+        "p95_ms": 9.833,
+        "requests_per_second": 1788.459
+      }
+    },
+    "paired_mean_delta_ms": 0.937,
+    "paired_delta_95pct_t_interval_ms": [
+      0.034,
+      1.84
+    ],
+    "trials": {
+      "disabled": [
+        {
+          "mean_ms": 5.018538379954407,
+          "p50_ms": 4.596263500388886,
+          "p95_ms": 8.160969000527984,
+          "requests_per_second": 2061.1495882537697
+        },
+        {
+          "mean_ms": 4.477500540015171,
+          "p50_ms": 4.297903000406222,
+          "p95_ms": 7.181219998528832,
+          "requests_per_second": 2293.988637175497
+        },
+        {
+          "mean_ms": 5.503920554938304,
+          "p50_ms": 4.372430499643087,
+          "p95_ms": 13.651994999236194,
+          "requests_per_second": 1878.2681807728893
+        },
+        {
+          "mean_ms": 4.986068599991995,
+          "p50_ms": 4.762197499985632,
+          "p95_ms": 9.138933000940597,
+          "requests_per_second": 2132.615614372312
+        },
+        {
+          "mean_ms": 4.588279210056498,
+          "p50_ms": 4.415594999954919,
+          "p95_ms": 7.22115999997186,
+          "requests_per_second": 2298.1303089770604
+        }
+      ],
+      "enabled": [
+        {
+          "mean_ms": 7.006373155036272,
+          "p50_ms": 5.9281924995957525,
+          "p95_ms": 14.33946999895852,
+          "requests_per_second": 1497.4911482710293
+        },
+        {
+          "mean_ms": 4.720943409938627,
+          "p50_ms": 4.6570459999202285,
+          "p95_ms": 6.369814000208862,
+          "requests_per_second": 2268.4543811375506
+        },
+        {
+          "mean_ms": 5.994121575049576,
+          "p50_ms": 4.54053900011786,
+          "p95_ms": 18.20290700015903,
+          "requests_per_second": 1796.2432219547243
+        },
+        {
+          "mean_ms": 5.563670190031189,
+          "p50_ms": 5.53830500030017,
+          "p95_ms": 8.392380999794113,
+          "requests_per_second": 1788.4588514724521
+        },
+        {
+          "mean_ms": 5.974886759986475,
+          "p50_ms": 5.438518001028569,
+          "p95_ms": 9.83340600032534,
+          "requests_per_second": 1747.9300160622847
+        }
+      ]
+    },
+    "expected_log_rows": 1005,
+    "persisted_log_rows": 1005,
+    "dropped": 0,
+    "failed": 0
+  },
+  "interpretation": "HTTP sample shows no statistically distinguishable increase; this is not an equivalence or zero-overhead guarantee. The more sensitive in-process ASGI diagnostic shows approximately 1 ms additional mean request latency."
+}

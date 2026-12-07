@@ -1,0 +1,58 @@
+import argparse
+import asyncio
+import sys
+from uuid import UUID
+
+from app.core.config import Settings
+from app.core.errors import GatewayError
+from app.db.session import Database
+from app.registry.models import ModelRegistry
+from app.schemas.admin import KeyCreate, TenantCreate
+from app.services.admin import AdminService
+
+
+async def execute(args: argparse.Namespace) -> None:
+    settings = Settings()
+    database = Database(settings)
+    admin = AdminService(database.sessions, settings, ModelRegistry.load(settings.models_path))
+    try:
+        if args.command == "create-tenant":
+            tenant = await admin.create_tenant(TenantCreate(name=args.name, slug=args.slug))
+            print(tenant.model_dump_json())
+        else:
+            key = (
+                await admin.seed()
+                if args.command == "seed"
+                else await admin.create_key(UUID(args.tenant_id), KeyCreate(name=args.name))
+            )
+            print(
+                "WARNING: This key is shown once. Store it securely; it cannot be recovered.",
+                file=sys.stderr,
+            )
+            print(key.model_dump_json())
+    finally:
+        await database.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="LLM Gateway administration")
+    commands = parser.add_subparsers(dest="command", required=True)
+    tenant = commands.add_parser("create-tenant")
+    tenant.add_argument("--name", required=True)
+    tenant.add_argument("--slug", required=True)
+    key = commands.add_parser("create-key")
+    key.add_argument("--tenant-id", required=True)
+    key.add_argument("--name", default="default")
+    commands.add_parser("seed")
+    try:
+        asyncio.run(execute(parser.parse_args()))
+    except GatewayError as exc:
+        parser.exit(1, f"{exc.code}: {exc.message}\n")
+    except Exception:
+        parser.exit(
+            1, "Operation failed. Check database connectivity, migrations, and arguments.\n"
+        )
+
+
+if __name__ == "__main__":
+    main()

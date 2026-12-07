@@ -166,7 +166,7 @@ async def test_stream(cls: type[CompatibleProvider], provider_request: ProviderR
     body = (
         ": heartbeat\r\nevent: message\r\n"
         + "".join(f"data: {json.dumps(event)}\r\n\r\n" for event in events)
-        + "data: [DONE]\r\n\r\n"
+        + "data: [DONE]"
     )
     route = respx.post(URL).mock(return_value=httpx.Response(200, text=body))
     async with httpx.AsyncClient(verify=False) as client:

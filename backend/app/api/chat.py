@@ -12,6 +12,7 @@ from starlette.types import Receive, Scope, Send
 from app.core.errors import GatewayError, error_body
 from app.providers.errors import ProviderError
 from app.schemas.chat import ChatRequest, NormalizedChunk
+from app.services.accounting import RequestAccounting
 from app.services.gateway import Gateway
 
 router = APIRouter()
@@ -48,7 +49,10 @@ async def first_chunk(
 
 class GatewayStreamingResponse(StreamingResponse):
     def __init__(
-        self, content: AsyncGenerator[str, None], chunks: AsyncGenerator[NormalizedChunk, None]
+        self,
+        content: AsyncGenerator[str, None],
+        chunks: AsyncGenerator[NormalizedChunk, None],
+        accounting: RequestAccounting | None = None,
     ) -> None:
         super().__init__(
             content,
@@ -56,6 +60,7 @@ class GatewayStreamingResponse(StreamingResponse):
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
         self.chunks = chunks
+        self.accounting = accounting
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         try:
@@ -65,6 +70,8 @@ class GatewayStreamingResponse(StreamingResponse):
 
                 async def send_body() -> None:
                     try:
+                        if self.accounting is not None:
+                            self.accounting.response_started = True
                         await self.stream_response(send)
                     except OSError:
                         pass  # The downstream socket is already closed.
@@ -90,10 +97,26 @@ def event(data: dict[str, Any]) -> str:
 async def chat_completions(body: ChatRequest, request: Request) -> Response:
     gateway: Gateway = request.app.state.gateway
     failure = request.headers.get("X-Mock-Failure")
+    accounting = (
+        RequestAccounting(
+            request.app.state.usage_logger,
+            request.state.auth_context,
+            request.state.gateway_request_id,
+            body,
+            request.state.gateway_started_at,
+            request.state.gateway_created_at,
+        )
+        if request.app.state.settings.usage_logging_enabled
+        else None
+    )
     if not body.stream:
-        result = await gateway.complete(body, failure)
+        result = await gateway.complete(
+            body, failure, context=request.state.auth_context, accounting=accounting
+        )
         return Response(result.model_dump_json(), media_type="application/json")
-    chunks = gateway.stream(body, failure)
+    chunks = gateway.stream(
+        body, failure, context=request.state.auth_context, accounting=accounting
+    )
     try:
         first = await first_chunk(request, chunks)
     except BaseException:
@@ -119,4 +142,4 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
             yield event(error_body("An internal server error occurred.", "internal_error"))
         yield "data: [DONE]\n\n"
 
-    return GatewayStreamingResponse(events(), chunks)
+    return GatewayStreamingResponse(events(), chunks, accounting)

@@ -3,6 +3,7 @@ import logging
 from typing import Any, cast
 
 import pytest
+from conftest import TEST_KEY
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from openai import OpenAI
@@ -164,7 +165,7 @@ def test_health_models_and_lifespan(client: TestClient, auth: dict[str, str]) ->
 
 
 def test_official_openai_client(client: TestClient) -> None:
-    sdk = OpenAI(base_url="http://testserver/v1", api_key="test-master-key", http_client=client)
+    sdk = OpenAI(base_url="http://testserver/v1", api_key=TEST_KEY, http_client=client)
     result = sdk.chat.completions.create(
         model="mock-echo", messages=[{"role": "user", "content": "Hi"}]
     )

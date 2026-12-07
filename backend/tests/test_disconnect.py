@@ -5,10 +5,13 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 import respx
+from conftest import TEST_KEY
 from pydantic import SecretStr
+from sqlalchemy import select
 from starlette.types import Message, Scope
 
 from app.core.config import Settings
+from app.db.models import RequestLog
 from app.main import create_app
 
 
@@ -79,7 +82,7 @@ async def test_disconnect_cancels_upstream(
         "server": ("test", 80),
         "client": ("test", 1),
         "headers": [
-            (b"authorization", b"Bearer test-master-key"),
+            (b"authorization", ("Bearer " + TEST_KEY).encode()),
             (b"content-type", b"application/json"),
         ],
     }
@@ -98,6 +101,13 @@ async def test_disconnect_cancels_upstream(
             if before_first:
                 await incoming.put({"type": "http.disconnect"})
             await asyncio.wait_for(task, timeout=5)
+            await app.state.usage_logger.flush()
+            async with app.state.database.sessions() as session:
+                rows = list(await session.scalars(select(RequestLog)))
+            assert len(rows) == 1
+            assert rows[0].status == "error"
+            assert rows[0].error_type == "client_disconnected"
+            assert rows[0].http_status == (499 if before_first else 200)
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
