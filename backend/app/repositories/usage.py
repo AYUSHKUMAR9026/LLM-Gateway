@@ -1,0 +1,67 @@
+from datetime import datetime
+from typing import Any, Literal, cast
+from uuid import UUID
+
+from sqlalchemy import Float, Table, case, func, insert, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import RequestLog
+
+GroupBy = Literal["day", "model", "provider", "tenant"]
+
+
+class UsageRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def insert(self, records: list[dict[str, Any]]) -> None:
+        if records:
+            await self.session.execute(insert(cast(Table, RequestLog.__table__)), records)
+
+    async def aggregate(
+        self,
+        group_by: GroupBy,
+        tenant_id: UUID | None,
+        model: str | None,
+        provider: str | None,
+        start: datetime | None,
+        end: datetime | None,
+        offset: int,
+        limit: int,
+    ) -> tuple[list[dict[str, Any]], int]:
+        group = {
+            "day": func.date_trunc("day", RequestLog.created_at),
+            "model": RequestLog.resolved_model,
+            "provider": RequestLog.provider,
+            "tenant": RequestLog.tenant_id,
+        }[group_by]
+        query = select(
+            group.label("group"),
+            func.count().label("requests"),
+            func.sum(case((RequestLog.status == "success", 1), else_=0)).label("success_count"),
+            func.sum(case((RequestLog.status == "error", 1), else_=0)).label("error_count"),
+            func.sum(RequestLog.prompt_tokens).label("prompt_tokens"),
+            func.sum(RequestLog.completion_tokens).label("completion_tokens"),
+            func.sum(RequestLog.total_tokens).label("total_tokens"),
+            func.sum(RequestLog.cost).label("total_cost"),
+            func.avg(RequestLog.latency_ms).label("avg_latency_ms"),
+            func.percentile_cont(0.95)
+            .within_group(RequestLog.latency_ms.cast(Float))
+            .label("p95_latency_ms"),
+        ).group_by(group)
+        for column, value in (
+            (RequestLog.tenant_id, tenant_id),
+            (RequestLog.resolved_model, model),
+            (RequestLog.provider, provider),
+        ):
+            if value is not None:
+                query = query.where(column == value)
+        if start is not None:
+            query = query.where(RequestLog.created_at >= start)
+        if end is not None:
+            query = query.where(RequestLog.created_at < end)
+        total = await self.session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = (
+            await self.session.execute(query.order_by(group).offset(offset).limit(limit))
+        ).mappings()
+        return [dict(row) for row in rows], total or 0

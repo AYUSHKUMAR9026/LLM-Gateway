@@ -1,169 +1,357 @@
-# LLM Gateway — Phase 1
+# LLM Gateway - Phase 2
 
-An async, text-chat gateway exposing OpenAI-compatible completions, SSE streaming, and model
-discovery over OpenAI, Groq, Gemini, and a deterministic local mock. Provider requests use httpx
-directly. The official OpenAI SDK is used only in tests and examples.
+Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
+PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
+request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
+Redis is provisioned but unused. No retries, routing policy, rate limits, or response caching exist yet.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Client[Application / OpenAI client] --> HTTP[FastAPI + request ID]
-    HTTP --> Auth[Master-key auth dependency]
-    Auth --> Gateway[Gateway service]
-    YAML[Validated models.yaml] --> Gateway
-    Gateway --> Registry[Configured provider registry]
-    Registry --> Mock[MockProvider]
-    Registry --> OpenAI[OpenAI adapter]
-    Registry --> Groq[Groq adapter]
-    Registry --> Gemini[Gemini adapter]
-    OpenAI --> Pool[Shared async HTTP connection pool]
-    Groq --> Pool
-    Gemini --> Pool
-    Pool --> APIs[Provider APIs]
-    Infra[Compose infrastructure, unused in Phase 1] --- PG[(PostgreSQL + pgvector image)]
-    Infra --- Redis[(Redis)]
+    Client[Application / OpenAI SDK] --> API[FastAPI + body limit + request IDs]
+    API --> Auth[Tenant-key authentication]
+    Auth --> Gateway[Gateway service + accounting]
+    YAML[Validated model registry] --> Gateway
+    Gateway --> Providers[OpenAI / Groq / Gemini / Mock]
+    Providers --> Pool[Shared async httpx pool]
+    Gateway --> Queue[Bounded in-memory usage queue]
+    Queue --> Writer[Background batch writer]
+    Auth --> Repo[Repositories]
+    Writer --> Repo
+    Admin[Admin API / CLI] --> Repo
+    Repo --> DB[(PostgreSQL + pgvector)]
 ```
 
-The gateway resolves only registry entries, selects one configured provider, and normalizes its
-response. It never retries, chooses an alternative model, or silently substitutes mock for a real
-provider. Request and response `model` fields retain the client's model name. The transport has no
-auth, tenant, persistence, or routing policy responsibilities.
+SQLAlchemy async engine/session factory and the shared HTTP client are created in the app lifespan.
+The writer drains before the DB engine is disposed. Sessions are never shared across concurrent
+requests. Services orchestrate repositories; SQL statements live in the repository/database layers.
 
-## Setup
+## Start from a clean clone
 
-Prerequisites: Docker Engine/Desktop with Compose v2.24+, and GNU Make. Python 3.11+ and
-[uv](https://docs.astral.sh/uv/) are needed for local development and SDK examples.
+Prerequisites: Docker with Compose 2.24+, Python 3.11+, and uv. GNU Make is optional. No paid-provider
+keys are needed. Configure `.env` from `.env.example` if desired; all defaults are development values.
 
-```sh
-# No .env or provider credentials needed for this development stack.
-make up
-curl http://localhost:8000/readyz
-```
-
-The API listens on `127.0.0.1:8000`, with hot reload. PostgreSQL and Redis have healthchecks,
-persistent volumes, and no published host ports. All three services must be healthy before
-`make up` completes. No migrations run and no database connections are made. The pgvector image
-includes the extension; creating a database extension belongs to a later migration.
-
-The development master key is `local-dev-key`. To configure a different key or real providers:
-
-```sh
-cp .env.example .env
-# Edit .env, then recreate the API container:
-make up
-```
-
-Every setting is documented in `.env.example`. Settings load the repository-root `.env` for local
-execution; process environment variables take precedence. Compose loads the optional `.env` and
-fixes `MODELS_PATH` to its mounted registry. `API_PORT` changes the host port. The example script
-reads process environment variables; export your customized master key before running it.
-
-```sh
+```bash
+docker compose up --build --detach --wait
+docker compose exec -T api alembic upgrade head
+seed=$(docker compose exec -T api python -m app.cli seed)
+export GATEWAY_TENANT_KEY=$(printf '%s' "$seed" | python -c 'import json,sys; print(json.load(sys.stdin)["key"])')
 uv sync --directory backend --frozen --python 3.12
-make run-local
-# In another terminal:
 uv run --directory backend python ../examples/openai_client_demo.py
-make lint typecheck test
-make down
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env`. If GNU Make is unavailable, use:
+PowerShell:
 
 ```powershell
 docker compose up --build --detach --wait
-uv run --directory backend --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
-uv run --directory backend --frozen ruff check . ../examples
-uv run --directory backend --frozen ruff format --check . ../examples
-uv run --directory backend --frozen mypy app tests ../examples
-uv run --directory backend --frozen pytest
-docker compose down
+docker compose exec -T api alembic upgrade head
+$seed = docker compose exec -T api python -m app.cli seed | ConvertFrom-Json
+$env:GATEWAY_TENANT_KEY = $seed.key
+uv sync --directory backend --frozen --python 3.12
+uv run --directory backend python ../examples/openai_client_demo.py
 ```
 
-Run either Docker or the local server on port 8000, or choose another port for one of them.
-The default key and infrastructure passwords are public development values; configure your own
-for a shared deployment. `.env` is ignored by Git and excluded from the Docker build context.
+The API listens on `127.0.0.1:8000` with reload in Compose. PostgreSQL is bound only to
+`127.0.0.1:55432`; Redis has no published port. Both use named volumes. `docker compose down`
+stops the stack without deleting data. `seed` ensures a single `demo` tenant and creates a **new** key
+on each run. It prints a one-time warning on stderr and JSON on stdout. Store the key securely;
+there is no endpoint to recover it. Old seed keys remain valid until revoked or expired.
 
-## API examples
+Migrations never run automatically, in dev or production. Run the explicit command above before
+seeding or using the API. The initial migration installs `vector` and creates the tables/indexes;
+embeddings and vector operations are not implemented. Migration privileges must permit extension
+creation. The API image runs as a non-root OS user; database privileges are independently configured.
+
+For local execution, start PostgreSQL, migrate with `uv run --directory backend alembic upgrade head`,
+then run `uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log`.
+Those commands work in bash and PowerShell. Do not bind the local and Docker APIs to the same port.
+Local settings read the repository-root `.env`; process environment takes precedence. Compose
+injects its internal DB URL and mounted model path. Use its `POSTGRES_*` variables for connection
+overrides; passwords with URL-reserved characters require a properly URL-encoded connection URL.
+
+### Make targets and PowerShell equivalents
+
+| Make | Direct command (also works in PowerShell) |
+| --- | --- |
+| `make up` | `docker compose up --build --detach --wait` |
+| `make down` | `docker compose down` |
+| `make migrate` | `docker compose exec -T api alembic upgrade head` |
+| `make seed` | `docker compose exec -T api python -m app.cli seed` |
+| `make test` | `uv run --directory backend --frozen pytest` |
+| `make typecheck` | `uv run --directory backend --frozen mypy app tests scripts ../examples` |
+| `make benchmark` | `docker compose --profile test run --rm --entrypoint /app/.venv/bin/python tests -m scripts.benchmark` |
+
+`make lint` runs both commands below; `make format` uses the following formatting/fix commands.
+All are PowerShell-compatible:
 
 ```sh
-curl http://localhost:8000/v1/models \
-  -H 'Authorization: Bearer local-dev-key'
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+# Formatting:
+uv run --directory backend --frozen ruff format . ../examples
+uv run --directory backend --frozen ruff check --fix . ../examples
+```
 
+`make run-local` expands to the Uvicorn command above. `make test-docker` runs the two test-profile
+commands in the verification section below. The runtime Docker stage excludes dev dependencies.
+
+## Schema
+
+```mermaid
+erDiagram
+    tenants ||--o{ api_keys : owns
+    tenants ||--o{ request_logs : generates
+    api_keys ||--o{ request_logs : authenticates
+    tenants {
+        uuid id PK
+        string name
+        string slug UK
+        string status
+        text_array allowed_models "null = all enabled; empty = none"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    api_keys {
+        uuid id PK
+        uuid tenant_id FK
+        string name
+        string key_prefix UK
+        string key_hash "HMAC only"
+        string status
+        timestamptz created_at
+        timestamptz last_used_at
+        timestamptz revoked_at
+        timestamptz expires_at
+    }
+    request_logs {
+        uuid id PK
+        uuid tenant_id FK
+        uuid api_key_id FK
+        text requested_model
+        text resolved_model
+        text provider
+        text upstream_model
+        string status
+        text error_type
+        int http_status
+        bigint prompt_tokens
+        bigint completion_tokens
+        bigint total_tokens
+        boolean usage_estimated
+        numeric input_price_per_million
+        numeric output_price_per_million
+        numeric cost "18,8"
+        numeric latency_ms
+        numeric time_to_first_token_ms
+        boolean stream
+        text cache_status "reserved, always null"
+        timestamptz created_at
+        jsonb request_body "opt-in only"
+        jsonb response_body "opt-in only"
+    }
+```
+
+Tenant/key/log statuses have DB check constraints. Foreign keys preserve attribution; there are no
+delete endpoints. Key prefixes have a unique index. Request logs have indexes on
+`(tenant_id, created_at)`, `(tenant_id, resolved_model, created_at)`, and `(api_key_id, created_at)`.
+Unknown models leave resolved/provider/upstream fields null. Prices use `Numeric(24,12)`, costs
+`Numeric(18,8)`, and timings `Numeric(18,3)`. All timestamps are timezone-aware; sessions use UTC.
+
+For future monthly partitioning, migrate to `PARTITION BY RANGE(created_at)` with UTC monthly
+boundaries and a composite `(id, created_at)` primary key (PostgreSQL requires the partition key in
+partitioned uniqueness constraints). Backfill and validate existing rows before swapping tables;
+create future partitions and retention maintenance explicitly. The server-generated UUID remains
+the request identity. Partitioning and retention jobs are **not** implemented in this phase.
+
+## Authentication and tenant isolation
+
+Keys use `lgw_<8-character-prefix>_<43-character-random-secret>`. Python `secrets` generates both
+components. Only HMAC-SHA256 hashes are stored, using `KEY_HASH_SECRET`; hashes are verified with
+`hmac.compare_digest`. A prefix lookup returns a bounded cached snapshot for `AUTH_CACHE_TTL`
+seconds (default 10; 0 disables caching). Raw keys are never cached or persisted. Digests are checked
+on every request; expiry is checked against the current time even on cache hits. Losing or rotating
+the hashing secret invalidates existing keys: create replacement keys through a controlled rotation.
+
+Missing, malformed, unknown, revoked, expired, and wrong-secret keys share a generic 401 response.
+A valid key for a suspended tenant receives 403. Admin operations require a separate Bearer
+`ADMIN_TOKEN`, compared in constant time. Authentication DB failures return 503, not an authorization
+bypass. Revocation, suspension, and allow-list edits can take up to the configured cache TTL to reach
+each worker; there is no Redis invalidation or cross-process cache coordination yet.
+
+`authenticate(request)` returns a frozen `AuthContext` containing tenant UUID, slug, key UUID,
+and model permissions. `last_used_at` updates are queued rather than awaited on the request path.
+An in-process throttle and a conditional DB update limit writes to roughly once per minute per key,
+including across workers. These timestamps are best-effort, not audit guarantees.
+
+`allowed_models=null` permits all enabled registry entries; `[]` permits none. Lists contain unique
+gateway aliases, validated by the admin service. `/v1/models` filters by these permissions, including
+only enabled entries. Requests using `provider/upstream_model` or a mock failure suffix resolve to the
+same canonical alias before checking permissions. Denied models return 403; unknown/disabled models
+return 404. Models whose provider lacks a key remain discoverable but return 503 when requested.
+
+## Completion API
+
+```bash
+curl http://localhost:8000/v1/models -H "Authorization: Bearer $GATEWAY_TENANT_KEY"
 curl http://localhost:8000/v1/chat/completions \
-  -H 'Authorization: Bearer local-dev-key' -H 'Content-Type: application/json' \
-  -d '{"model":"mock-echo","messages":[{"role":"system","content":"Be concise"},{"role":"user","content":"Hello"}],"temperature":0.2,"max_tokens":100}'
-
+  -H "Authorization: Bearer $GATEWAY_TENANT_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"mock-echo","messages":[{"role":"user","content":"Hello"}],"max_tokens":100}'
 curl -N http://localhost:8000/v1/chat/completions \
-  -H 'Authorization: Bearer local-dev-key' -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $GATEWAY_TENANT_KEY" -H 'Content-Type: application/json' \
   -d '{"model":"mock/echo","messages":[{"role":"user","content":"Hello"}],"stream":true}'
 ```
 
-Use `curl.exe` in PowerShell. The supported request fields are `model`, `messages`, `temperature`,
-`max_tokens`, `top_p`, `stop`, and `stream`. Messages contain a role and text content. Unknown extra
-fields are accepted and ignored; this phase does not implement tools, multimodal content, JSON
-output modes, or multiple choices. Each upstream stream is consumed incrementally without buffering
-the whole answer. Successful streams use OpenAI chunks and end with `data: [DONE]`.
+PowerShell:
 
-Health endpoints are unauthenticated. `/healthz` checks liveness; `/readyz` reports provider
-configuration, not upstream reachability or key validity. `/v1/models` lists enabled registry models,
-including models whose provider is not configured; requesting one returns 503. All `/v1` API routes
-require `Authorization: Bearer <GATEWAY_API_KEY>` using constant-time comparison. `AuthContext`
-and `authenticate(request)` isolate the temporary master-key scheme for Phase 2.
+```powershell
+$headers = @{ Authorization = "Bearer $env:GATEWAY_TENANT_KEY" }
+Invoke-RestMethod http://localhost:8000/v1/models -Headers $headers
+$body = @{model='mock-echo'; messages=@(@{role='user';content='Hello'})} | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://localhost:8000/v1/chat/completions -Method Post -Headers $headers -ContentType application/json -Body $body
+# The SDK demo exercises streaming without PowerShell curl quoting differences:
+uv run --directory backend python ../examples/openai_client_demo.py
+```
 
-Send `X-Request-ID` to correlate a request. IDs containing 1–128 ASCII letters, digits, `.`, `_`,
-`:`, or `-` are retained; others are replaced. Every HTTP response includes the ID. JSON logs contain
-safe request metadata, never prompts, bodies, authorization headers, or upstream error messages;
-configured keys are additionally redacted. Uvicorn access logging is disabled by supplied commands.
+Supported fields remain `model`, text `messages`, `temperature`, `max_tokens`, `top_p`, `stop`, and
+`stream`. Extra fields are accepted and ignored. No tools, multimodal messages, multiple choices,
+or structured output modes are implemented. Successful SSE streams end with `data: [DONE]`.
+Before the first chunk, failures retain their HTTP status; after headers, failures are SSE OpenAI
+error events followed by `[DONE]` with HTTP 200. Clients must check for error events.
 
-All errors have `{"error":{"message":"...","type":"...","param":null,"code":"..."}}`.
-Validation errors use 400, unknown models 404, gateway authentication failures 401, and unexpected
-failures 500. No exception details or stack traces are included in responses.
+All errors use `{"error":{"message":"...","type":"...","param":null,"code":"..."}}`, including
+validation (400), unknown resources (404), conflicts (409), and body limits (413). Provider timeout
+maps to 504, rate limit to 429, network/unavailable to 503, bad requests to 400, upstream auth to 502,
+and malformed responses to 502. Unexpected exceptions return generic 500 responses with no details.
+Retryability remains exception metadata; no retries or fallback occur.
 
-| Provider failure | HTTP status | Retryable metadata |
+`X-Request-ID` compatibility is preserved: valid caller strings are echoed, otherwise generated.
+Every HTTP request also gets a fresh server UUID in `X-Gateway-Request-ID`, reused as
+`request_logs.id`. Caller IDs cannot create duplicate log primary keys or collide across tenants.
+`/healthz` checks liveness. `/readyz` separately reports real DB connectivity and provider key
+configuration; it does not validate migrations, upstream reachability, or provider credentials.
+`MAX_BODY_BYTES` limits declared and chunked bodies before parsing or provider dispatch.
+
+## Admin API and CLI
+
+Admin list endpoints use `offset` (default 0) and `limit` (default 50, maximum 100), returning
+`{data,total,offset,limit}`. Tenant/key responses use explicit schemas; listings and revocations
+never include raw keys or hashes. Only key creation returns `key`, once.
+
+| Method | Path | Purpose |
 | --- | --- | --- |
-| Timeout / upstream 408 or 504 | 504 | true |
-| Rate limit / upstream 429 | 429 | true |
-| Network error / upstream other 5xx / provider unconfigured | 503 | true |
-| Upstream request rejection / other 4xx | 400 | false |
-| Upstream authentication / 401 or 403 | 502 | false |
-| Malformed response or truncated stream | 502 | false |
+| POST / GET | `/admin/tenants` | Create / list tenants |
+| GET / PATCH | `/admin/tenants/{id}` | Inspect / change name, status, allowed_models |
+| POST / GET | `/admin/tenants/{id}/keys` | Create / list keys |
+| POST | `/admin/keys/{id}/revoke` | Revoke, idempotently |
+| GET | `/admin/usage` | Paginated aggregates |
 
-`upstream_status_code` is preserved on normalized provider exceptions when available. Retryability
-is metadata only. Upstream auth failures use 502 because the client's gateway credential may be
-valid. Errors before the first stream chunk retain their HTTP status; after headers are sent, an
-SSE `data: {"error":...}` event followed by `[DONE]` reports a failure with HTTP 200. Consumers must
-treat an error event as failure. Client disconnects cancel upstream work and close its HTTP response,
-including disconnects while waiting for the first chunk. Connect/read timeouts are per provider;
-read timeout measures inactivity, not total request duration.
+```bash
+export ADMIN_TOKEN=dev-admin-token  # Development only
+curl http://localhost:8000/admin/tenants -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"Team A","slug":"team-a","allowed_models":["mock-echo"]}'
+# Replace UUIDs with values from creation/list responses:
+curl http://localhost:8000/admin/tenants/TENANT_UUID/keys -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"name":"backend","expires_at":"2030-01-01T00:00:00Z"}'
+curl -X PATCH http://localhost:8000/admin/tenants/TENANT_UUID -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"status":"suspended"}'
+curl -X POST http://localhost:8000/admin/keys/KEY_UUID/revoke -H "Authorization: Bearer $ADMIN_TOKEN"
+curl 'http://localhost:8000/admin/usage?group_by=model&provider=mock&limit=20' -H "Authorization: Bearer $ADMIN_TOKEN"
+```
 
-## Model registry
+PowerShell:
 
-`backend/models.yaml` is validated during app startup; malformed YAML, invalid fields, duplicate
-aliases or qualified IDs, missing files, and empty registries prevent startup.
+```powershell
+$adminHeaders = @{Authorization='Bearer dev-admin-token'} # Development only
+$tenant = Invoke-RestMethod http://localhost:8000/admin/tenants -Method Post -Headers $adminHeaders -ContentType application/json -Body '{"name":"Team A","slug":"team-a","allowed_models":["mock-echo"]}'
+$key = Invoke-RestMethod "http://localhost:8000/admin/tenants/$($tenant.id)/keys" -Method Post -Headers $adminHeaders -ContentType application/json -Body '{"name":"backend"}'
+Invoke-RestMethod "http://localhost:8000/admin/tenants/$($tenant.id)" -Method Patch -Headers $adminHeaders -ContentType application/json -Body '{"status":"suspended"}'
+Invoke-RestMethod "http://localhost:8000/admin/keys/$($key.id)/revoke" -Method Post -Headers $adminHeaders
+Invoke-RestMethod 'http://localhost:8000/admin/usage?group_by=model&provider=mock&limit=20' -Headers $adminHeaders
+```
+
+`/admin/usage` supports `tenant_id`, canonical `model`, `provider`, `from` (inclusive), `to`
+(exclusive), and `group_by=day|model|provider|tenant`. Dates require a timezone; day buckets use UTC.
+Responses contain requests, success/error counts, prompt/completion/total tokens, total Decimal cost
+(JSON string), average latency, and continuous p95 latency. Unknown-model failures form null model/
+provider groups when unfiltered. Percentiles describe recorded request latency, including failures.
+
+CLI commands work in bash and PowerShell (or through `docker compose exec -T api python -m app.cli`):
+
+```sh
+uv run --directory backend python -m app.cli create-tenant --name 'Team B' --slug team-b
+uv run --directory backend python -m app.cli create-key --tenant-id TENANT_UUID --name backend
+uv run --directory backend python -m app.cli seed
+```
+
+## Request accounting, costs, and privacy
+
+Every authenticated completion reaching `Gateway.complete` or `Gateway.stream` submits exactly one
+log record, including resolution failures, denied models, provider errors, unexpected errors, and
+client disconnects. Auth failures, parsing failures, health, admin, and model-list requests do not
+reach those service methods and are not request-log rows. For streaming errors, `http_status` is
+the actual downstream status (200 after headers); `status=error` and `error_type` retain the failure.
+Disconnects use `error_type=client_disconnected`, including before the first upstream chunk.
+
+Registry prices are parsed directly as Decimal and snapshotted before dispatch. The pure cost
+function computes `(prompt_tokens * input_price + completion_tokens * output_price) / 1_000_000`
+and rounds half up to eight decimal places. Money never uses binary float arithmetic. Sample prices
+are illustrative: verify them before using paid providers. DB rows retain snapshots even after a
+registry change. This is accounting data, not a guarantee of provider billing equivalence.
+
+Provider-reported usage is preferred. A stream without usage estimates completion tokens as
+`ceil(UTF-8 output bytes / 4)`, and prompt tokens as the sum of per-message byte estimates plus four
+tokens per message and two for framing. This deliberately cheap approximation varies by language,
+provider, and model. Such rows set `usage_estimated=true`. Errors before any output with no reported
+usage record zero tokens/cost as **unknown estimated usage**, not proof of no upstream charge.
+Partial streams retain known cumulative usage or estimate output generated so far. TTFT measures
+the first nonempty content delta; role-only chunks do not count. Total latency excludes queue flush.
+
+`UsageLogger` submits with `put_nowait` to a bounded queue. A background worker batches records and
+throttled key touches into transactions. Full queues drop records, increment `dropped_records`, and
+emit a warning. DB write failures increment `failed_records`; they do not affect the completion.
+Shutdown drains up to `USAGE_SHUTDOWN_TIMEOUT` then drops remaining work. The queue is in memory:
+process crashes, shutdown deadlines, overload, and DB failures can lose logs. Durable delivery and
+metrics are later work. No provider retries are hidden in this writer.
+
+Bodies default to SQL NULL. Only `LOG_REQUEST_BODIES=true` stores parsed supported request fields
+and normalized responses (stream chunks under `response_body.chunks`). No headers, tenant keys,
+hashes, or provider secrets are attached. Body logging can retain confidential prompts, personal
+data, and secrets users put in message text; it also increases memory/disk use and has no automatic
+retention policy. Enable only with a suitable data policy. Structured JSON operational logs use a
+safe field list and redact configured secrets; they never include bodies or raw exception messages.
+
+## Configuration and production
+
+Every variable and default is in `.env.example`: provider keys/URLs/timeouts, HTTP pool limits,
+database URL/schema/pool/timeouts, auth TTL/capacity/throttling, body size, logging queue/batch/flush/
+shutdown settings, and `LOG_REQUEST_BODIES`. `USAGE_LOGGING_ENABLED=false` is an explicit diagnostic
+switch for the acceptance benchmark; it disables accounting, not authentication or last-used updates.
+
+`APP_ENV=production` (and `test`) rejects missing, short (<32-character), or known development
+`ADMIN_TOKEN` / `KEY_HASH_SECRET` values. Generate independent secrets, for example using
+`python -c "import secrets; print(secrets.token_urlsafe(32))"` twice, then configure them through your
+deployment environment. Validation hides input values in error messages. Production never runs
+migrations automatically. The supplied Compose setup is for development with reload; use the image's
+default command for production and explicitly configure DB credentials and deployment networking.
+
+## Model registry and providers
+
+`backend/models.yaml` is loaded and validated on startup. Missing/invalid files, duplicate aliases or
+qualified IDs, bad metadata, and empty registries fail startup. Both aliases and registered
+`provider/upstream_model` names work. Disabled models cannot be resolved. Restart after YAML edits.
 
 ```yaml
 models:
-  - name: mock-echo                 # unique gateway alias, no slash/whitespace
-    provider: mock                  # openai | groq | gemini | mock
-    upstream_model: echo            # unique within this provider
-    input_price_per_1m: 0            # nonnegative illustrative USD metadata
+  - name: mock-echo
+    provider: mock            # openai | groq | gemini | mock
+    upstream_model: echo
+    input_price_per_1m: 0     # Decimal USD metadata
     output_price_per_1m: 0
-    tier: small                     # small | medium | powerful
-    context_window: 8192            # positive integer
+    tier: small               # small | medium | powerful; unused for selection
+    context_window: 8192
     enabled: true
 ```
-
-Clients can use an alias or `provider/upstream_model`. Arbitrary unregistered upstream models are
-rejected. Disabled entries cannot be resolved or listed. Prices and capability metadata are stored
-but unused; sample prices are illustrative and must be reviewed before cost tracking. Model
-availability also depends on the account. Restart after changing the YAML file.
-
-To switch providers, change only the request's `model` to `mock/echo`, `openai/gpt-4o-mini`,
-`groq/llama-3.3-70b-versatile`, or `gemini/gemini-2.5-flash`. Configure the corresponding provider key;
-the gateway base URL and gateway key remain unchanged. For the SDK demo, set `GATEWAY_MODEL`.
-
-## Provider interface and choices
 
 ```python
 class LLMProvider(ABC):
@@ -171,62 +359,98 @@ class LLMProvider(ABC):
     def stream(self, request: ProviderRequest) -> AsyncGenerator[NormalizedChunk, None]: ...
 ```
 
-Concrete `stream` implementations are async generators, a closable `AsyncIterator`. `ProviderRequest`
-holds the validated chat request, resolved upstream ID, and optional mock-only failure injection.
-An adapter must close upstream resources on generator close/cancellation, preserve usage and finish
-reasons, and raise our `ProviderError` hierarchy. Its constructor receives the lifespan-managed shared
-httpx client, credentials, endpoint, and connect/read timeouts. The client is closed on shutdown.
-
-All three real adapters use OpenAI-compatible endpoints: [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions),
+Real adapters use [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions),
 [Groq compatibility](https://console.groq.com/docs/openai), and
-[Gemini compatibility](https://ai.google.dev/gemini-api/docs/openai). This shares the HTTP/SSE transport
-without a provider SDK. OpenAI/Groq system messages pass through. Gemini's endpoint maps system
-instructions and finish reasons to its native protocol; our adapter maps `developer` to `system`.
-Standard finish reasons and token usage are validated; Groq's `x_groq.usage` extension is supported.
-Stream usage is optional and requested with `stream_options.include_usage`; missing full-response
-usage is treated as a malformed response rather than inventing token counts. Unknown finish reasons
-and malformed/truncated streams fail explicitly.
+[Gemini compatibility](https://ai.google.dev/gemini-api/docs/openai). They share HTTP/SSE transport;
+Groq usage extensions normalize centrally, and Gemini maps developer messages to system messages.
+Usage and finish reasons are validated. Missing full-response usage is a protocol error; missing
+stream usage is estimated for accounting. Upstream responses are closed on cancellation, including
+idle streams under ASGI 2.0/2.4. Each real provider is enabled only with a configured API key.
 
-To add a provider: implement `LLMProvider`, normalize errors, add typed settings and `.env.example`
-entries, register the adapter only when its key is configured, extend the registry provider literal
-and readiness list, add model entries, and add respx success/error/stream/cancellation tests. These
-are explicit extension points, with no dependency on a database or future routing policy.
+Add an adapter by implementing the interface, normalizing errors, adding typed settings and registry
+provider support, and registering it only when configured. Add respx success/error/stream/cleanup
+tests. Adapters need no knowledge of persistence or tenant policy. Change only `model` to select
+`mock/echo`, `openai/gpt-4o-mini`, `groq/llama-3.3-70b-versatile`, or `gemini/gemini-2.5-flash`, subject
+to permissions and account availability. For the SDK demo set `GATEWAY_MODEL`.
 
-Mock responses echo the last user message with a fixed prefix, stable request-derived IDs, normal
-timestamps, whitespace-based fake token counts, and configurable latency. `max_tokens` and `stop`
-are applied to mock text; sampling controls have no effect on the deterministic mock. Inject failures
-using `X-Mock-Failure: timeout` or a model suffix such as `mock/echo:timeout`. Supported values:
-`timeout`, `rate_limit`, `unavailable`, `bad_request`, `auth_error`, `malformed_stream`. The latter
-fails after a valid initial chunk when streaming. Failure headers never affect real providers.
+Mock replies are deterministic, with fake whitespace token counts and configurable latency. Use
+`X-Mock-Failure` or a suffix like `mock/echo:timeout` for `timeout`, `rate_limit`, `unavailable`,
+`bad_request`, `auth_error`, or `malformed_stream`. Failure headers do not affect real providers.
 
-## Verification
+## Verification and benchmark
 
-`make lint typecheck test` runs Ruff, strict mypy (application, tests, example), and pytest. Tests
-use mock or respx only and need no real keys. Coverage is enforced at 85% across providers,
-registry, and gateway. Tests include provider error normalization, API errors/auth, model-only
-provider switching, SDK interoperability, and raw ASGI disconnects that verify cancellation and
-HTTP response closure. CI runs these checks on Python 3.11/3.12/3.13 and boots the Compose stack.
-An actual paid-provider smoke test requires your credentials and a supported registered model.
+Integration tests use the **real Compose PostgreSQL server**, a separate `gateway_test` database,
+and a fresh UUID-named schema per test, dropped afterward. Tests do not silently skip when the DB is
+unavailable. Prepare once (bash and PowerShell):
+
+```sh
+docker compose up --detach --wait postgres
+docker compose exec -T postgres createdb -U gateway gateway_test
+uv run --directory backend --frozen pytest
+```
+
+If `gateway_test` already exists, omit `createdb`. `TEST_DATABASE_URL` overrides the local test URL.
+The role needs permission to create schemas in this test database. No test uses the application DB.
+Windows tests use a selector event loop for asyncpg. CI tests Python 3.11/3.12/3.13 against pgvector
+PostgreSQL and separately builds/migrates/seeds the runtime stack and exercises the official SDK.
+
+The Linux Docker test profile is also reproducible from either shell:
+
+```sh
+docker compose --profile test build tests
+docker compose --profile test run --rm tests
+docker compose --profile test run --rm --entrypoint /app/.venv/bin/python tests -m scripts.benchmark
+```
+
+Coverage measures the entire app at a 90% minimum, including greenlet/thread switches used by
+SQLAlchemy. Tests cover auth, tenant isolation, admin CRUD/pagination/aggregates, Decimal costs,
+estimated usage, body privacy, full queues, failed writers, shutdown, disconnects, and exactly-once
+record submission for 200 requests with 20 concurrent. Real paid-provider smoke tests still require
+your credentials. The benchmark performs five alternating pairs of 200 mock requests at concurrency
+20, with warm auth, real PostgreSQL, real loopback HTTP through Uvicorn, and coverage disabled. It reports all
+trials, median mean/p50/p95 latency, throughput, persisted row counts, and a paired 95% Student-t
+interval for the mean-latency difference. Garbage is collected between trials; GC remains enabled
+during timing. Five pairs give a noisy estimate, not an equivalence guarantee. This isolates accounting
+overhead in a local HTTP deployment; it is not a paid-provider or internet-network performance claim. Results from this implementation
+are recorded in `backend/benchmark-results.json` after verification.
+
+Measured on this local Docker setup (five pairs, 200 requests per trial, 20 concurrent, zero mock
+latency; values below are medians across trials):
+
+| Measurement | Logging disabled | Logging enabled |
+| --- | --- | --- |
+| HTTP mean request latency | 61.364 ms | 58.422 ms |
+| HTTP p50 | 55.292 ms | 50.359 ms |
+| HTTP p95 | 115.079 ms | 115.644 ms |
+| HTTP throughput | 300.360 req/s | 318.132 req/s |
+
+The paired mean-latency difference was -0.950 ms, with a 95% t interval of [-9.429, 7.529] ms:
+this HTTP sample does not distinguish an increase. All 1,005 enabled records (1,000 measured plus
+five warm-ups) persisted; no records failed or dropped. A separate, more sensitive in-process ASGI
+diagnostic measured 4.986 ms disabled versus 5.975 ms enabled, with a paired difference of +0.937 ms
+and interval [0.034, 1.840] ms. Thus strict zero overhead is **not** established; accounting has a
+detectable cost when network/server overhead is removed. Both sets of individual trials are retained
+in the results file. Treat these as local acceptance measurements, not production capacity promises.
 
 ## 12-phase roadmap
 
-1. **Foundation and unified gateway** — implemented here.
-2. Multi-tenancy, API keys, usage logging.
+1. Foundation and unified gateway - complete.
+2. Multi-tenancy, API keys, request logging and cost tracking - implemented here.
 3. Retries and fallback.
 4. Load balancing and circuit breaker.
 5. Rate limiting and budgets.
 6. Exact and semantic caching.
 7. Cache safety and invalidation.
 8. Model routing.
-9. Evaluation engine and quality-checked cascading.
+9. Evaluation and quality-checked cascading.
 10. Observability.
 11. Admin dashboard.
 12. Benchmarking and hardening.
 
 ## Deferred to later phases
 
-Database/Redis usage and migrations; tenants and per-tenant keys; persistent usage and cost logging;
-retries and fallback; load balancing and circuit breakers; rate limits and budgets; caching,
-embeddings, cache safety and invalidation; policy-based routing; evaluations and quality cascades;
-metrics/tracing; dashboard; benchmarking and production hardening. No working-looking stubs for
-these features are exposed. Structured request logging belongs to this foundation phase.
+Provider retries/fallback; load balancing and circuit breakers; rate limits/budgets; response caches,
+embeddings, cache invalidation; model routing policy; evaluations/cascades; metrics/tracing and
+Prometheus/Grafana; dashboard; broad benchmarking/production hardening; monthly log partitioning,
+retention automation, and durable logging. Redis is unused. The small auth lookup cache and narrow
+logging benchmark are explicit Phase 2 requirements, not implementations of later roadmap phases.

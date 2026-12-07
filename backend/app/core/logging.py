@@ -29,7 +29,9 @@ class JsonFormatter(logging.Formatter):
 
 def configure_logging(settings: Settings) -> None:
     keys = [
-        settings.gateway_api_key,
+        settings.admin_token,
+        settings.key_hash_secret,
+        settings.database_url,
         settings.openai_api_key,
         settings.groq_api_key,
         settings.gemini_api_key,

@@ -1,0 +1,89 @@
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.auth import AuthContext
+from app.core.config import Settings
+from app.core.errors import GatewayError
+from app.core.keys import key_prefix, verify_key
+from app.db.session import SessionFactory
+from app.repositories.keys import KeyRepository
+from app.services.usage_logger import UsageLogger
+
+
+@dataclass(frozen=True)
+class KeySnapshot:
+    context: AuthContext
+    digest: str
+    status: str
+    tenant_status: str
+    expires_at: datetime | None
+
+
+class Authenticator:
+    def __init__(self, sessions: SessionFactory, settings: Settings, activity: UsageLogger) -> None:
+        self.sessions, self.settings, self.activity = sessions, settings, activity
+        self.cache: dict[str, tuple[float, KeySnapshot]] = {}
+
+    async def lookup(self, prefix: str) -> KeySnapshot | None:
+        now = time.monotonic()
+        cached = self.cache.get(prefix)
+        if cached and cached[0] > now:
+            return cached[1]
+        self.cache.pop(prefix, None)
+        async with self.sessions() as session:
+            row = await KeyRepository(session).lookup(prefix)
+            if row is None:
+                return None
+            key, tenant = row
+            snapshot = KeySnapshot(
+                AuthContext(
+                    tenant.id,
+                    tenant.slug,
+                    key.id,
+                    tuple(tenant.allowed_models) if tenant.allowed_models is not None else None,
+                ),
+                key.key_hash,
+                key.status,
+                tenant.status,
+                key.expires_at,
+            )
+        if self.settings.auth_cache_ttl:
+            if len(self.cache) >= self.settings.auth_cache_max_entries:
+                self.cache.pop(next(iter(self.cache)))
+            self.cache[prefix] = (now + self.settings.auth_cache_ttl, snapshot)
+        return snapshot
+
+    async def authenticate(self, raw: str) -> AuthContext:
+        prefix = key_prefix(raw)
+        invalid = GatewayError(
+            401, "Invalid or missing API key.", "invalid_api_key", "authentication_error"
+        )
+        if prefix is None:
+            raise invalid
+        try:
+            snapshot = await self.lookup(prefix)
+        except SQLAlchemyError as exc:
+            raise GatewayError(
+                503, "Authentication is temporarily unavailable.", "auth_unavailable"
+            ) from exc
+        # Always perform a digest comparison, including unknown prefixes.
+        valid = verify_key(
+            raw,
+            snapshot.digest if snapshot else "0" * 64,
+            self.settings.key_hash_secret.get_secret_value(),
+        )
+        if not valid or snapshot is None or snapshot.status != "active":
+            raise invalid
+        if snapshot.expires_at and snapshot.expires_at <= datetime.now(UTC):
+            raise invalid
+        if snapshot.tenant_status != "active":
+            raise GatewayError(403, "Access is forbidden.", "tenant_suspended", "permission_error")
+        self.activity.touch(snapshot.context.api_key_id)
+        return snapshot.context
+
+
+def model_allowed(context: AuthContext, alias: str) -> bool:
+    return context.allowed_models is None or alias in context.allowed_models

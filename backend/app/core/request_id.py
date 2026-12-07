@@ -2,6 +2,7 @@ import logging
 import re
 import time
 import uuid
+from datetime import UTC, datetime
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
@@ -23,6 +24,10 @@ class RequestIDMiddleware:
             candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else uuid.uuid4().hex
         )
         scope.setdefault("state", {})["request_id"] = request_id
+        gateway_id = uuid.uuid4()
+        scope["state"]["gateway_request_id"] = gateway_id
+        scope["state"]["gateway_started_at"] = time.perf_counter()
+        scope["state"]["gateway_created_at"] = datetime.now(UTC)
         started = time.monotonic()
         status = 500
         response_started = False
@@ -33,6 +38,7 @@ class RequestIDMiddleware:
                 status = message["status"]
                 response_started = True
                 MutableHeaders(scope=message)["X-Request-ID"] = request_id
+                MutableHeaders(scope=message)["X-Gateway-Request-ID"] = str(gateway_id)
             await send(message)
 
         try:

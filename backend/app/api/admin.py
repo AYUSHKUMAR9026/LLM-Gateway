@@ -1,0 +1,119 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import AwareDatetime
+
+from app.core.auth import authenticate_admin
+from app.core.errors import GatewayError
+from app.repositories.keys import KeyRepository
+from app.repositories.tenants import TenantRepository
+from app.repositories.usage import GroupBy, UsageRepository
+from app.schemas.admin import (
+    KeyCreate,
+    KeyCreated,
+    KeyView,
+    Page,
+    TenantCreate,
+    TenantPatch,
+    TenantView,
+    UsageView,
+)
+from app.services.admin import AdminService
+
+router = APIRouter(prefix="/admin", dependencies=[Depends(authenticate_admin)])
+Offset = Annotated[int, Query(ge=0)]
+Limit = Annotated[int, Query(ge=1, le=100)]
+
+
+def service(request: Request) -> AdminService:
+    return AdminService(
+        request.app.state.database.sessions,
+        request.app.state.settings,
+        request.app.state.gateway.models,
+    )
+
+
+@router.post("/tenants", status_code=201)
+async def create_tenant(data: TenantCreate, request: Request) -> TenantView:
+    return await service(request).create_tenant(data)
+
+
+@router.get("/tenants")
+async def tenants(request: Request, offset: Offset = 0, limit: Limit = 50) -> Page[TenantView]:
+    async with request.app.state.database.sessions() as session:
+        rows, total = await TenantRepository(session).page(offset, limit)
+    return Page(
+        data=[TenantView.model_validate(row) for row in rows],
+        total=total,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get("/tenants/{tenant_id}")
+async def tenant(tenant_id: UUID, request: Request) -> TenantView:
+    return await service(request).tenant(tenant_id)
+
+
+@router.patch("/tenants/{tenant_id}")
+async def update_tenant(tenant_id: UUID, data: TenantPatch, request: Request) -> TenantView:
+    return await service(request).update_tenant(tenant_id, data)
+
+
+@router.post("/tenants/{tenant_id}/keys", status_code=201)
+async def create_key(tenant_id: UUID, data: KeyCreate, request: Request) -> KeyCreated:
+    return await service(request).create_key(tenant_id, data)
+
+
+@router.get("/tenants/{tenant_id}/keys")
+async def keys(
+    tenant_id: UUID, request: Request, offset: Offset = 0, limit: Limit = 50
+) -> Page[KeyView]:
+    await service(request).tenant(tenant_id)
+    async with request.app.state.database.sessions() as session:
+        rows, total = await KeyRepository(session).page(tenant_id, offset, limit)
+    return Page(
+        data=[KeyView.model_validate(row) for row in rows], total=total, offset=offset, limit=limit
+    )
+
+
+@router.post("/keys/{key_id}/revoke")
+async def revoke(key_id: UUID, request: Request) -> KeyView:
+    return await service(request).revoke(key_id)
+
+
+@router.get("/usage")
+async def usage(
+    request: Request,
+    tenant_id: UUID | None = None,
+    model: str | None = None,
+    provider: str | None = None,
+    group_by: GroupBy = "day",
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    offset: Offset = 0,
+    limit: Limit = 50,
+) -> Page[UsageView]:
+    if start is not None and end is not None and start >= end:
+        raise GatewayError(400, "from must precede to.", "invalid_time_range")
+    async with request.app.state.database.sessions() as session:
+        rows, total = await UsageRepository(session).aggregate(
+            group_by, tenant_id, model, provider, start, end, offset, limit
+        )
+    for row in rows:
+        value = row["group"]
+        row["group"] = (
+            value.isoformat()
+            if isinstance(value, datetime)
+            else (str(value) if value is not None else None)
+        )
+        row["p95_latency_ms"] = Decimal(str(row["p95_latency_ms"]))
+    return Page(
+        data=[UsageView.model_validate(row) for row in rows],
+        total=total,
+        offset=offset,
+        limit=limit,
+    )

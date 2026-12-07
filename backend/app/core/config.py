@@ -1,16 +1,51 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[3] / ".env", extra="ignore"
+        env_file=Path(__file__).resolve().parents[3] / ".env",
+        extra="ignore",
+        hide_input_in_errors=True,
     )
 
-    gateway_api_key: SecretStr = Field(default=SecretStr("local-dev-key"), min_length=1)
+    app_env: Literal["dev", "test", "production"] = "dev"
+    admin_token: SecretStr = SecretStr("dev-admin-token")
+    key_hash_secret: SecretStr = SecretStr("dev-key-hash-secret")
+    database_url: SecretStr = SecretStr(
+        "postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:55432/gateway"
+    )
+    db_schema: str = Field(default="public", pattern=r"^[a-z_][a-z0-9_]*$")
+    db_pool_size: int = Field(default=10, gt=0)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout: float = Field(default=5, gt=0)
+    db_connect_timeout: float = Field(default=5, gt=0)
+    db_command_timeout: float = Field(default=10, gt=0)
+    auth_cache_ttl: float = Field(default=10, ge=0)
+    auth_cache_max_entries: int = Field(default=10000, gt=0)
+    key_last_used_interval: float = Field(default=60, gt=0)
+    max_body_bytes: int = Field(default=1048576, gt=0)
+    log_request_bodies: bool = False
+    usage_logging_enabled: bool = True
+    usage_queue_size: int = Field(default=10000, gt=0)
+    usage_batch_size: int = Field(default=100, gt=0)
+    usage_flush_interval: float = Field(default=0.2, gt=0)
+    usage_shutdown_timeout: float = Field(default=10, gt=0)
+
+    @model_validator(mode="after")
+    def secure_settings(self) -> "Settings":
+        if self.app_env != "dev":
+            for secret in (self.admin_token, self.key_hash_secret):
+                value = secret.get_secret_value()
+                if len(value) < 32 or value in ("dev-admin-token", "dev-key-hash-secret"):
+                    raise ValueError(
+                        "Outside dev, ADMIN_TOKEN and KEY_HASH_SECRET must be strong secrets"
+                    )
+        return self
+
     models_path: Path = Path(__file__).resolve().parents[2] / "models.yaml"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     openai_api_key: SecretStr | None = None

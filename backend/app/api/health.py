@@ -1,6 +1,5 @@
-from typing import Any
-
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
 from app.services.gateway import Gateway
 
@@ -13,12 +12,17 @@ async def health() -> dict[str, str]:
 
 
 @router.get("/readyz")
-async def ready(request: Request) -> dict[str, Any]:
+async def ready(request: Request) -> JSONResponse:
     gateway: Gateway = request.app.state.gateway
-    return {
-        "status": "ready",
-        "providers": {
-            name: {"configured": name in gateway.providers}
-            for name in ("mock", "openai", "groq", "gemini")
+    connected = await request.app.state.database.ready()
+    return JSONResponse(
+        {
+            "status": "ready" if connected else "not_ready",
+            "database": {"connected": connected},
+            "providers": {
+                name: {"configured": name in gateway.providers}
+                for name in ("mock", "openai", "groq", "gemini")
+            },
         },
-    }
+        status_code=200 if connected else 503,
+    )

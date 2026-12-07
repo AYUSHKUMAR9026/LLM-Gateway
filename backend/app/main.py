@@ -4,15 +4,19 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI
 
-from app.api import chat, health, models
+from app.api import admin, chat, health, models
 from app.core.auth import authenticate
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import RequestIDMiddleware
+from app.db.session import Database
 from app.providers.registry import build_providers
 from app.registry.models import ModelRegistry
+from app.services.auth import Authenticator
 from app.services.gateway import Gateway
+from app.services.usage_logger import UsageLogger
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -21,6 +25,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = settings or Settings()
         configure_logging(config)
         registry = ModelRegistry.load(config.models_path)
+        database = Database(config)
+        writer = UsageLogger(database.sessions, config)
+        writer.start()
         async with httpx.AsyncClient(
             limits=httpx.Limits(
                 max_connections=config.http_max_connections,
@@ -28,14 +35,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         ) as client:
             app.state.settings = config
+            app.state.database = database
+            app.state.usage_logger = writer
+            app.state.authenticator = Authenticator(database.sessions, config, writer)
             app.state.http_client = client
             app.state.gateway = Gateway(registry, build_providers(config, client))
-            yield
+            try:
+                yield
+            finally:
+                await writer.close()
+                await database.close()
 
-    app = FastAPI(title="LLM Gateway", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="LLM Gateway", version="0.2.0", lifespan=lifespan)
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestIDMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(admin.router)
     for router in (chat.router, models.router):
         app.include_router(router, prefix="/v1", dependencies=[Depends(authenticate)])
     return app

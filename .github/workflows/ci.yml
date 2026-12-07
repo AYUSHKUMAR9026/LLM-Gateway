@@ -17,19 +17,29 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
+      - run: |
+          docker compose up --detach --wait postgres
+          docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
+      - if: always()
+        run: docker compose down
   compose:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
       - run: make up
+      - run: make migrate
       - run: |
           curl --fail http://localhost:8000/healthz
           curl --fail http://localhost:8000/readyz
-          curl --fail http://localhost:8000/v1/chat/completions \
-            -H 'Authorization: Bearer local-dev-key' \
-            -H 'Content-Type: application/json' \
-            -d '{"model":"mock-echo","messages":[{"role":"user","content":"hello"}]}'
+          seed=$(docker compose exec -T api python -m app.cli seed)
+          export GATEWAY_TENANT_KEY=$(printf '%s' "$seed" | python -c 'import json,sys; print(json.load(sys.stdin)["key"])')
+          uv run --directory backend --frozen python ../examples/openai_client_demo.py
+        env:
+          UV_PYTHON: "3.12"
       - if: failure()
         run: docker compose logs
       - if: always()
