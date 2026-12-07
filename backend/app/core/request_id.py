@@ -24,7 +24,10 @@ class RequestIDMiddleware:
             candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else uuid.uuid4().hex
         )
         scope.setdefault("state", {})["request_id"] = request_id
-        gateway_id = uuid.uuid4()
+        try:
+            gateway_id = uuid.UUID(Headers(scope=scope).get("x-gateway-request-id", ""))
+        except ValueError:
+            gateway_id = uuid.uuid4()
         scope["state"]["gateway_request_id"] = gateway_id
         scope["state"]["gateway_started_at"] = time.perf_counter()
         scope["state"]["gateway_created_at"] = datetime.now(UTC)

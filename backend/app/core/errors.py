@@ -26,6 +26,9 @@ def error_body(message: str, code: str, error_type: str = "server_error") -> dic
 
 def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONResponse:
     headers = {"X-Request-ID": getattr(request.state, "request_id", "unknown")}
+    report = getattr(request.state, "execution_report", None)
+    if report is not None:
+        headers.update(report.headers())
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
     return JSONResponse(body, status_code=status, headers=headers)
@@ -40,7 +43,13 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ProviderError)
     async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
-        return error_response(request, exc.status_code, error_body(exc.message, exc.code))
+        response = error_response(request, exc.status_code, error_body(exc.message, exc.code))
+        if exc.status_code == 429 and exc.retry_after is not None:
+            import math
+
+            maximum = request.app.state.settings.retry_after_max_seconds
+            response.headers["Retry-After"] = str(math.ceil(min(exc.retry_after, maximum)))
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

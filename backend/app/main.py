@@ -24,7 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         config = settings or Settings()
         configure_logging(config)
-        registry = ModelRegistry.load(config.models_path)
+        registry = ModelRegistry.load(config.models_path, config.fallback_max_chain_length)
         database = Database(config)
         writer = UsageLogger(database.sessions, config)
         writer.start()
@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.usage_logger = writer
             app.state.authenticator = Authenticator(database.sessions, config, writer)
             app.state.http_client = client
-            app.state.gateway = Gateway(registry, build_providers(config, client))
+            app.state.gateway = Gateway(registry, build_providers(config, client), config)
             try:
                 yield
             finally:

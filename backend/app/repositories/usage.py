@@ -2,10 +2,11 @@ from datetime import datetime
 from typing import Any, Literal, cast
 from uuid import UUID
 
-from sqlalchemy import Float, Table, case, func, insert, select
+from sqlalchemy import Float, Table, case, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import RequestLog
+from app.db.models import RequestAttempt, RequestLog
 
 GroupBy = Literal["day", "model", "provider", "tenant"]
 
@@ -15,8 +16,36 @@ class UsageRepository:
         self.session = session
 
     async def insert(self, records: list[dict[str, Any]]) -> None:
-        if records:
-            await self.session.execute(insert(cast(Table, RequestLog.__table__)), records)
+        if not records:
+            return
+        # First occurrence wins, including duplicates within this batch.
+        unique = {record["id"]: record for record in reversed(records)}
+        rows = [{k: v for k, v in row.items() if k != "attempt_rows"} for row in unique.values()]
+        inserted = set(
+            await self.session.scalars(
+                insert(cast(Table, RequestLog.__table__))
+                .on_conflict_do_nothing(index_elements=["id"])
+                .returning(RequestLog.id),
+                rows,
+            )
+        )
+        attempts = [
+            dict(attempt, request_log_id=key)
+            for key, record in unique.items()
+            if key in inserted
+            for attempt in record.get("attempt_rows", [])
+        ]
+        if attempts:
+            await self.session.execute(insert(cast(Table, RequestAttempt.__table__)), attempts)
+
+    async def attempts(self, request_id: UUID) -> list[RequestAttempt]:
+        return list(
+            await self.session.scalars(
+                select(RequestAttempt)
+                .where(RequestAttempt.request_log_id == request_id)
+                .order_by(RequestAttempt.attempt_number)
+            )
+        )
 
     async def aggregate(
         self,
@@ -44,6 +73,8 @@ class UsageRepository:
             func.sum(RequestLog.completion_tokens).label("completion_tokens"),
             func.sum(RequestLog.total_tokens).label("total_tokens"),
             func.sum(RequestLog.cost).label("total_cost"),
+            func.avg(case((RequestLog.fallback_used, 1.0), else_=0.0)).label("fallback_rate"),
+            func.avg(RequestLog.attempts).label("avg_attempts"),
             func.avg(RequestLog.latency_ms).label("avg_latency_ms"),
             func.percentile_cont(0.95)
             .within_group(RequestLog.latency_ms.cast(Float))

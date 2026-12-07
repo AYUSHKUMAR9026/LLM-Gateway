@@ -88,5 +88,22 @@ class UsageView(BaseModel):
     completion_tokens: int
     total_tokens: int
     total_cost: Decimal
+    fallback_rate: Decimal
+    avg_attempts: Decimal
     avg_latency_ms: Decimal
     p95_latency_ms: Decimal
+
+
+class AttemptView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    request_log_id: UUID
+    attempt_number: int
+    provider: str
+    upstream_model: str
+    status: Literal["success", "error"]
+    error_type: str | None
+    http_status: int | None
+    latency_ms: Decimal
+    backoff_ms_before: Decimal | None
+    created_at: datetime

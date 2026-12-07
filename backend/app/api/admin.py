@@ -12,6 +12,7 @@ from app.repositories.keys import KeyRepository
 from app.repositories.tenants import TenantRepository
 from app.repositories.usage import GroupBy, UsageRepository
 from app.schemas.admin import (
+    AttemptView,
     KeyCreate,
     KeyCreated,
     KeyView,
@@ -33,6 +34,7 @@ def service(request: Request) -> AdminService:
         request.app.state.database.sessions,
         request.app.state.settings,
         request.app.state.gateway.models,
+        request.app.state.authenticator,
     )
 
 
@@ -117,3 +119,10 @@ async def usage(
         offset=offset,
         limit=limit,
     )
+
+
+@router.get("/requests/{request_id}/attempts")
+async def attempts(request_id: UUID, request: Request) -> list[AttemptView]:
+    async with request.app.state.database.sessions() as session:
+        rows = await UsageRepository(session).attempts(request_id)
+    return [AttemptView.model_validate(row) for row in rows]

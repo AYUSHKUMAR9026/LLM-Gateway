@@ -10,6 +10,7 @@ class ProviderRequest:
     chat: ChatRequest
     upstream_model: str
     mock_failure: str | None = None
+    attempt_number: int = 1
 
 
 class LLMProvider(ABC):

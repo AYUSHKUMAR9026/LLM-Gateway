@@ -32,3 +32,12 @@ models:
     tier: medium
     context_window: 1048576
     enabled: true
+  - name: mock-primary
+    provider: mock
+    upstream_model: echo:unavailable
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    tier: small
+    context_window: 8192
+    enabled: true
+    fallbacks: [mock-echo]

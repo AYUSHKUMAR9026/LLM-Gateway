@@ -1,6 +1,7 @@
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -26,6 +27,11 @@ class Authenticator:
     def __init__(self, sessions: SessionFactory, settings: Settings, activity: UsageLogger) -> None:
         self.sessions, self.settings, self.activity = sessions, settings, activity
         self.cache: dict[str, tuple[float, KeySnapshot]] = {}
+
+    def evict(self, *, tenant_id: UUID | None = None, key_id: UUID | None = None) -> None:
+        for prefix, (_, snapshot) in list(self.cache.items()):
+            if snapshot.context.tenant_id == tenant_id or snapshot.context.api_key_id == key_id:
+                self.cache.pop(prefix, None)
 
     async def lookup(self, prefix: str) -> KeySnapshot | None:
         now = time.monotonic()

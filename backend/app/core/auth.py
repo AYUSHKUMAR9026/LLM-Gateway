@@ -1,4 +1,6 @@
+import asyncio
 import secrets
+import time
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -6,6 +8,7 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.core.errors import GatewayError
+from app.providers.errors import RequestDeadlineExceeded
 
 
 @dataclass(frozen=True)
@@ -19,7 +22,18 @@ class AuthContext:
 async def authenticate(request: Request) -> AuthContext:
     parts = request.headers.get("Authorization", "").split()
     token = parts[1] if len(parts) == 2 and parts[0].lower() == "bearer" else ""
-    context: AuthContext = await request.app.state.authenticator.authenticate(token)
+    if request.url.path == "/v1/chat/completions":
+        remaining = request.app.state.settings.request_deadline_seconds - (
+            time.perf_counter() - request.state.gateway_started_at
+        )
+        try:
+            context: AuthContext = await asyncio.wait_for(
+                request.app.state.authenticator.authenticate(token), max(0, remaining)
+            )
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
+    else:
+        context = await request.app.state.authenticator.authenticate(token)
     request.state.auth_context = context
     return context
 

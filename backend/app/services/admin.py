@@ -10,6 +10,7 @@ from app.registry.models import ModelRegistry
 from app.repositories.keys import KeyRepository
 from app.repositories.tenants import TenantRepository
 from app.schemas.admin import KeyCreate, KeyCreated, KeyView, TenantCreate, TenantPatch, TenantView
+from app.services.auth import Authenticator
 
 
 def missing() -> GatewayError:
@@ -21,8 +22,15 @@ def conflict() -> GatewayError:
 
 
 class AdminService:
-    def __init__(self, sessions: SessionFactory, settings: Settings, models: ModelRegistry) -> None:
+    def __init__(
+        self,
+        sessions: SessionFactory,
+        settings: Settings,
+        models: ModelRegistry,
+        authenticator: Authenticator | None = None,
+    ) -> None:
         self.sessions, self.settings, self.models = sessions, settings, models
+        self.authenticator = authenticator
 
     def validate_models(self, names: list[str] | None) -> None:
         aliases = {model.name for model in self.models.models}
@@ -59,7 +67,10 @@ class AdminService:
             if tenant is None:
                 raise missing()
             tenant = await repo.update(tenant, data.model_dump(exclude_unset=True))
-            return TenantView.model_validate(tenant)
+            result = TenantView.model_validate(tenant)
+        if self.authenticator:
+            self.authenticator.evict(tenant_id=tenant_id)
+        return result
 
     async def create_key(self, tenant_id: UUID, data: KeyCreate) -> KeyCreated:
         prefix, raw = generate_key()
@@ -83,7 +94,10 @@ class AdminService:
             key = await KeyRepository(session).revoke(key_id)
             if key is None:
                 raise missing()
-            return KeyView.model_validate(key)
+            result = KeyView.model_validate(key)
+        if self.authenticator:
+            self.authenticator.evict(key_id=key_id)
+        return result
 
     async def seed(self) -> KeyCreated:
         # PostgreSQL conflict handling makes repeated/concurrent seed runs tenant-idempotent.

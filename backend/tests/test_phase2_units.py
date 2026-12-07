@@ -65,7 +65,7 @@ def test_estimate() -> None:
     assert estimate_tokens("😀") == 1
     request = ChatRequest(model="mock-echo", messages=[Message(role="user", content="hello")])
     assert estimate_usage(request, "hi").total_tokens == 9
-    assert set(Base.metadata.tables) == {"tenants", "api_keys", "request_logs"}
+    assert set(Base.metadata.tables) == {"tenants", "api_keys", "request_logs", "request_attempts"}
 
 
 @pytest.mark.parametrize("env", ["production", "test"])
