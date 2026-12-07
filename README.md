@@ -843,3 +843,87 @@ for both revisions. Raw per-request measurements, transition events, summaries a
 interval are saved in `backend/benchmark-phase4.json`. No coverage or simultaneous test workload
 should run during measurement. The incident uses target offered load (80 req/s; actual timing is retained), a two-second failure
 window, 5 ms healthy responses and 40 ms failed attempts, so retry latency is measurable.
+
+### Phase 4 measured acceptance results
+
+The local Linux Docker suite passes **349 tests** with **99.9562%** total coverage, above the
+Phase 3 99.944% result. Health, balancing, executor and deployment provider construction have
+**100% coverage**. Ruff, formatting and strict mypy pass. Migration `0003` passed an isolated
+upgrade/downgrade/upgrade check. [Hosted implementation CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/47855066014)
+passed Python 3.11/3.12/3.13 plus the Compose migration and official SDK smoke test. The branch's
+latest hosted status is also reported with the delivered change.
+
+One complete Windows session compared Phase 3 `ac3a502` and the Phase 4 gateway source at `f8e80cb`.
+Both revisions used the same interpreter/dependencies, worker, warm auth, logging, PostgreSQL,
+loopback HTTP and high-resolution selector loop. The loop uses perf_counter time/resolution:
+default Windows asyncio may wake sub-15.6-ms timers early under active I/O, which invalidated an
+earlier incident run. Final figures below exclude interrupted runs, retained separately as
+`benchmark-phase4-interrupted*.json`. These local measurements do not predict production capacity;
+the measurement loop is explicit and may differ from a production server's default event loop.
+
+Happy path: five alternating pairs, 200 requests per trial, concurrency 20, no failures and zero
+mock latency. Table entries are medians of the five trial summaries.
+
+| Measurement | Phase 3 | Phase 4 |
+| --- | ---: | ---: |
+| Mean latency (ms) | 65.616 | 63.830 |
+| p50 (ms) | 51.446 | 47.733 |
+| p95 (ms) | 145.926 | 142.360 |
+| Throughput (req/s) | 292.969 | 300.618 |
+
+The paired mean-latency difference was **-1.234 ms**, with a 95% Student-t interval of
+**[-5.700, 3.232] ms**. It is **not statistically distinguishable from zero**. This is not evidence
+of negative overhead or equivalence; five pairs are a small, noisy local sample.
+
+Distribution: 2,000 requests per strategy over three deployments weighted 3:2:1; zero mock latency.
+
+| Strategy | Deployment 0 | Deployment 1 | Deployment 2 | Weighted nominal shares |
+| --- | ---: | ---: | ---: | --- |
+| `weighted_round_robin` | 50.00% | 33.35% | 16.65% | 50.00 / 33.33 / 16.67% |
+| `weighted_random` | 47.30% | 35.60% | 17.10% | 50.00 / 33.33 / 16.67% |
+| `least_inflight` | 33.75% | 32.95% | 33.30% | 50.00 / 33.33 / 16.67% |
+| `latency_ewma` | 52.30% | 10.40% | 37.30% | 50.00 / 33.33 / 16.67% |
+
+The weighted strategies fall within three binomial standard errors per share at N=2,000. Random
+sampling deviated by up to **2.7 percentage points**, which is visible rather than rounded away.
+The deterministic 12,000-draw unit test separately passes a two-percentage-point tolerance. P2C and
+EWMA do not target weighted request shares: zero-latency mocks leave little concurrent work for
+P2C to balance, while EWMA follows quantized local timing and exploration. Their shares should not
+be read as a weighted-random correctness test.
+
+Failover/recovery: five alternating enabled/disabled pairs, two deployments, target offered load
+80 req/s (actual starts retained; Windows scheduling lowers achieved rate), failure window t=1..3 s,
+healthy latency 5 ms and failing attempts 40 ms. Medians across five trials per mode:
+
+| Measurement | Breaker enabled | Breaker disabled |
+| --- | ---: | ---: |
+| Client error rate during incident | 0.00% | 0.00% |
+| First failed attempt to OPEN (ms) | 74.677 | N/A |
+| Extra p95 versus pre-incident latency (ms) | 7.418 | 46.491 |
+| Recovery to first returned traffic (ms) | 69.657 | 29.422 |
+| Failed upstream attempts per trial | 6 | 57 |
+
+Both modes served requests through retries, so no client-error-rate advantage is claimed. The
+measured benefit is fewer failed upstream attempts and lower extra p95; cooldown slightly delays
+rediscovery. Every enabled trial recovered to CLOSED with zero in-flight/probe slots. All
+**14,024/14,024** expected benchmark log rows persisted, with zero drops, write failures or client
+errors. These are descriptive incident measurements, not a confidence-bound guarantee for production.
+
+Raw per-request data, trial summaries and transition events: `backend/benchmark-phase4.json`.
+Compact benchmark summary: `backend/phase4-benchmark-summary.json`. Acceptance checklist and
+caveats: `backend/phase4-verification.json`. Full local test output: `backend/phase4-test-output.txt`.
+`benchmark-phase4.failure.json` is the preserved failure diagnostic from an earlier interrupted
+session, not the outcome of the complete final session.
+
+| Acceptance criterion | Result |
+| --- | --- |
+| 1. Weighted distribution and legacy configuration | PASS with documented Phase 4 health-status changes |
+| 2. Isolation and recovery | PASS |
+| 3. Client, rate-limit and auth outcomes | PASS |
+| 4. All-down behavior | PASS; last-resort admission preserves concurrency/deadline limits |
+| 5. In-flight correctness | PASS |
+| 6. Retry and fallback | PASS |
+| 7. Admin and secrecy | PASS |
+| 8. Benchmarks | PASS; complete-session raw JSON retained |
+| 9. Prior behaviors and local/hosted checks | PASS |
+| 10. Documentation and scope | PASS |

@@ -23,6 +23,22 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class MeasurementLoop(asyncio.SelectorEventLoop):
+    """Match timer resolution to perf_counter, including on Windows.
+
+    The default Windows monotonic clock can advertise a 15.6 ms resolution;
+    asyncio may then wake a 12.5 ms pacing timer immediately under active I/O.
+    Both revisions use this identical loop for every measured worker.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._clock_resolution = time.get_clock_info("perf_counter").resolution
+
+    def time(self) -> float:
+        return time.perf_counter()
+
+
 def summary(samples: list[float], elapsed: float) -> dict[str, float]:
     ordered = sorted(samples)
     return {
@@ -196,9 +212,16 @@ async def worker(args: argparse.Namespace) -> dict[str, Any]:
                                 await asyncio.sleep(0.0125)
                             await asyncio.gather(*pending)
 
+                        setup_elapsed = time.perf_counter() - start
+                        start = time.perf_counter()
                         await steady()
                         before_incident = [r["latency_ms"] for r in records if r["start_s"] < 1]
                         during = [r for r in records if 1 <= r["start_s"] < 3]
+                        if not before_incident or not during:
+                            raise RuntimeError(
+                                f"Missing incident phase samples: setup={setup_elapsed}, "
+                                f"starts={[r['start_s'] for r in records]}"
+                            )
                         opens = []
                         # Transition timestamps use the monotonic clock.
                         state = await app.state.gateway.health.snapshot("d0")
@@ -226,6 +249,7 @@ async def worker(args: argparse.Namespace) -> dict[str, Any]:
                             opens[0]["at_s"] - min(failures) if opens and failures else None
                         )
                     else:
+                        start = time.perf_counter()
                         await asyncio.gather(
                             *(call(i) for i in range(200 if args.scenario == "happy" else 2000))
                         )
@@ -269,12 +293,14 @@ def main() -> None:
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     if args.worker:
-        print(json.dumps(asyncio.run(worker(args))))
+        with asyncio.Runner(loop_factory=MeasurementLoop) as runner:
+            print(json.dumps(runner.run(worker(args))))
         return
     if args.phase3_source is None:
         parser.error("--phase3-source is required")
     result: dict[str, Any] = {
         "platform": platform.platform(),
+        "event_loop": "SelectorEventLoop using perf_counter time and timer resolution",
         "python": sys.version,
         "command": sys.argv,
         "paired_trials": [],

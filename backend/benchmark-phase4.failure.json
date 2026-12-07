@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend\\scripts\\benchmark_phase4.py",
+    "--worker",
+    "--source",
+    "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend",
+    "--scenario",
+    "incident"
+  ],
+  "returncode": 1,
+  "stderr": "Traceback (most recent call last):\n  File \"C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend\\scripts\\benchmark_phase4.py\", line 342, in <module>\n    main()\n  File \"C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend\\scripts\\benchmark_phase4.py\", line 272, in main\n    print(json.dumps(asyncio.run(worker(args))))\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Ayush Kumar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\asyncio\\runners.py\", line 195, in run\n    return runner.run(main)\n           ^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Ayush Kumar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\asyncio\\runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Ayush Kumar\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\asyncio\\base_events.py\", line 691, in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\n  File \"C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend\\scripts\\benchmark_phase4.py\", line 211, in worker\n    \"client_error_rate\": sum(r[\"status\"] != 200 for r in during)\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nZeroDivisionError: division by zero\n",
+  "stdout": ""
+}
