@@ -59,7 +59,7 @@ def test_stream(client: TestClient, auth: dict[str, str]) -> None:
         ("mock-echo:", 404),
         ("missing:timeout", 404),
         ("openai/gpt-4o-mini:timeout", 404),
-        ("openai/gpt-4o-mini", 502),
+        ("openai/gpt-4o-mini", 503),
     ],
 )
 def test_resolution(client: TestClient, auth: dict[str, str], model: str, status: int) -> None:
@@ -115,11 +115,11 @@ def test_invalid_json_and_http_errors(client: TestClient, auth: dict[str, str]) 
 @pytest.mark.parametrize(
     "failure,status,code",
     [
-        ("timeout", 502, "provider_timeout"),
-        ("rate_limit", 429, "provider_rate_limited"),
-        ("unavailable", 502, "provider_unavailable"),
+        ("timeout", 503, "provider_unavailable"),
+        ("rate_limit", 503, "provider_unavailable"),
+        ("unavailable", 503, "provider_unavailable"),
         ("bad_request", 400, "provider_bad_request"),
-        ("auth_error", 502, "provider_auth_error"),
+        ("auth_error", 503, "provider_unavailable"),
         ("typo", 400, "provider_bad_request"),
     ],
 )
@@ -139,7 +139,7 @@ def test_suffix_and_malformed_stream(client: TestClient, auth: dict[str, str]) -
     response = client.post(
         "/v1/chat/completions", json={**BODY, "model": "mock/echo:timeout"}, headers=auth
     )
-    assert response.status_code == 502
+    assert response.status_code == 503
     response = client.post(
         "/v1/chat/completions",
         json={**BODY, "stream": True},
@@ -151,7 +151,7 @@ def test_suffix_and_malformed_stream(client: TestClient, auth: dict[str, str]) -
     response = client.post(
         "/v1/chat/completions", json=BODY, headers={**auth, "X-Mock-Failure": "malformed_stream"}
     )
-    assert response.status_code == 502
+    assert response.status_code == 503
 
 
 def test_health_models_and_lifespan(client: TestClient, auth: dict[str, str]) -> None:

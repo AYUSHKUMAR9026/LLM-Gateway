@@ -8,3 +8,5 @@ __pycache__/
 htmlcov/
 coverage.json
 *.egg-info/
+
+backend/.benchmark-phase3/

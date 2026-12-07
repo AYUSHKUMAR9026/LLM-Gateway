@@ -44,7 +44,7 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ProviderError)
     async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
         response = error_response(request, exc.status_code, error_body(exc.message, exc.code))
-        if exc.status_code == 429 and exc.retry_after is not None:
+        if exc.status_code in (429, 503) and exc.retry_after is not None:
             import math
 
             maximum = request.app.state.settings.retry_after_max_seconds

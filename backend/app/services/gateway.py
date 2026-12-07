@@ -1,3 +1,4 @@
+import inspect
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
@@ -10,12 +11,13 @@ from app.registry.models import ModelEntry, ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
 from app.services.accounting import RequestAccounting
 from app.services.auth import model_allowed
+from app.services.balancing import BalancedSelector
 from app.services.executor import (
     CandidateSelector,
     ExecutionReport,
     Executor,
-    StaticFallbackSelector,
 )
+from app.services.health import InMemoryHealthStore
 
 
 class Gateway:
@@ -30,13 +32,38 @@ class Gateway:
     ) -> None:
         self.models = models
         self.providers = providers
-        self.selector = selector or StaticFallbackSelector(models)
-        self.executor = executor or Executor(providers, settings or Settings())
+        config = settings or Settings()
+        self.health = InMemoryHealthStore(config.health)
+        self.available = {
+            d.id
+            for m in models.models
+            for d in m.routes()
+            if (
+                "deployment:" + d.id in providers
+                if m.deployments is not None
+                else m.provider in providers
+            )
+        }
+        self.selector = selector or BalancedSelector(
+            models,
+            self.health,
+            self.available,
+            exploration=config.health.exploration_probability,
+            breaker_enabled=config.health.enabled,
+            probe_concurrency=config.health.probe_concurrency,
+        )
+        self.executor = executor or Executor(providers, config, health=self.health)
+
+    async def _candidates(self, chat: ChatRequest, model: ModelEntry) -> list[ModelEntry]:
+        result = self.selector.select(chat, model)
+        return await result if inspect.isawaitable(result) else result
 
     def _model(self, name: str) -> ModelEntry:
         # Disabled primaries remain addressable for their configured fallback chain.
         for model in self.models.models:
-            if name in (model.name, f"{model.provider}/{model.upstream_model}"):
+            if name == model.name or any(
+                name == f"{d.provider}/{d.upstream_model}" for d in model.routes()
+            ):
                 return model
         raise KeyError(name)
 
@@ -88,12 +115,13 @@ class Gateway:
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
             report = report if report is not None else ExecutionReport()
+            report.primary_model = model.name
             if accounting is not None:
                 accounting.execution = report
             async with aclosing(
                 self.executor.execute(
                     chat.model_copy(update={"stream": False}),
-                    self.selector.select(chat, model),
+                    await self._candidates(chat, model),
                     report,
                     context=context,
                     mock_failure=failure,
@@ -130,12 +158,13 @@ class Gateway:
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
             report = report if report is not None else ExecutionReport()
+            report.primary_model = model.name
             if accounting is not None:
                 accounting.execution = report
             async with aclosing(
                 self.executor.execute(
                     chat.model_copy(update={"stream": True}),
-                    self.selector.select(chat, model),
+                    await self._candidates(chat, model),
                     report,
                     context=context,
                     mock_failure=failure,

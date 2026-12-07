@@ -26,10 +26,13 @@ from app.registry.models import ModelEntry, ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
 from app.services.auth import model_allowed
 from app.services.cost import estimate_usage
+from app.services.health import HealthStateStore, Outcome
 
 
 class CandidateSelector(Protocol):
-    def select(self, request: ChatRequest, primary: ModelEntry) -> list[ModelEntry]: ...
+    def select(
+        self, request: ChatRequest, primary: ModelEntry
+    ) -> list[ModelEntry] | Awaitable[list[ModelEntry]]: ...
 
 
 class StaticFallbackSelector:
@@ -50,6 +53,7 @@ class Attempt:
     http_status: int | None = None
     latency_ms: float = 0
     backoff_ms_before: float | None = None
+    deployment_id: str | None = None
 
 
 @dataclass
@@ -60,6 +64,8 @@ class ExecutionReport:
     fallback_used: bool = False
     total_elapsed: float = 0
     budget_seconds: float | None = None
+    primary_model: str | None = None
+    rejected_context_window: int = 0
 
     @property
     def total_attempts(self) -> int:
@@ -68,6 +74,7 @@ class ExecutionReport:
     def headers(self) -> dict[str, str]:
         target = self.final_target
         return {
+            "X-Gateway-Deployment": target.deployment_id or "" if target else "",
             "X-Gateway-Provider": target.provider if target else "",
             "X-Gateway-Model": target.upstream_model if target else "",
             "X-Gateway-Attempts": str(self.total_attempts),
@@ -85,11 +92,13 @@ class Executor:
         providers: dict[str, LLMProvider],
         settings: Settings,
         *,
+        health: HealthStateStore | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         uniform: Callable[[float, float], float] = random.uniform,
         wait: Callable[[Awaitable[Any], float], Awaitable[Any]] = wait_for,
     ) -> None:
+        self.health = health
         self.providers, self.settings = providers, settings
         self.clock, self.sleep, self.uniform, self.wait = clock, sleep, uniform, wait
 
@@ -105,7 +114,7 @@ class Executor:
             return max(jitter, min(error.retry_after, settings.retry_after_max_seconds))
         return jitter
 
-    async def execute(
+    async def _execute(
         self,
         chat: ChatRequest,
         candidates: list[ModelEntry],
@@ -113,6 +122,7 @@ class Executor:
         *,
         context: AuthContext | None = None,
         mock_failure: str | None = None,
+        force: bool = False,
     ) -> AsyncGenerator[NormalizedResponse | NormalizedChunk, None]:
         started = self.clock()
         budget = self.settings.request_deadline_seconds
@@ -121,9 +131,21 @@ class Executor:
         deadline = started + budget
         last: ProviderError = ProviderUnavailable()
         prompt = estimate_usage(chat, "").prompt_tokens
-        rejected_context_window = 0
+        rejected_context_window = report.rejected_context_window
+        primary_name = report.primary_model or (candidates[0].name if candidates else "")
+        local_counts: dict[str, int] = {}
+        terminal_routes: set[str] = set()
+        if self.health is not None:
+            # Cycle within each model before descending to its cross-model fallbacks.
+            expanded: list[ModelEntry] = []
+            for name in dict.fromkeys(c.name for c in candidates):
+                group = [c for c in candidates if c.name == name]
+                expanded.extend(
+                    group * (1 if force else self.settings.retry_max_attempts_per_target)
+                )
+            candidates = expanded
         try:
-            for index, target in enumerate(candidates):
+            for target in candidates:
                 if report.total_attempts >= self.settings.request_max_total_attempts:
                     break
                 if context is not None and not model_allowed(context, target.name):
@@ -137,34 +159,92 @@ class Executor:
                     if not report.attempts or isinstance(last, ProviderContextWindowExceeded):
                         last = ProviderContextWindowExceeded()
                     continue
-                provider = self.providers.get(target.provider)
+                provider = (
+                    self.providers.get("deployment:" + target.deployment_id)
+                    if target.deployment_id
+                    else None
+                )
+                provider = provider or self.providers.get(target.provider)
                 if not target.enabled or provider is None:
                     report.skipped.append((target.name, "unconfigured"))
                     if not report.attempts:
                         last = ProviderUnavailable()
                     continue
-                failure = mock_failure if index == 0 else None
+                route_key = target.deployment_id or target.name
+                if route_key in terminal_routes:
+                    continue
+                failure = mock_failure if target.name == primary_name else None
 
                 backoff: float | None = None
-                for local in range(self.settings.retry_max_attempts_per_target):
+                for local in range(
+                    1 if self.health is not None else self.settings.retry_max_attempts_per_target
+                ):
                     remaining = deadline - self.clock()
                     if remaining < self.settings.request_min_attempt_seconds:
                         raise RequestDeadlineExceeded()
+                    route_key = target.deployment_id or target.name
+                    if (
+                        self.health is not None
+                        and local_counts.get(route_key, 0)
+                        and last.is_retryable
+                    ):
+                        state = await self.health.snapshot(route_key)
+                        if state["circuit_state"] == "OPEN" or state["disabled"]:
+                            break
+                        delay = self.delay(local_counts[route_key] - 1, last)
+                        if delay + self.settings.request_min_attempt_seconds > remaining:
+                            break
+                        await self.sleep(delay)
+                        remaining = deadline - self.clock()
+                        if remaining < self.settings.request_min_attempt_seconds:
+                            raise RequestDeadlineExceeded()
+                        backoff = delay * 1000
+                    lease = None
+                    if self.health is not None and target.deployment_id is not None:
+                        route = next(d for d in target.routes() if d.id == target.deployment_id)
+                        lease = await self.health.acquire(
+                            target.deployment_id, route.max_concurrency, force=force
+                        )
+                        if lease is None and force:
+                            admission_deadline = min(
+                                deadline,
+                                self.clock() + self.settings.health.last_resort_wait_seconds,
+                            )
+                            while lease is None and self.clock() < admission_deadline:
+                                await self.sleep(min(0.01, admission_deadline - self.clock()))
+                                lease = await self.health.acquire(
+                                    target.deployment_id, route.max_concurrency, force=True
+                                )
+                            remaining = deadline - self.clock()
+                        if lease is None:
+                            report.skipped.append((target.deployment_id, "health_or_capacity"))
+                            break
                     report.final_target = target
-                    report.fallback_used = index > 0
-                    request = ProviderRequest(chat, target.upstream_model, failure, local + 1)
+                    report.fallback_used = target.name != primary_name
+                    route_key = target.deployment_id or target.name
+                    local_counts[route_key] = local_counts.get(route_key, 0) + 1
+                    request = ProviderRequest(
+                        chat, target.upstream_model, failure, local_counts[route_key]
+                    )
                     attempt = Attempt(
                         report.total_attempts + 1,
                         target.provider,
                         target.upstream_model,
                         backoff_ms_before=backoff,
+                        deployment_id=target.deployment_id,
                     )
                     report.attempts.append(attempt)
                     attempt_started = self.clock()
                     emitted = False
+                    ttft: float | None = None
+                    chunk_count = byte_count = 0
+                    retry_after: float | None = None
                     try:
                         if not chat.stream:
                             response = await self.wait(provider.complete(request), remaining)
+                            byte_count = len(
+                                (response.choices[0].message.content or "").encode("utf-8")
+                            )
                             attempt.status = "success"
                             attempt.http_status = 200
                             yield response
@@ -191,6 +271,14 @@ class Executor:
                                     if self.clock() >= deadline:
                                         raise RequestDeadlineExceeded() from None
                                     raise ProviderTimeout() from None
+                                chunk_count += 1
+                                content_bytes = sum(
+                                    len((c.delta.content or "").encode("utf-8"))
+                                    for c in chunk.choices
+                                )
+                                byte_count += content_bytes
+                                if content_bytes and ttft is None:
+                                    ttft = (self.clock() - attempt_started) * 1000
                                 emitted = True
                                 yield chunk
                     except TimeoutError:
@@ -199,19 +287,25 @@ class Executor:
                         raise last from None
                     except ProviderError as exc:
                         last = exc
+                        retry_after = exc.retry_after
                         attempt.error_type = exc.code
                         attempt.http_status = exc.upstream_status_code or exc.status_code
                         if emitted or isinstance(exc, RequestDeadlineExceeded):
                             raise
                         if isinstance(exc, ProviderContextWindowExceeded):
                             rejected_context_window = target.context_window
+                            report.rejected_context_window = rejected_context_window
                             break
                         if isinstance(exc, ProviderAuthError):
+                            terminal_routes.add(route_key)
                             logging.getLogger("gateway").error(
                                 "provider_auth_error", extra={"provider": target.provider}
                             )
                             break
                         if not exc.is_retryable:
+                            if self.health is not None and not isinstance(exc, ProviderBadRequest):
+                                terminal_routes.add(route_key)
+                                break
                             raise
                     except BaseException as exc:
                         attempt.error_type = (
@@ -222,6 +316,20 @@ class Executor:
                         raise
                     finally:
                         attempt.latency_ms = (self.clock() - attempt_started) * 1000
+                        if self.health is not None and lease is not None:
+                            await self.health.release(
+                                lease,
+                                Outcome(
+                                    error=attempt.error_type,
+                                    latency_ms=attempt.latency_ms,
+                                    ttft_ms=ttft,
+                                    chunks=chunk_count,
+                                    bytes=byte_count,
+                                    retry_after=retry_after,
+                                ),
+                            )
+                    if self.health is not None:
+                        break
                     if local + 1 >= self.settings.retry_max_attempts_per_target:
                         break
                     if report.total_attempts >= self.settings.request_max_total_attempts:
@@ -244,5 +352,118 @@ class Executor:
                 raise last
             last.status_code = 502
             raise last
+        finally:
+            report.total_elapsed = self.clock() - started
+
+    async def _balanced_execute(
+        self,
+        chat: ChatRequest,
+        candidates: list[ModelEntry],
+        report: ExecutionReport,
+        *,
+        context: AuthContext | None = None,
+        mock_failure: str | None = None,
+    ) -> AsyncGenerator[NormalizedResponse | NormalizedChunk, None]:
+        committed = False
+        async with aclosing(
+            self._execute(chat, candidates, report, context=context, mock_failure=mock_failure)
+        ) as results:
+            try:
+                async for result in results:
+                    committed = True
+                    yield result
+                return
+            except ProviderError as error:
+                if self.health is None or isinstance(
+                    error, (ProviderBadRequest, RequestDeadlineExceeded)
+                ):
+                    raise
+                # Never restart a committed stream.
+                if committed:
+                    raise
+                eligible: list[tuple[float, ModelEntry]] = []
+                prompt = estimate_usage(chat, "").prompt_tokens
+                for target in candidates:
+                    if target.deployment_id is None or not target.enabled:
+                        continue
+                    if context is not None and not model_allowed(context, target.name):
+                        continue
+                    if (
+                        prompt + (chat.max_tokens or 0) > target.context_window
+                        or target.context_window <= report.rejected_context_window
+                    ):
+                        continue
+                    h = await self.health.snapshot(target.deployment_id)
+                    if h["disabled"]:
+                        continue
+                    route = next(d for d in target.routes() if d.id == target.deployment_id)
+                    saturated = (
+                        route.max_concurrency is not None
+                        and h["in_flight"] >= route.max_concurrency
+                    )
+                    probes_full = (
+                        self.settings.health.enabled
+                        and h["circuit_state"] == "HALF_OPEN"
+                        and h["probes"] >= self.settings.health.probe_concurrency
+                    )
+                    if h["circuit_state"] != "OPEN" and not saturated and not probes_full:
+                        raise error
+                    eligible.append((h["time_until_next_state_change"], target))
+                if not eligible:
+                    if not candidates:
+                        raise ProviderUnavailable(retry_after=1) from None
+                    raise error
+                delay, target = min(eligible, key=lambda item: item[0])
+                remaining = (
+                    report.budget_seconds
+                    if report.budget_seconds is not None
+                    else self.settings.request_deadline_seconds
+                ) - report.total_elapsed
+                report.budget_seconds = remaining
+                forced_committed = False
+                try:
+                    async with aclosing(
+                        self._execute(
+                            chat,
+                            [target],
+                            report,
+                            context=context,
+                            mock_failure=mock_failure,
+                            force=True,
+                        )
+                    ) as probe:
+                        async for result in probe:
+                            forced_committed = True
+                            yield result
+                        return
+                except RequestDeadlineExceeded:
+                    raise
+                except ProviderError:
+                    if forced_committed:
+                        raise
+                    snapshots = [
+                        await self.health.snapshot(t.deployment_id or "") for _, t in eligible
+                    ]
+                    retry_after = min(h["time_until_next_state_change"] for h in snapshots)
+                    raise ProviderUnavailable(retry_after=max(1, retry_after)) from None
+
+    async def execute(
+        self,
+        chat: ChatRequest,
+        candidates: list[ModelEntry],
+        report: ExecutionReport,
+        *,
+        context: AuthContext | None = None,
+        mock_failure: str | None = None,
+    ) -> AsyncGenerator[NormalizedResponse | NormalizedChunk, None]:
+        started = self.clock()
+        try:
+            async with aclosing(
+                self._balanced_execute(
+                    chat, candidates, report, context=context, mock_failure=mock_failure
+                )
+            ) as results:
+                async for result in results:
+                    yield result
         finally:
             report.total_elapsed = self.clock() - started
