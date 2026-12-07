@@ -65,6 +65,8 @@ class RequestLog(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"))
     api_key_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("api_keys.id"))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    fallback_used: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     requested_model: Mapped[str] = mapped_column(Text)
     resolved_model: Mapped[str | None] = mapped_column(Text)
     provider: Mapped[str | None] = mapped_column(Text)
@@ -86,3 +88,22 @@ class RequestLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     request_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
+class RequestAttempt(Base):
+    __tablename__ = "request_attempts"
+    __table_args__ = (
+        CheckConstraint("status IN ('success','error')", name="attempt_status"),
+        Index("ix_attempts_request_log", "request_log_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    request_log_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("request_logs.id"))
+    attempt_number: Mapped[int] = mapped_column(Integer)
+    provider: Mapped[str] = mapped_column(Text)
+    upstream_model: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20))
+    error_type: Mapped[str | None] = mapped_column(Text)
+    http_status: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[Decimal] = mapped_column(Numeric(18, 3))
+    backoff_ms_before: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

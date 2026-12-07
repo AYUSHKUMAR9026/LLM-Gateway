@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-07",
+  "phase2_commit": "a44065b",
+  "validation": {
+    "windows_full_tests": 312,
+    "windows_final_executor_tests": 38,
+    "linux_final_full_tests": 313,
+    "ruff": "pass, Windows and Linux",
+    "strict_mypy": "pass, Windows and Linux",
+    "format_check": "pass",
+    "coverage_phase2_percent": 99.92821249102656,
+    "coverage_phase3_linux_percent": 99.94397759103641,
+    "executor_coverage_percent": 100,
+    "hosted_ci": "Not submitted; existing matrix updated; local Linux equivalents passed",
+    "alembic_head": "0002",
+    "docker_runtime_sdk_normal_and_streaming": "pass via mock-primary"
+  },
+  "deadline": {
+    "configured_ms": 50,
+    "normal_client_ms": 64.372,
+    "stream_client_ms": 55.186,
+    "normal_server_ms": 53.61,
+    "stream_server_ms": 52.22,
+    "status": 504,
+    "method": "Linux Docker TestClient; warm auth; real cancellation"
+  },
+  "http_benchmark": {
+    "requests_per_trial": 200,
+    "concurrency": 20,
+    "trials_per_mode": 5,
+    "phase2": {
+      "disabled": {
+        "mean_ms": 291.196,
+        "p50_ms": 196.661,
+        "p95_ms": 797.685,
+        "requests_per_second": 66.355
+      },
+      "enabled": {
+        "mean_ms": 320.926,
+        "p50_ms": 252.152,
+        "p95_ms": 801.542,
+        "requests_per_second": 58.419
+      }
+    },
+    "phase3": {
+      "disabled": {
+        "mean_ms": 158.562,
+        "p50_ms": 137.347,
+        "p95_ms": 387.847,
+        "requests_per_second": 120.908
+      },
+      "enabled": {
+        "mean_ms": 256.035,
+        "p50_ms": 207.397,
+        "p95_ms": 584.465,
+        "requests_per_second": 75.354
+      }
+    },
+    "phase2_rows": 1005,
+    "phase3_rows": 1005,
+    "dropped": 0,
+    "failed": 0,
+    "caveat": "Sequential version runs on shared Windows host; high drift; HTTP difference cannot establish executor overhead or zero cost."
+  },
+  "direct_gateway_benchmark": {
+    "requests_per_trial": 200,
+    "concurrency": 20,
+    "summary": {
+      "phase2": {
+        "mean_ms": 0.615087499954825,
+        "p50_ms": 0.3435499984334456,
+        "p95_ms": 2.8579999998328276,
+        "requests_per_second": 16629.942210256686
+      },
+      "phase3": {
+        "mean_ms": 1.573076000004221,
+        "p50_ms": 0.8973500007414259,
+        "p95_ms": 4.217899997456698,
+        "requests_per_second": 6350.194157180469
+      }
+    },
+    "paired_mean_delta_ms": 0.5663073000141594,
+    "paired_delta_95pct_t_interval_ms": [
+      -0.5728725244263002,
+      1.705487124454619
+    ],
+    "scope": "Phase 2 gateway source vs current; shared current mock/registry/schemas; no HTTP, auth or persistence; five alternating pairs"
+  },
+  "acceptance": {
+    "1_sdk_fallback": "pass: 4 attempts, mock/echo, fallback true",
+    "2_retry_then_success": "pass: 3 attempts, no fallback; deterministic backoff",
+    "3_bad_request": "pass: 400, one attempt, no fallback",
+    "4_streaming": "pass: transparent pre-chunk fallback; post-chunk error and DONE",
+    "5_deadline": "pass: 504; measured times above",
+    "6_attempts_usage_cost": "pass: atomic trail; successful-attempt cost only; aggregates correct",
+    "7_benchmark": "measured; noisy estimate and raw trials retained",
+    "8_hardening": "pass: UUID validation/collision, poisoned batch, immediate cache eviction",
+    "9_checks_docs": "local Windows/Linux checks pass; README complete; hosted CI not run"
+  }
+}

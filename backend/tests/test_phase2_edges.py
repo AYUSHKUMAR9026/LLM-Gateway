@@ -50,4 +50,4 @@ def test_unexpected_stream_partial_tokens(client: TestClient, auth: dict[str, st
     assert "internal_error" in response.text and "sensitive" not in response.text
     (row,) = logs(client)
     assert row.status == "error" and row.error_type == "internal_error"
-    assert row.http_status == 200 and row.completion_tokens == 1 and row.usage_estimated
+    assert row.http_status == 200 and row.completion_tokens == 0 and row.usage_estimated

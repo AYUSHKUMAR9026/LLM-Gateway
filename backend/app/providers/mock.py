@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import re
 from collections.abc import AsyncGenerator
 from typing import TypedDict
 
@@ -33,6 +34,17 @@ FAILURES: dict[str, type[ProviderError]] = {
 }
 
 
+def valid_script(value: str) -> bool:
+    return (
+        value in FAILURES
+        or re.fullmatch(
+            r"(?:rate_limit|unavailable|timeout)_then_success_\d+|retry_after_\d+|slow_first_\d+|stall_\d+_\d+",
+            value,
+        )
+        is not None
+    )
+
+
 class ChunkMetadata(TypedDict):
     id: str
     model: str
@@ -44,9 +56,21 @@ class MockProvider(LLMProvider):
         self.delay = latency_ms / 1000
 
     def check_failure(self, request: ProviderRequest, *, streaming: bool) -> None:
-        failure = request.mock_failure
+        suffix = request.upstream_model.partition(":")[2]
+        failure = request.mock_failure or (suffix if valid_script(suffix) else None)
         if failure == "malformed_stream" and streaming:
             return
+        if failure and not valid_script(failure):
+            raise ProviderBadRequest()
+        if failure and "_then_success_" in failure:
+            kind, _, count = failure.partition("_then_success_")
+            if request.attempt_number <= int(count):
+                raise FAILURES.get(kind, ProviderBadRequest)()
+            return
+        if failure and failure.startswith(("slow_first_", "stall_")):
+            return
+        if failure and failure.startswith("retry_after_"):
+            raise ProviderRateLimited(429, float(failure.removeprefix("retry_after_")))
         if failure:
             raise FAILURES.get(failure, ProviderBadRequest)()
 
@@ -82,6 +106,9 @@ class MockProvider(LLMProvider):
         return self.response(request)
 
     async def stream(self, request: ProviderRequest) -> AsyncGenerator[NormalizedChunk, None]:
+        failure = request.mock_failure or request.upstream_model.partition(":")[2]
+        if failure.startswith("slow_first_"):
+            await asyncio.sleep(float(failure.removeprefix("slow_first_")) / 1000)
         await asyncio.sleep(self.delay)
         self.check_failure(request, streaming=True)
         response = self.response(request)
@@ -91,10 +118,14 @@ class MockProvider(LLMProvider):
             "created": response.created,
         }
         yield NormalizedChunk(**common, choices=[ChunkChoice(delta=Delta(role="assistant"))])
-        if request.mock_failure == "malformed_stream":
+        if failure == "malformed_stream":
             raise ProviderError()
         words = (response.choices[0].message.content or "").split(" ")
         for index, word in enumerate(words):
+            if failure.startswith("stall_"):
+                _, count, delay = failure.split("_")
+                if index + 1 == int(count):
+                    await asyncio.sleep(float(delay) / 1000)
             await asyncio.sleep(self.delay)
             yield NormalizedChunk(
                 **common,

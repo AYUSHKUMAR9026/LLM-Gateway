@@ -21,6 +21,10 @@ jobs:
           docker compose up --detach --wait postgres
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
+      - name: Require 90 percent executor coverage
+        working-directory: backend
+        run: |
+          python -c 'import json; d=json.load(open("coverage.json")); s=d["files"]["app/services/executor.py"]["summary"]; assert s["percent_covered"] >= 90, s'
       - if: always()
         run: docker compose down
   compose:
@@ -40,6 +44,7 @@ jobs:
           uv run --directory backend --frozen python ../examples/openai_client_demo.py
         env:
           UV_PYTHON: "3.12"
+          GATEWAY_MODEL: mock-primary
       - if: failure()
         run: docker compose logs
       - if: always()

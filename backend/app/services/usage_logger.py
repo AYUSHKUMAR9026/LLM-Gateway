@@ -77,13 +77,19 @@ class UsageLogger:
                             batch.append(await asyncio.wait_for(self.queue.get(), remaining))
                         except TimeoutError:
                             break
-                await self._write(batch)
+                try:
+                    await self._write(batch)
+                except Exception:
+                    # Independent transactions salvage healthy rows from a poisoned batch.
+                    for item in batch:
+                        try:
+                            await self._write([item])
+                        except Exception:
+                            self.failed_records += isinstance(item, dict)
+                            logging.getLogger("gateway").warning("usage_row_failed")
             except asyncio.CancelledError:
                 self.dropped_records += sum(isinstance(item, dict) for item in batch)
                 raise
-            except Exception:
-                self.failed_records += sum(isinstance(item, dict) for item in batch)
-                logging.getLogger("gateway").warning("usage_batch_failed")
             finally:
                 for _ in batch:
                     self.queue.task_done()

@@ -1,8 +1,9 @@
 import asyncio
 import json
 import logging
-from collections.abc import AsyncGenerator
-from typing import Any
+import time
+from collections.abc import AsyncGenerator, Awaitable
+from typing import Any, TypeVar
 
 import anyio
 from fastapi import APIRouter, Request
@@ -13,9 +14,11 @@ from app.core.errors import GatewayError, error_body
 from app.providers.errors import ProviderError
 from app.schemas.chat import ChatRequest, NormalizedChunk
 from app.services.accounting import RequestAccounting
+from app.services.executor import ExecutionReport
 from app.services.gateway import Gateway
 
 router = APIRouter()
+T = TypeVar("T")
 
 
 async def first_chunk(
@@ -27,11 +30,15 @@ async def first_chunk(
         except StopAsyncIteration as exc:
             raise ProviderError() from exc
 
+    return await until_disconnect(request, next_chunk())
+
+
+async def until_disconnect(request: Request, operation: Awaitable[T]) -> T:
     async def disconnected() -> None:
         while (await request.receive())["type"] != "http.disconnect":
             pass
 
-    next_task = asyncio.create_task(next_chunk())
+    next_task = asyncio.ensure_future(operation)
     disconnect_task = asyncio.create_task(disconnected())
     try:
         done, _ = await asyncio.wait(
@@ -109,13 +116,29 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
         if request.app.state.settings.usage_logging_enabled
         else None
     )
-    if not body.stream:
-        result = await gateway.complete(
-            body, failure, context=request.state.auth_context, accounting=accounting
+    report = ExecutionReport(
+        budget_seconds=(
+            request.app.state.settings.request_deadline_seconds
+            - (time.perf_counter() - request.state.gateway_started_at)
         )
-        return Response(result.model_dump_json(), media_type="application/json")
+    )
+    request.state.execution_report = report
+    if not body.stream:
+        result = await until_disconnect(
+            request,
+            gateway.complete(
+                body,
+                failure,
+                context=request.state.auth_context,
+                accounting=accounting,
+                report=report,
+            ),
+        )
+        return Response(
+            result.model_dump_json(), media_type="application/json", headers=report.headers()
+        )
     chunks = gateway.stream(
-        body, failure, context=request.state.auth_context, accounting=accounting
+        body, failure, context=request.state.auth_context, accounting=accounting, report=report
     )
     try:
         first = await first_chunk(request, chunks)
@@ -142,4 +165,6 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
             yield event(error_body("An internal server error occurred.", "internal_error"))
         yield "data: [DONE]\n\n"
 
-    return GatewayStreamingResponse(events(), chunks, accounting)
+    response = GatewayStreamingResponse(events(), chunks, accounting)
+    response.headers.update(report.headers())
+    return response

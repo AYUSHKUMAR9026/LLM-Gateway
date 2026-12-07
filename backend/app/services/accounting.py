@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import time
+from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -12,6 +13,7 @@ from app.providers.errors import ProviderError
 from app.registry.models import ModelEntry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse, Usage
 from app.services.cost import calculate_cost, estimate_usage
+from app.services.executor import ExecutionReport
 from app.services.usage_logger import UsageLogger
 
 
@@ -28,6 +30,7 @@ class RequestAccounting:
         self.writer, self.context, self.id, self.request = writer, context, request_id, request
         self.started = started_at if started_at is not None else time.perf_counter()
         self.created_at = created_at if created_at is not None else datetime.now(UTC)
+        self.execution: ExecutionReport | None = None
         self.model: ModelEntry | None = None
         self.usage: Usage | None = None
         self.generated_bytes = 0
@@ -73,18 +76,19 @@ class RequestAccounting:
             status, error_type = error.status, error.code
         elif error is not None:
             status, error_type = 500, "internal_error"
-        estimated = self.usage is None
+        if error is not None:
+            self.usage = Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+        estimated = error is not None or self.usage is None
         if self.usage is None:
-            if error is None or self.generated_bytes:
-                prompt = estimate_usage(self.request, "").prompt_tokens
-                completion = (self.generated_bytes + 3) // 4
-                self.usage = Usage(
-                    prompt_tokens=prompt,
-                    completion_tokens=completion,
-                    total_tokens=prompt + completion,
-                )
-            else:
-                self.usage = Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+            prompt = estimate_usage(self.request, "").prompt_tokens
+            completion = (self.generated_bytes + 3) // 4
+            self.usage = Usage(
+                prompt_tokens=prompt,
+                completion_tokens=completion,
+                total_tokens=prompt + completion,
+            )
+        if self.execution is not None and self.execution.final_target is not None:
+            self.model = self.execution.final_target
         model = self.model
         input_price = model.input_price_per_1m if model else Decimal(0)
         output_price = model.output_price_per_1m if model else Decimal(0)
@@ -94,6 +98,11 @@ class RequestAccounting:
         self.writer.submit(
             {
                 "id": self.id,
+                "attempts": self.execution.total_attempts if self.execution else 0,
+                "fallback_used": self.execution.fallback_used if self.execution else False,
+                "attempt_rows": [asdict(a) for a in self.execution.attempts]
+                if self.execution
+                else [],
                 "tenant_id": self.context.tenant_id,
                 "api_key_id": self.context.api_key_id,
                 "requested_model": self.request.model,

@@ -1,0 +1,95 @@
+{
+  "requests_per_trial": 200,
+  "concurrency": 20,
+  "paired_trials": 5,
+  "transport": "loopback HTTP through Uvicorn; real PostgreSQL; warm auth; no coverage tracing",
+  "summary": {
+    "disabled": {
+      "mean_ms": 291.196,
+      "p50_ms": 196.661,
+      "p95_ms": 797.685,
+      "requests_per_second": 66.355
+    },
+    "enabled": {
+      "mean_ms": 320.926,
+      "p50_ms": 252.152,
+      "p95_ms": 801.542,
+      "requests_per_second": 58.419
+    }
+  },
+  "paired_mean_delta_ms": -20.687,
+  "paired_delta_95pct_t_interval_ms": [
+    -167.093,
+    125.718
+  ],
+  "trials": {
+    "disabled": [
+      {
+        "mean_ms": 262.98000850010794,
+        "p50_ms": 196.66120000147203,
+        "p95_ms": 684.3762999997125,
+        "requests_per_second": 71.14871051677069
+      },
+      {
+        "mean_ms": 437.98659250001947,
+        "p50_ms": 303.37820000204374,
+        "p95_ms": 1124.8565999994753,
+        "requests_per_second": 43.34356884486967
+      },
+      {
+        "mean_ms": 485.86038700002973,
+        "p50_ms": 311.6575500007457,
+        "p95_ms": 1699.1292999991856,
+        "requests_per_second": 38.775762325689236
+      },
+      {
+        "mean_ms": 199.7425970000404,
+        "p50_ms": 173.95704999944428,
+        "p95_ms": 427.56050000025425,
+        "requests_per_second": 92.91500335255913
+      },
+      {
+        "mean_ms": 291.19620049999867,
+        "p50_ms": 174.2995000022347,
+        "p95_ms": 797.6853000000119,
+        "requests_per_second": 66.35458997093714
+      }
+    ],
+    "enabled": [
+      {
+        "mean_ms": 320.92581099999734,
+        "p50_ms": 268.68170000125247,
+        "p95_ms": 669.7608000031323,
+        "requests_per_second": 58.41945919468524
+      },
+      {
+        "mean_ms": 451.2649829997099,
+        "p50_ms": 284.50859999793465,
+        "p95_ms": 1342.5648000011279,
+        "requests_per_second": 42.570596523031966
+      },
+      {
+        "mean_ms": 346.9529875000626,
+        "p50_ms": 252.15174999902956,
+        "p95_ms": 918.2612000004156,
+        "requests_per_second": 54.78005261075674
+      },
+      {
+        "mean_ms": 312.7912595001362,
+        "p50_ms": 234.1716999981145,
+        "p95_ms": 801.5424000004714,
+        "requests_per_second": 60.319359036866736
+      },
+      {
+        "mean_ms": 142.3935340000753,
+        "p50_ms": 114.11330000009912,
+        "p95_ms": 326.264600000286,
+        "requests_per_second": 133.13675248050086
+      }
+    ]
+  },
+  "expected_log_rows": 1005,
+  "persisted_log_rows": 1005,
+  "dropped": 0,
+  "failed": 0
+}

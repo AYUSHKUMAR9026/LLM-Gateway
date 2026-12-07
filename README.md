@@ -1,9 +1,10 @@
-# LLM Gateway - Phase 2
+# LLM Gateway - Phase 3
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
-Redis is provisioned but unused. No retries, routing policy, rate limits, or response caching exist yet.
+Redis is provisioned but unused. A dedicated executor provides bounded retries, deadlines, and
+static automatic fallback. Routing policy, rate limits, and response caching remain deferred.
 
 ## Architecture
 
@@ -13,7 +14,9 @@ flowchart LR
     API --> Auth[Tenant-key authentication]
     Auth --> Gateway[Gateway service + accounting]
     YAML[Validated model registry] --> Gateway
-    Gateway --> Providers[OpenAI / Groq / Gemini / Mock]
+    Gateway --> Selector[CandidateSelector: static fallback order]
+    Selector --> Executor[Executor: deadline + retry policy]
+    Executor --> Providers[OpenAI / Groq / Gemini / Mock]
     Providers --> Pool[Shared async httpx pool]
     Gateway --> Queue[Bounded in-memory usage queue]
     Queue --> Writer[Background batch writer]
@@ -103,6 +106,7 @@ erDiagram
     tenants ||--o{ api_keys : owns
     tenants ||--o{ request_logs : generates
     api_keys ||--o{ request_logs : authenticates
+    request_logs ||--o{ request_attempts : records
     tenants {
         uuid id PK
         string name
@@ -124,10 +128,25 @@ erDiagram
         timestamptz revoked_at
         timestamptz expires_at
     }
+    request_attempts {
+        uuid id PK
+        uuid request_log_id FK
+        int attempt_number
+        text provider
+        text upstream_model
+        string status
+        text error_type
+        int http_status
+        numeric latency_ms
+        numeric backoff_ms_before
+        timestamptz created_at
+    }
     request_logs {
         uuid id PK
         uuid tenant_id FK
         uuid api_key_id FK
+        int attempts
+        boolean fallback_used
         text requested_model
         text resolved_model
         text provider
@@ -161,8 +180,128 @@ Unknown models leave resolved/provider/upstream fields null. Prices use `Numeric
 For future monthly partitioning, migrate to `PARTITION BY RANGE(created_at)` with UTC monthly
 boundaries and a composite `(id, created_at)` primary key (PostgreSQL requires the partition key in
 partitioned uniqueness constraints). Backfill and validate existing rows before swapping tables;
-create future partitions and retention maintenance explicitly. The server-generated UUID remains
+create future partitions and retention maintenance explicitly. The request UUID remains
 the request identity. Partitioning and retention jobs are **not** implemented in this phase.
+
+## Retry and fallback execution
+
+Gateway owns authorization, model resolution and accounting. `CandidateSelector.select(request,
+primary)` supplies ordered candidates; `StaticFallbackSelector` expands registry edges depth first,
+preserving declaration order and deduplicating targets. Phase 4 can replace this selector and inspect
+execution reports without changing provider adapters or the HTTP API. No balancing, breaker or health
+tracking is implemented. `Executor.execute` yields normalized responses/chunks and fills the supplied
+per-request `ExecutionReport`: attempts, skipped candidates with reasons, final target, fallback flag,
+and elapsed seconds. Clock, async sleep, uniform random source and timeout runner are injectable.
+
+```mermaid
+flowchart TD
+    A[Resolve primary and check tenant permission] --> B[Select primary then static fallbacks]
+    B --> C{Allowed, configured, enabled and context fits?}
+    C -- No: note skip --> N{Next candidate?}
+    C -- Yes --> D{Deadline budget and total attempt cap permit?}
+    D -- No --> E[504 deadline or terminal upstream error]
+    D -- Yes --> F[Call upstream / await first chunk]
+    F -- Success --> G[Commit headers; deliver response or stream]
+    F -- Bad request --> H[400 immediately]
+    F -- Provider auth error --> N
+    F -- Retryable error --> I{Retry budget and delay fit?}
+    I -- Yes --> J[Full jitter backoff; respect Retry-After]
+    J --> D
+    I -- No --> N
+    N -- Yes --> C
+    N -- No --> K[502 upstream failure / 429 last rate limit]
+    G -- Stream failure or timeout --> L[SSE error then DONE; no restart]
+    G -- Success --> M[Log successful usage and all attempts]
+```
+
+Attempts include the initial call. Retry delays use full jitter from zero to
+`min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2^retry_index)`, starting at index zero.
+For HTTP 429/503, numeric and HTTP-date Retry-After values are parsed; valid values impose a minimum
+wait, capped by `RETRY_AFTER_MAX_SECONDS`. If the original upstream wait cannot fit the remaining
+deadline plus the minimum useful attempt budget, execution skips retries on that target immediately.
+A client disconnect cancels the upstream call or backoff before any new attempt starts.
+Provider credential failures log the provider name at ERROR, never the key, and immediately try the
+next allowed target. Malformed responses and ordinary bad requests are not retry/fallback triggers.
+
+The hard request deadline starts at HTTP ingress and covers body reads, authentication, all targets,
+backoff, and stream lifetime. Authentication and body-read timeouts happen before accounting;
+authenticated requests reaching the gateway always produce their best-effort log. Each upstream await is
+bounded by the remaining budget. `REQUEST_MIN_ATTEMPT_SECONDS` reserves a configurable minimum useful
+budget before starting an attempt; this is a conservative admission heuristic, not a prediction of
+upstream latency. Deadline exhaustion returns `request_deadline_exceeded` (504). Exhausted upstream
+timeouts/unavailability return 502. A final rate limit returns 429 with a sanitized, capped numeric
+Retry-After when available. Messages never include raw upstream response bodies or credentials.
+
+| Environment variable | Default | Meaning |
+| --- | --- | --- |
+| `RETRY_MAX_ATTEMPTS_PER_TARGET` | 3 | Initial call plus retries, 1?100 |
+| `RETRY_BASE_DELAY_MS` | 100 | Initial full-jitter ceiling in milliseconds |
+| `RETRY_MAX_DELAY_MS` | 2000 | Exponential jitter ceiling in milliseconds |
+| `RETRY_AFTER_MAX_SECONDS` | 30 | Maximum Retry-After wait/header value |
+| `REQUEST_DEADLINE_SECONDS` | 60 | Total request deadline from HTTP ingress in seconds |
+| `REQUEST_MAX_TOTAL_ATTEMPTS` | 8 | Global attempt cap across the chain |
+| `REQUEST_MIN_ATTEMPT_SECONDS` | 0.01 | Minimum remaining budget to admit an attempt |
+| `FIRST_CHUNK_TIMEOUT_SECONDS` | 10 | Maximum wait for first upstream chunk |
+| `STREAM_IDLE_TIMEOUT_SECONDS` | 30 | Maximum wait between upstream chunks |
+| `FALLBACK_MAX_CHAIN_LENGTH` | 4 | Maximum distinct targets including primary |
+
+Model entries may declare ordered canonical aliases:
+
+```yaml
+# In a model entry:
+fallbacks: [mock-echo]
+```
+
+The supplied `mock-primary` uses `upstream_model: echo:unavailable` and falls back to `mock-echo`,
+working entirely locally. Change the SDK demo's `GATEWAY_MODEL` to `mock-primary` to exercise it:
+
+```bash
+export GATEWAY_MODEL=mock-primary
+uv run --directory backend python ../examples/openai_client_demo.py
+```
+
+```powershell
+$env:GATEWAY_MODEL = 'mock-primary'
+uv run --directory backend python ../examples/openai_client_demo.py
+```
+
+Startup rejects missing/disabled references, self-reference, cycles, and oversized expanded chains.
+A lower capability tier emits a warning. Permission checks apply to canonical aliases: disallowed
+fallbacks are skipped silently and recorded in the execution report. Pre-flight context checks use
+the existing byte estimator plus explicitly requested output tokens. Candidates too small are skipped;
+recognized upstream context-length errors may try only a strictly larger context window. Estimation
+is approximate and cannot guarantee provider acceptance. Other bad requests return immediately.
+Disabled or unconfigured primaries are skipped without counting a provider attempt.
+
+The response body `model` retains the requested alias, including for chunks, preserving Phase 1/2
+client compatibility. `X-Gateway-Provider` and `X-Gateway-Model` identify the actual provider and upstream
+model; `X-Gateway-Attempts` counts calls and `X-Gateway-Fallback-Used` is `true`/`false`.
+`X-Gateway-Request-ID` correlates the log. Execution error responses include available metadata too.
+Streams prime the upstream iterator before constructing the SSE response, so pre-first-chunk errors
+can still return proper HTTP statuses or transparently retry/fall back. Even a role-only first chunk
+commits the stream: from then on there is no retry or fallback. Failure, total-deadline expiry or an
+idle timeout produces an SSE OpenAI-style error followed by `[DONE]`, with HTTP 200 and an error log.
+First-chunk timeout is a retryable ProviderTimeout. Disconnects close the upstream iterator immediately.
+
+Migration `0002` adds `request_logs.attempts` (historical rows default to 0), `fallback_used`, and
+`request_attempts`. Existing `resolved_model`, `provider`, and `upstream_model` always describe the final
+executed target; `requested_model` stays original. Attempts store sequence, provider/upstream model,
+status, normalized error type, HTTP status (upstream if known, normalized otherwise), latency and preceding backoff. Their
+UUID foreign key to `request_logs.id` prevents orphan trails; parent and trail commit atomically through
+the existing best-effort bounded writer. Colliding IDs retain the first parent and trail. The admin
+trail endpoint returns an ordered list (empty for unknown IDs or no recorded attempts). Usage aggregates
+include fallback_rate (fraction of requests) and avg_attempts, including zero-attempt requests.
+
+Only successful attempts contribute tokens and Decimal cost to request logs. Failed calls and failed
+streams contribute zero; attempts deliberately have no billing fields. Providers may charge for failed
+or partially delivered attempts: those unknown charges are **not** represented. Accounting is not an
+upstream invoice. Skips are available in the execution report, not persisted as provider attempts.
+
+Mock scripts may use `X-Mock-Failure` or a model suffix. Existing failures remain supported, plus
+`rate_limit_then_success_2` (also unavailable/timeout), `retry_after_2`, `slow_first_1000` (ms), and
+`stall_1_1000` (stall after one emitted chunk for 1000 ms). The header affects only the primary mock
+attempts, never real adapters; a fallback can have its own script in its registered upstream model.
+An unrecognized colon suffix in a registered mock upstream name remains an ordinary model name.
 
 ## Authentication and tenant isolation
 
@@ -176,8 +315,8 @@ the hashing secret invalidates existing keys: create replacement keys through a 
 Missing, malformed, unknown, revoked, expired, and wrong-secret keys share a generic 401 response.
 A valid key for a suspended tenant receives 403. Admin operations require a separate Bearer
 `ADMIN_TOKEN`, compared in constant time. Authentication DB failures return 503, not an authorization
-bypass. Revocation, suspension, and allow-list edits can take up to the configured cache TTL to reach
-each worker; there is no Redis invalidation or cross-process cache coordination yet.
+bypass. Admin revocation, suspension, and allow-list edits evict affected snapshots immediately on the
+serving instance. Other instances retain the configured TTL; there is no Redis invalidation or cross-process cache coordination yet.
 
 `authenticate(request)` returns a frozen `AuthContext` containing tenant UUID, slug, key UUID,
 and model permissions. `last_used_at` updates are queued rather than awaited on the request path.
@@ -187,8 +326,9 @@ including across workers. These timestamps are best-effort, not audit guarantees
 `allowed_models=null` permits all enabled registry entries; `[]` permits none. Lists contain unique
 gateway aliases, validated by the admin service. `/v1/models` filters by these permissions, including
 only enabled entries. Requests using `provider/upstream_model` or a mock failure suffix resolve to the
-same canonical alias before checking permissions. Denied models return 403; unknown/disabled models
-return 404. Models whose provider lacks a key remain discoverable but return 503 when requested.
+same canonical alias before checking permissions. Denied models return 403; unknown models return 404. Disabled primaries are skipped in favor
+of their configured allowed fallback chain. Models whose provider lacks a key remain discoverable; execution skips them and tries allowed
+fallbacks, returning 502 if no target can serve the request.
 
 ## Completion API
 
@@ -220,14 +360,16 @@ Before the first chunk, failures retain their HTTP status; after headers, failur
 error events followed by `[DONE]` with HTTP 200. Clients must check for error events.
 
 All errors use `{"error":{"message":"...","type":"...","param":null,"code":"..."}}`, including
-validation (400), unknown resources (404), conflicts (409), and body limits (413). Provider timeout
-maps to 504, rate limit to 429, network/unavailable to 503, bad requests to 400, upstream auth to 502,
+validation (400), unknown resources (404), conflicts (409), and body limits (413). An exhausted gateway deadline
+maps to 504; exhausted upstream failures to 502; final rate limits to 429; bad requests to 400;
 and malformed responses to 502. Unexpected exceptions return generic 500 responses with no details.
-Retryability remains exception metadata; no retries or fallback occur.
+Only retryable provider errors receive retries; auth misconfiguration can immediately fall back.
 
 `X-Request-ID` compatibility is preserved: valid caller strings are echoed, otherwise generated.
-Every HTTP request also gets a fresh server UUID in `X-Gateway-Request-ID`, reused as
-`request_logs.id`. Caller IDs cannot create duplicate log primary keys or collide across tenants.
+A valid UUID in `X-Gateway-Request-ID` is preserved; missing or invalid values generate a UUID,
+reused as `request_logs.id`. Inserts use `ON CONFLICT (id) DO NOTHING`: duplicate IDs keep the
+first record rather than failing a batch. Use a fresh UUID for each request. Failed batches are
+retried in independent per-record transactions so malformed records cannot discard healthy rows.
 `/healthz` checks liveness. `/readyz` separately reports real DB connectivity and provider key
 configuration; it does not validate migrations, upstream reachability, or provider credentials.
 `MAX_BODY_BYTES` limits declared and chunked bodies before parsing or provider dispatch.
@@ -244,7 +386,8 @@ never include raw keys or hashes. Only key creation returns `key`, once.
 | GET / PATCH | `/admin/tenants/{id}` | Inspect / change name, status, allowed_models |
 | POST / GET | `/admin/tenants/{id}/keys` | Create / list keys |
 | POST | `/admin/keys/{id}/revoke` | Revoke, idempotently |
-| GET | `/admin/usage` | Paginated aggregates |
+| GET | `/admin/usage` | Paginated aggregates, including fallback_rate and avg_attempts |
+| GET | `/admin/requests/{id}/attempts` | Ordered attempt trail (admin only) |
 
 ```bash
 export ADMIN_TOKEN=dev-admin-token  # Development only
@@ -304,7 +447,7 @@ Provider-reported usage is preferred. A stream without usage estimates completio
 tokens per message and two for framing. This deliberately cheap approximation varies by language,
 provider, and model. Such rows set `usage_estimated=true`. Errors before any output with no reported
 usage record zero tokens/cost as **unknown estimated usage**, not proof of no upstream charge.
-Partial streams retain known cumulative usage or estimate output generated so far. TTFT measures
+Failed streams contribute zero tokens/cost, even if some output was delivered. TTFT measures
 the first nonempty content delta; role-only chunks do not count. Total latency excludes queue flush.
 
 `UsageLogger` submits with `put_nowait` to a bounded queue. A background worker batches records and
@@ -433,11 +576,61 @@ and interval [0.034, 1.840] ms. Thus strict zero overhead is **not** established
 detectable cost when network/server overhead is removed. Both sets of individual trials are retained
 in the results file. Treat these as local acceptance measurements, not production capacity promises.
 
+### Phase 3 acceptance measurements
+
+The final Linux Docker run passes **313 tests**, with **99.944%** total coverage and **100%** executor
+coverage. Clean Phase 2 at `a44065b` passes 232 tests with 99.928% coverage using the same dependencies.
+Windows passed the 312-test full suite followed by all 38 executor tests after the final status edge
+case was added. Ruff, formatting, and strict mypy pass; Linux equivalents also pass. Migration `0002`
+was applied to the development stack and the official SDK demo completed normal and streaming
+requests through `mock-primary`. CI retains its Python 3.11/3.12/3.13 matrix, adds the executor's 90%
+coverage gate, and exercises the mock fallback chain in the Compose smoke test. Hosted CI has not
+been submitted or observed from this workspace.
+
+A measured 50 ms request deadline returned 504 in **64.372 ms** for normal requests and **55.186 ms**
+for streaming (warm-auth Linux TestClient wall time; server times 53.61/52.22 ms). The deadline starts
+at ingress, including body reads and authentication. Wall time includes test harness/scheduling and
+cancellation cleanup. Deterministic unit tests separately verify exact budget boundaries without sleeps.
+
+The original loopback HTTP benchmark was repeated on this Windows host using the unchanged
+`scripts.benchmark`: five trials per mode, 200 requests per trial, concurrency 20, warm authentication,
+zero mock latency, real PostgreSQL, coverage disabled. Values are medians across trial summaries:
+
+| HTTP measurement | Phase 2, logging off | Phase 3, logging off | Phase 2, logging on | Phase 3, logging on |
+| --- | --- | --- | --- | --- |
+| Mean latency (ms) | 291.196 | 158.562 | 320.926 | 256.035 |
+| p50 (ms) | 196.661 | 137.347 | 252.152 | 207.397 |
+| p95 (ms) | 797.685 | 387.847 | 801.542 | 584.465 |
+| Throughput (req/s) | 66.355 | 120.908 | 58.419 | 75.354 |
+
+Each version persisted **1,005/1,005** enabled log rows, with zero drops/failures. The versions ran
+sequentially, and the shared Windows host showed substantial drift. The apparent HTTP improvement
+cannot be attributed to the executor and does **not** establish negative or zero overhead. These are
+separate local measurements, not directly comparable to the historical Linux results above.
+
+A supplementary diagnostic alternates the Phase 2 gateway source and current gateway in the same
+process, sharing current mock/registry/schema code, with five pairs of 200 requests at concurrency 20.
+It excludes HTTP, auth and persistence to focus on execution policy. Median mean latencies were
+**0.615 ms** (Phase 2) and **1.573 ms** (Phase 3); median p50s were 0.344/0.897 ms and p95s
+2.858/4.218 ms. The paired mean difference was **+0.566 ms**, with a 95% Student-t interval of
+**[-0.573, 1.705] ms**. Five noisy pairs do not establish a precise overhead bound or zero cost.
+This diagnostic is supplemental, not a substitute for the HTTP comparison.
+
+Raw trials are in `backend/benchmark-phase2-local.json`, `backend/benchmark-phase3.json`, and
+`backend/benchmark-executor-paired.json`. `backend/phase3-verification.json` records the acceptance
+checklist, measured deadline values, validation scope and caveats. Reproduce the HTTP run with the
+existing benchmark command above. The supplemental command works in bash and PowerShell (replace
+the path with a detached checkout of `a44065b`):
+
+```sh
+uv run --directory backend --frozen python -m scripts.benchmark_executor --phase2-source /path/to/phase2/backend
+```
+
 ## 12-phase roadmap
 
 1. Foundation and unified gateway - complete.
-2. Multi-tenancy, API keys, request logging and cost tracking - implemented here.
-3. Retries and fallback.
+2. Multi-tenancy, API keys, request logging and cost tracking - complete.
+3. Retries, timeouts and fallback - implemented here.
 4. Load balancing and circuit breaker.
 5. Rate limiting and budgets.
 6. Exact and semantic caching.
@@ -450,7 +643,7 @@ in the results file. Treat these as local acceptance measurements, not productio
 
 ## Deferred to later phases
 
-Provider retries/fallback; load balancing and circuit breakers; rate limits/budgets; response caches,
+Load balancing and circuit breakers; rate limits/budgets; response caches,
 embeddings, cache invalidation; model routing policy; evaluations/cascades; metrics/tracing and
 Prometheus/Grafana; dashboard; broad benchmarking/production hardening; monthly log partitioning,
 retention automation, and durable logging. Redis is unused. The small auth lookup cache and narrow

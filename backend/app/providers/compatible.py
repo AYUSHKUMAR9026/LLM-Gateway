@@ -1,4 +1,5 @@
 import json
+import time
 from collections.abc import AsyncGenerator, AsyncIterator
 from typing import Any
 
@@ -7,10 +8,12 @@ from pydantic import ValidationError
 
 from app.providers.base import LLMProvider, ProviderRequest
 from app.providers.errors import (
+    ProviderContextWindowExceeded,
     ProviderError,
     ProviderTimeout,
     ProviderUnavailable,
     from_status,
+    parse_retry_after,
 )
 from app.schemas.chat import NormalizedChunk, NormalizedResponse
 
@@ -52,6 +55,23 @@ class CompatibleProvider(LLMProvider):
             data["usage"] = data["x_groq"].get("usage")
         return data
 
+    def response_error(self, response: httpx.Response) -> ProviderError:
+        error = from_status(response.status_code)
+        if response.status_code == 400:
+            try:
+                body = response.json()
+                details = body.get("error", {}) if isinstance(body, dict) else {}
+                if isinstance(details, dict) and details.get("code") in (
+                    "context_length_exceeded",
+                    "context_window_exceeded",
+                ):
+                    return ProviderContextWindowExceeded(400)
+            except ValueError:
+                pass
+        if response.status_code in (429, 503):
+            error.retry_after = parse_retry_after(response.headers.get("retry-after"), time.time())
+        return error
+
     async def complete(self, request: ProviderRequest) -> NormalizedResponse:
         try:
             response = await self.client.post(
@@ -61,7 +81,7 @@ class CompatibleProvider(LLMProvider):
                 timeout=self.timeout,
             )
             if not response.is_success:
-                raise from_status(response.status_code)
+                raise self.response_error(response)
             return NormalizedResponse.model_validate(self.normalize(response.json()))
         except httpx.TimeoutException as exc:
             raise ProviderTimeout() from exc
@@ -80,7 +100,9 @@ class CompatibleProvider(LLMProvider):
                 timeout=self.timeout,
             ) as response:
                 if not response.is_success:
-                    raise from_status(response.status_code)
+                    if response.status_code == 400:
+                        await response.aread()
+                    raise self.response_error(response)
                 finished = False
                 async for event in sse_data(response):
                     if event == "[DONE]":
