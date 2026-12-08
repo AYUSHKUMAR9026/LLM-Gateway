@@ -4,15 +4,20 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
+from fastapi.testclient import TestClient
 from sqlalchemy import select
-from test_limits import client_of, limits
+from test_api import BODY
+from test_limits import admin, client_of, limits, phase5_client, tenant_id
+from test_logging import logs
+from test_tenants import app_of
 
 from app.core.auth import AuthContext
+from app.core.config import Settings
 from app.db.models import Tenant
 from app.repositories.budgets import BudgetRepository
-from app.services.limits import Admission, LimitService
+from app.services.limits import Admission, LimitService, period_bounds
 
-__all__ = ["limits"]
+__all__ = ["limits", "phase5_client"]
 
 
 async def test_outbox_race_removal_and_previous_month(limits: LimitService) -> None:
@@ -91,3 +96,64 @@ async def test_reaper_zero_or_missing_reservations_and_counter(limits: LimitServ
     assert await limits.redis.script("reap", keys[:3], [100]) == 2
     assert await client_of(limits).hget(keys[0], "reserved") == "0"
     assert await limits.redis.client.zcard(keys[2]) == 0
+
+
+def test_counter_loss_rebuilds_paid_logs_and_negative_drift_is_recorded(
+    phase5_client: TestClient,
+    settings: Settings,
+    auth: dict[str, str],
+) -> None:
+    import asyncio
+
+    client = phase5_client
+    state = app_of(client).state
+    identity = tenant_id(client, settings)
+    path = f"/admin/tenants/{identity}/budget"
+    state.gateway.models.models[0] = state.gateway.models.models[0].model_copy(
+        update={
+            "input_price_per_1m": Decimal("1"),
+            "output_price_per_1m": Decimal("2"),
+        }
+    )
+    assert (
+        client.put(path, json={"monthly_budget": "1"}, headers=admin(settings)).status_code == 200
+    )
+    assert (
+        client.post(
+            "/v1/chat/completions", json={**BODY, "max_tokens": 1}, headers=auth
+        ).status_code
+        == 200
+    )
+    (record,) = logs(client)
+    assert record.cost == Decimal("0.000003")
+    period = period_bounds(record.created_at)[0]
+    keys = state.limits.budget_keys(record.tenant_id, period)
+    original_rebuilds = state.limits.counters["rebuilds"]
+
+    async def lose_and_rebuild() -> None:
+        await state.redis.client.delete(*keys)
+        await asyncio.gather(
+            *(state.limits.initialize(record.tenant_id, period) for _ in range(20))
+        )
+
+    assert client.portal is not None
+    client.portal.call(lose_and_rebuild)
+    assert state.limits.counters["rebuilds"] == original_rebuilds + 1
+    assert Decimal(client.get(path, headers=admin(settings)).json()["spend"]) == record.cost
+
+    async def undercount() -> None:
+        await state.redis.client.hset(keys[0], "spend", "0")
+
+    client.portal.call(undercount)
+    drift = client.post(path + "/reconcile", headers=admin(settings)).json()
+    assert drift["drift_units"] == -300
+    assert Decimal(client.get(path, headers=admin(settings)).json()["spend"]) == record.cost
+    events = client.get(
+        "/admin/budget-events",
+        params={
+            "tenant_id": identity,
+            "kind": "reconciled_adjustment",
+        },
+        headers=admin(settings),
+    ).json()
+    assert events["total"] == 1
