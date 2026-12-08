@@ -946,7 +946,9 @@ rejection consumes nothing. Each key inherits its nullable setting from the tena
 default. The tenant aggregate independently uses tenant override then global default. Zero explicitly
 means unlimited; null means inherit. TPM reserves the prompt byte estimate plus requested max_tokens
 or the configured default, capped to the primary context window. Reconciliation refunds unused tokens
-or creates debt for an underestimate, capped above at capacity. Retries consume no extra allowance.
+or creates debt for an underestimate, capped above at capacity. Retries consume no extra allowance. Redis admission is bounded by the remaining ingress deadline
+and reduces the time left for execution; expiration before admission completes returns 504 without
+starting a provider attempt.
 The six X-RateLimit headers report the scope with least remaining allowance (zero denotes unlimited).
 Reset is seconds until full refill. Absolute RPM and TPM burst capacities may be set independently. Retry-After is integer seconds until admission could succeed;
 a reservation larger than burst capacity requires reducing max_tokens or increasing the limit.

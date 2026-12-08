@@ -1,4 +1,6 @@
+import asyncio
 import inspect
+import time
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
@@ -8,6 +10,7 @@ from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.providers.base import LLMProvider
+from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
 from app.registry.models import ModelEntry, ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
@@ -106,6 +109,30 @@ class Gateway:
         failure = (mock_failure or suffix) if model.provider == "mock" else None
         return model, failure
 
+    async def _admit(
+        self,
+        chat: ChatRequest,
+        model: ModelEntry,
+        context: AuthContext | None,
+        accounting: RequestAccounting | None,
+        report: ExecutionReport | None,
+    ) -> None:
+        if self.limits is None or context is None or accounting is None:
+            return
+        accounting.limits = self.limits
+        started = time.perf_counter()
+        remaining = report.budget_seconds if report is not None else None
+        try:
+            async with asyncio.timeout(remaining):
+                accounting.admission = await self.limits.admit(
+                    context, chat, model.name, accounting.id, created_at=accounting.created_at
+                )
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
+        finally:
+            if report is not None and report.budget_seconds is not None:
+                report.budget_seconds -= time.perf_counter() - started
+
     async def complete(
         self,
         chat: ChatRequest,
@@ -118,11 +145,7 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
-            if self.limits is not None and context is not None and accounting is not None:
-                accounting.limits = self.limits
-                accounting.admission = await self.limits.admit(
-                    context, chat, model.name, accounting.id, created_at=accounting.created_at
-                )
+            await self._admit(chat, model, context, accounting, report)
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -175,11 +198,7 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
-            if self.limits is not None and context is not None and accounting is not None:
-                accounting.limits = self.limits
-                accounting.admission = await self.limits.admit(
-                    context, chat, model.name, accounting.id, created_at=accounting.created_at
-                )
+            await self._admit(chat, model, context, accounting, report)
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:

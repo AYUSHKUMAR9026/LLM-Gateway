@@ -4,6 +4,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from test_api import BODY
@@ -64,8 +65,6 @@ async def test_outbox_race_removal_and_previous_month(limits: LimitService) -> N
 
 
 async def test_outbox_failed_commit_replays(limits: LimitService) -> None:
-    import pytest
-
     async with limits.sessions() as session:
         tenant = (await session.scalars(select(Tenant))).one()
     context = AuthContext(tenant.id, tenant.slug, uuid4(), None, monthly_budget=Decimal("1"))
@@ -157,3 +156,41 @@ def test_counter_loss_rebuilds_paid_logs_and_negative_drift_is_recorded(
         headers=admin(settings),
     ).json()
     assert events["total"] == 1
+
+
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("admission_delay,provider_delay,attempts", [(0.6, 0, 0), (0.2, 0.3, 1)])
+def test_admission_shares_ingress_deadline(
+    phase5_client: TestClient,
+    settings: Settings,
+    auth: dict[str, str],
+    stream: bool,
+    admission_delay: float,
+    provider_delay: float,
+    attempts: int,
+) -> None:
+    import asyncio
+
+    client = phase5_client
+    state = app_of(client).state
+    identity = tenant_id(client, settings)
+    path = f"/admin/tenants/{identity}/budget"
+    client.put(path, json={"monthly_budget": "1"}, headers=admin(settings))
+    assert client.get("/v1/models", headers=auth).status_code == 200
+    settings.request_deadline_seconds = 0.4
+    state.gateway.providers["mock"].delay = provider_delay
+    original = state.limits.admit
+
+    async def delayed(*args: Any, **kwargs: Any) -> Any:
+        await asyncio.sleep(admission_delay)
+        return await original(*args, **kwargs)
+
+    with patch.object(state.limits, "admit", new=delayed):
+        response = client.post(
+            "/v1/chat/completions", json={**BODY, "stream": stream}, headers=auth
+        )
+    assert response.status_code == 504
+    assert response.json()["error"]["code"] == "request_deadline_exceeded"
+    (record,) = logs(client)
+    assert record.attempts == attempts and record.cost == 0
+    assert client.get(path, headers=admin(settings)).json()["reserved"] == "0"
