@@ -1,0 +1,5074 @@
+{
+  "profiled": {
+    "measurement": {
+      "samples": [
+        {
+          "start_seconds": 0.001982599998882506,
+          "latency_ms": 120.93930000082764,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "1000000",
+            "x-ratelimit-remaining-requests": "999999",
+            "x-ratelimit-reset-requests": "1",
+            "x-ratelimit-limit-tokens": "1000000",
+            "x-ratelimit-remaining-tokens": "999992",
+            "x-ratelimit-reset-tokens": "1"
+          }
+        },
+        {
+          "start_seconds": 0.007004699999015429,
+          "latency_ms": 126.85830000009446,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.0025903999994625337,
+          "latency_ms": 131.42440000046918,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.010696899998947629,
+          "latency_ms": 125.04249999983585,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.011046799998439383,
+          "latency_ms": 124.9588999999105,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.011305399999400834,
+          "latency_ms": 126.20849999984785,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.011539999999513384,
+          "latency_ms": 126.04999999894062,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.011852599998746882,
+          "latency_ms": 127.2398000000976,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01241449999906763,
+          "latency_ms": 128.63020000077086,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.015266599999449681,
+          "latency_ms": 128.4620000005816,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.12301599999955215,
+          "latency_ms": 25.19849999953294,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01309689999834518,
+          "latency_ms": 135.91100000121514,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01281849999941187,
+          "latency_ms": 139.67659999980242,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01363129999845114,
+          "latency_ms": 154.50170000076469,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.013851299998350441,
+          "latency_ms": 155.11880000121891,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.013355299999602721,
+          "latency_ms": 160.07030000037048,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1340552999990905,
+          "latency_ms": 40.82070000004023,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.13437009999870497,
+          "latency_ms": 44.691400000374415,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.014828599998509162,
+          "latency_ms": 165.67370000120718,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01457510000000184,
+          "latency_ms": 168.43369999878632,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.01430399999844667,
+          "latency_ms": 168.83560000133002,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.014060099998459918,
+          "latency_ms": 169.20810000010533,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.015065699999468052,
+          "latency_ms": 170.20249999950465,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.13805449999927077,
+          "latency_ms": 48.313400000552065,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.13699869999982184,
+          "latency_ms": 50.27009999867005,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.14152130000002217,
+          "latency_ms": 47.48440000003029,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.14406329999837908,
+          "latency_ms": 45.80630000054953,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1491355999987718,
+          "latency_ms": 44.32199999973818,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.13771149999956833,
+          "latency_ms": 56.69879999913974,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.13721559999976307,
+          "latency_ms": 58.881599999949685,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1402195999999094,
+          "latency_ms": 55.951999998796964,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.14840319999893836,
+          "latency_ms": 48.625299999912386,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1525188999985403,
+          "latency_ms": 47.674800000095274,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1682215000000724,
+          "latency_ms": 50.19159999937983,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.16911350000009406,
+          "latency_ms": 50.481199999921955,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.17345339999883436,
+          "latency_ms": 49.64790000121866,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.17490129999896453,
+          "latency_ms": 50.728199999866774,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.18088219999845023,
+          "latency_ms": 47.90400000092632,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.17914070000006177,
+          "latency_ms": 50.46119999860821,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1856670999986818,
+          "latency_ms": 46.96030000013707,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1838620999988052,
+          "latency_ms": 49.59400000007008,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.18441989999882935,
+          "latency_ms": 52.14870000054361,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.1866169999993872,
+          "latency_ms": 51.018599999224534,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.18743069999982254,
+          "latency_ms": 52.33799999950861,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.18422259999897506,
+          "latency_ms": 55.697300000247196,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.18961820000004082,
+          "latency_ms": 51.93599999984144,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19001119999848015,
+          "latency_ms": 52.55990000114252,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19352259999868693,
+          "latency_ms": 51.908900000853464,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19471039999916684,
+          "latency_ms": 50.836899999922025,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19633599999906437,
+          "latency_ms": 52.97889999928884,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19652299999870593,
+          "latency_ms": 54.18730000019423,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.19718509999984235,
+          "latency_ms": 53.607599998940714,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.20023029999902064,
+          "latency_ms": 52.0304000001488,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.21848779999891121,
+          "latency_ms": 40.3360000000248,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2199600999992981,
+          "latency_ms": 39.71149999961199,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.223140299998704,
+          "latency_ms": 41.13110000071174,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2256827000001067,
+          "latency_ms": 47.40779999883671,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.22921909999968193,
+          "latency_ms": 50.273099999685655,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.22965799999838055,
+          "latency_ms": 50.710400000753,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.23267479999958596,
+          "latency_ms": 51.400399999693036,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.23365129999911005,
+          "latency_ms": 51.26399999971909,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.23797399999966729,
+          "latency_ms": 49.956299999394105,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2366332000001421,
+          "latency_ms": 52.378499998667394,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.24085229999946023,
+          "latency_ms": 52.41079999905196,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2429627999990771,
+          "latency_ms": 50.41940000046452,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.24119659999996657,
+          "latency_ms": 56.8050999991101,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.25094259999968926,
+          "latency_ms": 47.90809999940393,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2421089999988908,
+          "latency_ms": 61.23490000027232,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2527334999995219,
+          "latency_ms": 51.13809999966179,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.24839019999853917,
+          "latency_ms": 56.83360000148241,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2504312999990361,
+          "latency_ms": 56.72299999969255,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2511471999987407,
+          "latency_ms": 56.06960000113759,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2462242999990849,
+          "latency_ms": 61.05510000088543,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.25888229999873147,
+          "latency_ms": 50.97370000112278,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.25986659999944095,
+          "latency_ms": 53.770299999087,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2643121999990399,
+          "latency_ms": 51.366800000323565,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.27311849999932747,
+          "latency_ms": 47.64450000038778,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2795477999989089,
+          "latency_ms": 45.30169999998179,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2805202999988978,
+          "latency_ms": 45.375800000329036,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2841030999989016,
+          "latency_ms": 49.95559999952093,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.28498839999883785,
+          "latency_ms": 49.18809999981022,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2879637999994884,
+          "latency_ms": 50.599500000316766,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2892668999993475,
+          "latency_ms": 50.17430000043532,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.293425699999716,
+          "latency_ms": 49.60860000028333,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.2938617999989219,
+          "latency_ms": 49.97870000079274,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.298453099998369,
+          "latency_ms": 49.753100000089034,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.29890829999931157,
+          "latency_ms": 50.26750000070024,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.30338489999849116,
+          "latency_ms": 51.14850000063598,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3040006999999605,
+          "latency_ms": 52.74979999921925,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.30588059999899997,
+          "latency_ms": 50.93690000103379,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3074702999983856,
+          "latency_ms": 51.686400000107824,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3078286999989359,
+          "latency_ms": 52.56770000050892,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3080984999996872,
+          "latency_ms": 54.439899999124464,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.31009159999848634,
+          "latency_ms": 53.22310000155994,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.31581199999891396,
+          "latency_ms": 49.179200001162826,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3139592999996239,
+          "latency_ms": 51.10149999927671,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.32080909999967844,
+          "latency_ms": 54.144499999893014,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.32487379999838595,
+          "latency_ms": 53.217900000163354,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.32593309999901976,
+          "latency_ms": 52.772600000025705,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.33464139999887266,
+          "latency_ms": 50.3234000007069,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3342190999992454,
+          "latency_ms": 51.62919999929727,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3385988999998517,
+          "latency_ms": 52.24809999890567,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.33959909999975935,
+          "latency_ms": 52.28530000022147,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.34308619999865186,
+          "latency_ms": 57.03670000002603,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3440240999989328,
+          "latency_ms": 56.793300000208546,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.348229999999603,
+          "latency_ms": 55.284000000028755,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.34929249999913736,
+          "latency_ms": 55.43209999996179,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.35455829999955313,
+          "latency_ms": 55.540600000313134,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.35689949999868986,
+          "latency_ms": 54.139200001372956,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3570962999983749,
+          "latency_ms": 54.72660000123142,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.35921109999981127,
+          "latency_ms": 58.91439999868453,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.360518299999967,
+          "latency_ms": 58.1979999988107,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3635313999984646,
+          "latency_ms": 57.890000000043074,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3655916999996407,
+          "latency_ms": 57.59760000000824,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3652683000000252,
+          "latency_ms": 59.12199999875156,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.36258989999987534,
+          "latency_ms": 61.862799999289564,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3749793999995745,
+          "latency_ms": 53.084600000147475,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.37892179999835207,
+          "latency_ms": 55.2140000017971,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3781238999999914,
+          "latency_ms": 56.53519999941636,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3850001999999222,
+          "latency_ms": 54.73419999907492,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.38617879999947036,
+          "latency_ms": 54.56090000006952,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.39086979999956384,
+          "latency_ms": 54.19219999930647,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.3920011999998678,
+          "latency_ms": 54.24279999897408,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.40015999999923224,
+          "latency_ms": 49.387400000341586,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.40095169999949576,
+          "latency_ms": 49.49699999997392,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.40356879999853845,
+          "latency_ms": 50.35440000028757,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.40492149999954563,
+          "latency_ms": 49.997599999187514,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.41058410000005097,
+          "latency_ms": 46.68080000010377,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.41144989999884274,
+          "latency_ms": 46.43000000032771,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4121889999987616,
+          "latency_ms": 46.44910000024538,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4181615999987116,
+          "latency_ms": 44.364800000039395,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.41886909999993804,
+          "latency_ms": 44.156500000099186,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4214607999983855,
+          "latency_ms": 45.80250000071828,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.42486269999972137,
+          "latency_ms": 42.52029999952356,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.42341750000014144,
+          "latency_ms": 45.05229999995208,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4245967999995628,
+          "latency_ms": 44.524699998873984,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4281006000001071,
+          "latency_ms": 46.164999999746215,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.43417069999850355,
+          "latency_ms": 43.29360000156157,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.43478030000005674,
+          "latency_ms": 43.5139999990497,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.43984809999892605,
+          "latency_ms": 46.09770000024582,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.44094589999986056,
+          "latency_ms": 45.09099999995669,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4451032999986637,
+          "latency_ms": 47.09259999981441,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.44632389999969746,
+          "latency_ms": 46.89139999936742,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4495888000001287,
+          "latency_ms": 48.98679999860178,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.45056769999973767,
+          "latency_ms": 48.89290000028268,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4539694999984931,
+          "latency_ms": 49.22240000087186,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4551869999995688,
+          "latency_ms": 48.647100000380306,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.45729779999965103,
+          "latency_ms": 51.666800000020885,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.45801899999969464,
+          "latency_ms": 51.76459999893268,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4588432999989891,
+          "latency_ms": 51.95780000030936,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4625583999986702,
+          "latency_ms": 52.33370000132709,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4631478999999672,
+          "latency_ms": 52.702299999509705,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.46744330000001355,
+          "latency_ms": 53.935799998726,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4694694999998319,
+          "latency_ms": 52.96219999945606,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.46887929999866174,
+          "latency_ms": 54.76009999983944,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.46792119999918214,
+          "latency_ms": 56.75630000041565,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4743120999992243,
+          "latency_ms": 54.94419999922684,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.47848639999938314,
+          "latency_ms": 58.46869999913906,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4775138999993942,
+          "latency_ms": 60.679599999275524,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4863584999984596,
+          "latency_ms": 59.03440000111004,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.48606979999931355,
+          "latency_ms": 59.44190000082017,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4922400999985257,
+          "latency_ms": 58.23220000092988,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4933951999992132,
+          "latency_ms": 57.792800000243005,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.49863099999856786,
+          "latency_ms": 57.061999999859836,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.4997691999997187,
+          "latency_ms": 57.07299999994575,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.503250299998399,
+          "latency_ms": 61.11520000013115,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.504050699999425,
+          "latency_ms": 61.243099999046535,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5093928999995114,
+          "latency_ms": 60.27109999922686,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5098538999991433,
+          "latency_ms": 60.38260000059381,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5110590999993292,
+          "latency_ms": 59.85719999989669,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5149426999996649,
+          "latency_ms": 60.95409999943513,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5161047000001417,
+          "latency_ms": 60.597099998631165,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5214413999983663,
+          "latency_ms": 59.83280000145896,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5226702999989357,
+          "latency_ms": 59.421500000098604,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5242529999995895,
+          "latency_ms": 58.99949999911769,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5248598999987735,
+          "latency_ms": 59.435700000904035,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5292988999990484,
+          "latency_ms": 61.70139999994717,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5370186000000103,
+          "latency_ms": 59.36519999886514,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5384371999989526,
+          "latency_ms": 58.686000000307104,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5460731999992277,
+          "latency_ms": 58.724300000903895,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5455609999989974,
+          "latency_ms": 60.70309999995516,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5505315999998857,
+          "latency_ms": 61.366299998553586,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.55141889999868,
+          "latency_ms": 61.00680000054126,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5557468999995763,
+          "latency_ms": 60.336000000461354,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5570352999984607,
+          "latency_ms": 59.48560000069847,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5649397999986832,
+          "latency_ms": 56.09470000126748,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5653329999986454,
+          "latency_ms": 56.26020000090648,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5696953999995458,
+          "latency_ms": 54.0660000006028,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5703671999999642,
+          "latency_ms": 54.47429999912856,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5712767999993957,
+          "latency_ms": 53.740100000140956,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5759481999994023,
+          "latency_ms": 50.56300000069314,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5768835999988369,
+          "latency_ms": 49.816099999588914,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5813278999994509,
+          "latency_ms": 50.401500000589294,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5839269999996759,
+          "latency_ms": 49.38670000046841,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5822997999985091,
+          "latency_ms": 51.47420000139391,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5845009999993636,
+          "latency_ms": 51.11380000016652,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5910389000000578,
+          "latency_ms": 44.725399999151705,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5964136999991752,
+          "latency_ms": 39.50240000085614,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.5972177999992709,
+          "latency_ms": 39.112300000851974,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        },
+        {
+          "start_seconds": 0.6048287999983586,
+          "latency_ms": 31.88860000045679,
+          "status": 200,
+          "rate_headers": {
+            "x-ratelimit-limit-requests": "0",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "0",
+            "x-ratelimit-limit-tokens": "0",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "0"
+          }
+        }
+      ],
+      "elapsed_seconds": 0.6367999999984022,
+      "admitted": 200,
+      "errors": 0,
+      "mean_ms": 61.15033250003762,
+      "p50_ms": 52.56380000082572,
+      "p95_ms": 131.42440000046918,
+      "throughput_rps": 314.070351759582
+    },
+    "trace": {
+      "requests": [
+        {
+          "commands": [],
+          "pool_wait_ms": 8.916100001442828,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 103.07830000056128,
+          "response_end_ms": 103.14670000116166
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 9.58609999906912,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 90.37560000069789,
+          "response_end_ms": 90.45580000019982
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 87.19040000141831,
+          "response_end_ms": 87.25830000003043
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 60.933200000363286,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 85.85440000024391,
+          "response_end_ms": 85.89349999965634
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 57.99230000047828,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 84.28689999891503,
+          "response_end_ms": 84.33299999887822
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 83.61929999955464,
+          "response_end_ms": 83.65539999977045
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 25.82540000003064,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 81.30960000016785,
+          "response_end_ms": 81.3479999997071
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 28.887799999210984,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 77.1824999992532,
+          "response_end_ms": 77.34829999935755
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 76.92459999998391,
+          "response_end_ms": 77.11329999983718
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 17.261799999687355,
+          "response_end_ms": 17.300699999395874
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 18.91099999920698,
+          "response_end_ms": 18.950699999550125
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 33.43889999996463,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 84.24569999988307,
+          "response_end_ms": 84.31040000141365
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 88.11340000102064,
+          "response_end_ms": 88.15380000123696
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 45.02210000100604,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 65.31429999995453,
+          "response_end_ms": 65.36200000118697
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 64.47059999845806,
+          "response_end_ms": 64.53259999943839
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 68.30040000022564,
+          "response_end_ms": 68.33989999904588
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.0214000003034,
+          "response_end_ms": 32.083100000818376
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.036700000593555,
+          "response_end_ms": 33.10320000127831
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 40.91069999958563,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 72.17499999933352,
+          "response_end_ms": 72.23390000035579
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 71.33329999851412,
+          "response_end_ms": 71.4164000000892
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 70.76650000090012,
+          "response_end_ms": 70.82219999938388
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 69.08649999968475,
+          "response_end_ms": 69.16280000041297
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 67.60919999942416,
+          "response_end_ms": 67.66640000023472
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.93189999992319,
+          "response_end_ms": 35.99530000064988
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.841099999743165,
+          "response_end_ms": 35.90910000093572
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.66989999913494,
+          "response_end_ms": 29.70409999943513
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.353899999478017,
+          "response_end_ms": 29.46650000012596
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.42719999939436,
+          "response_end_ms": 30.49009999995178
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.20730000025651,
+          "response_end_ms": 30.26320000026317
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.609000001073582,
+          "response_end_ms": 29.664400000910973
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 28.796200000215322,
+          "response_end_ms": 28.850599999714177
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 28.59340000031807,
+          "response_end_ms": 28.65370000108669
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 27.909200000067358,
+          "response_end_ms": 27.970799999820883
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.88369999974384,
+          "response_end_ms": 41.92060000059428
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.04850000112492,
+          "response_end_ms": 41.083899999648565
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.741099999446305,
+          "response_end_ms": 39.81079999903159
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.38089999953809,
+          "response_end_ms": 38.446700000349665
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.26739999931306,
+          "response_end_ms": 38.335400000505615
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.61499999927764,
+          "response_end_ms": 37.669899998945766
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.485399999743095,
+          "response_end_ms": 35.55340000093565
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.924100000353064,
+          "response_end_ms": 34.98380000019097
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.22590000081982,
+          "response_end_ms": 34.300000001167064
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.653799999228795,
+          "response_end_ms": 33.712199998262804
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.28440000041155,
+          "response_end_ms": 33.319599999231286
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.07890000157931,
+          "response_end_ms": 32.110100000863895
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.296999999540276,
+          "response_end_ms": 31.32749999895168
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.844000000797678,
+          "response_end_ms": 30.875799999193987
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.19739999945159,
+          "response_end_ms": 30.254199999035336
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.32869999858667,
+          "response_end_ms": 29.382699998677708
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 28.524899998956244,
+          "response_end_ms": 28.580099999089725
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 27.92560000125377,
+          "response_end_ms": 27.976900000794558
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 27.63539999978093,
+          "response_end_ms": 27.688099999068072
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 28.276999999434338,
+          "response_end_ms": 28.31499999956577
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.37519999856886,
+          "response_end_ms": 32.43839999959164
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.821900000068126,
+          "response_end_ms": 31.877200000963057
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.10770000098273,
+          "response_end_ms": 33.145900000818074
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.57120000066061,
+          "response_end_ms": 38.633399999525864
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.57970000010391,
+          "response_end_ms": 39.646499999435036
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.98470000058296,
+          "response_end_ms": 39.042000000335975
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.64489999957732,
+          "response_end_ms": 37.70599999916158
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.71659999943222,
+          "response_end_ms": 35.77390000100422
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.523000000670436,
+          "response_end_ms": 36.58050000012736
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.937599999670056,
+          "response_end_ms": 35.993000001326436
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.024100000053295,
+          "response_end_ms": 37.0850999988761
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.95820000009553,
+          "response_end_ms": 36.015199999383185
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.55849999995553,
+          "response_end_ms": 36.617799998566625
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.095099998419755,
+          "response_end_ms": 36.15149999859568
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.38900000098511,
+          "response_end_ms": 37.44940000069619
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.95090000110213,
+          "response_end_ms": 37.01069999988249
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.42450000006647,
+          "response_end_ms": 36.47890000138432
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.63199999916833,
+          "response_end_ms": 35.68689999883645
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.04179999981716,
+          "response_end_ms": 35.07799999897543
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.341299999141484,
+          "response_end_ms": 34.37339999982214
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.879399999728776,
+          "response_end_ms": 32.940099999905215
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.07920000022568,
+          "response_end_ms": 32.13250000044354
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.026599999881,
+          "response_end_ms": 32.06129999853147
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.39849999995204,
+          "response_end_ms": 34.81230000033975
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.187699999369215,
+          "response_end_ms": 35.25169999920763
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.97570000035921,
+          "response_end_ms": 35.04190000057861
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.24650000024121,
+          "response_end_ms": 38.31070000160253
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.56880000037199,
+          "response_end_ms": 37.62319999987085
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.13789999912842,
+          "response_end_ms": 38.175699999555945
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.46979999959876,
+          "response_end_ms": 37.62079999978596
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.27719999894907,
+          "response_end_ms": 36.33789999912551
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.88579999996,
+          "response_end_ms": 35.94320000047446
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.39860000112094,
+          "response_end_ms": 36.46140000091691
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.73890000006941,
+          "response_end_ms": 35.79390000049898
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.77959999954328,
+          "response_end_ms": 38.89840000010736
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.89330000129121,
+          "response_end_ms": 38.93100000095728
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.61689999939699,
+          "response_end_ms": 38.712899999154615
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.69040000002133,
+          "response_end_ms": 35.7242000009137
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 35.260200000266195,
+          "response_end_ms": 35.29320000052394
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.367100000963546,
+          "response_end_ms": 34.4044000012218
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.61070000028121,
+          "response_end_ms": 33.64229999897361
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.87769999951706,
+          "response_end_ms": 32.908399998632376
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.361899999159505,
+          "response_end_ms": 32.4228999998013
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.144399999509915,
+          "response_end_ms": 38.18110000065644
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.07080000115093,
+          "response_end_ms": 38.10880000128236
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.75780000069062,
+          "response_end_ms": 37.798600000314764
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.60189999997965,
+          "response_end_ms": 39.63880000083009
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.70009999991453,
+          "response_end_ms": 38.73569999996107
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.978300001166645,
+          "response_end_ms": 40.04970000096364
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.45849999945494,
+          "response_end_ms": 39.518799998404575
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.029199998272816,
+          "response_end_ms": 43.070199999419856
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.709600000307546,
+          "response_end_ms": 42.75229999984731
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.61240000050748,
+          "response_end_ms": 42.649000000892556
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.33930000009423,
+          "response_end_ms": 42.393099998662365
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.24799999994866,
+          "response_end_ms": 43.285699999614735
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.94370000084746,
+          "response_end_ms": 36.978000000090105
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.57720000046538,
+          "response_end_ms": 36.61339999962365
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.5755000012723,
+          "response_end_ms": 41.616200000134995
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.284599999926286,
+          "response_end_ms": 41.32079999908456
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.99800000039977,
+          "response_end_ms": 41.0345000000234
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.25470000124187,
+          "response_end_ms": 40.31320000103733
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.78509999978996,
+          "response_end_ms": 39.83949999928882
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.28300000006857,
+          "response_end_ms": 39.35070000079577
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.649300000746734,
+          "response_end_ms": 39.68929999973625
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.258600001223385,
+          "response_end_ms": 37.295300000550924
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.27719999894907,
+          "response_end_ms": 36.41269999934593
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.73379999984172,
+          "response_end_ms": 37.778899999466375
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.49229999993986,
+          "response_end_ms": 37.527000000409316
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.21760000028007,
+          "response_end_ms": 38.29960000075516
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.50749999926484,
+          "response_end_ms": 37.97920000033628
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.36650000064401,
+          "response_end_ms": 37.428200001158984
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.053199999718345,
+          "response_end_ms": 37.11559999828751
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 34.244299999045325,
+          "response_end_ms": 34.280399999261135
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 33.87750000001688,
+          "response_end_ms": 33.95810000074562
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.825300000491552,
+          "response_end_ms": 31.86249999998836
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.282100000680657,
+          "response_end_ms": 31.31559999928868
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.05429999959597,
+          "response_end_ms": 31.11239999998361
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.050500001583714,
+          "response_end_ms": 31.089699999938603
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.17580000050657,
+          "response_end_ms": 30.20990000004531
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.058800000915653,
+          "response_end_ms": 30.121400001007714
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.83479999966221,
+          "response_end_ms": 29.92939999967348
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.709799999181996,
+          "response_end_ms": 29.76479999961157
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.46709999923769,
+          "response_end_ms": 29.790399999910733
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.91870000025665,
+          "response_end_ms": 30.956599999626633
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.502499999580323,
+          "response_end_ms": 29.56389999962994
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 29.340400000364752,
+          "response_end_ms": 29.39669999977923
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.9609000000346,
+          "response_end_ms": 33.022100000380306
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.78809999937948,
+          "response_end_ms": 32.85409999989497
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.199300000589574,
+          "response_end_ms": 36.26389999953972
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.19369999978517,
+          "response_end_ms": 36.22940000059316
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.37839999869175,
+          "response_end_ms": 38.42139999869687
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.73170000022219,
+          "response_end_ms": 37.76560000005702
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.2184000009147,
+          "response_end_ms": 38.27780000028724
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.047300000471296,
+          "response_end_ms": 38.102900000012596
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.255200001003686,
+          "response_end_ms": 38.31929999978456
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.48509999968519,
+          "response_end_ms": 37.54280000066501
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.34869999971124,
+          "response_end_ms": 37.40430000107153
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.59199999917473,
+          "response_end_ms": 39.654199999858974
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.525800000774325,
+          "response_end_ms": 39.58430000056978
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.07339999973192,
+          "response_end_ms": 41.13340000003518
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.658300000359304,
+          "response_end_ms": 40.737999999691965
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.30170000078215,
+          "response_end_ms": 40.36819999964791
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.109699999244185,
+          "response_end_ms": 39.169800000308896
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.603800001510535,
+          "response_end_ms": 38.66379999999481
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.72520000085933,
+          "response_end_ms": 42.78619999968214
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.1236999991379,
+          "response_end_ms": 42.21969999889552
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 44.62700000112818,
+          "response_end_ms": 44.688700001643156
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 44.12720000073023,
+          "response_end_ms": 44.18029999942519
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.972900000881054,
+          "response_end_ms": 44.0483000002132
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.33480000059353,
+          "response_end_ms": 43.387600000642124
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.658099999447586,
+          "response_end_ms": 43.78559999895515
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.28499999974156,
+          "response_end_ms": 43.36610000063956
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 45.83219999949506,
+          "response_end_ms": 45.91140000047744
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 45.0529000008828,
+          "response_end_ms": 45.11760000059439
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 44.51390000031097,
+          "response_end_ms": 44.57449999972596
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.86499999964144,
+          "response_end_ms": 43.91919999943639
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.298000000504544,
+          "response_end_ms": 43.351000000257045
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.693199999121134,
+          "response_end_ms": 42.75299999972049
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.107499999474385,
+          "response_end_ms": 42.16259999884642
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.58199999983481,
+          "response_end_ms": 41.64429999946151
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.99019999921438,
+          "response_end_ms": 41.05359999994107
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 40.47629999877245,
+          "response_end_ms": 40.53039999962493
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 39.91399999904388,
+          "response_end_ms": 39.97789999993984
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.45489999993879,
+          "response_end_ms": 42.59970000020985
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 44.309200000498095,
+          "response_end_ms": 44.374299999617506
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.79430000153661,
+          "response_end_ms": 43.85130000082427
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 46.03379999934987,
+          "response_end_ms": 46.070200000031036
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 45.6136000011611,
+          "response_end_ms": 45.65870000078576
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 44.72569999961706,
+          "response_end_ms": 44.76679999970656
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.93479999998817,
+          "response_end_ms": 43.970699998681084
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 43.15569999926083,
+          "response_end_ms": 43.193600000449806
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.206800000712974,
+          "response_end_ms": 42.24160000012489
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 42.046900000059395,
+          "response_end_ms": 42.1014000003197
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 41.533999999955995,
+          "response_end_ms": 41.5792000003421
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 38.32390000025043,
+          "response_end_ms": 38.36059999957797
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 37.56190000058268,
+          "response_end_ms": 37.5966999999946
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 36.82880000087607,
+          "response_end_ms": 36.88660000079835
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.37319999971078,
+          "response_end_ms": 32.47139999984938
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.377699999211472,
+          "response_end_ms": 31.415100000231178
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 32.09500000048138,
+          "response_end_ms": 32.31749999940803
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 31.717899999421206,
+          "response_end_ms": 31.753799999933108
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.837800000881543,
+          "response_end_ms": 30.895899999450194
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 30.107500000667642,
+          "response_end_ms": 30.13920000012149
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 23.614899999301997,
+          "response_end_ms": 23.646699999517296
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 19.49129999957222,
+          "response_end_ms": 19.52539999911096
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 18.983699999807868,
+          "response_end_ms": 19.014799998331
+        },
+        {
+          "commands": [],
+          "pool_wait_ms": 0,
+          "provider": true,
+          "sent": true,
+          "status": 200,
+          "response_start_ms": 16.514000000825035,
+          "response_end_ms": 16.54930000040622
+        }
+      ],
+      "background_commands": {},
+      "event_loop_lag_ms": [
+        6.338300000716117,
+        0.2118000003247288,
+        0.6452000007993773,
+        3.6262000004353467,
+        8.218899999628773,
+        6.613900000156718,
+        6.900999999852502,
+        45.27640000116662,
+        15.239499999661346,
+        8.936800000010406,
+        15.379399999001178,
+        9.023100000486009,
+        12.885100000057717,
+        20.017899999511428,
+        5.494500000277185,
+        16.742900000390364,
+        17.54190000167,
+        9.988599999924189,
+        16.28620000075898,
+        10.701099999205324,
+        12.80700000017532,
+        11.173300000446032,
+        21.346800001192605,
+        13.505100000766104,
+        12.801700001655261,
+        13.242000000100232,
+        12.869200000859562,
+        11.097100000479257,
+        19.484500001562992,
+        17.49859999938053,
+        18.86379999916244,
+        12.301699999734408,
+        14.02130000053148,
+        18.9118999998027,
+        9.856600000712204,
+        8.623200000438372,
+        1.156100000225706
+      ],
+      "profile": [
+        {
+          "function": "('~', 0, '<built-in method select.select>')",
+          "calls": 126,
+          "own_seconds": 0.0293694,
+          "cumulative_seconds": 0.0293694
+        },
+        {
+          "function": "('~', 0, \"<method 'send' of '_socket.socket' objects>\")",
+          "calls": 420,
+          "own_seconds": 0.0195684,
+          "cumulative_seconds": 0.0195684
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 1864, '_match')",
+          "calls": 1005,
+          "own_seconds": 0.012683400000000001,
+          "cumulative_seconds": 0.055294
+        },
+        {
+          "function": "('~', 0, \"<method 'get' of 'dict' objects>\")",
+          "calls": 42580,
+          "own_seconds": 0.010461900000000001,
+          "cumulative_seconds": 0.010461900000000001
+        },
+        {
+          "function": "('~', 0, '<built-in method builtins.isinstance>')",
+          "calls": 60183,
+          "own_seconds": 0.0104331,
+          "cumulative_seconds": 0.011740400000000002
+        },
+        {
+          "function": "('~', 0, '<built-in method _io.open_code>')",
+          "calls": 13,
+          "own_seconds": 0.0089668,
+          "cumulative_seconds": 0.0089668
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\pydantic\\\\main.py', 333, 'model_construct')",
+          "calls": 600,
+          "own_seconds": 0.0087291,
+          "cumulative_seconds": 0.0182002
+        },
+        {
+          "function": "('~', 0, \"<method 'run' of '_contextvars.Context' objects>\")",
+          "calls": 2598,
+          "own_seconds": 0.0079612,
+          "cumulative_seconds": 0.7342751000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 1922, '_run_once')",
+          "calls": 127,
+          "own_seconds": 0.0079369,
+          "cumulative_seconds": 0.8479402
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 1634, 'matches')",
+          "calls": 5025,
+          "own_seconds": 0.007693200000000001,
+          "cumulative_seconds": 0.014303100000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\dependencies\\\\utils.py', 668, 'solve_dependencies')",
+          "calls": 401,
+          "own_seconds": 0.0068868,
+          "cumulative_seconds": 0.0564971
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\executor.py', 117, '_execute')",
+          "calls": 600,
+          "own_seconds": 0.006685600000000001,
+          "cumulative_seconds": 0.0431401
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\uvicorn\\\\protocols\\\\http\\\\httptools_impl.py', 461, 'send')",
+          "calls": 402,
+          "own_seconds": 0.0062583000000000005,
+          "cumulative_seconds": 0.0355528
+        },
+        {
+          "function": "('~', 0, \"<method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects>\")",
+          "calls": 1401,
+          "own_seconds": 0.0057158,
+          "cumulative_seconds": 0.006050600000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\cost.py', 7, 'calculate_cost')",
+          "calls": 600,
+          "own_seconds": 0.0056486,
+          "cumulative_seconds": 0.0077746000000000004
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 450, 'create_task')",
+          "calls": 631,
+          "own_seconds": 0.0056448,
+          "cumulative_seconds": 0.0101273
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\api\\\\chat.py', 103, 'chat_completions')",
+          "calls": 600,
+          "own_seconds": 0.0053711,
+          "cumulative_seconds": 0.084871
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 439, 'app')",
+          "calls": 601,
+          "own_seconds": 0.0051524000000000006,
+          "cumulative_seconds": 0.1723268
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\uvicorn\\\\protocols\\\\http\\\\httptools_impl.py', 169, 'data_received')",
+          "calls": 203,
+          "own_seconds": 0.0047444,
+          "cumulative_seconds": 0.019808000000000003
+        },
+        {
+          "function": "('~', 0, '<built-in method builtins.hasattr>')",
+          "calls": 7945,
+          "own_seconds": 0.004656,
+          "cumulative_seconds": 0.0101023
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 995, '_restore_fastapi_scope_key')",
+          "calls": 5830,
+          "own_seconds": 0.0046389000000000005,
+          "cumulative_seconds": 0.0072913000000000006
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\pydantic\\\\main.py', 1036, '__copy__')",
+          "calls": 800,
+          "own_seconds": 0.0045504000000000005,
+          "cumulative_seconds": 0.008813000000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\responses.py', 58, 'init_headers')",
+          "calls": 402,
+          "own_seconds": 0.0043794,
+          "cumulative_seconds": 0.006736700000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 1350, 'matches')",
+          "calls": 5027,
+          "own_seconds": 0.0043753,
+          "cumulative_seconds": 0.024541100000000003
+        },
+        {
+          "function": "('~', 0, \"<method 'to_json' of 'pydantic_core._pydantic_core.SchemaSerializer' objects>\")",
+          "calls": 401,
+          "own_seconds": 0.0043729,
+          "cumulative_seconds": 0.0043729
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\api\\\\chat.py', 36, 'until_disconnect')",
+          "calls": 600,
+          "own_seconds": 0.0043602,
+          "cumulative_seconds": 0.0649961
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\core\\\\request_id.py', 18, '__call__')",
+          "calls": 603,
+          "own_seconds": 0.0043486,
+          "cumulative_seconds": 0.36245350000000004
+        },
+        {
+          "function": "('~', 0, '<built-in method nt.stat>')",
+          "calls": 49,
+          "own_seconds": 0.0043361,
+          "cumulative_seconds": 0.0043361
+        },
+        {
+          "function": "('~', 0, \"<method '_accept' of '_socket.socket' objects>\")",
+          "calls": 25,
+          "own_seconds": 0.0041741,
+          "cumulative_seconds": 0.0041741
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\accounting.py', 114, '_finish')",
+          "calls": 200,
+          "own_seconds": 0.0038935000000000003,
+          "cumulative_seconds": 0.0147515
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\limits.py', 131, 'budget_keys')",
+          "calls": 201,
+          "own_seconds": 0.0036769000000000003,
+          "cumulative_seconds": 0.0037828000000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\providers\\\\mock.py', 107, 'response')",
+          "calls": 200,
+          "own_seconds": 0.003651,
+          "cumulative_seconds": 0.0117373
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 948, '_get_fastapi_scope')",
+          "calls": 6230,
+          "own_seconds": 0.0036133000000000003,
+          "cumulative_seconds": 0.005560600000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\events.py', 36, '__init__')",
+          "calls": 3469,
+          "own_seconds": 0.0036126,
+          "cumulative_seconds": 0.0045374000000000005
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\redis_metrics.py', 94, '__call__')",
+          "calls": 601,
+          "own_seconds": 0.0036102,
+          "cumulative_seconds": 0.3356736
+        },
+        {
+          "function": "('~', 0, '<built-in method marshal.loads>')",
+          "calls": 13,
+          "own_seconds": 0.0035487,
+          "cumulative_seconds": 0.0035487
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\gateway.py', 137, 'complete')",
+          "calls": 419,
+          "own_seconds": 0.0033986000000000003,
+          "cumulative_seconds": 0.1293303
+        },
+        {
+          "function": "('~', 0, \"<method 'match' of 're.Pattern' objects>\")",
+          "calls": 6385,
+          "own_seconds": 0.0033204000000000003,
+          "cumulative_seconds": 0.0033204000000000003
+        },
+        {
+          "function": "('~', 0, '<built-in method builtins.exec>')",
+          "calls": 43,
+          "own_seconds": 0.0033017000000000003,
+          "cumulative_seconds": 0.0296122
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 789, 'call_soon')",
+          "calls": 2301,
+          "own_seconds": 0.0031767,
+          "cumulative_seconds": 0.0094234
+        },
+        {
+          "function": "('~', 0, \"<method 'encode' of 'str' objects>\")",
+          "calls": 10312,
+          "own_seconds": 0.0031620000000000003,
+          "cumulative_seconds": 0.0031620000000000003
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\pydantic\\\\fields.py', 901, 'get_default')",
+          "calls": 5400,
+          "own_seconds": 0.0031235000000000004,
+          "cumulative_seconds": 0.007213300000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 818, '_call_soon')",
+          "calls": 2301,
+          "own_seconds": 0.0031077,
+          "cumulative_seconds": 0.0059272000000000005
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 771, 'call_at')",
+          "calls": 1146,
+          "own_seconds": 0.003095,
+          "cumulative_seconds": 0.0101404
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\datastructures.py', 560, '__getitem__')",
+          "calls": 1203,
+          "own_seconds": 0.0030883,
+          "cumulative_seconds": 0.004355400000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\uvicorn\\\\protocols\\\\http\\\\httptools_impl.py', 249, 'on_headers_complete')",
+          "calls": 201,
+          "own_seconds": 0.0029929,
+          "cumulative_seconds": 0.010365200000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 155, 'app')",
+          "calls": 601,
+          "own_seconds": 0.0029324000000000004,
+          "cumulative_seconds": 0.2203989
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\core\\\\body_limit.py', 16, '__call__')",
+          "calls": 603,
+          "own_seconds": 0.0029257000000000003,
+          "cumulative_seconds": 0.3466339
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\events.py', 86, '_run')",
+          "calls": 2598,
+          "own_seconds": 0.0028592,
+          "cumulative_seconds": 0.7371308000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\tasks.py', 472, 'wait_for')",
+          "calls": 894,
+          "own_seconds": 0.0027579,
+          "cumulative_seconds": 0.0433407
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\uuid.py', 139, '__init__')",
+          "calls": 679,
+          "own_seconds": 0.0027182,
+          "cumulative_seconds": 0.0036134
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 978, '_get_scope_effective_route_context')",
+          "calls": 5228,
+          "own_seconds": 0.0026433000000000003,
+          "cumulative_seconds": 0.006039
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\base_events.py', 192, '_set_nodelay')",
+          "calls": 20,
+          "own_seconds": 0.0026141000000000003,
+          "cumulative_seconds": 0.0027682
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\limits.py', 149, 'estimate')",
+          "calls": 200,
+          "own_seconds": 0.0026055,
+          "cumulative_seconds": 0.0201689
+        },
+        {
+          "function": "('~', 0, \"<method 'search' of 're.Pattern' objects>\")",
+          "calls": 6877,
+          "own_seconds": 0.0026039,
+          "cumulative_seconds": 0.0026039
+        },
+        {
+          "function": "('~', 0, '<built-in method builtins.sum>')",
+          "calls": 1000,
+          "own_seconds": 0.002595,
+          "cumulative_seconds": 0.005878100000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\executor.py', 450, 'execute')",
+          "calls": 600,
+          "own_seconds": 0.0025577,
+          "cumulative_seconds": 0.049231000000000004
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\limits.py', 274, 'combined')",
+          "calls": 419,
+          "own_seconds": 0.0025185000000000003,
+          "cumulative_seconds": 0.012598300000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 2909, 'app')",
+          "calls": 601,
+          "own_seconds": 0.002422,
+          "cumulative_seconds": 0.2940129
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\dataclasses.py', 1332, '_asdict_inner')",
+          "calls": 2000,
+          "own_seconds": 0.0023899000000000004,
+          "cumulative_seconds": 0.004569800000000001
+        },
+        {
+          "function": "('~', 0, \"<method 'recv' of '_socket.socket' objects>\")",
+          "calls": 220,
+          "own_seconds": 0.0023375,
+          "cumulative_seconds": 0.0023375
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\_utils.py', 137, 'get_route_path')",
+          "calls": 5831,
+          "own_seconds": 0.0022797,
+          "cumulative_seconds": 0.0032016
+        },
+        {
+          "function": "('~', 0, '<built-in method __new__ of type object at 0x00007FFB1E8B98F0>')",
+          "calls": 3510,
+          "own_seconds": 0.0022361,
+          "cumulative_seconds": 0.0025357
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\pydantic\\\\main.py', 410, 'model_copy')",
+          "calls": 800,
+          "own_seconds": 0.0022304,
+          "cumulative_seconds": 0.013181700000000001
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 2763, '_get_routes_version')",
+          "calls": 1005,
+          "own_seconds": 0.0022303,
+          "cumulative_seconds": 0.0033329
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\tasks.py', 767, '_done_callback')",
+          "calls": 400,
+          "own_seconds": 0.0022105000000000002,
+          "cumulative_seconds": 0.0034767
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\core\\\\auth.py', 31, 'authenticate')",
+          "calls": 200,
+          "own_seconds": 0.0021780000000000002,
+          "cumulative_seconds": 0.025662900000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\limits.py', 307, 'admit')",
+          "calls": 219,
+          "own_seconds": 0.0021518,
+          "cumulative_seconds": 0.0394337
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\copy.py', 61, 'copy')",
+          "calls": 2400,
+          "own_seconds": 0.0021504000000000002,
+          "cumulative_seconds": 0.0036604000000000003
+        },
+        {
+          "function": "('~', 0, '<built-in method _hashlib.hmac_new>')",
+          "calls": 200,
+          "own_seconds": 0.002134,
+          "cumulative_seconds": 0.002134
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\limits.py', 202, 'rate_headers')",
+          "calls": 200,
+          "own_seconds": 0.0021083,
+          "cumulative_seconds": 0.0021148
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\requests.py', 255, 'body')",
+          "calls": 400,
+          "own_seconds": 0.0020671,
+          "cumulative_seconds": 0.0041419000000000004
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\anyio\\\\_backends\\\\_asyncio.py', 428, '__enter__')",
+          "calls": 400,
+          "own_seconds": 0.0020648000000000003,
+          "cumulative_seconds": 0.0034057000000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\pydantic\\\\_internal\\\\_fields.py', 887, 'resolve_default_value')",
+          "calls": 5400,
+          "own_seconds": 0.002049,
+          "cumulative_seconds": 0.0034458
+        },
+        {
+          "function": "('~', 0, '<built-in method builtins.len>')",
+          "calls": 9371,
+          "own_seconds": 0.001994,
+          "cumulative_seconds": 0.0020013
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\asyncpg\\\\connection.py', 426, '_get_statement')",
+          "calls": 7,
+          "own_seconds": 0.0019827,
+          "cumulative_seconds": 0.0023434000000000003
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\core\\\\request_id.py', 38, 'send_with_id')",
+          "calls": 402,
+          "own_seconds": 0.0019498,
+          "cumulative_seconds": 0.0424434
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\health.py', 172, 'release')",
+          "calls": 200,
+          "own_seconds": 0.0019274000000000001,
+          "cumulative_seconds": 0.0021213
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\executor.py', 358, '_balanced_execute')",
+          "calls": 600,
+          "own_seconds": 0.0019184000000000002,
+          "cumulative_seconds": 0.04578
+        },
+        {
+          "function": "('~', 0, \"<method 'append' of 'list' objects>\")",
+          "calls": 7736,
+          "own_seconds": 0.0019066,
+          "cumulative_seconds": 0.0019066
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\events.py', 155, 'cancel')",
+          "calls": 1098,
+          "own_seconds": 0.0018896000000000002,
+          "cumulative_seconds": 0.0032328
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\_exception_handler.py', 31, 'wrapped_app')",
+          "calls": 1202,
+          "own_seconds": 0.001889,
+          "cumulative_seconds": 0.29720070000000004
+        },
+        {
+          "function": "('~', 0, \"<method 'connect' of '_socket.socket' objects>\")",
+          "calls": 2,
+          "own_seconds": 0.0018795,
+          "cumulative_seconds": 0.0018795
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\sqlalchemy\\\\engine\\\\default.py', 1325, '_init_compiled')",
+          "calls": 3,
+          "own_seconds": 0.0018663000000000002,
+          "cumulative_seconds": 0.0041638000000000005
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\uuid.py', 280, '__str__')",
+          "calls": 601,
+          "own_seconds": 0.0018534,
+          "cumulative_seconds": 0.0018534
+        },
+        {
+          "function": "('~', 0, \"<method 'items' of 'dict' objects>\")",
+          "calls": 1852,
+          "own_seconds": 0.0018444000000000002,
+          "cumulative_seconds": 0.0018444000000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\starlette\\\\datastructures.py', 28, '__init__')",
+          "calls": 200,
+          "own_seconds": 0.0017746,
+          "cumulative_seconds": 0.0060821
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\uvicorn\\\\protocols\\\\http\\\\httptools_impl.py', 241, 'on_header')",
+          "calls": 1606,
+          "own_seconds": 0.0017672,
+          "cumulative_seconds": 0.0027292
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\anyio\\\\_core\\\\_tasks.py', 55, '__new__')",
+          "calls": 400,
+          "own_seconds": 0.0016917000000000002,
+          "cumulative_seconds": 0.0417309
+        },
+        {
+          "function": "('~', 0, \"<method 'pop' of 'dict' objects>\")",
+          "calls": 7801,
+          "own_seconds": 0.0016562,
+          "cumulative_seconds": 0.0016562
+        },
+        {
+          "function": "('~', 0, \"<method 'update' of 'dict' objects>\")",
+          "calls": 3680,
+          "own_seconds": 0.0016524,
+          "cumulative_seconds": 0.0016767000000000002
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\timeouts.py', 50, 'reschedule')",
+          "calls": 891,
+          "own_seconds": 0.0016289000000000002,
+          "cumulative_seconds": 0.009155
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\health.py', 131, 'snapshot')",
+          "calls": 200,
+          "own_seconds": 0.0015836000000000001,
+          "cumulative_seconds": 0.0052194
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\timeouts.py', 85, '__aenter__')",
+          "calls": 891,
+          "own_seconds": 0.0015795000000000002,
+          "cumulative_seconds": 0.0112508
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\asyncio\\\\events.py', 111, '__init__')",
+          "calls": 1146,
+          "own_seconds": 0.0015774,
+          "cumulative_seconds": 0.0039224
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312\\\\Lib\\\\_weakrefset.py', 85, 'add')",
+          "calls": 1431,
+          "own_seconds": 0.0015615000000000002,
+          "cumulative_seconds": 0.0021062000000000003
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\scripts\\\\profile_redis_path.py', 102, '__call__')",
+          "calls": 603,
+          "own_seconds": 0.0015514,
+          "cumulative_seconds": 0.3643829
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\app\\\\services\\\\balancing.py', 113, 'select')",
+          "calls": 200,
+          "own_seconds": 0.0015444,
+          "cumulative_seconds": 0.0211883
+        },
+        {
+          "function": "('C:\\\\Users\\\\Ayush Kumar\\\\OneDrive\\\\Desktop\\\\LLM Gateway\\\\backend\\\\.venv\\\\Lib\\\\site-packages\\\\fastapi\\\\routing.py', 373, 'run_endpoint_function')",
+          "calls": 601,
+          "own_seconds": 0.0015331000000000001,
+          "cumulative_seconds": 0.0873941
+        },
+        {
+          "function": "('~', 0, \"<method 'lower' of 'str' objects>\")",
+          "calls": 5856,
+          "own_seconds": 0.001528,
+          "cumulative_seconds": 0.001528
+        }
+      ],
+      "runtime_counters": {
+        "errors": 18,
+        "guard_skipped": 182
+      },
+      "accounting_counters": {
+        "rebuilds": 1,
+        "drift_units": 0,
+        "skipped_rate_accounting": 199,
+        "skipped_budget_accounting": 199,
+        "reconcile_failed": 1
+      },
+      "pool_connections": 40,
+      "scripts_registered": 8
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "redis_cli_latency_during_high_load": {
+    "raw": "0 3 0.32 97",
+    "min_ms": 0,
+    "max_ms": 3,
+    "mean_ms": 0.32,
+    "samples": 97
+  },
+  "commandstats": "# Commandstats\ncmdstat_expire:calls=91004,usec=49182,usec_per_call=0.54,rejected_calls=0,failed_calls=0\ncmdstat_hdel:calls=4527,usec=3632,usec_per_call=0.80,rejected_calls=0,failed_calls=0\ncmdstat_hget:calls=54790,usec=32174,usec_per_call=0.59,rejected_calls=0,failed_calls=0\ncmdstat_hsetnx:calls=31,usec=44,usec_per_call=1.42,rejected_calls=0,failed_calls=0\ncmdstat_script|load:calls=52,usec=1259,usec_per_call=24.21,rejected_calls=0,failed_calls=0\ncmdstat_subscribe:calls=7,usec=56,usec_per_call=8.00,rejected_calls=0,failed_calls=0\ncmdstat_set:calls=4531,usec=7884,usec_per_call=1.74,rejected_calls=0,failed_calls=0\ncmdstat_eval:calls=5,usec=1455,usec_per_call=291.00,rejected_calls=0,failed_calls=0\ncmdstat_evalsha:calls=9227,usec=931045,usec_per_call=100.90,rejected_calls=0,failed_calls=5\ncmdstat_zrangebyscore:calls=9132,usec=10621,usec_per_call=1.16,rejected_calls=0,failed_calls=0\ncmdstat_hvals:calls=2,usec=2,usec_per_call=1.00,rejected_calls=0,failed_calls=0\ncmdstat_exists:calls=18284,usec=10043,usec_per_call=0.55,rejected_calls=0,failed_calls=0\ncmdstat_slowlog|get:calls=10,usec=24,usec_per_call=2.40,rejected_calls=0,failed_calls=0\ncmdstat_ping:calls=155,usec=290,usec_per_call=1.87,rejected_calls=0,failed_calls=0\ncmdstat_time:calls=22718,usec=10521,usec_per_call=0.46,rejected_calls=0,failed_calls=0\ncmdstat_info:calls=20,usec=3470,usec_per_call=173.50,rejected_calls=0,failed_calls=0\ncmdstat_hlen:calls=2,usec=9,usec_per_call=4.50,rejected_calls=0,failed_calls=0\ncmdstat_zrem:calls=4527,usec=3437,usec_per_call=0.76,rejected_calls=0,failed_calls=0\ncmdstat_hmget:calls=54324,usec=37078,usec_per_call=0.68,rejected_calls=0,failed_calls=0\ncmdstat_del:calls=4534,usec=4914,usec_per_call=1.08,rejected_calls=0,failed_calls=0\ncmdstat_zadd:calls=4527,usec=10846,usec_per_call=2.40,rejected_calls=0,failed_calls=0\ncmdstat_hgetall:calls=5,usec=12,usec_per_call=2.40,rejected_calls=0,failed_calls=0\ncmdstat_hincrby:calls=13554,usec=11458,usec_per_call=0.85,rejected_calls=0,failed_calls=0\ncmdstat_scan:calls=281,usec=1975,usec_per_call=7.03,rejected_calls=0,failed_calls=0\ncmdstat_hset:calls=54461,usec=39414,usec_per_call=0.72,rejected_calls=0,failed_calls=0\ncmdstat_get:calls=4534,usec=3235,usec_per_call=0.71,rejected_calls=0,failed_calls=0\ncmdstat_client|setinfo:calls=530,usec=2378,usec_per_call=4.49,rejected_calls=0,failed_calls=0\n",
+  "slowlog": "\n",
+  "slowlog_threshold": "slowlog-log-slower-than\n10000\n",
+  "latency_latest": "\n",
+  "latency_config": "latency-monitor-threshold\n0\n"
+}

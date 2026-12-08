@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import json
 import os
+import platform
 import socket
 import statistics
 import subprocess
@@ -25,6 +26,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 import httpx
+from redis.exceptions import RedisError
 
 SCRIPT = Path(__file__).resolve()
 ROOT = SCRIPT.parents[1]
@@ -50,7 +52,7 @@ def serve(args: argparse.Namespace) -> None:
 
     config = Settings(**json.loads(args.config.read_text()))
     app = create_app(config)
-    transport_batches: deque[dict[str, float]] = deque(maxlen=2000)
+    transport_batches: deque[dict[str, Any]] = deque(maxlen=2000)
     original_lifespan = app.router.lifespan_context
 
     @asynccontextmanager
@@ -63,14 +65,20 @@ def serve(args: argparse.Namespace) -> None:
 
                 def measured_send(commands: Any) -> Any:
                     started, cpu = time.perf_counter(), time.thread_time()
+                    failure = ""
                     try:
                         return send(commands)
+                    except Exception as error:
+                        failure = type(error).__name__ + ": " + str(error)[:300]
+                        raise
                     finally:
                         transport_batches.append(
                             {
                                 "commands": len(commands),
                                 "wall_ms": (time.perf_counter() - started) * 1000,
                                 "cpu_ms": (time.thread_time() - cpu) * 1000,
+                                "finished_at": time.time(),
+                                "error": failure,
                             }
                         )
 
@@ -382,7 +390,18 @@ async def main(args: argparse.Namespace) -> None:
         "linux_loop": "uvloop",
         "windows_loop": "MeasurementLoop (selector/perf_counter)",
         "budget_counter_preinitialized": True,
+        "api_source": str(ROOT),
+        "result_storage": str(args.output),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "process_hostname": socket.gethostname(),
     }
+    if args.resume_results:
+        raw = json.loads(args.output.read_text())
+        assert len(raw["trials"]) == args.pairs * 2
+        assert raw["topology"] == args.topology
+        raw["verification_resumed_at"] = datetime.now(UTC).isoformat()
+        raw["verification_resume_command"] = sys.argv
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         model_path = folder / "models.yaml"
@@ -435,9 +454,19 @@ async def main(args: argparse.Namespace) -> None:
             config_path.write_text(json.dumps(values))
 
         async def reset_counters() -> None:
-            keys = [key async for key in redis.client.scan_iter(settings.redis_prefix + ":*")]
-            if keys:
-                await redis.client.delete(*keys)
+            # Control-plane cleanup is idempotent; measured HTTP requests are never retried.
+            for attempt in range(5):
+                try:
+                    keys = [
+                        key async for key in redis.client.scan_iter(settings.redis_prefix + ":*")
+                    ]
+                    if keys:
+                        await redis.client.delete(*keys)
+                    return
+                except (RedisError, OSError):
+                    if attempt == 4:
+                        raise
+                    await asyncio.sleep(0.05)
 
         async def warm(clients: list[httpx.AsyncClient]) -> None:
             for client in clients:
@@ -474,7 +503,7 @@ async def main(args: argparse.Namespace) -> None:
                 tenant.monthly_budget = Decimal("100000")
             save_config()
             await initialize_budget()
-            for trial in range(args.pairs):
+            for trial in range(0 if args.resume_results else args.pairs):
                 for phase in [4, 5] if trial % 2 == 0 else [5, 4]:
                     async with servers(
                         args.phase4_source if phase == 4 else ROOT, config_path
@@ -543,6 +572,7 @@ async def main(args: argparse.Namespace) -> None:
                 "valid_enforcement": all(t["healthy"] for t in raw["trials"]),
             }
             if args.happy_only:
+                raw["finished_at"] = datetime.now(UTC).isoformat()
                 return
             for kind in ("rpm", "tpm"):
                 for workers in (1, 2):
@@ -668,11 +698,17 @@ async def main(args: argparse.Namespace) -> None:
             raw["finished_at"] = datetime.now(UTC).isoformat()
         finally:
             args.output.write_text(json.dumps(raw, indent=2))
-            await reset_counters()
-            await redis.close()
-            async with database.engine.begin() as connection:
-                await connection.execute(text(f'DROP SCHEMA "{settings.db_schema}" CASCADE'))
-            await database.close()
+            try:
+                await reset_counters()
+            finally:
+                await redis.close()
+                try:
+                    async with database.engine.begin() as connection:
+                        await connection.execute(
+                            text(f'DROP SCHEMA "{settings.db_schema}" CASCADE')
+                        )
+                finally:
+                    await database.close()
 
 
 if __name__ == "__main__":
@@ -680,6 +716,7 @@ if __name__ == "__main__":
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--pairs", type=int, default=5)
     parser.add_argument("--happy-only", action="store_true")
+    parser.add_argument("--resume-results", action="store_true")
     parser.add_argument("--requests", type=int, default=200)
     parser.add_argument("--concurrency", type=int, default=20)
     parser.add_argument("--topology", choices=["A", "B"], default="B")

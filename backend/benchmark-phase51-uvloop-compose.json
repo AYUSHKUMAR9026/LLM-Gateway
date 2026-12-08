@@ -1,0 +1,1240 @@
+{
+  "started_at": "2026-12-08T14:54:51.176942+00:00",
+  "baseline": "/phase4",
+  "trials": [
+    {
+      "trial": 0,
+      "phase": 4,
+      "samples": [
+        {
+          "start_seconds": 0.0006556299999829207,
+          "latency_ms": 12.02929699991273,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0012354969999250898,
+          "latency_ms": 16.334970000002613,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0016108819999089974,
+          "latency_ms": 19.919550000054187,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.001870644999939941,
+          "latency_ms": 24.244026000019403,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.003724933999933455,
+          "latency_ms": 24.134396000022207,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0020959529999799997,
+          "latency_ms": 28.59287299997959,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0023135479999609743,
+          "latency_ms": 29.957720999959747,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0025255329999254172,
+          "latency_ms": 30.74074699998164,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0027352439999503986,
+          "latency_ms": 31.620419999967453,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.003008125999940603,
+          "latency_ms": 33.30378700002257,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0034493590000010954,
+          "latency_ms": 34.60712599996896,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.004629691999980423,
+          "latency_ms": 34.90414399993824,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.013745433999929446,
+          "latency_ms": 25.901842000052966,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.003998887999955514,
+          "latency_ms": 37.06809400000566,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.004228420000004007,
+          "latency_ms": 38.02577899989501,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.00443084899995938,
+          "latency_ms": 53.93684499995288,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.005683897999915644,
+          "latency_ms": 52.784287999998014,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0052453189999823735,
+          "latency_ms": 53.31441700002415,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.01819860199998402,
+          "latency_ms": 40.45811599996796,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.02626314699989507,
+          "latency_ms": 32.500911000056476,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.027879823999910514,
+          "latency_ms": 31.000246000076004,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.005486252999958197,
+          "latency_ms": 53.5143040000321,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.004821133999939775,
+          "latency_ms": 54.3090910000501,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.031313423999904444,
+          "latency_ms": 33.30006000010144,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.005015908999894236,
+          "latency_ms": 59.76366900006269,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.03231978899998467,
+          "latency_ms": 32.621473999938644,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.022412345999896388,
+          "latency_ms": 42.72364000007656,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.03344956099999763,
+          "latency_ms": 31.87448299991047,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.035244112999976096,
+          "latency_ms": 30.26827600001525,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.03645739799992498,
+          "latency_ms": 29.254854999976487,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.039097606999916934,
+          "latency_ms": 31.548510999982682,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.04177188399989973,
+          "latency_ms": 29.085898000062116,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.040628205999951206,
+          "latency_ms": 30.432120000000396,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.04269794599997567,
+          "latency_ms": 28.567743999929007,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.04023420399994393,
+          "latency_ms": 31.242865999956848,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06160789599994132,
+          "latency_ms": 15.223824000031527,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06214774499994746,
+          "latency_ms": 19.199704000016027,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06313625699999648,
+          "latency_ms": 21.530745999939427,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0634387999999717,
+          "latency_ms": 23.459364000018468,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0727697069999067,
+          "latency_ms": 15.02831600009813,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06250306099991576,
+          "latency_ms": 28.026827000076082,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06582546299989644,
+          "latency_ms": 28.158564000023034,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06282646199997544,
+          "latency_ms": 34.94570800000929,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.07739132299991525,
+          "latency_ms": 23.20380399999067,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06718149799996809,
+          "latency_ms": 34.500705000027665,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06753300599996237,
+          "latency_ms": 35.533840999960375,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.08968992999996317,
+          "latency_ms": 14.85987599994587,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06791935299997931,
+          "latency_ms": 40.40795999992497,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.064157555999941,
+          "latency_ms": 47.54930199999308,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.08835128199996234,
+          "latency_ms": 23.61830400002418,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.07191138899997895,
+          "latency_ms": 42.355548999921666,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.09298175399999309,
+          "latency_ms": 24.197539999931905,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.08210130899999513,
+          "latency_ms": 35.39290399999118,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.10955495899997914,
+          "latency_ms": 11.750689999985298,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.09987860100000034,
+          "latency_ms": 22.164266999993743,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.09532807999994475,
+          "latency_ms": 29.388283000002957,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.08619847499994648,
+          "latency_ms": 40.95011599997633,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06637723899996217,
+          "latency_ms": 61.990789999981644,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.11824522399990656,
+          "latency_ms": 12.37730000002557,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.07237037699997018,
+          "latency_ms": 63.32347000000027,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.10356001599996034,
+          "latency_ms": 33.046499999954904,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.07323696699995708,
+          "latency_ms": 64.51791699998921,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.068268259999968,
+          "latency_ms": 72.77809400000024,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.11366165799995542,
+          "latency_ms": 27.655783000000156,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.10192718199994033,
+          "latency_ms": 42.78962099999717,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.12595388199997615,
+          "latency_ms": 19.2042759999822,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.10491751199992905,
+          "latency_ms": 40.50362300006327,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.13684532699994634,
+          "latency_ms": 13.193602000001192,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06380605199990441,
+          "latency_ms": 88.37001400002009,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.06680526799993913,
+          "latency_ms": 88.78430100003243,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.11323859199990238,
+          "latency_ms": 42.55678500010163,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.10652387699997234,
+          "latency_ms": 49.904149999974834,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.14598464599998806,
+          "latency_ms": 14.80777099993702,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.11555257499992422,
+          "latency_ms": 45.795017000045846,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.15125851899995268,
+          "latency_ms": 13.826337999944371,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.13780966399997396,
+          "latency_ms": 29.804087000002255,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.0740796389999332,
+          "latency_ms": 95.89910900001541,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1317553979999957,
+          "latency_ms": 40.77255499998955,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.12263765599993803,
+          "latency_ms": 50.66499200006547,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.13904811899999459,
+          "latency_ms": 37.896031999935076,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.15305730899990522,
+          "latency_ms": 24.17536600000858,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.16634081799998057,
+          "latency_ms": 14.673248000008243,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.15788467799995942,
+          "latency_ms": 26.2159269999529,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.11901881399990089,
+          "latency_ms": 68.03354200008016,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.14255763799997112,
+          "latency_ms": 45.12565899995025,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.17550771599997006,
+          "latency_ms": 14.250574000016059,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1692493209999384,
+          "latency_ms": 54.340680999985125,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.12363133499991363,
+          "latency_ms": 100.14198100009253,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.18562006699994527,
+          "latency_ms": 38.33013400003438,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1574150249999775,
+          "latency_ms": 66.71536999999716,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.16278974199997265,
+          "latency_ms": 76.78564000002552,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.18248408199997357,
+          "latency_ms": 57.32945399995515,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1719160139999758,
+          "latency_ms": 68.13635599996815,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1429795669999976,
+          "latency_ms": 97.68463599993993,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.15931539399991834,
+          "latency_ms": 81.93203799999083,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.1297279929999604,
+          "latency_ms": 118.47234399999707,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.18857285999990836,
+          "latency_ms": 64.05904900009318,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.14658006999991358,
+          "latency_ms": 107.71283500002937,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.24126977899993562,
+          "latency_ms": 21.32893899999999,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.22608675300000414,
+          "latency_ms": 36.75002099998892,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.12862088999997923,
+          "latency_ms": 148.08024399997066,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.25026964899996074,
+          "latency_ms": 26.631330999975944,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2566614429999845,
+          "latency_ms": 21.352831999934097,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.22557244499989793,
+          "latency_ms": 53.76779000005172,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2445025679999162,
+          "latency_ms": 37.29579100001956,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.24186645800000406,
+          "latency_ms": 40.17557699989993,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2668525499999532,
+          "latency_ms": 18.74822900003892,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2249207039999419,
+          "latency_ms": 63.47298100001808,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.17830524699991201,
+          "latency_ms": 110.29602100006741,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.18903682999996363,
+          "latency_ms": 102.74338499993974,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.19049848099996325,
+          "latency_ms": 104.24754199993913,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2577543349999587,
+          "latency_ms": 38.07037699993998,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2782478549999041,
+          "latency_ms": 20.543455000051836,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.28051151099998606,
+          "latency_ms": 20.573673999933817,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2900987999998961,
+          "latency_ms": 12.15535300002557,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.17424911499995233,
+          "latency_ms": 132.2415549999505,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2659771839998939,
+          "latency_ms": 41.97683900008542,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2962863660000039,
+          "latency_ms": 13.629920999960632,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3002766359999214,
+          "latency_ms": 12.624350999999479,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2264866659999143,
+          "latency_ms": 89.06415700005255,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.28312466599993513,
+          "latency_ms": 34.58002900003976,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.290621951999924,
+          "latency_ms": 27.286780000054023,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.24322607999999946,
+          "latency_ms": 76.92788699989705,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.30824418199995307,
+          "latency_ms": 13.93300300003375,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.17888488299990968,
+          "latency_ms": 147.08938900002977,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2811720229999537,
+          "latency_ms": 45.06597399995371,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3119974029999639,
+          "latency_ms": 19.0535289999616,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.30227926499992464,
+          "latency_ms": 29.642802000012125,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.16182131699997626,
+          "latency_ms": 172.76623299994753,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.32380200599993714,
+          "latency_ms": 11.490246999983356,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.27872026399995775,
+          "latency_ms": 60.00349299995378,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3101836649999541,
+          "latency_ms": 31.866187999980866,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.31917150699996455,
+          "latency_ms": 24.989614999981313,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3040136809999012,
+          "latency_ms": 41.766570000049796,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2975430739999183,
+          "latency_ms": 49.495693000039864,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3373592919999737,
+          "latency_ms": 12.741734999963228,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2931496139999581,
+          "latency_ms": 59.08301499994195,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2835686989999431,
+          "latency_ms": 69.66528099997049,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.31959249999999884,
+          "latency_ms": 36.48062799993568,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.31679907899990667,
+          "latency_ms": 39.718375000006745,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3145365859999174,
+          "latency_ms": 45.81889400003547,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3457994379999718,
+          "latency_ms": 15.687952999996924,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.33193988899995475,
+          "latency_ms": 32.45956700004626,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.14788465399999495,
+          "latency_ms": 218.44417499994506,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3473809969999593,
+          "latency_ms": 22.7677660000154,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.33591601699993134,
+          "latency_ms": 35.12707900006262,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3214334979999194,
+          "latency_ms": 52.008719000014025,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3633203609999782,
+          "latency_ms": 19.43745099993066,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.326936410999906,
+          "latency_ms": 56.763537000051656,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3671452579999368,
+          "latency_ms": 21.270880999963993,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.33394644699990295,
+          "latency_ms": 55.11447200001385,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.35851764899996397,
+          "latency_ms": 35.53034899994145,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3742400539999835,
+          "latency_ms": 20.138061000011476,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3595738199999232,
+          "latency_ms": 40.05394700004672,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.35363615799997206,
+          "latency_ms": 46.256768000034754,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.36539577999997164,
+          "latency_ms": 40.32046600002559,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.32749042899990854,
+          "latency_ms": 81.92882900004861,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.39635819000000083,
+          "latency_ms": 14.987367999992784,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.35464656899989677,
+          "latency_ms": 57.46293600009267,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4009378739999647,
+          "latency_ms": 15.409291999958441,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.34354792699991776,
+          "latency_ms": 73.4563610000123,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.40731587799996305,
+          "latency_ms": 12.568643000008706,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.38424261199998,
+          "latency_ms": 37.78497199994035,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.37231700099994214,
+          "latency_ms": 53.19389400006003,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.39502831899994817,
+          "latency_ms": 31.159267000020918,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.41740710399994896,
+          "latency_ms": 12.831755999968664,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3512190889999829,
+          "latency_ms": 81.68231199999809,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.42129893599997104,
+          "latency_ms": 12.015584999971907,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.38966331899996476,
+          "latency_ms": 48.733394000009866,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.2868069569999534,
+          "latency_ms": 152.223188999983,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3493177969999124,
+          "latency_ms": 94.11490900004083,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.410631164999927,
+          "latency_ms": 33.71558800006369,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.24234201899992058,
+          "latency_ms": 205.15977299999122,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4235273369999959,
+          "latency_ms": 27.309841999908713,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.34043606099999124,
+          "latency_ms": 110.66768499995305,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.42811294499995256,
+          "latency_ms": 28.277671999944687,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.43469590600000174,
+          "latency_ms": 21.920100999977876,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.40170340800000304,
+          "latency_ms": 58.740355999930216,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.44948810799996863,
+          "latency_ms": 11.789333000024271,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.42651736099992377,
+          "latency_ms": 37.845045000040045,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.361678052000002,
+          "latency_ms": 104.74547199999051,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.43221183299999666,
+          "latency_ms": 36.72226599996975,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.44010660499998266,
+          "latency_ms": 29.525074999924072,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.46182265799996003,
+          "latency_ms": 11.160683999946741,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.37958641199998056,
+          "latency_ms": 95.26931899995361,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.46573202799993396,
+          "latency_ms": 11.318474000063361,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4127604229998951,
+          "latency_ms": 64.60862900007669,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.45207400499998585,
+          "latency_ms": 25.57267299994237,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.46301570099990386,
+          "latency_ms": 17.437059000030786,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4419391579999683,
+          "latency_ms": 38.839803999962896,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.45294164699998873,
+          "latency_ms": 44.728972999905636,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3861878179999394,
+          "latency_ms": 113.57765599996128,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.3916851819999465,
+          "latency_ms": 108.32494500004941,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4352031219999617,
+          "latency_ms": 65.04782699994394,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4444563399999879,
+          "latency_ms": 55.99987699997655,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.4585714059999191,
+          "latency_ms": 43.84810900000957,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.418508557999985,
+          "latency_ms": 84.14296699993429,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.41412051699990116,
+          "latency_ms": 88.7586230001034,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.44639466899991476,
+          "latency_ms": 56.71290400005091,
+          "status": 200,
+          "rate_headers": {}
+        },
+        {
+          "start_seconds": 0.45809982799994486,
+          "latency_ms": 45.2427870000065,
+          "status": 200,
+          "rate_headers": {}
+        }
+      ],
+      "elapsed_seconds": 0.5033918749999202,
+      "admitted": 200,
+      "errors": 0,
+      "mean_ms": 46.865444409997394,
+      "p50_ms": 36.90905749999729,
+      "p95_ms": 110.29602100006741,
+      "throughput_rps": 397.30478367381613,
+      "diagnostics": {
+        "metrics": {},
+        "runtime_counters": {},
+        "accounting_counters": {}
+      },
+      "new_redis_errors": 0,
+      "enforced": true,
+      "healthy": true
+    }
+  ],
+  "command": [
+    "/workspace/scripts/benchmark_phase51.py",
+    "--phase4-source",
+    "/phase4",
+    "--happy-only",
+    "--pairs",
+    "1",
+    "--output",
+    "/workspace/benchmark-phase51-uvloop-compose.json"
+  ],
+  "redis_command_timeout": 0.025,
+  "redis_connect_timeout": 0.025,
+  "warmup_requests_per_worker": 3
+}

@@ -2,6 +2,7 @@
 
 import json
 import statistics
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,16 @@ def summarize(path: Path) -> dict[str, Any]:
             for r in rows
         ]
         batches = [b for t in trials for b in t["diagnostics"].get("transport_batches", [])]
+        script_calls = sum(
+            t["server_commandstats_after"].get("cmdstat_evalsha", {}).get("calls", 0)
+            - t["server_commandstats_before"].get("cmdstat_evalsha", {}).get("calls", 0)
+            for t in trials
+        )
+        script_us = sum(
+            t["server_commandstats_after"].get("cmdstat_evalsha", {}).get("usec", 0)
+            - t["server_commandstats_before"].get("cmdstat_evalsha", {}).get("usec", 0)
+            for t in trials
+        )
         revisions[str(phase)] = {
             "requests": len(samples),
             "mean_ms": statistics.mean(samples),
@@ -38,6 +49,7 @@ def summarize(path: Path) -> dict[str, Any]:
             "fail_open_events": sum(t["fail_open_events"] for t in trials),
             "redis_errors": sum(t["new_redis_errors"] for t in trials),
             "client_errors": sum(t["errors"] for t in trials),
+            "evalsha_server_mean_us": script_us / script_calls if script_calls else 0,
             "all_trials_healthy": all(t["healthy"] for t in trials),
             "worker_cpu_ms_per_request": statistics.mean(
                 t["worker_cpu_ms_per_request"] for t in trials
@@ -99,7 +111,29 @@ def main() -> None:
         "redis_connect_timeout_seconds": 0.025,
         "ping": ping,
         "benchmarks": results,
-        "server": json.loads((ROOT / "redis-server-final.json").read_text()),
+        "server": {
+            "disk_stall_evidence": json.loads((ROOT / "redis-server-disk-stall.json").read_text()),
+            "latency_cli_log": "redis-cli-latency-final.txt",
+        },
+        "application_source_commit": "8fe5e3e100cc65c8696e1afafbf1cfd915dfb0c3",
+        "environment": {
+            "docker_desktop": "4.77.0.228796",
+            "backend": "WSL2, Linux 6.6.87.2-microsoft-standard-WSL2",
+            "redis": "7.4.10 Alpine, AOF enabled, appendfsync everysec unchanged",
+            "topology_a": (
+                "API and load generator inside Compose network; code and result staging on "
+                "container Linux filesystem; redis:6379; Python 3.12.16; uvloop; benchmark UID 0"
+            ),
+            "topology_b": (
+                "API and load generator on Windows 11 build 26300; published Redis "
+                "127.0.0.1:56379; result staging in Windows TEMP; Python 3.12.10; "
+                "selector/perf_counter loop"
+            ),
+            "baseline": (
+                "Clean Phase 4 checkout 1d6a473; identical interpreter and loop for both "
+                "builds within each topology"
+            ),
+        },
     }
     for result in results:
         old, new = result["revisions"]["4"], result["revisions"]["5"]
@@ -119,6 +153,47 @@ def main() -> None:
                 "uninstrumented 250 ms results cannot be uniquely decomposed."
             ),
         }
+    report["acceptance"] = {
+        "phase_complete": False,
+        "root_cause_evidence": True,
+        "request_call_budget_and_noop_tests": True,
+        "headline_default25_zero_fail_open": all(
+            r["revisions"]["5"]["all_trials_healthy"]
+            for r in results
+            if r["requests_per_trial"] == 200
+        ),
+        "high_load_default25_zero_fail_open": all(
+            r["revisions"]["5"]["all_trials_healthy"]
+            for r in results
+            if r["requests_per_trial"] == 1000
+        ),
+        "all_accuracy_scenarios_pass": all(
+            a["within_bound"] and a["fail_open_events"] == 0
+            for r in results
+            for a in r["accuracy"].values()
+        ),
+        "budget_totals_match": all(
+            len({Decimal(v) for v in r["budget_accuracy"].values()}) == 1
+            for r in results
+            if r["budget_accuracy"]
+        ),
+        "outage_zero_client_errors": all(
+            r["outage"]["outage"]["client_errors"] == 0 for r in results if r["outage"]
+        ),
+        "local_tests": {
+            "passed": 449,
+            "coverage_percent": 100 * 3350 / 3351,
+            "changed_application_modules_percent": 100,
+            "ruff": "passed",
+            "strict_mypy": "passed",
+        },
+        "hosted_application_ci": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48101379281",
+        "remaining_gate": (
+            "High-load Redis persistence stalls and host transport timeouts cause real "
+            "fail-open; host rate-accuracy trials fail. Defaults and persistence guarantees "
+            "were retained. Historical 229 ms cannot be uniquely decomposed after the fact."
+        ),
+    }
     target = ROOT / "phase51-verification.json"
     target.write_text(json.dumps(report, indent=2) + "\n")
     print(target)
