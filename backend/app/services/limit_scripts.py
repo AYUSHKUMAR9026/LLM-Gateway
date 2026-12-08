@@ -37,6 +37,7 @@ for i=1,4 do
     end
 end
 if failure > 0 then return {0, failure, math.ceil(retry), remaining} end
+if mode == 'check' then return {1, 0, 0, remaining} end
 for i=1,4 do
     if values[i] then
         redis.call('HSET', KEYS[i], 'tokens', tostring(values[i]), 'time', tostring(now))
@@ -121,6 +122,17 @@ elseif mode=='finish' and not redis.call('HGET',completed,id) then
     end
     redis.call('HINCRBY',counter,'spend',amount)
     redis.call('HSET',completed,id,'1')
+elseif mode=='pending' then
+    if not redis.call('HGET',completed,id) then redis.call('HSET',completed,id,'pending') end
+elseif (mode=='ack_db' or mode=='charge_pending')
+    and redis.call('HGET',completed,id)=='pending' then
+    local old=redis.call('HGET',reservations,id)
+    if old then
+        if old~='0' then redis.call('HINCRBY',counter,'reserved','-'..old) end
+        redis.call('HDEL',reservations,id); redis.call('ZREM',expiry,id)
+    end
+    if mode=='charge_pending' then redis.call('HINCRBY',counter,'spend',amount) end
+    redis.call('HSET',completed,id,'1')
 elseif mode=='adjust' then
     -- Drift is recorded, never blindly lowered to a best-effort database sum.
     emit('reconciled_adjustment:',total())
@@ -187,3 +199,46 @@ for _,id in ipairs(requests) do
 end
 return #requests
 """
+
+# Both existing algorithms run within one Redis transaction and one cluster hash slot.
+_FUNCTIONS = (
+    "local function rate(KEYS,ARGV)\n"
+    + RATE
+    + "\nend\n"
+    + "local function budget(KEYS,ARGV)\n"
+    + BUDGET
+    + "\nend\n"
+)
+COMBINED = (
+    _FUNCTIONS
+    + """
+local rates={}; local budgets={}; local rk={}; local bk={}
+for i=1,5 do rk[i]=KEYS[i] end
+for i=6,11 do bk[i-5]=KEYS[i] end
+for i=4,15 do rates[i-3]=ARGV[i] end
+for i=16,#ARGV do budgets[i-15]=ARGV[i] end
+local has_rate=ARGV[2]=='1'; local has_budget=ARGV[3]=='1'
+if has_budget and redis.call('EXISTS',bk[1])==0 then return {'missing'} end
+local r={1,0,0,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}
+if ARGV[1]=='reserve' then
+    rates[2]='check'
+    if has_rate then r=rate(rk,rates) end
+    if r[1]==0 then return {'rate_limited',r,{}} end
+    local b={}
+    if has_budget then
+        b=budget(bk,budgets)
+        if b[1]=='blocked' then return {'blocked',r,b} end
+    end
+    rates[2]='reserve'
+    if has_rate then r=rate(rk,rates) end
+    return {'ok',r,b}
+else
+    if has_rate then r=rate(rk,rates) end
+    local b={}
+    if has_budget then b=budget(bk,budgets) end
+    if ARGV[1]=='pending' and has_budget
+        and redis.call('HGET',bk[4],budgets[2])=='pending' then return {'pending',r,b} end
+    return {'ok',r,b}
+end
+"""
+)

@@ -112,6 +112,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
         request.state.gateway_started_at,
         request.state.gateway_created_at,
     )
+    request.state.accounting = accounting
+    accounting.defer_reconcile = not body.stream
     report = ExecutionReport(
         budget_seconds=(
             request.app.state.settings.request_deadline_seconds

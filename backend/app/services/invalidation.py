@@ -41,7 +41,7 @@ class AuthInvalidation:
                     await subscription.subscribe(self.channel)
                     while True:
                         message = await subscription.get_message(
-                            ignore_subscribe_messages=True, timeout=0.01
+                            ignore_subscribe_messages=True, timeout=1
                         )
                         if message is not None:
                             try:
@@ -54,7 +54,6 @@ class AuthInvalidation:
                                 )
                             except (ValueError, KeyError, TypeError):
                                 self.redis.counters["invalid_invalidation"] += 1
-                        await asyncio.sleep(0.01)
             except (RedisError, OSError):
                 if self.stopping:
                     return

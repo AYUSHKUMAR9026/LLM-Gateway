@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("redis://127.0.0.1:56379/0")
     redis_prefix: str = Field(default="lgw", pattern=r"^[A-Za-z0-9:_-]+$")
     redis_pool_size: int = Field(default=100, gt=0)
+    redis_prewarm_connections: int = Field(default=40, ge=0)
+    redis_reconcile_queue_size: int = Field(default=10000, gt=0)
+    redis_background_pool_size: int = Field(default=4, gt=0)
     redis_command_timeout: float = Field(default=0.025, gt=0)
     redis_connect_timeout: float = Field(default=0.025, gt=0)
     redis_fail_open: bool = True

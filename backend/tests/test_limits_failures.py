@@ -1,8 +1,9 @@
 import asyncio
+import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
 
 import pytest
@@ -68,7 +69,9 @@ async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> 
     item = admission(limits)
     item.rate_reserved = True
     with patch.object(
-        limits, "rate", new=AsyncMock(side_effect=GatewayError(503, "down", "redis_unavailable"))
+        limits,
+        "combined",
+        new=AsyncMock(side_effect=GatewayError(503, "down", "redis_unavailable")),
     ):
         await limits.finish(item, 4, Decimal("0.01"))
     assert limits.counters["reconcile_failed"] == 1
@@ -189,15 +192,16 @@ def test_slow_redis_http_is_bounded_and_guarded(
     state.redis.errors = 0
     state.redis.blocked_until = 0
 
-    async def slow(*args: Any, **kwargs: Any) -> object:
-        await asyncio.sleep(1)
-        return 1
+    def slow(*args: Any, **kwargs: Any) -> object:
+        # Simulate the socket's own 25 ms deadline in the isolated I/O worker.
+        time.sleep(0.025)
+        raise TimeoutError
 
-    delayed = AsyncMock(side_effect=slow)
-    with patch.object(state.redis.client, "evalsha", new=delayed):
+    delayed = Mock(side_effect=slow)
+    with patch("redis.client.Pipeline.execute", new=delayed):
         for _ in range(10):
             result = client.post("/v1/chat/completions", json=BODY, headers=auth)
             assert result.status_code == (200 if fail_open else 503)
-    assert delayed.await_count == (3 if fail_open else 10)
+    assert delayed.call_count == (3 if fail_open else 10)
     if fail_open:
         assert state.limits.counters["skipped_budget_accounting"] == 10

@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import math
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Awaitable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,6 +19,7 @@ from app.schemas.chat import ChatRequest
 from app.services import limit_scripts
 from app.services.cost import calculate_cost, estimate_usage
 from app.services.redis_runtime import RedisRuntime
+from app.services.usage_logger import UsageLogger
 
 SCALE = Decimal(100_000_000)
 PERIOD_TTL = 62 * 86400
@@ -43,6 +44,9 @@ def period_bounds(now: datetime) -> tuple[datetime, datetime]:
 
 
 def effective_limits(context: AuthContext, settings: Settings) -> list[int]:
+    if context.resolved_limits is not None:
+        return list(context.resolved_limits)
+
     def resolve(*values: int | None) -> int:
         return next(value for value in values if value is not None)
 
@@ -78,11 +82,17 @@ class LimitService:
         self.redis, self.sessions, self.settings, self.models = redis, sessions, settings, models
         self.counters: Counter[str] = Counter()
         self.task: asyncio.Task[None] | None = None
+        self.background: RedisRuntime | None = None
+        self.writer: UsageLogger | None = None
+        self.pending: deque[tuple[Admission, int, int, int]] = deque()
+        self.retry_event = asyncio.Event()
+        self.retry_task: asyncio.Task[None] | None = None
         self._samples: dict[UUID, tuple[int, int]] = {}
 
     async def start(self) -> None:
         for name, source in (
             ("rate", limit_scripts.RATE),
+            ("combined", limit_scripts.COMBINED),
             ("budget", limit_scripts.BUDGET),
             ("initialize", limit_scripts.INITIALIZE),
             ("acquire", limit_scripts.ACQUIRE),
@@ -95,9 +105,22 @@ class LimitService:
                 await self.redis.load(name, source)
             except GatewayError:
                 pass
-        self.task = asyncio.create_task(self._maintenance(), name="budget-maintenance")
+        self.retry_task = asyncio.create_task(self._retry_loop(), name="accounting-retry")
+        maintenance = self
+        if self.background is not None:
+            self.background.scripts = self.redis.scripts
+            maintenance = LimitService(self.background, self.sessions, self.settings, self.models)
+            maintenance.counters = self.counters
+        self.task = asyncio.create_task(maintenance._maintenance(), name="budget-maintenance")
 
     async def close(self) -> None:
+        if self.retry_task:
+            self.retry_task.cancel()
+            await asyncio.gather(self.retry_task, return_exceptions=True)
+        if self.pending:
+            logging.getLogger("gateway").warning(
+                "accounting_retry_pending_at_shutdown", extra={"count": len(self.pending)}
+            )
         if self.task:
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
@@ -148,24 +171,27 @@ class LimitService:
         tokens: int,
         now: float | None = None,
     ) -> list[Any] | None:
+        result = await self.redis.script(
+            "rate", self.rate_keys(admission), self.rate_args(admission, mode, tokens, now)
+        )
+        return cast(list[Any] | None, result)
+
+    def rate_args(
+        self, admission: Admission, mode: str, tokens: int, now: float | None = None
+    ) -> list[str | int]:
         ttl = max(
             self.settings.reservation_ttl_seconds,
             math.ceil(self.settings.request_deadline_seconds) + 60,
             120 * self.settings.rate_burst_multiplier,
         )
-        result = await self.redis.script(
-            "rate",
-            self.rate_keys(admission),
-            [
-                str(now) if now is not None else "",
-                mode,
-                tokens,
-                ttl,
-                *admission.limits,
-                *(self.capacity(n, i) for i, n in enumerate(admission.limits)),
-            ],
-        )
-        return cast(list[Any] | None, result)
+        return [
+            str(now) if now is not None else "",
+            mode,
+            tokens,
+            ttl,
+            *admission.limits,
+            *(self.capacity(n, i) for i, n in enumerate(admission.limits)),
+        ]
 
     def capacity(self, limit: int, index: int) -> int:
         configured = (
@@ -215,7 +241,22 @@ class LimitService:
             return None
         if not await self.initialize(context.tenant_id, admission.period):
             return None
-        budget = units(context.monthly_budget)
+        args = self.budget_args(admission, mode, amount, now)
+        result = cast(
+            list[str] | None,
+            await self.redis.script(
+                "budget", self.budget_keys(context.tenant_id, admission.period), args
+            ),
+        )
+        if result and result[0] == "missing":
+            return await self.budget(admission, mode, amount, now)
+        return result
+
+    def budget_args(
+        self, admission: Admission, mode: str, amount: int, now: float | None = None
+    ) -> list[str | int]:
+        context = admission.context
+        budget = units(context.monthly_budget or Decimal(0))
         args: list[str | int] = [
             mode,
             admission.id,
@@ -228,14 +269,39 @@ class LimitService:
         ]
         for threshold in context.budget_warn_thresholds:
             args.extend([threshold, (budget * threshold + 99) // 100])
-        result = cast(
-            list[str] | None,
-            await self.redis.script(
-                "budget", self.budget_keys(context.tenant_id, admission.period), args
-            ),
+        return args
+
+    async def combined(
+        self,
+        admission: Admission,
+        mode: str,
+        tokens: int,
+        amount: int,
+        now: float | None = None,
+    ) -> list[Any] | None:
+        has_rate = any(admission.limits) if mode == "reserve" else admission.rate_reserved
+        has_budget = (
+            admission.context.monthly_budget is not None
+            if mode == "reserve"
+            else admission.budget_reserved
         )
+        if not has_rate and not has_budget:
+            return ["ok", [1, 0, 0, [[0, 0, 0]] * 4], []]
+        args = [
+            mode,
+            int(has_rate),
+            int(has_budget),
+            *self.rate_args(admission, "reserve" if mode == "reserve" else "finish", tokens, now),
+            *self.budget_args(admission, mode, amount, now),
+        ]
+        keys = self.rate_keys(admission) + self.budget_keys(
+            admission.context.tenant_id, admission.period
+        )
+        result = cast(list[Any] | None, await self.redis.script("combined", keys, args))
         if result and result[0] == "missing":
-            return await self.budget(admission, mode, amount, now)
+            if await self.initialize(admission.context.tenant_id, admission.period):
+                return cast(list[Any] | None, await self.redis.script("combined", keys, args))
+            return None
         return result
 
     async def admit(
@@ -256,57 +322,124 @@ class LimitService:
             cost,
             effective_limits(context, self.settings),
         )
-        result = await self.rate(admission, "reserve", tokens)
-        if result is not None:
-            admission.headers = self.rate_headers(result)
-            if not int(result[0]):
-                self.counters["rate_limited"] += 1
-                scope, kind = {
-                    1: ("key", "rpm"),
-                    2: ("key", "tpm"),
-                    3: ("tenant", "rpm"),
-                    4: ("tenant", "tpm"),
-                }[int(result[1])]
-                error = GatewayError(
-                    429, f"{scope} {kind} limit exceeded.", "rate_limited", "rate_limit_exceeded"
-                )
-                error.headers = {**admission.headers, "Retry-After": str(result[2])}
-                raise error
-            admission.rate_reserved = True
-        else:
+        combined = await self.combined(admission, "reserve", tokens, cost)
+        if combined is None:
             self.counters["skipped_rate_accounting"] += 1
-            admission.headers = self.rate_headers([1, 0, 0, [[0, 0, 0]] * 4])
-        try:
-            budget = await self.budget(admission, "reserve", cost)
-            if budget is not None:
-                if budget[0] == "blocked":
-                    raise GatewayError(
-                        429,
-                        "The tenant monthly budget is exhausted.",
-                        "insufficient_quota",
-                        "insufficient_quota",
-                    )
-                admission.budget_reserved = True
-                if budget[3] != "ok" and self.settings.budget_header_enabled:
-                    admission.headers["X-Gateway-Budget-State"] = budget[3]
-            elif context.monthly_budget is not None:
+            if context.monthly_budget is not None:
                 self.counters["skipped_budget_accounting"] += 1
+            admission.headers = self.rate_headers([1, 0, 0, [[0, 0, 0]] * 4])
             return admission
-        except BaseException:
-            if admission.rate_reserved:
-                await self.rate(admission, "finish", 0)
-            raise
+        outcome, result, budget = combined
+        admission.headers = self.rate_headers(result)
+        if outcome == "rate_limited":
+            self.counters["rate_limited"] += 1
+            scope, kind = {
+                1: ("key", "rpm"),
+                2: ("key", "tpm"),
+                3: ("tenant", "rpm"),
+                4: ("tenant", "tpm"),
+            }[int(result[1])]
+            error = GatewayError(
+                429, f"{scope} {kind} limit exceeded.", "rate_limited", "rate_limit_exceeded"
+            )
+            error.headers = {**admission.headers, "Retry-After": str(result[2])}
+            raise error
+        if outcome == "blocked":
+            raise GatewayError(
+                429,
+                "The tenant monthly budget is exhausted.",
+                "insufficient_quota",
+                "insufficient_quota",
+            )
+        admission.rate_reserved = any(admission.limits)
+        admission.budget_reserved = bool(budget)
+        if budget and budget[3] != "ok" and self.settings.budget_header_enabled:
+            admission.headers["X-Gateway-Budget-State"] = budget[3]
+        return admission
 
     async def finish(self, admission: Admission, tokens: int, cost: Decimal) -> None:
-        # Completion must not turn a served response into an error on Redis failure.
+        # Redis errors after delivery never escape; retries are bounded and observable.
         try:
-            if admission.rate_reserved:
-                await self.rate(admission, "finish", tokens)
-            if admission.budget_reserved:
-                await self.budget(admission, "finish", units(cost))
+            result = await self.combined(admission, "finish", tokens, units(cost))
+            if result is not None:
+                return
+        except asyncio.CancelledError:
+            self._queue_reconcile(admission, tokens, cost)
+            raise
         except Exception:
-            self.counters["reconcile_failed"] += 1
-            logging.getLogger("gateway").warning("reservation_reconcile_failed")
+            pass
+        self._queue_reconcile(admission, tokens, cost)
+
+    def _queue_reconcile(self, admission: Admission, tokens: int, cost: Decimal) -> None:
+        self.counters["reconcile_failed"] += 1
+        logging.getLogger("gateway").warning("reservation_reconcile_failed")
+        if len(self.pending) >= self.settings.redis_reconcile_queue_size:
+            self.counters["reconcile_queue_overflow"] += 1
+            logging.getLogger("gateway").error(
+                "accounting_retry_queue_full", extra={"request_id": admission.id}
+            )
+            return
+        self.pending.append((admission, tokens, units(cost), 0))
+        self.retry_event.set()
+
+    async def retry_pending(self) -> None:
+        if self.writer is not None:
+            await self.writer.flush()
+        for _ in range(len(self.pending)):
+            admission, tokens, amount, attempts = self.pending.popleft()
+            try:
+                result = await self.combined(admission, "pending", tokens, amount)
+                if result is None:
+                    raise RuntimeError("Redis unavailable")
+                if result[0] == "pending":
+                    async with self.sessions() as session:
+                        repository = BudgetRepository(session)
+                        logged = await repository.has_request(UUID(admission.id))
+                        database = (
+                            units(
+                                await repository.spend(
+                                    admission.context.tenant_id, *period_bounds(admission.period)
+                                )
+                            )
+                            if logged
+                            else 0
+                        )
+                    if logged:
+                        # A lost reply or a rebuild may already include this log's cost.
+                        # Record every repair, then release its held reservation without recharging.
+                        adjusted = await self.budget(admission, "adjust", database)
+                        if adjusted is None:
+                            raise RuntimeError("Redis unavailable")
+                    settled = await self.budget(
+                        admission, "ack_db" if logged else "charge_pending", amount
+                    )
+                    if settled is None:
+                        raise RuntimeError("Redis unavailable")
+                self.counters["reconcile_retried"] += 1
+            except asyncio.CancelledError:
+                self.pending.appendleft((admission, tokens, amount, attempts))
+                raise
+            except Exception:
+                if attempts < 2:
+                    self.pending.append((admission, tokens, amount, attempts + 1))
+                else:
+                    self.counters["reconcile_retry_exhausted"] += 1
+                    logging.getLogger("gateway").error(
+                        "accounting_retry_exhausted", extra={"request_id": admission.id}
+                    )
+
+    async def _retry_loop(self) -> None:
+        while True:
+            await self.retry_event.wait()
+            self.retry_event.clear()
+            await asyncio.sleep(self.settings.redis_cooldown_seconds)
+            try:
+                await self.retry_pending()
+            except Exception:
+                self.counters["retry_worker_errors"] += 1
+                logging.getLogger("gateway").warning("accounting_retry_worker_failed")
+            if self.pending:
+                self.retry_event.set()
 
     def sample_rejection(self, key_id: UUID, now: datetime | None = None) -> bool:
         minute = int((now or datetime.now(UTC)).timestamp()) // 60

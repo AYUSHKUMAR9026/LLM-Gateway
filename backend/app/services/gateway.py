@@ -24,6 +24,7 @@ from app.services.executor import (
 )
 from app.services.health import InMemoryHealthStore
 from app.services.limits import LimitService
+from app.services.redis_metrics import provider_started
 
 
 class Gateway:
@@ -159,6 +160,7 @@ class Gateway:
                     mock_failure=failure,
                 )
             ) as results:
+                provider_started()
                 response = await anext(results)
                 assert isinstance(response, NormalizedResponse)
                 # Exhaust the generator to finalize timing before accounting.
@@ -175,8 +177,10 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
-                with anyio.CancelScope(shield=True):
-                    await accounting.reconcile(error)
+                accounting.error = error
+                if not accounting.defer_reconcile:
+                    with anyio.CancelScope(shield=True):
+                        await accounting.reconcile(error)
                 if (
                     isinstance(error, GatewayError)
                     and error.code == "rate_limited"
@@ -184,7 +188,8 @@ class Gateway:
                     and not self.limits.sample_rejection(accounting.context.api_key_id)
                 ):
                     accounting.finished = True
-                accounting.finish(error)
+                if not accounting.defer_reconcile:
+                    accounting.finish(error)
 
     async def stream(
         self,
@@ -212,6 +217,7 @@ class Gateway:
                     mock_failure=failure,
                 )
             ) as chunks:
+                provider_started()
                 async for chunk in chunks:
                     assert isinstance(chunk, NormalizedChunk)
                     if accounting is not None:

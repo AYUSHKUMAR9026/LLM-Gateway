@@ -14,6 +14,12 @@ class BudgetRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def has_request(self, request_id: UUID) -> bool:
+        return (
+            await self.session.scalar(select(RequestLog.id).where(RequestLog.id == request_id))
+            is not None
+        )
+
     async def spend(self, tenant_id: UUID, start: datetime, end: datetime) -> Decimal:
         value = await self.session.scalar(
             select(func.coalesce(func.sum(RequestLog.cost), 0)).where(

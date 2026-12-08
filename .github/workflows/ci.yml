@@ -27,7 +27,7 @@ jobs:
           python - <<'PY'
           import json
           data = json.load(open("coverage.json"))
-          for name in ("executor", "health", "balancing", "limits", "redis_runtime", "invalidation", "budget_admin"):
+          for name in ("executor", "health", "balancing", "limits", "redis_runtime", "redis_batch", "redis_connection", "redis_metrics", "accounting", "auth", "invalidation", "budget_admin"):
               summary = data["files"][f"app/services/{name}.py"]["summary"]
               assert summary["percent_covered"] >= 90, (name, summary)
           PY

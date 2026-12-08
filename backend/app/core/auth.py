@@ -25,6 +25,7 @@ class AuthContext:
     monthly_budget: Decimal | None = None
     budget_enforcement: str = "soft"
     budget_warn_thresholds: tuple[int, ...] = (80, 95)
+    resolved_limits: tuple[int, ...] | None = None
 
 
 async def authenticate(request: Request) -> AuthContext:

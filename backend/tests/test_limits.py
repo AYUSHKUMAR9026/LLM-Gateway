@@ -343,7 +343,8 @@ def test_http_redis_down(phase5_client: TestClient, auth: dict[str, str], fail_o
     client = phase5_client
     state = app_of(client).state
     state.settings.redis_fail_open = fail_open
-    with patch.object(state.redis.client, "evalsha", new=AsyncMock(side_effect=ConnectionError())):
+    state.settings.default_rpm = 100
+    with patch.object(state.redis.batcher, "execute", new=AsyncMock(side_effect=ConnectionError())):
         response = client.post("/v1/chat/completions", json=BODY, headers=auth)
     assert response.status_code == (200 if fail_open else 503)
     if not fail_open:

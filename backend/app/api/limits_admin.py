@@ -19,6 +19,16 @@ def service(request: Request) -> LimitsAdmin:
     return LimitsAdmin(request.app.state.limits, request.app.state.invalidation)
 
 
+@router.get("/redis")
+async def redis_metrics(request: Request, limit: Limit = 50) -> dict[str, Any]:
+    runtime = request.app.state.redis
+    return {
+        **runtime.metrics.snapshot(limit),
+        "runtime_counters": dict(runtime.counters),
+        "accounting_counters": dict(request.app.state.limits.counters),
+    }
+
+
 @router.get("/tenants/{identity}/rate-limits")
 async def tenant_rates(identity: UUID, request: Request) -> RateLimits:
     return await service(request).rates("tenants", identity)

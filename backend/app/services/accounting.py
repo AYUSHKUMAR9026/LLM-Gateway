@@ -43,6 +43,18 @@ class RequestAccounting:
         self.admission: Admission | None = None
         self.limits: LimitService | None = None
         self.partial_usage = False
+        self.defer_reconcile = False
+        self.error: BaseException | None = None
+        self._settle_lock = asyncio.Lock()
+
+    async def settle(self) -> None:
+        async with self._settle_lock:
+            if self.finished:
+                return
+            try:
+                await self.reconcile(self.error)
+            finally:
+                self.finish(self.error)
 
     async def reconcile(self, error: BaseException | None) -> None:
         if self.admission is None or self.limits is None:
