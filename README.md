@@ -965,7 +965,10 @@ requests finish normally. Estimates can cross the budget, so overshoot is bounde
 reservations **only when actual costs do not exceed estimates**; estimator inaccuracies or upstream
 charges unknown to the gateway invalidate a strict monetary bound. The optional budget header emits
 warning/exceeded only. Threshold events are recorded once per tenant/month/kind/threshold, including
-null thresholds, using a Redis outbox and PostgreSQL NULLS NOT DISTINCT uniqueness.
+null thresholds, using a Redis outbox and PostgreSQL NULLS NOT DISTINCT uniqueness. Outbox delivery is acknowledged
+only after the database commits; a concurrent new event invalidates the acknowledgment. Bounded
+SCAN pages discover pending events and expirations even after budget removal or month rollover,
+while acknowledged outboxes avoid repeated database writes.
 
 Reservations expire after RESERVATION_TTL_SECONDS and are released by the reaper or the next budget
 operation. Maximum stuck reservation time while Redis and the worker are healthy is TTL plus reaper interval
@@ -988,7 +991,7 @@ hash tags prepare the scripts for a future cluster client.
 | `:rate-reservation:<request-uuid>` | reserved tokens string; same TTL, deleted on reconcile |
 | `:budget:YYYY-MM:counter` | exact spend/reserved integer strings and state; 62 days |
 | `:budget:YYYY-MM:reservations`, `:expiry` | request cost hash and expiry sorted set; 62 days |
-| `:budget:YYYY-MM:done`, `:events` | idempotency hash and durable event outbox; 62 days |
+| `:budget:YYYY-MM:done`, `:events`, `:delivered` | idempotency hash, durable event outbox and delivery acknowledgment; 62 days |
 | `:budget:YYYY-MM:counter:lock` | rebuild owner token; 30 seconds |
 
 `<prefix>:auth-invalidation` is a pub/sub channel (no stored key). Scripts load on startup, execute

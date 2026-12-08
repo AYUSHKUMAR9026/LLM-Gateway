@@ -80,6 +80,11 @@ local counter=KEYS[1]; local reservations=KEYS[2]; local expiry=KEYS[3]
 local completed=KEYS[4]; local events=KEYS[5]
 local mode=ARGV[1]; local id=ARGV[2]; local amount=ARGV[3]
 local budget=ARGV[4]; local hard=ARGV[5]; local ttl=tonumber(ARGV[6])
+local function emit(name,spend)
+    if redis.call('HSETNX',events,name,spend..'|'..budget)==1 then
+        redis.call('DEL',KEYS[6])
+    end
+end
 local clock=redis.call('TIME')
 local now=tonumber(ARGV[7]) or tonumber(clock[1])
 if redis.call('EXISTS',counter)==0 then return {'missing'} end
@@ -101,7 +106,7 @@ if mode=='reserve' and not redis.call('HGET',reservations,id)
     and not redis.call('HGET',completed,id) then
     if hard=='1' and ge(total(),budget) then
         blocked=true
-        redis.call('HSETNX',events,'hard_block_started:',total()..'|'..budget)
+        emit('hard_block_started:',total())
     else
         redis.call('HINCRBY',counter,'reserved',amount)
         redis.call('HSET',reservations,id,amount)
@@ -118,7 +123,7 @@ elseif mode=='finish' and not redis.call('HGET',completed,id) then
     redis.call('HSET',completed,id,'1')
 elseif mode=='adjust' then
     -- Drift is recorded, never blindly lowered to a best-effort database sum.
-    redis.call('HSETNX',events,'reconciled_adjustment:',total()..'|'..budget)
+    emit('reconciled_adjustment:',total())
     local spend=redis.call('HGET',counter,'spend') or '0'
     if ge(amount,spend) then redis.call('HSET',counter,'spend',amount) end
 end
@@ -126,11 +131,11 @@ local used=total(); local state='ok'
 for i=9,#ARGV,2 do
     if ge(used,ARGV[i+1]) then
         state='warning'
-        redis.call('HSETNX',events,'warning:'..ARGV[i],used..'|'..budget)
+        emit('warning:'..ARGV[i],used)
     end
 end
 if ge(used,budget) then
-    state='exceeded'; redis.call('HSETNX',events,'exceeded:',used..'|'..budget)
+    state='exceeded'; emit('exceeded:',used)
 end
 redis.call('HSET',counter,'state',state)
 for _,key in ipairs(KEYS) do redis.call('EXPIRE',key,ttl) end
@@ -155,4 +160,30 @@ ACQUIRE = """
 if redis.call('EXISTS',KEYS[1])==1 then return 2 end
 if redis.call('SET',KEYS[2],ARGV[1],'NX','PX',30000) then return 1 end
 return 0
+"""
+
+OUTBOX_READ = """
+if redis.call('EXISTS',KEYS[2])==1 then return {} end
+return redis.call('HGETALL',KEYS[1])
+"""
+
+OUTBOX_ACK = """
+if redis.call('HLEN',KEYS[1]) ~= tonumber(ARGV[1]) then return 0 end
+redis.call('SET',KEYS[2],'1','EX',ARGV[2]); return 1
+"""
+
+REAP = """
+if redis.call('EXISTS',KEYS[1])==0 then return 0 end
+local clock=redis.call('TIME')
+local now=tonumber(ARGV[1]) or (tonumber(clock[1])+tonumber(clock[2])/1000000)
+local requests=redis.call('ZRANGEBYSCORE',KEYS[3],'-inf',now,'LIMIT',0,1000)
+for _,id in ipairs(requests) do
+    local amount=redis.call('HGET',KEYS[2],id)
+    if amount then
+        if amount ~= '0' then redis.call('HINCRBY',KEYS[1],'reserved','-'..amount) end
+        redis.call('HDEL',KEYS[2],id)
+    end
+    redis.call('ZREM',KEYS[3],id)
+end
+return #requests
 """

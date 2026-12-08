@@ -86,6 +86,9 @@ class LimitService:
             ("budget", limit_scripts.BUDGET),
             ("initialize", limit_scripts.INITIALIZE),
             ("acquire", limit_scripts.ACQUIRE),
+            ("outbox_read", limit_scripts.OUTBOX_READ),
+            ("outbox_ack", limit_scripts.OUTBOX_ACK),
+            ("reap", limit_scripts.REAP),
         ):
             # Startup must remain possible in fail-closed mode; readiness/admission report 503.
             try:
@@ -105,7 +108,8 @@ class LimitService:
     def budget_keys(self, tenant_id: UUID, period: datetime) -> list[str]:
         base = f"{self.base(tenant_id)}:budget:{period:%Y-%m}"
         return [
-            base + suffix for suffix in (":counter", ":reservations", ":expiry", ":done", ":events")
+            base + suffix
+            for suffix in (":counter", ":reservations", ":expiry", ":done", ":events", ":delivered")
         ]
 
     def rate_keys(self, admission: Admission) -> list[str]:
@@ -317,14 +321,15 @@ class LimitService:
         return True
 
     async def persist_events(self, tenant_id: UUID, period: datetime) -> None:
-        events = await self.redis.call(
-            lambda: cast(
-                Awaitable[dict[str, str]],
-                self.redis.client.hgetall(self.budget_keys(tenant_id, period)[4]),
-            )
+        keys = self.budget_keys(tenant_id, period)
+        pending = cast(
+            list[str] | None,
+            await self.redis.script("outbox_read", keys[4:], []),
         )
-        if not events:
+        if not pending:
             return
+        events = dict(zip(pending[::2], pending[1::2], strict=True))
+        recorded: list[tuple[str, str]] = []
         async with self.sessions.begin() as session:
             for name, value in events.items():
                 kind, threshold = name.split(":")
@@ -338,14 +343,52 @@ class LimitService:
                     budget_at_event=currency(int(budget)),
                 )
                 if inserted:
-                    logging.getLogger("gateway").warning(
-                        "budget_event",
-                        extra={
-                            "tenant_id": str(tenant_id),
-                            "kind": kind,
-                            "threshold": threshold,
-                        },
+                    recorded.append((kind, threshold))
+        for kind, threshold in recorded:
+            logging.getLogger("gateway").warning(
+                "budget_event",
+                extra={"tenant_id": str(tenant_id), "kind": kind, "threshold": threshold},
+            )
+        # Commit before acknowledgment. A concurrent new field invalidates this acknowledgment;
+        # replay after crashes or races is safe through PostgreSQL's unique constraint.
+        await self.redis.script("outbox_ack", keys[4:], [len(events), PERIOD_TTL])
+
+    async def sweep(self) -> None:
+        cursor = 0
+        while True:
+
+            async def scan_page(scan_cursor: int = cursor) -> tuple[int, list[str]]:
+                return await cast(
+                    Awaitable[tuple[int, list[str]]],
+                    self.redis.client.scan(
+                        cursor=scan_cursor,
+                        match=self.settings.redis_prefix + ":*:budget:*",
+                        count=1000,
+                    ),
+                )
+
+            page = await self.redis.call(scan_page)
+            if page is None:
+                return
+            cursor, keys = page
+            for key in keys:
+                if key.endswith(":expiry"):
+                    base = key.removesuffix(":expiry")
+                    await self.redis.script(
+                        "reap", [base + ":counter", base + ":reservations", key], [""]
                     )
+                elif key.endswith(":events"):
+                    try:
+                        tenant_id = UUID(key[key.rfind("{") + 1 : key.rfind("}")])
+                        period = datetime.strptime(key.rsplit(":", 2)[1], "%Y-%m").replace(
+                            tzinfo=UTC
+                        )
+                    except ValueError:
+                        self.counters["invalid_outbox_key"] += 1
+                        continue
+                    await self.persist_events(tenant_id, period)
+            if cursor == 0:
+                return
 
     async def reconcile(self, admission: Admission) -> dict[str, int]:
         result = await self.budget(admission, "read", 0)
@@ -389,6 +432,8 @@ class LimitService:
                         await self.reconcile(admission)
                 if elapsed >= self.settings.budget_reconcile_interval:
                     elapsed = 0
+                # Outboxes and expirations outlive policy removal and UTC month rollover.
+                await self.sweep()
             except Exception:
                 logging.getLogger("gateway").warning("budget_maintenance_failed")
             await asyncio.sleep(self.settings.reservation_reaper_interval)
