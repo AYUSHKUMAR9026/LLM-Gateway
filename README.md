@@ -972,7 +972,8 @@ operation. Maximum stuck reservation time while Redis and the worker are healthy
 plus one sweep's processing time (up to another sweep per 1,000 expired reservations). Late completions still charge actual
 spend. A crashed request whose upstream billed tokens but never logged usage cannot be reconstructed.
 The completed-request idempotency ledger expires with its period after 62 days of inactivity.
-Month rollover selects a new UTC period key; no reset scheduler is required.
+Budget periods use the HTTP ingress timestamp, matching request_logs.created_at even when admission
+crosses UTC midnight. Month rollover selects a new UTC period key; no reset scheduler is required.
 
 ### Redis key schema
 

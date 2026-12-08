@@ -121,7 +121,7 @@ class Gateway:
             if self.limits is not None and context is not None and accounting is not None:
                 accounting.limits = self.limits
                 accounting.admission = await self.limits.admit(
-                    context, chat, model.name, accounting.id
+                    context, chat, model.name, accounting.id, created_at=accounting.created_at
                 )
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
@@ -178,7 +178,7 @@ class Gateway:
             if self.limits is not None and context is not None and accounting is not None:
                 accounting.limits = self.limits
                 accounting.admission = await self.limits.admit(
-                    context, chat, model.name, accounting.id
+                    context, chat, model.name, accounting.id, created_at=accounting.created_at
                 )
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name

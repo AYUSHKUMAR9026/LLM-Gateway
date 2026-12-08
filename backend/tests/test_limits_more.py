@@ -240,3 +240,18 @@ def test_estimate_uses_highest_chain_prices_and_context_cap(limits: LimitService
     )
     permitted = AuthContext(context.tenant_id, "test", context.api_key_id, (primary.name,))
     assert limits.estimate(ChatRequest(**BODY), permitted, primary.name) == (16, 4000)
+
+
+async def test_admission_period_matches_request_log_ingress_time(limits: LimitService) -> None:
+    from test_limits import admission
+
+    from app.schemas.chat import ChatRequest
+
+    context = admission(limits).context
+    # Admission may follow ingress across midnight; DB rebuilds group logs by ingress time.
+    created_at = datetime(2026, 11, 30, 23, 59, 59, tzinfo=UTC)
+    item = await limits.admit(
+        context, ChatRequest(**BODY), "mock-echo", uuid4(), created_at=created_at
+    )
+    assert item.period == datetime(2026, 11, 1, tzinfo=UTC)
+    await limits.finish(item, 0, Decimal(0))

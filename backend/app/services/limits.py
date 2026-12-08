@@ -240,12 +240,14 @@ class LimitService:
         body: ChatRequest,
         model_name: str,
         request_id: UUID,
+        *,
+        created_at: datetime | None = None,
     ) -> Admission:
         tokens, cost = self.estimate(body, context, model_name)
         admission = Admission(
             context,
             str(request_id),
-            period_bounds(datetime.now(UTC))[0],
+            period_bounds(created_at if created_at is not None else datetime.now(UTC))[0],
             tokens,
             cost,
             effective_limits(context, self.settings),
