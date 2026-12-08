@@ -35,6 +35,7 @@ def service(request: Request) -> AdminService:
         request.app.state.settings,
         request.app.state.gateway.models,
         request.app.state.authenticator,
+        request.app.state.invalidation,
     )
 
 

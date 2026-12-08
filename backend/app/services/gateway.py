@@ -2,6 +2,8 @@ import inspect
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
+import anyio
+
 from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
@@ -18,6 +20,7 @@ from app.services.executor import (
     Executor,
 )
 from app.services.health import InMemoryHealthStore
+from app.services.limits import LimitService
 
 
 class Gateway:
@@ -32,6 +35,7 @@ class Gateway:
     ) -> None:
         self.models = models
         self.providers = providers
+        self.limits: LimitService | None = None
         config = settings or Settings()
         self.health = InMemoryHealthStore(config.health)
         self.available = {
@@ -114,6 +118,11 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            if self.limits is not None and context is not None and accounting is not None:
+                accounting.limits = self.limits
+                accounting.admission = await self.limits.admit(
+                    context, chat, model.name, accounting.id
+                )
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -143,6 +152,15 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
+                with anyio.CancelScope(shield=True):
+                    await accounting.reconcile(error)
+                if (
+                    isinstance(error, GatewayError)
+                    and error.code == "rate_limited"
+                    and self.limits is not None
+                    and not self.limits.sample_rejection(accounting.context.api_key_id)
+                ):
+                    accounting.finished = True
                 accounting.finish(error)
 
     async def stream(
@@ -157,6 +175,11 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            if self.limits is not None and context is not None and accounting is not None:
+                accounting.limits = self.limits
+                accounting.admission = await self.limits.admit(
+                    context, chat, model.name, accounting.id
+                )
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -181,4 +204,13 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
+                with anyio.CancelScope(shield=True):
+                    await accounting.reconcile(error)
+                if (
+                    isinstance(error, GatewayError)
+                    and error.code == "rate_limited"
+                    and self.limits is not None
+                    and not self.limits.sample_rejection(accounting.context.api_key_id)
+                ):
+                    accounting.finished = True
                 accounting.finish(error)

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -33,6 +34,13 @@ class Tenant(Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     allowed_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    rpm_limit: Mapped[int | None] = mapped_column(BigInteger)
+    tpm_limit: Mapped[int | None] = mapped_column(BigInteger)
+    monthly_budget: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
+    budget_enforcement: Mapped[str] = mapped_column(Text, default="soft", server_default="soft")
+    budget_warn_thresholds: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=lambda: [80, 95], server_default="{80,95}"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -52,6 +60,34 @@ class APIKey(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rpm_limit: Mapped[int | None] = mapped_column(BigInteger)
+    tpm_limit: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class BudgetEvent(Base):
+    __tablename__ = "budget_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "period_start",
+            "kind",
+            "threshold_percent",
+            name="uq_budget_event",
+            postgresql_nulls_not_distinct=True,
+        ),
+        CheckConstraint(
+            "kind IN ('warning','exceeded','hard_block_started','reset','reconciled_adjustment')",
+            name="budget_event_kind",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), index=True)
+    period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    kind: Mapped[str] = mapped_column(Text)
+    threshold_percent: Mapped[int | None] = mapped_column(Integer)
+    spend_at_event: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    budget_at_event: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class RequestLog(Base):

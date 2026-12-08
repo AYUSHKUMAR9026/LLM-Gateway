@@ -18,7 +18,7 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
       - run: |
-          docker compose up --detach --wait postgres
+          docker compose up --detach --wait postgres redis
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
       - name: Require 90 percent execution and health coverage
@@ -27,7 +27,7 @@ jobs:
           python - <<'PY'
           import json
           data = json.load(open("coverage.json"))
-          for name in ("executor", "health", "balancing"):
+          for name in ("executor", "health", "balancing", "limits", "redis_runtime", "invalidation", "budget_admin"):
               summary = data["files"][f"app/services/{name}.py"]["summary"]
               assert summary["percent_covered"] >= 90, (name, summary)
           PY

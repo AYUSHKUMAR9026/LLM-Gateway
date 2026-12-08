@@ -2,6 +2,7 @@ import asyncio
 import secrets
 import time
 from dataclasses import dataclass
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import Request
@@ -17,6 +18,13 @@ class AuthContext:
     tenant_slug: str
     api_key_id: UUID
     allowed_models: tuple[str, ...] | None
+    key_rpm: int | None = None
+    key_tpm: int | None = None
+    tenant_rpm: int | None = None
+    tenant_tpm: int | None = None
+    monthly_budget: Decimal | None = None
+    budget_enforcement: str = "soft"
+    budget_warn_thresholds: tuple[int, ...] = (80, 95)
 
 
 async def authenticate(request: Request) -> AuthContext:

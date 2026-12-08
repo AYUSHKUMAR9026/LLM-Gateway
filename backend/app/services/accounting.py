@@ -14,6 +14,7 @@ from app.registry.models import ModelEntry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse, Usage
 from app.services.cost import calculate_cost, estimate_usage
 from app.services.executor import ExecutionReport
+from app.services.limits import Admission, LimitService
 from app.services.usage_logger import UsageLogger
 
 
@@ -39,6 +40,38 @@ class RequestAccounting:
         self.chunks: list[dict[str, Any]] = []
         self.response_started = False
         self.finished = False
+        self.admission: Admission | None = None
+        self.limits: LimitService | None = None
+        self.partial_usage = False
+
+    async def reconcile(self, error: BaseException | None) -> None:
+        if self.admission is None or self.limits is None:
+            return
+        usage = self.usage
+        self.partial_usage = error is not None and self.request.stream and self.generated_bytes > 0
+        if self.partial_usage:
+            prompt = estimate_usage(self.request, "").prompt_tokens
+            completion = (self.generated_bytes + 3) // 4
+            usage = Usage(
+                prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion
+            )
+            self.usage = usage
+        elif error is not None:
+            usage = Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+        elif usage is None:
+            prompt = estimate_usage(self.request, "").prompt_tokens
+            completion = (self.generated_bytes + 3) // 4
+            usage = Usage(
+                prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion
+            )
+        model = self.execution.final_target if self.execution else self.model
+        cost = calculate_cost(
+            usage.prompt_tokens,
+            usage.completion_tokens,
+            model.input_price_per_1m if model else Decimal(0),
+            model.output_price_per_1m if model else Decimal(0),
+        )
+        await self.limits.finish(self.admission, usage.total_tokens, cost)
 
     def chunk(self, chunk: NormalizedChunk) -> None:
         if chunk.usage is not None:
@@ -76,7 +109,7 @@ class RequestAccounting:
             status, error_type = error.status, error.code
         elif error is not None:
             status, error_type = 500, "internal_error"
-        if error is not None:
+        if error is not None and not self.partial_usage:
             self.usage = Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
         estimated = error is not None or self.usage is None
         if self.usage is None:

@@ -1,0 +1,158 @@
+"""Atomic scripts. Injected time is supplied only by tests; production uses Redis TIME."""
+
+RATE = """
+local clock = redis.call('TIME')
+local now = tonumber(ARGV[1]) or (tonumber(clock[1]) + tonumber(clock[2])/1000000)
+local mode = ARGV[2]
+local reservation = KEYS[5]
+local amount = tonumber(ARGV[3])
+local ttl = tonumber(ARGV[4])
+local values = {}
+local remaining = {}
+local failure = 0
+local retry = 0
+if mode == 'finish' then
+    local original = redis.call('GET', reservation)
+    if not original then return {1} end
+    amount = amount - tonumber(original)
+end
+for i=1,4 do
+    local limit = tonumber(ARGV[4+i])
+    local capacity = tonumber(ARGV[8+i])
+    if limit > 0 then
+        local old = redis.call('HMGET', KEYS[i], 'tokens', 'time')
+        local tokens = math.min(capacity, (tonumber(old[1]) or capacity)
+            + math.max(0, now - (tonumber(old[2]) or now))*limit/60)
+        local cost = (i == 1 or i == 3) and 1 or amount
+        if mode == 'finish' and (i == 1 or i == 3) then cost = 0 end
+        values[i] = math.min(capacity, tokens - cost)
+        if mode ~= 'finish' and tokens < cost then
+            local wait = (cost - tokens)*60/limit
+            if wait > retry then failure = i; retry = wait end
+        end
+        remaining[i] = {limit, math.floor(math.max(0, values[i])),
+            math.ceil(math.max(0, capacity-values[i])*60/limit)}
+    else
+        remaining[i] = {0, 0, 0}
+    end
+end
+if failure > 0 then return {0, failure, math.ceil(retry), remaining} end
+for i=1,4 do
+    if values[i] then
+        redis.call('HSET', KEYS[i], 'tokens', tostring(values[i]), 'time', tostring(now))
+        local refill = math.ceil(math.max(0,tonumber(ARGV[8+i])-values[i])*60/tonumber(ARGV[4+i]))
+        redis.call('EXPIRE', KEYS[i], math.max(ttl,refill+60))
+    end
+end
+if mode == 'finish' then
+    redis.call('DEL', reservation)
+else
+    redis.call('SET', reservation, amount, 'EX', ttl)
+end
+return {1, 0, 0, remaining}
+"""
+
+# Exact nonnegative integer string operations. Redis HINCRBY supplies signed 64-bit addition;
+# its Lua numeric return is deliberately discarded. Never tonumber() a currency amount.
+MONEY = """
+local function norm(a) return (string.gsub(a, '^0+', '') == '') and '0'
+    or string.gsub(a, '^0+', '') end
+local function ge(a,b)
+    a=norm(a); b=norm(b)
+    if #a ~= #b then return #a > #b end
+    return a >= b
+end
+local function add(a,b)
+    local out=''; local carry=0; local i=#a; local j=#b
+    while i>0 or j>0 or carry>0 do
+        local n=(i>0 and tonumber(string.sub(a,i,i)) or 0)
+            +(j>0 and tonumber(string.sub(b,j,j)) or 0)+carry
+        out=tostring(n%10)..out; carry=math.floor(n/10); i=i-1; j=j-1
+    end
+    return norm(out)
+end
+"""
+
+BUDGET = (
+    MONEY
+    + """
+local counter=KEYS[1]; local reservations=KEYS[2]; local expiry=KEYS[3]
+local completed=KEYS[4]; local events=KEYS[5]
+local mode=ARGV[1]; local id=ARGV[2]; local amount=ARGV[3]
+local budget=ARGV[4]; local hard=ARGV[5]; local ttl=tonumber(ARGV[6])
+local clock=redis.call('TIME')
+local now=tonumber(ARGV[7]) or tonumber(clock[1])
+if redis.call('EXISTS',counter)==0 then return {'missing'} end
+local expired=redis.call('ZRANGEBYSCORE',expiry,'-inf',now,'LIMIT',0,1000)
+for _,request in ipairs(expired) do
+    local old=redis.call('HGET',reservations,request)
+    if old then
+        if old ~= '0' then redis.call('HINCRBY',counter,'reserved','-'..old) end
+        redis.call('HDEL',reservations,request)
+    end
+    redis.call('ZREM',expiry,request)
+end
+local function total()
+    return add(redis.call('HGET',counter,'spend') or '0',
+        redis.call('HGET',counter,'reserved') or '0')
+end
+local blocked=false
+if mode=='reserve' and not redis.call('HGET',reservations,id)
+    and not redis.call('HGET',completed,id) then
+    if hard=='1' and ge(total(),budget) then
+        blocked=true
+        redis.call('HSETNX',events,'hard_block_started:',total()..'|'..budget)
+    else
+        redis.call('HINCRBY',counter,'reserved',amount)
+        redis.call('HSET',reservations,id,amount)
+        redis.call('ZADD',expiry,now+tonumber(ARGV[8]),id)
+    end
+elseif mode=='finish' and not redis.call('HGET',completed,id) then
+    local old=redis.call('HGET',reservations,id)
+    if old then
+        if old ~= '0' then redis.call('HINCRBY',counter,'reserved','-'..old) end
+        redis.call('HDEL',reservations,id)
+        redis.call('ZREM',expiry,id)
+    end
+    redis.call('HINCRBY',counter,'spend',amount)
+    redis.call('HSET',completed,id,'1')
+elseif mode=='adjust' then
+    -- Drift is recorded, never blindly lowered to a best-effort database sum.
+    redis.call('HSETNX',events,'reconciled_adjustment:',total()..'|'..budget)
+    local spend=redis.call('HGET',counter,'spend') or '0'
+    if ge(amount,spend) then redis.call('HSET',counter,'spend',amount) end
+end
+local used=total(); local state='ok'
+for i=9,#ARGV,2 do
+    if ge(used,ARGV[i+1]) then
+        state='warning'
+        redis.call('HSETNX',events,'warning:'..ARGV[i],used..'|'..budget)
+    end
+end
+if ge(used,budget) then
+    state='exceeded'; redis.call('HSETNX',events,'exceeded:',used..'|'..budget)
+end
+redis.call('HSET',counter,'state',state)
+for _,key in ipairs(KEYS) do redis.call('EXPIRE',key,ttl) end
+return {blocked and 'blocked' or 'ok',redis.call('HGET',counter,'spend') or '0',
+    redis.call('HGET',counter,'reserved') or '0',state}
+"""
+)
+
+INITIALIZE = """
+if redis.call('GET',KEYS[2]) ~= ARGV[1] then return 0 end
+if redis.call('EXISTS',KEYS[1])==0 then
+    redis.call('HSET',KEYS[1],'spend',ARGV[2],'reserved','0','state','ok')
+    for _,amount in ipairs(redis.call('HVALS',KEYS[3])) do
+        redis.call('HINCRBY',KEYS[1],'reserved',amount)
+    end
+    redis.call('EXPIRE',KEYS[1],ARGV[3])
+end
+redis.call('DEL',KEYS[2]); return 1
+"""
+
+ACQUIRE = """
+if redis.call('EXISTS',KEYS[1])==1 then return 2 end
+if redis.call('SET',KEYS[2],ARGV[1],'NX','PX',30000) then return 1 end
+return 0
+"""

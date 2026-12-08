@@ -1,11 +1,10 @@
-# LLM Gateway - Phase 4
+# LLM Gateway - Phase 5
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
-Redis is provisioned but unused. A dedicated executor provides bounded retries, deadlines, and
-deployment balancing, passive health tracking and circuit breakers. Routing policy, rate limits,
-and response caching remain deferred.
+Redis enforces rate limits and tracks monthly budget reservations. A dedicated executor provides bounded retries, deadlines, and
+deployment balancing, passive health tracking and circuit breakers. Routing policy and response caching remain deferred.
 
 ## Architecture
 
@@ -57,7 +56,7 @@ uv run --directory backend python ../examples/openai_client_demo.py
 ```
 
 The API listens on `127.0.0.1:8000` with reload in Compose. PostgreSQL is bound only to
-`127.0.0.1:55432`; Redis has no published port. Both use named volumes. `docker compose down`
+`127.0.0.1:55432`; Redis binds only to `127.0.0.1:56379`. Both use named volumes. `docker compose down`
 stops the stack without deleting data. `seed` ensures a single `demo` tenant and creates a **new** key
 on each run. It prints a one-time warning on stderr and JSON on stdout. Store the key securely;
 there is no endpoint to recover it. Old seed keys remain valid until revoked or expired.
@@ -295,9 +294,10 @@ the existing best-effort bounded writer. Colliding IDs retain the first parent a
 trail endpoint returns an ordered list (empty for unknown IDs or no recorded attempts). Usage aggregates
 include fallback_rate (fraction of requests) and avg_attempts, including zero-attempt requests.
 
-Only successful attempts contribute tokens and Decimal cost to request logs. Failed calls and failed
-streams contribute zero; attempts deliberately have no billing fields. Providers may charge for failed
-or partially delivered attempts: those unknown charges are **not** represented. Accounting is not an
+Successful attempts contribute actual tokens and Decimal cost to request logs. Failed calls with no
+usage contribute zero. Phase 5 charges estimated usage for partially generated failed/cancelled streams;
+attempts deliberately have no billing fields. Providers may charge for other failed attempts: those
+unknown charges are **not** represented. Accounting is not an
 upstream invoice. Skips are available in the execution report, not persisted as provider attempts.
 
 Mock scripts may use `X-Mock-Failure` or a model suffix. Existing failures remain supported, plus
@@ -319,10 +319,10 @@ Missing, malformed, unknown, revoked, expired, and wrong-secret keys share a gen
 A valid key for a suspended tenant receives 403. Admin operations require a separate Bearer
 `ADMIN_TOKEN`, compared in constant time. Authentication DB failures return 503, not an authorization
 bypass. Admin revocation, suspension, and allow-list edits evict affected snapshots immediately on the
-serving instance. Other instances retain the configured TTL; there is no Redis invalidation or cross-process cache coordination yet.
+serving instance. Redis pub/sub broadcasts invalidations to other instances; the configured TTL bounds staleness if a broadcast is lost.
 
 `authenticate(request)` returns a frozen `AuthContext` containing tenant UUID, slug, key UUID,
-and model permissions. `last_used_at` updates are queued rather than awaited on the request path.
+model permissions, limits, and budget settings. `last_used_at` updates are queued rather than awaited on the request path.
 An in-process throttle and a conditional DB update limit writes to roughly once per minute per key,
 including across workers. These timestamps are best-effort, not audit guarantees.
 
@@ -927,3 +927,166 @@ session, not the outcome of the complete final session.
 | 8. Benchmarks | PASS; complete-session raw JSON retained |
 | 9. Prior behaviors and local/hosted checks | PASS |
 | 10. Documentation and scope | PASS |
+
+
+## Phase 5: rate limits and budgets
+
+```mermaid
+flowchart LR
+    A[Authenticate] --> R[Atomic key + tenant RPM / TPM reservation]
+    R --> B[Monthly tenant budget reservation]
+    B --> E[Execute retries / fallbacks once per client request]
+    E --> C[Reconcile actual tokens and cost]
+    C --> L[Best-effort request log]
+```
+
+Token buckets refill continuously using Redis TIME. Capacity is the effective limit times
+`RATE_BURST_MULTIPLIER` (default 1). Admission checks all four buckets before writing any;
+rejection consumes nothing. Each key inherits its nullable setting from the tenant, then the global
+default. The tenant aggregate independently uses tenant override then global default. Zero explicitly
+means unlimited; null means inherit. TPM reserves the prompt byte estimate plus requested max_tokens
+or the configured default, capped to the primary context window. Reconciliation refunds unused tokens
+or creates debt for an underestimate, capped above at capacity. Retries consume no extra allowance.
+The six X-RateLimit headers report the scope with least remaining allowance (zero denotes unlimited).
+Reset is seconds until full refill. Absolute RPM and TPM burst capacities may be set independently. Retry-After is integer seconds until admission could succeed;
+a reservation larger than burst capacity requires reducing max_tokens or increasing the limit.
+
+Monthly budgets are USD, matching model prices and request_logs.cost. Python Decimal converts costs
+to integer units of 0.00000001 USD; Redis uses HINCRBY and Lua compares integer strings, never
+INCRBYFLOAT or floating point currency. Admission reserves prompt and output costs using the highest
+prices across the permitted fallback chain and enabled deployments. Success reconciles the final
+successful attempt; failure refunds, while partial failed/cancelled streams charge byte-estimated
+usage and mark usage_estimated. Provider charges for unsuccessful attempts remain unknown.
+
+Budget state progresses through ok, warning (configured percentages), exceeded (100%). Soft mode
+continues serving in all states. Hard mode rejects new admission at 100% with insufficient_quota;
+hard-blocked is an enforcement condition over exceeded, recorded as hard_block_started. In-flight
+requests finish normally. Estimates can cross the budget, so overshoot is bounded by outstanding
+reservations **only when actual costs do not exceed estimates**; estimator inaccuracies or upstream
+charges unknown to the gateway invalidate a strict monetary bound. The optional budget header emits
+warning/exceeded only. Threshold events are recorded once per tenant/month/kind/threshold, including
+null thresholds, using a Redis outbox and PostgreSQL NULLS NOT DISTINCT uniqueness.
+
+Reservations expire after RESERVATION_TTL_SECONDS and are released by the reaper or the next budget
+operation. Maximum stuck reservation time is TTL plus reaper interval while Redis and the worker are
+healthy (up to another interval per 1,000 expired reservations). Late completions still charge actual
+spend. A crashed request whose upstream billed tokens but never logged usage cannot be reconstructed.
+The completed-request idempotency ledger expires with its period after 62 days of inactivity.
+Month rollover selects a new UTC period key; no reset scheduler is required.
+
+### Redis key schema
+
+All keys start with configurable REDIS_PREFIX, default lgw. `{tenant-uuid}` is a Redis Cluster hash tag;
+all keys in each script share that slot. The current pool targets a standalone Redis deployment;
+hash tags prepare the scripts for a future cluster client.
+
+| Key suffix after `<prefix>:{tenant-uuid}` | Type / TTL |
+| --- | --- |
+| `:rpm`, `:tpm` | tenant token bucket hashes; max(reservation TTL, deadline+60, burst multiplier*120) seconds |
+| `:key:<key-uuid>:rpm`, `:key:<key-uuid>:tpm` | key token bucket hashes; same TTL (extended to preserve any token debt until refill) |
+| `:rate-reservation:<request-uuid>` | reserved tokens string; same TTL, deleted on reconcile |
+| `:budget:YYYY-MM:counter` | exact spend/reserved integer strings and state; 62 days |
+| `:budget:YYYY-MM:reservations`, `:expiry` | request cost hash and expiry sorted set; 62 days |
+| `:budget:YYYY-MM:done`, `:events` | idempotency hash and durable event outbox; 62 days |
+| `:budget:YYYY-MM:counter:lock` | rebuild owner token; 30 seconds |
+
+`<prefix>:auth-invalidation` is a pub/sub channel (no stored key). Scripts load on startup, execute
+with EVALSHA, and fall back to EVAL after SCRIPT FLUSH. Redis AOF uses appendfsync everysec and the
+redis_data named volume. On counter loss, a lock holder rebuilds SUM(cost) from current UTC month
+request_logs and retains live reservations. Logs are best-effort and rebuilt totals may undercount.
+Hourly reconciliation records drift; above tolerance it records reconciled_adjustment and raises
+Redis to a larger DB sum. It preserves larger Redis spend because lost log rows are not refunds.
+Repeated adjustments are counted/logged; the schema records at most one adjustment event per period.
+
+### Configuration
+
+Durations are seconds; environment variables use the uppercase setting name.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| REDIS_URL | redis://127.0.0.1:56379/0 | Redis URL (Compose uses redis:6379) |
+| REDIS_PREFIX | lgw | Namespace; braces prohibited |
+| REDIS_POOL_SIZE | 100 | Maximum connections including pub/sub |
+| REDIS_COMMAND_TIMEOUT | 0.025 | Whole command deadline, including script fallback |
+| REDIS_CONNECT_TIMEOUT | 0.025 | Socket connect timeout |
+| REDIS_FAIL_OPEN | true | Serve through Redis outage |
+| REDIS_ERROR_THRESHOLD | 3 | Consecutive failures before local guard opens |
+| REDIS_COOLDOWN_SECONDS | 1 | Skip period, then automatic probe; log rate limit |
+| DEFAULT_RPM / DEFAULT_TPM | 0 / 0 | Global defaults, zero unlimited |
+| RATE_BURST_MULTIPLIER | 1 | Bucket capacity divided by effective limit |
+| DEFAULT_RPM_BURST / DEFAULT_TPM_BURST | unset | Optional independent absolute burst capacities, override multiplier |
+| RESERVATION_DEFAULT_MAX_TOKENS | 1024 | Output reservation when max_tokens absent |
+| RESERVATION_TTL_SECONDS | 120 | Budget reservation lifetime; set above request deadline |
+| RESERVATION_REAPER_INTERVAL | 10 | Reap expirations and persist outbox interval |
+| BUDGET_RECONCILE_INTERVAL | 3600 | Compare counters with DB |
+| BUDGET_DRIFT_TOLERANCE | 100 | Integer currency units before adjustment event |
+| BUDGET_HEADER_ENABLED | true | Emit X-Gateway-Budget-State when non-ok |
+| REJECTED_LOG_PER_KEY_MINUTE | 10 | Individual rejection logs per key per process per UTC minute |
+
+Rejection sampling bounds the writer queue under repeated-key attacks. Additional rejections increment
+`rejection_logs_suppressed`; total `rate_limited` and skipped-accounting counts are local service counters.
+The sampler's bounded map can evict entries under many-key attacks. /admin/usage rate_limited_count
+counts persisted sampled rows, not all rejected traffic. Structured Redis errors are logged at most
+once per cooldown; health-guard skips are counted without additional network calls.
+
+| Failure | Default fail-open | Fail-closed |
+| --- | --- | --- |
+| Redis down/slow at startup | starts, readyz degraded, HTTP 200 | starts, readyz not_ready, HTTP 503 |
+| Redis down/slow during admission | serve; skip limits/accounting and count | clear redis_unavailable 503 |
+| Redis down during final reconciliation | serve; count failed reconcile, reservation expires | served response retained; count failed reconcile |
+| Recovery | probe after cooldown, enforce automatically | each admission retries Redis |
+
+Admin requires ADMIN_TOKEN. GET/PUT `/admin/tenants/{id}/rate-limits` and
+`/admin/keys/{id}/rate-limits` accept rpm_limit/tpm_limit (nullable integers).
+GET/PUT `/admin/tenants/{id}/budget` accepts monthly_budget (decimal string or null),
+enforcement (soft/hard), and warn_thresholds (integers 1..100, sorted and deduplicated).
+GET `/admin/budgets?state=warning&offset=0&limit=50` filters then paginates configured tenants.
+GET `/admin/budget-events` accepts tenant_id, kind, period (UTC timestamp), offset, limit.
+POST `/admin/tenants/{id}/budget/reconcile` returns Redis/DB/drift integer units. Missing entities
+return 404; invalid limit/budget payloads return 422. Budget GET explicitly reports accounting_available
+false during fail-open outages, so its zero placeholder spend must not be interpreted as authoritative.
+
+### Deferred to later phases
+
+Caching (6), cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
+and benchmarking features (12) are deferred. Phase 5 validation benchmarks are included only as
+verification. Circuit breaker state remains per-process. Auth invalidation is best-effort pub/sub
+with TTL fallback. Usage persistence, token estimates, crash accounting, and Redis AOF durability
+are approximate; budgets are operational controls, not invoices or a billing ledger.
+
+
+### Phase 5 verification commands
+
+The Lua, concurrency, rebuild, and pub/sub tests require real Redis from Docker Compose; no fake
+Redis implementation is used. Run on the same stack as PostgreSQL. These commands work in bash
+and PowerShell (create gateway_test only once on a fresh volume):
+
+```sh
+docker compose up --detach --wait postgres redis
+docker compose exec -T postgres createdb -U gateway gateway_test
+uv sync --directory backend --frozen --python 3.12
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+# Linux verification on Windows, including the same real Redis tests:
+docker compose --profile test run --build --rm tests
+```
+
+Reproduce Phase 5 measurements with no simultaneous local tests or other benchmarks:
+
+```sh
+git worktree add --detach ../llm-gateway-phase4 1d6a473
+uv run --directory backend --frozen python -m scripts.benchmark_phase5 --phase4-source ../../llm-gateway-phase4/backend
+```
+
+Both shells use the same commands. There was no Phase 4 tag, so 1d6a473 is the committed Phase 4
+baseline. The runner alternates five pairs of 200 requests at concurrency 20, with identical models,
+prices, warm authentication, logging, database, interpreter, measurement loop and HTTP workers.
+Phase 5 enables generous RPM/TPM limits and a USD 100000 budget. It then tests 500-request bursts
+over two real API processes sharing Redis, continuously offers 20 req/s while killing/restarting the
+Compose Redis service, and checks a known-cost workload with failures and cancelled streams.
+**The outage experiment deliberately stops the development Compose Redis service.** Use an isolated
+stack; do not run against shared infrastructure. Raw request-level results are saved in
+backend/benchmark-phase5.json. Temporary benchmark settings containing credentials are removed
+with their temporary directory; raw results contain no keys.

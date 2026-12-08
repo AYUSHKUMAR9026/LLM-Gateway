@@ -28,6 +28,11 @@ class JsonFormatter(logging.Formatter):
             "from_state",
             "to_state",
             "reason",
+            "fail_open",
+            "tenant_id",
+            "kind",
+            "threshold",
+            "drift_units",
         ):
             if hasattr(record, key):
                 data[key] = getattr(record, key)
@@ -45,6 +50,7 @@ def configure_logging(settings: Settings) -> None:
         settings.admin_token,
         settings.key_hash_secret,
         settings.database_url,
+        settings.redis_url,
         settings.openai_api_key,
         settings.groq_api_key,
         settings.gemini_api_key,

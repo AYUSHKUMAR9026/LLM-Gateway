@@ -11,6 +11,7 @@ from app.repositories.keys import KeyRepository
 from app.repositories.tenants import TenantRepository
 from app.schemas.admin import KeyCreate, KeyCreated, KeyView, TenantCreate, TenantPatch, TenantView
 from app.services.auth import Authenticator
+from app.services.invalidation import AuthInvalidation
 
 
 def missing() -> GatewayError:
@@ -28,9 +29,11 @@ class AdminService:
         settings: Settings,
         models: ModelRegistry,
         authenticator: Authenticator | None = None,
+        invalidation: AuthInvalidation | None = None,
     ) -> None:
         self.sessions, self.settings, self.models = sessions, settings, models
         self.authenticator = authenticator
+        self.invalidation = invalidation
 
     def validate_models(self, names: list[str] | None) -> None:
         aliases = {model.name for model in self.models.models}
@@ -70,6 +73,8 @@ class AdminService:
             result = TenantView.model_validate(tenant)
         if self.authenticator:
             self.authenticator.evict(tenant_id=tenant_id)
+        if self.invalidation:
+            await self.invalidation.invalidate(tenant_id=tenant_id)
         return result
 
     async def create_key(self, tenant_id: UUID, data: KeyCreate) -> KeyCreated:
@@ -97,6 +102,8 @@ class AdminService:
             result = KeyView.model_validate(key)
         if self.authenticator:
             self.authenticator.evict(key_id=key_id)
+        if self.invalidation:
+            await self.invalidation.invalidate(key_id=key_id)
         return result
 
     async def seed(self) -> KeyCreated:

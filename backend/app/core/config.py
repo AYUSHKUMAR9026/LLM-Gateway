@@ -37,6 +37,26 @@ class Settings(BaseSettings):
     usage_batch_size: int = Field(default=100, gt=0)
     usage_flush_interval: float = Field(default=0.2, gt=0)
     usage_shutdown_timeout: float = Field(default=10, gt=0)
+    redis_url: SecretStr = SecretStr("redis://127.0.0.1:56379/0")
+    redis_prefix: str = Field(default="lgw", pattern=r"^[A-Za-z0-9:_-]+$")
+    redis_pool_size: int = Field(default=100, gt=0)
+    redis_command_timeout: float = Field(default=0.025, gt=0)
+    redis_connect_timeout: float = Field(default=0.025, gt=0)
+    redis_fail_open: bool = True
+    redis_error_threshold: int = Field(default=3, gt=0)
+    redis_cooldown_seconds: float = Field(default=1, gt=0)
+    default_rpm: int = Field(default=0, ge=0)
+    default_tpm: int = Field(default=0, ge=0)
+    rate_burst_multiplier: int = Field(default=1, ge=1)
+    default_rpm_burst: int | None = Field(default=None, gt=0)
+    default_tpm_burst: int | None = Field(default=None, gt=0)
+    reservation_default_max_tokens: int = Field(default=1024, gt=0)
+    reservation_ttl_seconds: int = Field(default=120, gt=0)
+    reservation_reaper_interval: float = Field(default=10, gt=0)
+    budget_reconcile_interval: float = Field(default=3600, gt=0)
+    budget_drift_tolerance: int = Field(default=100, ge=0)
+    budget_header_enabled: bool = True
+    rejected_log_per_key_minute: int = Field(default=10, ge=0)
 
     @model_validator(mode="after")
     def secure_settings(self) -> "Settings":

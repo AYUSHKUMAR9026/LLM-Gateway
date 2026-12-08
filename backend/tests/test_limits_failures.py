@@ -1,0 +1,149 @@
+import asyncio
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
+
+import pytest
+from redis.exceptions import ConnectionError
+from sqlalchemy import select
+from test_api import BODY
+from test_limits import admission, limits
+
+from app.core.errors import GatewayError
+from app.db.models import Tenant
+from app.repositories.budgets import BudgetRepository
+from app.schemas.chat import ChatRequest
+from app.services.auth import Authenticator
+from app.services.invalidation import AuthInvalidation
+from app.services.limits import LimitService
+from app.services.usage_logger import UsageLogger
+
+__all__ = ["limits"]
+
+
+async def test_budget_redis_failure_and_busy_rebuild(limits: LimitService) -> None:
+    item = admission(limits)
+    with patch.object(limits.redis, "script", new=AsyncMock(return_value=None)):
+        assert not await limits.initialize(item.context.tenant_id, item.period)
+        assert await limits.budget(item, "reserve", 10) is None
+        with pytest.raises(GatewayError, match="unavailable"):
+            await limits.reconcile(item)
+        admitted = await limits.admit(item.context, ChatRequest(**BODY), "mock-echo", uuid4())
+        assert not admitted.budget_reserved and not admitted.rate_reserved
+        assert limits.counters["skipped_budget_accounting"] == 1
+    key = limits.budget_keys(item.context.tenant_id, item.period)[0]
+    await limits.redis.client.set(key + ":lock", "other-worker", ex=30)
+    with pytest.raises(GatewayError, match="busy"):
+        await limits.initialize(item.context.tenant_id, item.period)
+
+
+async def test_counter_evicted_between_acquisition_and_script(limits: LimitService) -> None:
+    item = admission(limits)
+    original = limits.initialize
+    erased = False
+
+    async def racing(*args: Any) -> bool:
+        nonlocal erased
+        result = await original(*args)
+        if not erased:
+            erased = True
+            await limits.redis.client.delete(
+                limits.budget_keys(item.context.tenant_id, item.period)[0]
+            )
+        return result
+
+    with patch.object(limits, "initialize", new=racing):
+        result = await limits.budget(item, "reserve", 10)
+    assert result is not None and result[2] == "10"
+
+
+async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> None:
+    item = admission(limits)
+    item.rate_reserved = True
+    with patch.object(
+        limits, "rate", new=AsyncMock(side_effect=GatewayError(503, "down", "redis_unavailable"))
+    ):
+        await limits.finish(item, 4, Decimal("0.01"))
+    assert limits.counters["reconcile_failed"] == 1
+
+
+async def test_maintenance_and_database_failure(limits: LimitService) -> None:
+    async with limits.sessions.begin() as session:
+        tenant = (await session.scalars(select(Tenant))).one()
+        tenant.monthly_budget = Decimal("1")
+    original_sleep = asyncio.sleep
+    turns = 0
+
+    async def stop_after_two(seconds: float) -> None:
+        nonlocal turns
+        if seconds == limits.settings.reservation_reaper_interval:
+            turns += 1
+            if turns == 2:
+                raise asyncio.CancelledError
+        await original_sleep(0)
+
+    with patch("app.services.limits.asyncio.sleep", new=stop_after_two):
+        with pytest.raises(asyncio.CancelledError):
+            await limits._maintenance()
+    assert limits.counters["rebuilds"] == 1
+    with (
+        patch.object(BudgetRepository, "tenants", new=AsyncMock(side_effect=RuntimeError())),
+        patch(
+            "app.services.limits.asyncio.sleep", new=AsyncMock(side_effect=asyncio.CancelledError)
+        ),
+    ):
+        with pytest.raises(asyncio.CancelledError):
+            await limits._maintenance()
+
+
+async def test_fail_closed_startup_and_readiness(limits: LimitService) -> None:
+    runtime = limits.redis
+    runtime.settings.redis_fail_open = False
+    with patch.object(runtime.client, "ping", new=AsyncMock(side_effect=ConnectionError())):
+        assert not await runtime.ready()
+    with patch.object(
+        runtime, "load", new=AsyncMock(side_effect=GatewayError(503, "down", "down"))
+    ):
+        await limits.start()
+        await limits.close()
+    with patch.object(runtime.pool, "aclose", new=AsyncMock(side_effect=ConnectionError())):
+        await runtime.close()
+    assert runtime.counters["close_errors"] == 1
+
+
+async def test_invalidation_outage_remains_best_effort(limits: LimitService) -> None:
+    writer = UsageLogger(limits.sessions, limits.settings)
+    auth = Authenticator(limits.sessions, limits.settings, writer)
+    invalidation = AuthInvalidation(limits.redis, auth)
+    with patch.object(
+        limits.redis, "call", new=AsyncMock(side_effect=GatewayError(503, "down", "down"))
+    ):
+        await invalidation.invalidate(key_id=uuid4())
+    # Force a reconnect cycle, then cancel during cooldown.
+    with (
+        patch.object(limits.redis.client, "pubsub", side_effect=ConnectionError()),
+        patch(
+            "app.services.invalidation.asyncio.sleep",
+            new=AsyncMock(side_effect=asyncio.CancelledError),
+        ),
+    ):
+        with pytest.raises(asyncio.CancelledError):
+            await invalidation.listen()
+    assert limits.redis.counters["pubsub_errors"] == 1
+    invalidation.stopping = True
+    with patch.object(limits.redis.client, "pubsub", side_effect=ConnectionError()):
+        await invalidation.listen()
+
+
+def test_bounded_rejection_sampler_and_burst_settings(limits: LimitService) -> None:
+    limits.settings.auth_cache_max_entries = 1
+    now = datetime.now(UTC)
+    key = uuid4()
+    assert limits.sample_rejection(key, now)
+    assert limits.sample_rejection(uuid4(), now)
+    assert limits.sample_rejection(key, now + timedelta(minutes=1))
+    limits.settings.default_rpm_burst = 3
+    limits.settings.default_tpm_burst = 100
+    assert limits.capacity(1, 0) == 3 and limits.capacity(1, 1) == 100

@@ -70,6 +70,9 @@ class UsageRepository:
             func.count().label("requests"),
             func.sum(case((RequestLog.status == "success", 1), else_=0)).label("success_count"),
             func.sum(case((RequestLog.status == "error", 1), else_=0)).label("error_count"),
+            func.sum(case((RequestLog.error_type == "rate_limited", 1), else_=0)).label(
+                "rate_limited_count"
+            ),
             func.sum(RequestLog.prompt_tokens).label("prompt_tokens"),
             func.sum(RequestLog.completion_tokens).label("completion_tokens"),
             func.sum(RequestLog.total_tokens).label("total_tokens"),
