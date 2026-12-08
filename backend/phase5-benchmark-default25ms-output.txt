@@ -1,32 +1,31 @@
-pair=1 phase=4 mean_ms=73.939
-pair=1 phase=5 mean_ms=115.985
-pair=2 phase=5 mean_ms=139.454
-pair=2 phase=4 mean_ms=56.815
-pair=3 phase=4 mean_ms=100.680
-pair=3 phase=5 mean_ms=97.546
-pair=4 phase=5 mean_ms=125.064
-pair=4 phase=4 mean_ms=125.466
-pair=5 phase=4 mean_ms=71.869
-pair=5 phase=5 mean_ms=101.335
-uv : Traceback (most recent call last):
-At line:2 char:1
-+ uv run --directory backend --frozen python -m scripts.benchmark_phase ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway\backend\scripts\benchmark_phase5.py", line 485, in <module>
-    runner.run(main(options))
-  File "C:\Users\Ayush Kumar\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118, in run
-    return self._loop.run_until_complete(task)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Ayush Kumar\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 691, in 
-run_until_complete
-    return future.result()
-           ^^^^^^^^^^^^^^^
-  File "C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway\backend\scripts\benchmark_phase5.py", line 372, in main
-    assert accuracy["admitted"] <= accuracy["allowed_upper_bound"]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError
+pair=1 phase=4 mean_ms=73.939
+pair=1 phase=5 mean_ms=115.985
+pair=2 phase=5 mean_ms=139.454
+pair=2 phase=4 mean_ms=56.815
+pair=3 phase=4 mean_ms=100.680
+pair=3 phase=5 mean_ms=97.546
+pair=4 phase=5 mean_ms=125.064
+pair=4 phase=4 mean_ms=125.466
+pair=5 phase=4 mean_ms=71.869
+pair=5 phase=5 mean_ms=101.335
+uv : Traceback (most recent call last):
+At line:2 char:1
++ uv run --directory backend --frozen python -m scripts.benchmark_phase ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway\backend\scripts\benchmark_phase5.py", line 485, in <module>
+    runner.run(main(options))
+  File "C:\Users\Ayush Kumar\AppData\Local\Programs\Python\Python312\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Ayush Kumar\AppData\Local\Programs\Python\Python312\Lib\asyncio\base_events.py", line 691, in
+run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway\backend\scripts\benchmark_phase5.py", line 372, in main
+    assert accuracy["admitted"] <= accuracy["allowed_upper_bound"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
