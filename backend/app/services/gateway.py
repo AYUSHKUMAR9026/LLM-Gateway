@@ -1,11 +1,16 @@
+import asyncio
 import inspect
+import time
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
+
+import anyio
 
 from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.providers.base import LLMProvider
+from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
 from app.registry.models import ModelEntry, ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
@@ -18,6 +23,8 @@ from app.services.executor import (
     Executor,
 )
 from app.services.health import InMemoryHealthStore
+from app.services.limits import LimitService
+from app.services.redis_metrics import provider_started
 
 
 class Gateway:
@@ -32,6 +39,7 @@ class Gateway:
     ) -> None:
         self.models = models
         self.providers = providers
+        self.limits: LimitService | None = None
         config = settings or Settings()
         self.health = InMemoryHealthStore(config.health)
         self.available = {
@@ -102,6 +110,30 @@ class Gateway:
         failure = (mock_failure or suffix) if model.provider == "mock" else None
         return model, failure
 
+    async def _admit(
+        self,
+        chat: ChatRequest,
+        model: ModelEntry,
+        context: AuthContext | None,
+        accounting: RequestAccounting | None,
+        report: ExecutionReport | None,
+    ) -> None:
+        if self.limits is None or context is None or accounting is None:
+            return
+        accounting.limits = self.limits
+        started = time.perf_counter()
+        remaining = report.budget_seconds if report is not None else None
+        try:
+            async with asyncio.timeout(remaining):
+                accounting.admission = await self.limits.admit(
+                    context, chat, model.name, accounting.id, created_at=accounting.created_at
+                )
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
+        finally:
+            if report is not None and report.budget_seconds is not None:
+                report.budget_seconds -= time.perf_counter() - started
+
     async def complete(
         self,
         chat: ChatRequest,
@@ -114,6 +146,7 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            await self._admit(chat, model, context, accounting, report)
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -127,6 +160,7 @@ class Gateway:
                     mock_failure=failure,
                 )
             ) as results:
+                provider_started()
                 response = await anext(results)
                 assert isinstance(response, NormalizedResponse)
                 # Exhaust the generator to finalize timing before accounting.
@@ -143,7 +177,19 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
-                accounting.finish(error)
+                accounting.error = error
+                if not accounting.defer_reconcile:
+                    with anyio.CancelScope(shield=True):
+                        await accounting.reconcile(error)
+                if (
+                    isinstance(error, GatewayError)
+                    and error.code == "rate_limited"
+                    and self.limits is not None
+                    and not self.limits.sample_rejection(accounting.context.api_key_id)
+                ):
+                    accounting.finished = True
+                if not accounting.defer_reconcile:
+                    accounting.finish(error)
 
     async def stream(
         self,
@@ -157,6 +203,7 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            await self._admit(chat, model, context, accounting, report)
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -170,6 +217,7 @@ class Gateway:
                     mock_failure=failure,
                 )
             ) as chunks:
+                provider_started()
                 async for chunk in chunks:
                     assert isinstance(chunk, NormalizedChunk)
                     if accounting is not None:
@@ -181,4 +229,13 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
+                with anyio.CancelScope(shield=True):
+                    await accounting.reconcile(error)
+                if (
+                    isinstance(error, GatewayError)
+                    and error.code == "rate_limited"
+                    and self.limits is not None
+                    and not self.limits.sample_rejection(accounting.context.api_key_id)
+                ):
+                    accounting.finished = True
                 accounting.finish(error)

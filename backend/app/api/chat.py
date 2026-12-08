@@ -104,18 +104,16 @@ def event(data: dict[str, Any]) -> str:
 async def chat_completions(body: ChatRequest, request: Request) -> Response:
     gateway: Gateway = request.app.state.gateway
     failure = request.headers.get("X-Mock-Failure")
-    accounting = (
-        RequestAccounting(
-            request.app.state.usage_logger,
-            request.state.auth_context,
-            request.state.gateway_request_id,
-            body,
-            request.state.gateway_started_at,
-            request.state.gateway_created_at,
-        )
-        if request.app.state.settings.usage_logging_enabled
-        else None
+    accounting = RequestAccounting(
+        request.app.state.usage_logger,
+        request.state.auth_context,
+        request.state.gateway_request_id,
+        body,
+        request.state.gateway_started_at,
+        request.state.gateway_created_at,
     )
+    request.state.accounting = accounting
+    accounting.defer_reconcile = not body.stream
     report = ExecutionReport(
         budget_seconds=(
             request.app.state.settings.request_deadline_seconds
@@ -134,9 +132,10 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
                 report=report,
             ),
         )
-        return Response(
-            result.model_dump_json(), media_type="application/json", headers=report.headers()
-        )
+        headers = report.headers()
+        if accounting.admission is not None:
+            headers.update(accounting.admission.headers)
+        return Response(result.model_dump_json(), media_type="application/json", headers=headers)
     chunks = gateway.stream(
         body, failure, context=request.state.auth_context, accounting=accounting, report=report
     )
@@ -167,4 +166,6 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
 
     response = GatewayStreamingResponse(events(), chunks, accounting)
     response.headers.update(report.headers())
+    if accounting.admission is not None:
+        response.headers.update(accounting.admission.headers)
     return response

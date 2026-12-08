@@ -17,6 +17,7 @@ class GatewayError(Exception):
         self.message = message
         self.code = code
         self.error_type = error_type
+        self.headers: dict[str, str] = {}
         super().__init__(message)
 
 
@@ -37,9 +38,11 @@ def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONR
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(GatewayError)
     async def gateway_error(request: Request, exc: GatewayError) -> JSONResponse:
-        return error_response(
+        response = error_response(
             request, exc.status, error_body(exc.message, exc.code, exc.error_type)
         )
+        response.headers.update(exc.headers)
+        return response
 
     @app.exception_handler(ProviderError)
     async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
@@ -55,7 +58,12 @@ def register_error_handlers(app: FastAPI) -> None:
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         return error_response(
             request,
-            400,
+            422
+            if (
+                request.url.path.endswith(("/rate-limits", "/budget"))
+                or request.url.path.startswith("/admin/budget")
+            )
+            else 400,
             error_body(
                 "Invalid request body or parameters.", "invalid_request", "invalid_request_error"
             ),

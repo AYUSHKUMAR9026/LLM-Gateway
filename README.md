@@ -1,11 +1,10 @@
-# LLM Gateway - Phase 4
+# LLM Gateway - Phase 5
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
-Redis is provisioned but unused. A dedicated executor provides bounded retries, deadlines, and
-deployment balancing, passive health tracking and circuit breakers. Routing policy, rate limits,
-and response caching remain deferred.
+Redis enforces rate limits and tracks monthly budget reservations. A dedicated executor provides bounded retries, deadlines, and
+deployment balancing, passive health tracking and circuit breakers. Routing policy and response caching remain deferred.
 
 ## Architecture
 
@@ -57,7 +56,7 @@ uv run --directory backend python ../examples/openai_client_demo.py
 ```
 
 The API listens on `127.0.0.1:8000` with reload in Compose. PostgreSQL is bound only to
-`127.0.0.1:55432`; Redis has no published port. Both use named volumes. `docker compose down`
+`127.0.0.1:55432`; Redis binds only to `127.0.0.1:56379`. Both use named volumes. `docker compose down`
 stops the stack without deleting data. `seed` ensures a single `demo` tenant and creates a **new** key
 on each run. It prints a one-time warning on stderr and JSON on stdout. Store the key securely;
 there is no endpoint to recover it. Old seed keys remain valid until revoked or expired.
@@ -295,9 +294,10 @@ the existing best-effort bounded writer. Colliding IDs retain the first parent a
 trail endpoint returns an ordered list (empty for unknown IDs or no recorded attempts). Usage aggregates
 include fallback_rate (fraction of requests) and avg_attempts, including zero-attempt requests.
 
-Only successful attempts contribute tokens and Decimal cost to request logs. Failed calls and failed
-streams contribute zero; attempts deliberately have no billing fields. Providers may charge for failed
-or partially delivered attempts: those unknown charges are **not** represented. Accounting is not an
+Successful attempts contribute actual tokens and Decimal cost to request logs. Failed calls with no
+usage contribute zero. Phase 5 charges estimated usage for partially generated failed/cancelled streams;
+attempts deliberately have no billing fields. Providers may charge for other failed attempts: those
+unknown charges are **not** represented. Accounting is not an
 upstream invoice. Skips are available in the execution report, not persisted as provider attempts.
 
 Mock scripts may use `X-Mock-Failure` or a model suffix. Existing failures remain supported, plus
@@ -319,10 +319,10 @@ Missing, malformed, unknown, revoked, expired, and wrong-secret keys share a gen
 A valid key for a suspended tenant receives 403. Admin operations require a separate Bearer
 `ADMIN_TOKEN`, compared in constant time. Authentication DB failures return 503, not an authorization
 bypass. Admin revocation, suspension, and allow-list edits evict affected snapshots immediately on the
-serving instance. Other instances retain the configured TTL; there is no Redis invalidation or cross-process cache coordination yet.
+serving instance. Redis pub/sub broadcasts invalidations to other instances; the configured TTL bounds staleness if a broadcast is lost.
 
 `authenticate(request)` returns a frozen `AuthContext` containing tenant UUID, slug, key UUID,
-and model permissions. `last_used_at` updates are queued rather than awaited on the request path.
+model permissions, limits, and budget settings. `last_used_at` updates are queued rather than awaited on the request path.
 An in-process throttle and a conditional DB update limit writes to roughly once per minute per key,
 including across workers. These timestamps are best-effort, not audit guarantees.
 
@@ -927,3 +927,591 @@ session, not the outcome of the complete final session.
 | 8. Benchmarks | PASS; complete-session raw JSON retained |
 | 9. Prior behaviors and local/hosted checks | PASS |
 | 10. Documentation and scope | PASS |
+
+
+## Phase 5: rate limits and budgets
+
+```mermaid
+flowchart LR
+    A[Authenticate] --> R[Atomic key + tenant RPM / TPM reservation]
+    R --> B[Monthly tenant budget reservation]
+    B --> E[Execute retries / fallbacks once per client request]
+    E --> C[Reconcile actual tokens and cost]
+    C --> L[Best-effort request log]
+```
+
+Token buckets refill continuously using Redis TIME. Capacity is the effective limit times
+`RATE_BURST_MULTIPLIER` (default 1). Admission checks all four buckets before writing any;
+rejection consumes nothing. Each key inherits its nullable setting from the tenant, then the global
+default. The tenant aggregate independently uses tenant override then global default. Zero explicitly
+means unlimited; null means inherit. TPM reserves the prompt byte estimate plus requested max_tokens
+or the configured default, capped to the primary context window. Reconciliation refunds unused tokens
+or creates debt for an underestimate, capped above at capacity. Retries consume no extra allowance. Redis admission is bounded by the remaining ingress deadline
+and reduces the time left for execution; expiration before admission completes returns 504 without
+starting a provider attempt.
+The six X-RateLimit headers report the scope with least remaining allowance (zero denotes unlimited).
+Reset is seconds until full refill. Absolute RPM and TPM burst capacities may be set independently. Retry-After is integer seconds until admission could succeed;
+a reservation larger than burst capacity requires reducing max_tokens or increasing the limit.
+
+Monthly budgets are USD, matching model prices and request_logs.cost. Python Decimal converts costs
+to integer units of 0.00000001 USD; Redis uses HINCRBY and Lua compares integer strings, never
+INCRBYFLOAT or floating point currency. Admission reserves prompt and output costs using the highest
+prices across the permitted fallback chain and enabled deployments. Success reconciles the final
+successful attempt; failure refunds, while partial failed/cancelled streams charge byte-estimated
+usage and mark usage_estimated. Provider charges for unsuccessful attempts remain unknown.
+
+Budget state progresses through ok, warning (configured percentages), exceeded (100%). Soft mode
+continues serving in all states. Hard mode rejects new admission at 100% with insufficient_quota;
+hard-blocked is an enforcement condition over exceeded, recorded as hard_block_started. In-flight
+requests finish normally. Estimates can cross the budget, so overshoot is bounded by outstanding
+reservations **only when actual costs do not exceed estimates**; estimator inaccuracies or upstream
+charges unknown to the gateway invalidate a strict monetary bound. The optional budget header emits
+warning/exceeded only. Threshold events are recorded once per tenant/month/kind/threshold, including
+null thresholds, using a Redis outbox and PostgreSQL NULLS NOT DISTINCT uniqueness. Outbox delivery is acknowledged
+only after the database commits; a concurrent new event invalidates the acknowledgment. Bounded
+SCAN pages discover pending events and expirations even after budget removal or month rollover,
+while acknowledged outboxes avoid repeated database writes.
+
+Reservations expire after RESERVATION_TTL_SECONDS and are released by the reaper or the next budget
+operation. Maximum stuck reservation time while Redis and the worker are healthy is TTL plus reaper interval
+plus one sweep's processing time (up to another sweep per 1,000 expired reservations). Late completions still charge actual
+spend. A crashed request whose upstream billed tokens but never logged usage cannot be reconstructed.
+The completed-request idempotency ledger expires with its period after 62 days of inactivity.
+Budget periods use the HTTP ingress timestamp, matching request_logs.created_at even when admission
+crosses UTC midnight. Month rollover selects a new UTC period key; no reset scheduler is required.
+
+```mermaid
+stateDiagram-v2
+    [*] --> ok: new UTC ingress month
+    ok --> warning: warning threshold reached
+    ok --> exceeded: 100 percent reached
+    warning --> exceeded: 100 percent reached
+    state "hard blocked (exceeded + hard policy)" as hard_blocked
+    exceeded --> hard_blocked: next admission with hard enforcement
+    hard_blocked --> exceeded: enforcement changed to soft
+    warning --> ok: reservation refund below thresholds
+    exceeded --> warning: reservation refund below 100 percent
+    hard_blocked --> ok: new month or sufficient budget increase/refund
+```
+
+Thresholds include reservations. Reconciliation can return any state to ok when usage falls below
+all thresholds; a new month uses independent keys. The hard-blocked node is the enforcement condition,
+while the stored/header state remains exceeded.
+
+### Redis key schema
+
+All keys start with configurable REDIS_PREFIX, default lgw. `{tenant-uuid}` is a Redis Cluster hash tag;
+all keys in each script share that slot. The current pool targets a standalone Redis deployment;
+hash tags prepare the scripts for a future cluster client.
+
+| Key suffix after `<prefix>:{tenant-uuid}` | Type / TTL |
+| --- | --- |
+| `:rpm`, `:tpm` | tenant token bucket hashes; max(reservation TTL, deadline+60, burst multiplier*120) seconds |
+| `:key:<key-uuid>:rpm`, `:key:<key-uuid>:tpm` | key token bucket hashes; same TTL (extended to preserve any token debt until refill) |
+| `:rate-reservation:<request-uuid>` | reserved tokens string; same TTL, deleted on reconcile |
+| `:budget:YYYY-MM:counter` | exact spend/reserved integer strings and state; 62 days |
+| `:budget:YYYY-MM:reservations`, `:expiry` | request cost hash and expiry sorted set; 62 days |
+| `:budget:YYYY-MM:done`, `:events`, `:delivered` | idempotency hash, durable event outbox and delivery acknowledgment; 62 days |
+| `:budget:YYYY-MM:counter:lock` | rebuild owner token; 30 seconds |
+
+`<prefix>:auth-invalidation` is a pub/sub channel (no stored key). Scripts load on startup, execute
+with EVALSHA, and fall back to EVAL after SCRIPT FLUSH. Redis AOF uses appendfsync everysec and the
+redis_data named volume. On counter loss, a lock holder rebuilds SUM(cost) from current UTC month
+request_logs and retains live reservations. Logs are best-effort and rebuilt totals may undercount.
+Hourly reconciliation records drift; above tolerance it records reconciled_adjustment and raises
+Redis to a larger DB sum. It preserves larger Redis spend because lost log rows are not refunds.
+Repeated adjustments are counted/logged; the schema records at most one adjustment event per period.
+
+### Configuration
+
+Durations are seconds; environment variables use the uppercase setting name.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| REDIS_URL | redis://127.0.0.1:56379/0 | Redis URL (Compose uses redis:6379) |
+| REDIS_PREFIX | lgw | Namespace; braces prohibited |
+| REDIS_POOL_SIZE | 100 | Maximum connections including pub/sub |
+| REDIS_COMMAND_TIMEOUT | 0.025 | Whole command deadline, including script fallback |
+| REDIS_CONNECT_TIMEOUT | 0.025 | Socket connect timeout |
+| REDIS_FAIL_OPEN | true | Serve through Redis outage |
+| REDIS_ERROR_THRESHOLD | 3 | Consecutive failures before local guard opens |
+| REDIS_COOLDOWN_SECONDS | 1 | Skip period, then automatic probe; log rate limit |
+| DEFAULT_RPM / DEFAULT_TPM | 0 / 0 | Global defaults, zero unlimited |
+| RATE_BURST_MULTIPLIER | 1 | Bucket capacity divided by effective limit |
+| DEFAULT_RPM_BURST / DEFAULT_TPM_BURST | unset | Optional independent absolute burst capacities, override multiplier |
+| RESERVATION_DEFAULT_MAX_TOKENS | 1024 | Output reservation when max_tokens absent |
+| RESERVATION_TTL_SECONDS | 120 | Budget reservation lifetime; set above request deadline |
+| RESERVATION_REAPER_INTERVAL | 10 | Reap expirations and persist outbox interval |
+| BUDGET_RECONCILE_INTERVAL | 3600 | Compare counters with DB |
+| BUDGET_DRIFT_TOLERANCE | 100 | Integer currency units before adjustment event |
+| BUDGET_HEADER_ENABLED | true | Emit X-Gateway-Budget-State when non-ok |
+| REJECTED_LOG_PER_KEY_MINUTE | 10 | Individual rejection logs per key per process per UTC minute |
+
+Rejection sampling bounds the writer queue under repeated-key attacks. Additional rejections increment
+`rejection_logs_suppressed`; total `rate_limited` and skipped-accounting counts are local service counters.
+The sampler's bounded map can evict entries under many-key attacks. /admin/usage rate_limited_count
+counts persisted sampled rows, not all rejected traffic. Structured Redis errors are logged at most
+once per cooldown; health-guard skips are counted without additional network calls.
+
+| Failure | Default fail-open | Fail-closed |
+| --- | --- | --- |
+| Redis down/slow at startup | starts, readyz degraded, HTTP 200 | starts, readyz not_ready, HTTP 503 |
+| Redis down/slow during admission | serve; skip limits/accounting and count | clear redis_unavailable 503 |
+| Redis down during final reconciliation | serve; count failed reconcile, reservation expires | served response retained; count failed reconcile |
+| Recovery | probe after cooldown, enforce automatically | each admission retries Redis |
+
+Admin requires ADMIN_TOKEN. GET/PUT `/admin/tenants/{id}/rate-limits` and
+`/admin/keys/{id}/rate-limits` accept rpm_limit/tpm_limit (nullable integers).
+GET/PUT `/admin/tenants/{id}/budget` accepts monthly_budget (decimal string or null),
+enforcement (soft/hard), and warn_thresholds (integers 1..100, sorted and deduplicated).
+GET `/admin/budgets?state=warning&offset=0&limit=50` filters then paginates configured tenants.
+GET `/admin/budget-events` accepts tenant_id, kind, period (UTC timestamp), offset, limit.
+POST `/admin/tenants/{id}/budget/reconcile` returns Redis/DB/drift integer units. Missing entities
+return 404; invalid limit/budget payloads return 422. Budget GET explicitly reports accounting_available
+false during fail-open outages, so its zero placeholder spend must not be interpreted as authoritative.
+
+### Deferred to later phases
+
+Caching (6), cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
+and benchmarking features (12) are deferred. Phase 5 validation benchmarks are included only as
+verification. Circuit breaker state remains per-process. Auth invalidation is best-effort pub/sub
+with TTL fallback. Usage persistence, token estimates, crash accounting, and Redis AOF durability
+are approximate; budgets are operational controls, not invoices or a billing ledger.
+
+
+### Phase 5 verification commands
+
+The Lua, concurrency, rebuild, and pub/sub tests require real Redis from Docker Compose; no fake
+Redis implementation is used. Run on the same stack as PostgreSQL. These commands work in bash
+and PowerShell (create gateway_test only once on a fresh volume):
+
+```sh
+docker compose up --detach --wait postgres redis
+docker compose exec -T postgres createdb -U gateway gateway_test
+uv sync --directory backend --frozen --python 3.12
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+# Linux verification on Windows, including the same real Redis tests:
+docker compose --profile test run --build --rm tests
+```
+
+Reproduce Phase 5 measurements with no simultaneous local tests or other benchmarks:
+
+```sh
+git worktree add --detach ../llm-gateway-phase4 1d6a473
+uv run --directory backend --frozen python -m scripts.benchmark_phase5 --phase4-source ../../llm-gateway-phase4/backend
+```
+
+Both shells use the same commands. There was no Phase 4 tag, so 1d6a473 is the committed Phase 4
+baseline. The runner alternates five pairs of 200 requests at concurrency 20, with identical models,
+prices, warm authentication, logging, database, interpreter, measurement loop and HTTP workers.
+Phase 5 enables generous RPM/TPM limits and a USD 100000 budget. It then tests 500-request bursts
+over two real API processes sharing Redis, continuously offers 20 req/s while killing/restarting the
+Compose Redis service, and checks a known-cost workload with failures and cancelled streams.
+**The outage experiment deliberately stops the development Compose Redis service.** Use an isolated
+stack; do not run against shared infrastructure. Raw request-level results are saved in
+backend/benchmark-phase5.json. Temporary benchmark settings containing credentials are removed
+with their temporary directory; raw results contain no keys.
+
+
+### Phase 5 measurements and review notes
+
+The final Windows/Docker Desktop session measures gateway commit 0c7f2c5. It uses an explicit
+**250 ms Redis command/connect timeout**, 40 warmup requests per worker, pool size 100, and a
+0.1-second maintenance interval for both revisions (Phase 4 ignores Redis-only settings). This differs
+from production defaults of 25 ms and a 10-second maintenance interval. The first default-25-ms session
+activated fail-open during local connection/load spikes: 494 of 500 accuracy responses skipped rate
+enforcement. Its incomplete raw data remains in `backend/benchmark-phase5-default25ms-incomplete.json`
+and is **not** an accuracy or overhead result. Calibrate deadlines to event-loop/Redis latency:
+shorter fail-open deadlines trade enforcement availability for serving availability. Earlier complete
+measurements remain in Git history; these tables use the final-source session throughout.
+
+Five alternating pairs, 200 requests per trial, concurrency 20. The table pools the 1,000 measured
+requests per revision; throughput is total requests divided by total measured time:
+
+| Measurement | Phase 4 | Phase 5 |
+| --- | ---: | ---: |
+| Mean latency (ms) | 60.707 | 289.695 |
+| p50 latency (ms) | 42.962 | 268.541 |
+| p95 latency (ms) | 160.802 | 544.186 |
+| Throughput (req/s) | 309.160 | 67.434 |
+
+The paired mean-latency increase is **228.988 ms**, with a 95% Student-t interval of
+**[159.508, 298.467] ms**. It is statistically distinguishable from zero in this session. This is
+substantial measured overhead; no low-overhead or production-readiness latency claim is made. Five
+local pairs are a small sample, and these Windows/Docker results do not predict production capacity.
+Each measured Phase 5 happy-path response was checked for active rate enforcement rather than
+silently including fail-open traffic.
+
+| Two-process burst, same key / tenant, 500 requests | Observed | Allowed |
+| --- | ---: | ---: |
+| 100 RPM, burst 100, 6.314 seconds | 110 admissions | 110 including refill |
+| 200 TPM, burst 200, 6.018 seconds | 106 admissions / 212 actual tokens | 220 tokens including refill |
+
+Neither accuracy experiment had 5xx errors or skipped rate enforcement in its response headers.
+The deterministic fixed-clock Redis test admits exactly 100 of 500 contenders, so refill is not
+confused with excess instantaneous burst capacity.
+
+Outage: continuous offered load 20 req/s; actual starts averaged roughly 16-17 req/s. Redis was killed,
+held for three seconds, and restarted. Kill command through confirmed availability took
+**6.448 seconds**, including Docker restart time.
+There were **0/251 client errors** overall,
+including **0/105** during the outage. p95 was **149.892 ms** before
+and **266.252 ms** during the outage, a rise of
+**116.36 ms**. Limits resumed **0.640 seconds**
+after Redis became reachable. Serving availability passed; negligible added tail latency was **not**
+established. This uses the explicit 250 ms timeout, not the 25 ms production default.
+Forced reconciliation returned Redis spend 777300 versus database
+805500 integer units: **-28200 units ($-0.000282)**
+of drift. Reconciliation records the adjustment and raises an undercounted Redis value.
+
+| Known-cost workload: 20 successes, 5 failures, 5 cancelled streams | USD | Drift from expected |
+| --- | ---: | ---: |
+| Expected from mock prices and defined partial-stream estimator | 0.00011500 | 0 |
+| Redis committed spend | 0.00011500 | 0 |
+| request_logs SUM(cost) | 0.00011500 | 0 |
+
+Raw request-level data: `backend/benchmark-phase5.json`. Compact tables:
+`backend/phase5-benchmark-summary.json`. Cancelled-stream expected cost uses the defined byte estimator;
+it is not a real provider invoice. Redis spend is not lowered to incomplete logs; upward adjustment
+to a larger database sum always records drift above tolerance.
+
+Ruff, formatting and strict mypy pass. Migration 0004 passed isolated upgrade / downgrade to 0003 /
+upgrade verification. The final-source local Linux suite passed **400 tests** with
+**99.9662% total coverage** (all new modules 100%), above Phase 4's
+99.9562%. A focused Windows run passed 24 tests. Paid-log rebuild, negative-drift adjustment,
+ingress-deadline preservation, and final totals are recorded in `backend/phase5-test-output.txt`
+and `backend/phase5-verification.json`.
+[Hosted source CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48003910391) passed Python
+3.11, 3.12, 3.13 plus Compose migration/official-SDK smoke tests. Latest branch CI is reported at delivery.
+
+Review the estimate-based hard-budget bound: admission can reserve past the budget, then blocks new
+requests until reconciled. The bound by in-flight reservations assumes actual usage does not exceed
+those estimates. A strict invoiced-cost bound would require stronger upstream usage bounds or stopping
+requests already in flight, conflicting with the prescribed behavior. Budgets default to soft;
+unknown provider charges for failed attempts remain outside this ledger.
+
+
+### Phase 5.1 Redis performance work
+
+The original Phase 5 250 ms measurement above is historical evidence of the regression,
+not the Phase 5.1 reference. The command and connect deadlines remain **25 ms**.
+
+An initialized request now uses one `EVALSHA` for admission (all four rate buckets and
+budget reservation in one transaction), then one for settlement. A missing budget counter
+still needs the existing locked database rebuild and a retry; this is explicitly outside
+that two-command hot-path bound. With unlimited effective limits and no budget, both calls
+are skipped. Effective limits are cached with the auth snapshot and refreshed by the existing
+local and pub/sub invalidations.
+
+For ordinary responses, settlement runs in shielded ASGI cleanup after the final response
+body is sent; streamed responses settle on completion or disconnect. Request logging follows
+settlement, including when settlement must be queued for retry. Failed settlements enter a
+bounded in-process retry queue, with three attempts spaced by the guard cooldown. Overflow,
+exhaustion, and shutdown with pending work are logged and counted. A retry distinguishes an
+already committed script from a pending repair. Logged costs are repaired against the database
+sum, recording a reconciled adjustment; unlogged costs are charged directly. A crashed process
+can still lose its local retry queue: reservation expiry and periodic database reconciliation
+remain the fallback, with the existing best-effort logging limitation.
+
+```mermaid
+flowchart LR
+    A[Authenticate] --> R[One Lua admission: rate then budget]
+    R --> P[Execute provider and retries]
+    P --> S[Send ordinary response]
+    S --> F[One Lua TPM and budget settlement]
+    P --> T[Stream end or disconnect]
+    T --> F
+    F --> L[Submit request log]
+    F -->|Redis failure| Q[Bounded retry and recorded drift repair]
+```
+
+The foreground pool is created once and pre-warmed at startup, using the same short deadlines.
+A separate small pool serves maintenance and pub/sub; the subscription waits for messages
+rather than waking every 10 ms. Script sources are loaded once and shared between runtimes;
+`NOSCRIPT` alone triggers the existing `EVAL` fallback. The hiredis parser is installed via
+`redis[hiredis]`.
+
+Ready admission/settlement commands are coalesced on the next event-loop turn, at most 64 per
+nontransactional pipeline. Each request still executes its own atomic Lua script; no request
+waits for a batching timer. One pipeline stays in flight while ready commands collect for the next
+batch. A persistent I/O worker and one Redis connection isolate socket progress from HTTP event-loop
+CPU work, avoiding competition between several small pipelines. That connection is also
+pre-warmed when `REDIS_PREWARM_CONNECTIONS` is positive. Socket read and connect
+timeouts remain 25 ms. A separate single resolver worker bounds hostname lookup by the connect
+deadline; it does not retain DNS answers, and TLS continues validating the configured hostname.
+An OS DNS call already running cannot be cancelled, but it cannot block a request or create an
+unbounded number of resolver threads. Shutdown waits for that resolver to finish. Failed writes
+retain the existing uncertain-outcome, reservation-expiry, retry, and database-repair semantics.
+Redis deadlines apply to transport work; time waiting for the HTTP loop or the next pipeline
+also consumes the existing ingress request deadline. An overloaded HTTP worker therefore has
+no separate 25 ms wall-clock latency guarantee.
+
+| New setting | Default | Meaning |
+| --- | --- | --- |
+| `REDIS_PREWARM_CONNECTIONS` | 40 | Warm the async/control pool up to this count and the single script connection; 0 disables |
+| `REDIS_BACKGROUND_POOL_SIZE` | 4 | Separate maintenance and pub/sub pool size |
+| `REDIS_RECONCILE_QUEUE_SIZE` | 10000 | Maximum locally queued failed settlements |
+
+`GET /admin/redis?limit=50` requires `ADMIN_TOKEN` and returns bounded recent per-request
+command counts, Redis wait milliseconds, and phases (`before_provider`, `after_provider`,
+`after_response`), plus runtime/accounting counters. It records operation names, never command
+arguments, API keys, URLs, request bodies, or credentials. The recent-request ring holds 1000
+entries; the query limit is 1 through 100. Background and startup commands contribute to aggregate
+counters, not the per-request happy-path bound.
+
+Diagnosis on this machine: API processes run on the Windows host, Redis 7 Alpine in Docker
+Desktop's WSL2 Linux backend through published port 56379. A process inside the Compose
+network reaches `redis:6379`. Unloaded 1000-PING results (milliseconds):
+
+| Path / loop | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Windows host, benchmark selector loop | 0.556 | 0.929 | 1.408 |
+| Windows host, native Proactor loop | 0.859 | 7.629 | 25.259 |
+| Inside Compose network | 0.084 | 0.336 | 0.673 |
+
+The Proactor run overlapped container startup and shows environment variability, not an
+isolated event-loop comparison. Original admission and completion each performed rate Lua,
+budget existence/lock Lua, and budget Lua: **six synchronous commands before an ordinary
+response**, including two redundant existence checks. Unlimited/no-budget requests still made
+two calls. Pool acquisition serializes connection validation and reconnects under a lock;
+cold connections and timeout-triggered reconnects caused a queue and guard activation under
+load. A healthy instrumented pre-warmed original-path window averaged 49.9 ms awaiting Redis,
+only 0.15 ms acquiring the pool, and 70.2 ms total handler time. Unloaded round trips explain
+about 3.7 ms for six calls; server Lua averaged about 0.1 ms per EVALSHA and SLOWLOG had no
+entry above 10 ms. Thus network distance and Lua CPU alone do not explain the historical
+229 ms increase. Its exact split cannot be recovered from an uninstrumented 250 ms run.
+No per-request client creation, script reload storm, or blocking application I/O was found.
+Asyncio debug traceback filesystem costs were excluded from the normal profile.
+
+Raw diagnostics are retained under `backend/redis-rtt-*.json`, `redis-profile*.json`, and
+`redis-stage-*.json`. Stage runs that activate fail-open are diagnostic failures, not valid
+performance comparisons. Caching and all later phases remain deferred.
+
+### Phase 5.1 final measurements: acceptance remains incomplete
+
+The implementation and functional checks are complete, but **the strict performance/accuracy
+gate is not fully passed on this machine**. Both 200-request headline comparisons have zero
+fail-open events. Higher load and several host accuracy trials still encounter real timeouts.
+The timeout remains 25 ms, fail-open behavior remains enabled, and AOF durability was retained.
+Failed trials are included in the raw files and are not used to claim a performance improvement.
+
+Application source: `8fe5e3e`, compared with the clean Phase 4 checkout
+`1d6a47301b131c1d32b57f4dd71f0626f3862df4`. Each scenario alternates five pairs, reversing the
+build order between successive pairs. Both builds use the same interpreter, loop, mock model,
+prices, configuration, authentication warmup, logging, and HTTP load generator within a topology.
+Warmup is three requests per worker. Budget counters are initialized before measuring the
+documented hot path, as they are when the administrative budget API configures a budget.
+No measured request is retried or filtered. Idempotent benchmark setup/cleanup scans may retry
+with the same 25 ms timeout. Host verification resumed after an unmeasured cleanup timeout;
+all five original headline pairs were retained, with the resume command recorded in the JSON.
+
+This is Windows 11 build 26300, Docker Desktop 4.77.0.228796, its WSL2 Linux backend
+6.6.87.2-microsoft-standard-WSL2, and Redis 7.4.10 Alpine with AOF/`appendfsync everysec`.
+Docker reports 18 CPUs and approximately 7.47 GiB available memory.
+
+* **Topology A:** API workers and the HTTP generator run inside the Compose network, using
+  `redis:6379`, Python 3.12.16 and uvloop. Both source trees and intermediate results are on the
+  container's Linux filesystem; raw results are copied out afterward. The benchmark container
+  uses UID 0 only to control the local Redis outage through Docker's socket. The production
+  runtime image continues to use UID 10001. Development Windows bind-mount runs remain as
+  separate diagnostics, not the production reference.
+* **Topology B:** API workers and the generator run on the Windows host, using Redis's published
+  `127.0.0.1:56379` port, Python 3.12.10 and the existing selector/perf-counter benchmark loop.
+  Intermediate results are staged in Windows TEMP before copying into the workspace.
+
+These are separate comparisons; differences between their absolute numbers also include the
+Windows/Linux interpreter and scheduling environments. **Topology A is the production reference.**
+Deploy the API with Redis on a private Linux network and reliable low-latency persistent storage,
+with application code in the image rather than a Windows development bind mount. Network
+placement alone cannot cure a storage stall.
+
+Final same-session 1,000-sample PING probes, milliseconds:
+
+| Process to Redis | p50 | p95 | p99 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Windows host through published port | 0.664 | 1.530 | 3.007 | 0.914 |
+| Process inside Compose network | 0.167 | 0.377 | 0.658 | 0.205 |
+
+Transport probes use an explicitly recorded one-second observation timeout to avoid censoring
+the latency distribution at 25 ms. Every application benchmark retains 25 ms command/connect
+settings. Raw samples are in `backend/redis-rtt-final-host.json` and
+`backend/redis-rtt-final-compose.json`.
+
+| Change, measured separately during diagnosis | Observed effect |
+| --- | --- |
+| hiredis parser | 61.785 ms diagnostic HTTP mean; 186 skipped admissions; invalid performance comparison |
+| Startup pool prewarming | 253.944 ms diagnostic mean; 178 skipped admissions; connection warming alone was insufficient |
+| Combined admission/settlement Lua | Six commands became two; 65.245 ms diagnostic mean, 140 skipped admissions; still invalid |
+| Settlement after response and no-op bypass | One command before delivery, one afterward; zero for unlimited/no-budget. Diagnostic mean 151.578 ms, 100 skipped admissions |
+| Separate background pool and quiet pub/sub | Diagnostic mean 127.605 ms, 196 skipped admissions; did not resolve request-loop contention alone |
+| Isolated socket I/O, four-worker prototype | One paired C20 trial: Phase 4 29.007 ms, candidate 40.449 ms; zero Redis errors. At C50, tiny pipelines still contended |
+| One in-flight pipeline | C50 diagnostic pair: 66.351 to 67.674 ms; zero errors. Average commands per batch increased from about 2 to 8.36; worker CPU fell from about 2.60 to 1.28 ms/request |
+| Bound DNS lookup during reconnect | Removed the observed several-second reconnect stall; final A outage p95 9.195 ms, versus 3,627.972 ms in the unbounded-DNS diagnostic |
+| Linux-local source/result staging for A | Final C20 comparison: +3.709 ms paired mean, zero fail-open. C50 still exposed a Redis AOF storage stall |
+
+Early single-change diagnostics had fail-open traffic and differing scheduling noise: their means
+are retained observations, **not causal estimates of each optimization's speedup**. The final paired
+tables below are the qualified comparisons. The I/O, DNS, and coalescing prototypes and failures
+are retained in the `backend/benchmark-phase51-*.json` files.
+
+Each headline table pools five trials per revision. Throughput is total requests divided by
+total measured time. Confidence intervals use the five paired mean differences and Student-t
+with four degrees of freedom. Five pairs leave substantial uncertainty; the intervals do not
+establish a strict five-millisecond upper bound.
+
+| Topology A | Mean ms | p50 ms | p95 ms | req/s | Fail-open |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 200/C20, Phase 4 | 31.439 | 24.528 | 80.373 | 592.433 | 0 |
+| 200/C20, Phase 5.1 | 35.148 | 30.128 | 76.428 | 534.581 | 0 |
+| 1000/C50, Phase 4 | 75.190 | 54.264 | 201.098 | 629.447 | 0 |
+| 1000/C50, Phase 5.1 — invalid enforcement | 74.093 | 62.976 | 145.232 | 640.474 | 2 |
+
+A C20 paired difference: **+3.709 ms, 95% interval [-2.807, 10.224] ms**.
+A C50 observed difference: -1.097 ms, interval [-16.567, 14.373] ms; **not a valid enforced
+performance result**, because one transport failure affected 13 logical commands and two
+admissions skipped enforcement.
+
+| Topology B | Mean ms | p50 ms | p95 ms | req/s | Fail-open |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 200/C20, Phase 4 | 34.108 | 26.366 | 88.785 | 539.756 | 0 |
+| 200/C20, Phase 5.1 | 37.437 | 30.898 | 86.383 | 501.297 | 0 |
+| 1000/C50, Phase 4 | 77.386 | 54.314 | 225.505 | 617.829 | 0 |
+| 1000/C50, Phase 5.1 — invalid enforcement | 94.054 | 81.839 | 180.834 | 495.981 | 1396 |
+
+B C20 paired difference: **+3.329 ms, 95% interval [-0.334, 6.992] ms**.
+B C50 observed difference: +16.667 ms, interval [9.778, 23.556] ms; **invalid enforcement**.
+There were 136 logical Redis errors. Recorded transport failures waited approximately 30–48 ms
+before returning the 25 ms socket timeout under Windows scheduling. The concurrent Redis-local
+CLI probe remained much faster (maximum 9 ms across its recorded ranges); unloaded PING cannot
+predict this loaded host path. Its network/virtualization versus scheduling split is unresolved.
+
+The remaining A failure is precisely correlated: a client read timeout finished at Unix time
+1796746467.189, and `LATENCY HISTORY aof-write` records **46 ms at 1796746467**. SLOWLOG was empty
+at its measured 10 ms threshold; the stall was in persistence, not a slow Lua script. The A
+high-load Lua average was approximately 0.10 ms per EVALSHA. Evidence is saved in
+`backend/redis-server-disk-stall.json`. Redis-local `--latency-history` observations during the
+host high-load session are in `backend/redis-cli-latency-final.txt`. A 25 ms client cannot await
+a 46 ms server pause while also maintaining the prescribed timeout; the required fail-open
+policy then relaxes enforcement. No timeout or durability setting was changed to conceal this.
+
+#### Latency decomposition
+
+Six unloaded round trips using the final probes would cost approximately 5.48 ms on the host
+or 1.23 ms inside Compose: about 4.25 ms of network-placement difference. These are estimates
+of uncomplicated transport, not a retrospective allocation of the historical 229 ms regression.
+The earlier instrumented path showed 49.9 ms waiting on Redis versus roughly 3.7 ms of unloaded
+transport in that diagnostic window. Pool reconnects, scheduling, sequential calls, and request
+CPU amplified the latency. The historical uninstrumented 250 ms session cannot be uniquely
+split into those components and is not used as the new reference.
+
+| C20 model component | A, ms | B, ms |
+| --- | ---: | ---: |
+| Two calls times unloaded mean RTT, total transport work | 0.411 | 1.828 |
+| Measured incremental worker CPU/request | 0.511 | 0.344 |
+| One critical-path RTT plus incremental CPU, uncontended lower estimate | 0.716 | 1.258 |
+| Observed admission wait, including queueing and notification | 7.779 | 7.582 |
+| Observed mean transport batch wall time, including warmup | 1.331 | 2.111 |
+| Actual paired HTTP overhead | 3.709 | 3.329 |
+| Closed-load throughput/Little's-law consistency estimate | 3.653 | 2.843 |
+
+The simple RTT-plus-CPU estimate alone underpredicts loaded HTTP latency by about 2.99 ms in A
+and 2.07 ms in B; batching and loop/executor queueing must be included. Redis waits overlap
+other requests and post-response settlement, so summing them directly into response latency
+would double-count work. Throughput and response-time differences are consistent within finite
+trial effects; that is a consistency check, not independent proof of a unique causal split.
+The remaining host overhead and instability are reported explicitly rather than assigned
+entirely to unloaded network RTT.
+
+#### Accuracy, outage, and accounting
+
+Each burst offers 500 requests at concurrency 40. Allowed bounds include measured refill.
+TPM rows show actual admitted tokens, with two tokens per successful mock request.
+
+| Topology / burst / workers | Admitted requests | Actual tokens if TPM | Allowed bound | Skipped enforcement |
+| --- | ---: | ---: | ---: | ---: |
+| A / RPM / 1 | 101 | — | 101 requests | 0 |
+| A / RPM / 2 | 101 | — | 101 requests | 0 |
+| A / TPM / 1 | 98 | 196 | 202 tokens | 0 |
+| A / TPM / 2 | 98 | 196 | 202 tokens | 0 |
+| B / RPM / 1 | 101 | — | 101 requests | 0 |
+| B / RPM / 2 — failed | 474 | — | 101 requests | 374 |
+| B / TPM / 1 — failed | 462 | 924 | 202 tokens | 406 |
+| B / TPM / 2 — failed | 196 | 392 | 203 tokens | 98 |
+
+The host failures are real quota bypass during fail-open, not a passing accuracy result. Atomic
+Lua tests, including fixed-clock bursts, every key/tenant RPM/TPM rejection combination, soft/hard
+budgets, concurrent instances, and all-or-nothing rejection, pass. They establish correctness
+while Redis is available; they do not make the failed host enforcement-availability gate pass.
+
+| Default-timeout outage | A | B |
+| --- | ---: | ---: |
+| Client errors during outage | 0 / 148 | 0 / 80 |
+| Baseline p95, ms | 11.006 | 18.456 |
+| Outage p95, ms | 9.195 | 24.268 |
+| First observed active guard after kill, seconds | 0.199 | 0.415 |
+| First enforced response after Redis is reachable, seconds | 0.036 | 0.253 |
+| Kill through confirmed Redis availability, seconds | 7.432 | 4.409 |
+| Pre-repair Redis minus database spend, integer units | -31800 | -23700 |
+| Drift after recorded repair, integer units | 0 | 0 |
+
+The requested hold is three seconds; actual unavailability also includes Docker restart and
+DNS/reconnection time. All baseline/outage/recovered responses succeeded. Missing fail-open
+spend was explicitly adjusted from persisted request logs, then a second reconciliation
+confirmed equality. For the independent workload of 20 successes, five provider failures and
+five cancelled streams, **expected = Redis = database = USD 0.00011500 in both topologies**.
+This uses the documented partial-stream estimator and integer accounting, not provider invoices.
+
+Local validation: **449 passed**, total execution coverage **99.9702%**, and **100% on every
+changed application module**, above the previous total. Ruff, formatting and strict mypy pass.
+[Application-source hosted CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48101379281)
+passed Python 3.11/3.12/3.13, the expanded module coverage gate, Compose migrations, and the
+official SDK smoke test. The latest branch check is reported at delivery.
+
+| Acceptance item | Result |
+| --- | --- |
+| 1. Root cause supported by measurements | Pass with limitation: historical 229 ms cannot be uniquely decomposed; current CPU/queueing and the matched AOF stall are measured |
+| 2. At most one command before provider and one afterward; zero for no-op | Pass, asserted in HTTP tests, including stream and unexpected-error ordering |
+| 3. Default-timeout headline comparison, zero fail-open, few-ms mean overhead | Pass for 200/C20: A +3.709 ms and B +3.329 ms; intervals above remain wide. Higher-load zero-fail-open gate fails |
+| 4. Rate and budget accuracy | Partial: A rate accuracy and both budget totals pass; B rate accuracy fails under transport timeouts/fail-open |
+| 5. Outage serving availability and local guard | Pass: zero client errors; measured tail/guard/recovery values above |
+| 6. Existing behavior, new tests, Ruff, mypy, local and hosted suite | Pass |
+| 7. README, call design, failure handling, both topologies and raw data | Pass |
+
+**Phase 5.1 is not marked accepted.** The remaining gate requires resolving the local Redis
+persistence/host-path latency or repeating qualification on infrastructure that meets the
+25 ms transport deadline; increasing timeouts or weakening AOF is not the fix. Review the single
+pipeline's shared transport-failure scope and queueing trade-off, the two transport threads
+(I/O plus resolver), and the bounded in-process settlement retry queue/crash fallback.
+
+Combined results, full PING samples, decomposition, environment and explicit failed gates:
+[`backend/phase51-verification.json`](backend/phase51-verification.json).
+Raw request-level files:
+[`A 200/C20`](backend/benchmark-phase51-final-compose.json),
+[`A 1000/C50`](backend/benchmark-phase51-final-high-compose.json),
+[`B 200/C20 and resumed verification`](backend/benchmark-phase51-final-host.json), and
+[`B 1000/C50`](backend/benchmark-phase51-final-high-host.json).
+
+Reproduce the runner with a clean Phase 4 worktree, without simultaneous tests or benchmarks:
+
+```powershell
+git worktree add --detach ../llm-gateway-phase4 1d6a473
+docker compose up -d --wait postgres redis
+docker compose --profile test build tests
+$phase4Backend = (Resolve-Path '../llm-gateway-phase4/backend').Path
+# A: Linux-local code/results, with Docker control only for the explicit outage scenario.
+docker compose --profile test run --rm --user 0:0 --volume /var/run/docker.sock:/var/run/docker.sock --env BENCHMARK_DOCKER_SOCKET=/var/run/docker.sock --volume "${phase4Backend}:/phase4:ro" --entrypoint /bin/sh tests -c 'mkdir /tmp/current /tmp/baseline && cp -r /workspace/app /workspace/scripts /workspace/models.yaml /tmp/current/ && cp -r /phase4/app /phase4/scripts /phase4/models.yaml /tmp/baseline/ && cd /tmp/current && /app/.venv/bin/python -m scripts.benchmark_phase51 --phase4-source /tmp/baseline --topology A --output /tmp/result.json; result=$?; cp /tmp/result.json /workspace/benchmark-phase51-final-compose.json; exit $result'
+# B: run from backend; use --happy-only --requests 1000 --concurrency 50 for higher load.
+Set-Location backend
+$phase51Output = Join-Path $env:TEMP 'benchmark-phase51-final-host.json'
+uv run --frozen python -m scripts.benchmark_phase51 --phase4-source ../../llm-gateway-phase4/backend --topology B --output $phase51Output
+Copy-Item -LiteralPath $phase51Output -Destination benchmark-phase51-final-host.json
+uv run --frozen python -m scripts.report_phase51
+```
+
+Use the same A command with `--happy-only --requests 1000 --concurrency 50` and the high-load
+output filename for its second scenario. The outage runner deliberately kills/restarts this
+development Redis service. The reporter expects all four final filenames, retains failed trials,
+and does not convert invalid enforcement measurements into a passing performance reference.

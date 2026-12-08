@@ -1,5 +1,5 @@
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -50,12 +50,28 @@ class Authenticator:
                     tenant.slug,
                     key.id,
                     tuple(tenant.allowed_models) if tenant.allowed_models is not None else None,
+                    key.rpm_limit,
+                    key.tpm_limit,
+                    tenant.rpm_limit,
+                    tenant.tpm_limit,
+                    tenant.monthly_budget,
+                    tenant.budget_enforcement,
+                    tuple(tenant.budget_warn_thresholds),
                 ),
                 key.key_hash,
                 key.status,
                 tenant.status,
                 key.expires_at,
             )
+        from app.services.limits import effective_limits
+
+        snapshot = replace(
+            snapshot,
+            context=replace(
+                snapshot.context,
+                resolved_limits=tuple(effective_limits(snapshot.context, self.settings)),
+            ),
+        )
         if self.settings.auth_cache_ttl:
             if len(self.cache) >= self.settings.auth_cache_max_entries:
                 self.cache.pop(next(iter(self.cache)))

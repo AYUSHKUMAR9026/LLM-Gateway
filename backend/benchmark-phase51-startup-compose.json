@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-12-08T15:13:09.025198+00:00",
+  "baseline": "/phase4",
+  "trials": [],
+  "command": [
+    "/workspace/scripts/benchmark_phase51.py",
+    "--phase4-source",
+    "/phase4",
+    "--topology",
+    "A",
+    "--output",
+    "/workspace/benchmark-phase51-final-compose.json"
+  ],
+  "redis_command_timeout": 0.025,
+  "redis_connect_timeout": 0.025,
+  "warmup_requests_per_worker": 3,
+  "requests": 200,
+  "concurrency": 20,
+  "topology": "A",
+  "linux_loop": "uvloop",
+  "windows_loop": "MeasurementLoop (selector/perf_counter)",
+  "budget_counter_preinitialized": true
+}

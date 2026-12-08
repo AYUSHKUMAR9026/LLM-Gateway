@@ -1,0 +1,68 @@
+{
+  "phase": 5,
+  "implementation_commit": "0c7f2c582352a426d8b9f874002b98ce2382aa52",
+  "baseline_commit": "1d6a473",
+  "local_checks": {
+    "ruff": "passed",
+    "ruff_format": "passed",
+    "strict_mypy": "passed",
+    "linux_pytest": {
+      "passed": 400,
+      "failed": 0,
+      "duration_seconds": 154.73
+    },
+    "windows_focused_pytest": {
+      "passed": 24,
+      "failed": 0,
+      "note": "Focused Windows run; final complete source is verified in local Linux Docker."
+    },
+    "coverage_percent": 99.9661705006766,
+    "new_module_coverage": {
+      "app/api/limits_admin.py": 100.0,
+      "app/repositories/budgets.py": 100.0,
+      "app/repositories/limits.py": 100.0,
+      "app/schemas/limits.py": 100.0,
+      "app/services/budget_admin.py": 100.0,
+      "app/services/invalidation.py": 100.0,
+      "app/services/limit_scripts.py": 100.0,
+      "app/services/limits.py": 100.0,
+      "app/services/redis_runtime.py": 100.0
+    },
+    "migration": "isolated upgrade head / downgrade 0003 / upgrade head passed"
+  },
+  "hosted_implementation_ci": {
+    "url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48003910391",
+    "status": "success",
+    "python": [
+      "3.11",
+      "3.12",
+      "3.13"
+    ],
+    "compose_smoke": "passed",
+    "note": "Latest final-branch CI is checked and linked in delivery."
+  },
+  "acceptance": {
+    "1_atomic_limits": "PASS: real Redis refill/burst/all-or-nothing, 429/Retry-After/headers, HTTP zero provider attempts on rejections.",
+    "2_tpm_reconciliation": "PASS: refunds, debt, failure, complete/disconnected streams, disabled logging, retries/fallback once.",
+    "3_budgets": "QUALIFIED: soft thresholds/hard blocking and races pass; acknowledged event outbox survives policy removal, failed commits, and rollover; strict actual-cost overshoot bound assumes conservative estimates.",
+    "4_money_rebuild_drift": "PASS: exact integers beyond 2**53, nonzero paid-log rebuild once under concurrency, live reservations retained, positive/negative drift events; upward reconciliation verified through HTTP.",
+    "5_redis_failure": "PASS functional modes/recovery: startup/down/slow, fail-open 200, fail-closed 503. Final configured-250ms outage: zero client errors, p95 rose 116.36ms; negligible tail-latency target not established.",
+    "6_auth_invalidation": "PASS: two cache objects sharing real Redis; local invalidation and TTL fallback retained.",
+    "7_admin": "PASS: authenticated limits/budgets/events/reconcile, validation and 404/422, sampled usage counts.",
+    "8_benchmarks": "COMPLETED WITH CONFIGURATION DEVIATION: five paired trials plus two-process RPM/TPM, continuous outage and known-cost accuracy, explicit 250ms timeout/warmed pools. Default25ms incomplete session retained.",
+    "9_regressions_checks": "PASS: 400 local Linux tests including ingress deadlines over Redis admission and provider execution; coverage above Phase4; hosted source CI passed Python 3.11/3.12/3.13 and Compose/SDK smoke, latest branch run linked at delivery.",
+    "10_documentation": "PASS: flow, key schema/TTLs/hash tags, token buckets, budget states, all config, failure modes, limitations, deferred phases, bash/PowerShell."
+  },
+  "benchmark_summary": "phase5-benchmark-summary.json",
+  "raw_benchmarks": "benchmark-phase5.json",
+  "default25ms_diagnostic": "benchmark-phase5-default25ms-incomplete.json",
+  "limitations": [
+    "25ms production default caused local Windows cold/load fail-open; completed controlled benchmark explicitly uses 250ms and warm pools.",
+    "Cancelled stream expected cost is byte-estimated, not an upstream invoice.",
+    "Redis spend is not lowered to incomplete request logs; repeated drift adjustments yield one DB event per period by the prescribed unique constraint.",
+    "Rejected log sampling is per process/key/minute; usage aggregates count sampled persisted rows.",
+    "Reservation cleanup bound includes reaper sweep processing time and additional batches of 1000.",
+    "Circuit state is still per process; auth pub/sub remains best-effort with TTL fallback."
+  ],
+  "benchmark_caveat": "Final paired latency increase is significant in this Windows/Docker session. No low-overhead or production-readiness latency claim; explicit 250ms benchmark timeout differs from 25ms default."
+}

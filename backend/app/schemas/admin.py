@@ -84,6 +84,7 @@ class UsageView(BaseModel):
     requests: int
     success_count: int
     error_count: int
+    rate_limited_count: int = 0
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int
