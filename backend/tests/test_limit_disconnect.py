@@ -26,6 +26,7 @@ async def test_disconnect_refunds_tokens_and_charges_partial_budget(
     logging_enabled: bool,
 ) -> None:
     settings.redis_command_timeout = 1
+    settings.redis_connect_timeout = 1
     settings.usage_logging_enabled = logging_enabled
     settings.default_tpm = 10_000
     database = Database(settings)

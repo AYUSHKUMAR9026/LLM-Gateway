@@ -270,6 +270,9 @@ async def main(args: argparse.Namespace) -> None:
         "baseline": str(args.phase4_source),
         "trials": [],
         "command": sys.argv,
+        "redis_command_timeout": 0.25,
+        "redis_connect_timeout": 0.25,
+        "warmup_requests_per_worker": 40,
     }
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
@@ -309,6 +312,8 @@ async def main(args: argparse.Namespace) -> None:
             default_tpm=1_000_000,
             reservation_reaper_interval=0.1,
             budget_reconcile_interval=3600,
+            redis_command_timeout=0.25,
+            redis_connect_timeout=0.25,
         )
         database = Database(settings)
         redis = RedisRuntime(settings)
@@ -324,6 +329,11 @@ async def main(args: argparse.Namespace) -> None:
             keys = [key async for key in redis.client.scan_iter(settings.redis_prefix + ":*")]
             if keys:
                 await redis.client.delete(*keys)
+
+        async def warm(clients: list[httpx.AsyncClient]) -> None:
+            for client in clients:
+                await load([client], key.key, 40, 20)
+            await asyncio.sleep(1.1)
 
         try:
             async with database.engine.begin() as connection:
@@ -344,8 +354,15 @@ async def main(args: argparse.Namespace) -> None:
                         await clients[0].get(
                             "/v1/models", headers={"Authorization": "Bearer " + key.key}
                         )
+                        await warm(clients)
                         measurement = await load(clients, key.key)
                         assert measurement["admitted"] == 200, measurement
+                        if phase == 5:
+                            assert all(
+                                sample["rate_headers"].get("x-ratelimit-limit-requests")
+                                == "1000000"
+                                for sample in measurement["samples"]
+                            ), "Redis fail-open invalidates happy-path measurement"
                         raw["trials"].append({"trial": trial, "phase": phase, **measurement})
                     print(
                         f"pair={trial + 1} phase={phase} mean_ms={measurement['mean_ms']:.3f}",
@@ -366,6 +383,8 @@ async def main(args: argparse.Namespace) -> None:
             settings.default_rpm = 100
             save_config()
             async with servers(ROOT, config_path, 2) as clients:
+                await warm(clients)
+                await reset_counters()
                 raw["accuracy_two_processes"] = await load(clients, key.key, 500, 40)
                 accuracy = raw["accuracy_two_processes"]
                 accuracy["allowed_upper_bound"] = 100 + int(100 * accuracy["elapsed_seconds"] / 60)
@@ -376,6 +395,8 @@ async def main(args: argparse.Namespace) -> None:
             settings.default_tpm = 200
             save_config()
             async with servers(ROOT, config_path, 2) as clients:
+                await warm(clients)
+                await reset_counters()
                 raw["tpm_accuracy_two_processes"] = await load(clients, key.key, 500, 40)
                 accuracy = raw["tpm_accuracy_two_processes"]
                 accuracy["actual_tokens_per_success"] = 2
@@ -388,6 +409,7 @@ async def main(args: argparse.Namespace) -> None:
             settings.default_tpm = 1_000_000
             save_config()
             async with servers(ROOT, config_path) as clients:
+                await warm(clients)
                 raw["outage"] = await outage_trial(clients[0], key.key, redis.client)
                 await asyncio.sleep(0.5)  # Allow best-effort writer to drain.
                 response = await clients[0].post(

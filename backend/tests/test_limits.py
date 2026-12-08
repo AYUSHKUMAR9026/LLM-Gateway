@@ -224,6 +224,7 @@ async def test_runtime_failure_guard_timeout_recovery(limits: LimitService) -> N
 @pytest.fixture
 def phase5_client(settings: Settings) -> Any:
     settings.redis_command_timeout = 0.5
+    settings.redis_connect_timeout = 0.5
     settings.redis_prefix = "http_" + uuid4().hex
     from app.main import create_app
 

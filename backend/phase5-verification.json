@@ -1,0 +1,66 @@
+{
+  "phase": 5,
+  "implementation_commit": "cedc2419a39bcbb6ffc7eee0ae8047f4da140ad7",
+  "baseline_commit": "1d6a473",
+  "local_checks": {
+    "ruff": "passed",
+    "ruff_format": "passed",
+    "strict_mypy": "passed",
+    "linux_pytest": {
+      "passed": 391,
+      "failed": 0,
+      "duration_seconds": 135.1
+    },
+    "windows_focused_pytest": {
+      "passed": 24,
+      "failed": 0
+    },
+    "coverage_percent": 99.96564754379938,
+    "new_module_coverage": {
+      "app/api/limits_admin.py": 100.0,
+      "app/repositories/budgets.py": 100.0,
+      "app/repositories/limits.py": 100.0,
+      "app/schemas/limits.py": 100.0,
+      "app/services/budget_admin.py": 100.0,
+      "app/services/invalidation.py": 100.0,
+      "app/services/limit_scripts.py": 100.0,
+      "app/services/limits.py": 100.0,
+      "app/services/redis_runtime.py": 100.0
+    },
+    "migration": "isolated upgrade head / downgrade 0003 / upgrade head passed"
+  },
+  "hosted_implementation_ci": {
+    "url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/47995952283",
+    "status": "success",
+    "python": [
+      "3.11",
+      "3.12",
+      "3.13"
+    ],
+    "compose_smoke": "passed",
+    "note": "Latest final-branch CI is checked and linked in delivery."
+  },
+  "acceptance": {
+    "1_atomic_limits": "PASS: real Redis refill/burst/all-or-nothing, 429/Retry-After/headers, HTTP zero provider attempts on rejections.",
+    "2_tpm_reconciliation": "PASS: refunds, debt, failure, complete/disconnected streams, disabled logging, retries/fallback once.",
+    "3_budgets": "QUALIFIED: soft thresholds and hard blocking pass, including races; strict actual-cost overshoot bound assumes estimates are conservative. See README.",
+    "4_money_rebuild_drift": "PASS: exact integer math beyond 2**53, locked rebuild once, live reservations retained, drift event persisted; adjustments only upward.",
+    "5_redis_failure": "PASS functional modes/recovery: startup/down/slow, default fail-open 200, fail-closed 503. Latency caveat: completed outage p95 rose 88.916ms with explicit 250ms timeout.",
+    "6_auth_invalidation": "PASS: two cache objects sharing real Redis; local invalidation and TTL fallback retained.",
+    "7_admin": "PASS: authenticated limits/budgets/events/reconcile, validation and 404/422, sampled usage counts.",
+    "8_benchmarks": "COMPLETED WITH CONFIGURATION DEVIATION: five paired trials plus two-process RPM/TPM, continuous outage and known-cost accuracy, explicit 250ms timeout/warmed pools. Default25ms incomplete session retained.",
+    "9_regressions_checks": "PASS locally: all Phase1-4 tests plus Phase5 tests, 391 total; coverage above Phase4; hosted implementation CI passed, latest branch run reported at delivery.",
+    "10_documentation": "PASS: flow, key schema/TTLs/hash tags, token buckets, budget states, all config, failure modes, limitations, deferred phases, bash/PowerShell."
+  },
+  "benchmark_summary": "phase5-benchmark-summary.json",
+  "raw_benchmarks": "benchmark-phase5.json",
+  "default25ms_diagnostic": "benchmark-phase5-default25ms-incomplete.json",
+  "limitations": [
+    "25ms production default caused local Windows cold/load fail-open; completed controlled benchmark explicitly uses 250ms and warm pools.",
+    "Cancelled stream expected cost is byte-estimated, not an upstream invoice.",
+    "Redis spend is not lowered to incomplete request logs; repeated drift adjustments yield one DB event per period by the prescribed unique constraint.",
+    "Rejected log sampling is per process/key/minute; usage aggregates count sampled persisted rows.",
+    "Reservation cleanup bound includes reaper sweep processing time and additional batches of 1000.",
+    "Circuit state is still per process; auth pub/sub remains best-effort with TTL fallback."
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "phase4": {
+    "requests": 1000,
+    "mean_ms": 66.47493369999438,
+    "p50_ms": 49.651999999923646,
+    "p95_ms": 179.43250000007538,
+    "throughput_rps": 281.45089965215567
+  },
+  "phase5": {
+    "requests": 1000,
+    "mean_ms": 87.63339660000383,
+    "p50_ms": 68.58629999987897,
+    "p95_ms": 184.28020000010292,
+    "throughput_rps": 221.80927742589176
+  },
+  "paired_difference": {
+    "mean_ms": 21.158462900009454,
+    "ci95_ms": [
+      1.7438119690559688,
+      40.57311383096294
+    ]
+  },
+  "accuracy_two_processes": {
+    "elapsed_seconds": 2.7086646000002474,
+    "admitted": 104,
+    "errors": 0,
+    "mean_ms": 202.34571719999894,
+    "p50_ms": 143.98030000029394,
+    "p95_ms": 500.4493999999795,
+    "throughput_rps": 184.5928063592496,
+    "allowed_upper_bound": 104
+  },
+  "tpm_accuracy_two_processes": {
+    "elapsed_seconds": 2.024714000000131,
+    "admitted": 100,
+    "errors": 0,
+    "mean_ms": 149.54604680000375,
+    "p50_ms": 109.60709999994833,
+    "p95_ms": 385.52290000006906,
+    "throughput_rps": 246.9484579056438,
+    "actual_tokens_per_success": 2,
+    "allowed_token_upper_bound": 206
+  },
+  "outage": {
+    "kill_seconds": 2.0040804999998727,
+    "redis_available_seconds": 7.4581561999998485,
+    "requested_down_seconds": 3,
+    "offered_rps": 20,
+    "baseline": {
+      "mean_ms": 64.73260277778081,
+      "p50_ms": 48.63395000006676,
+      "p95_ms": 177.3566000001665,
+      "throughput_rps": 16.74924042194544,
+      "requests": 36,
+      "client_errors": 0
+    },
+    "outage": {
+      "mean_ms": 47.87417083332931,
+      "p50_ms": 6.8293499998617335,
+      "p95_ms": 266.2725000000137,
+      "throughput_rps": 17.885743745025543,
+      "requests": 96,
+      "client_errors": 0
+    },
+    "recovered": {
+      "mean_ms": 48.07686525420372,
+      "p50_ms": 20.409400000062305,
+      "p95_ms": 163.07800000004136,
+      "throughput_rps": 17.458563947892817,
+      "requests": 118,
+      "client_errors": 0
+    },
+    "limits_resume_seconds": 0.5911751000003278,
+    "reconciliation": {
+      "redis_units": 793500,
+      "database_units": 822600,
+      "drift_units": -29100
+    }
+  },
+  "budget_accuracy": {
+    "expected": "0.000115",
+    "redis": "0.000115",
+    "request_logs": "0.00011500",
+    "redis_drift": "0.000000",
+    "database_drift": "0E-8"
+  }
+}

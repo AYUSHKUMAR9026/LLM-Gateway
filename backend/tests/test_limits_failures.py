@@ -6,13 +6,18 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from redis.exceptions import ConnectionError
 from sqlalchemy import select
 from test_api import BODY
-from test_limits import admission, limits
+from test_limits import admin, admission, limits, tenant_id
+from test_tenants import app_of
 
+from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.db.models import Tenant
+from app.main import create_app
 from app.repositories.budgets import BudgetRepository
 from app.schemas.chat import ChatRequest
 from app.services.auth import Authenticator
@@ -147,3 +152,52 @@ def test_bounded_rejection_sampler_and_burst_settings(limits: LimitService) -> N
     limits.settings.default_rpm_burst = 3
     limits.settings.default_tpm_burst = 100
     assert limits.capacity(1, 0) == 3 and limits.capacity(1, 1) == 100
+
+
+@pytest.mark.parametrize("fail_open", [True, False])
+def test_redis_down_at_application_startup(
+    settings: Settings, auth: dict[str, str], fail_open: bool
+) -> None:
+    settings.redis_url = SecretStr("redis://127.0.0.1:1/0")
+    settings.redis_fail_open = fail_open
+    settings.default_rpm = 1
+    with TestClient(create_app(settings), raise_server_exceptions=False) as client:
+        ready = client.get("/readyz")
+        assert ready.status_code == (200 if fail_open else 503)
+        assert ready.json()["status"] == ("degraded" if fail_open else "not_ready")
+        assert not ready.json()["redis"]["connected"]
+        response = client.post("/v1/chat/completions", json=BODY, headers=auth)
+        assert response.status_code == (200 if fail_open else 503)
+
+
+@pytest.mark.parametrize("fail_open", [True, False])
+def test_slow_redis_http_is_bounded_and_guarded(
+    client: TestClient,
+    settings: Settings,
+    auth: dict[str, str],
+    fail_open: bool,
+) -> None:
+    identity = tenant_id(client, settings)
+    client.put(
+        f"/admin/tenants/{identity}/budget", json={"monthly_budget": "1"}, headers=admin(settings)
+    )
+    assert client.get("/v1/models", headers=auth).status_code == 200
+    state = app_of(client).state
+    settings.redis_fail_open = fail_open
+    settings.redis_command_timeout = 0.025
+    settings.redis_cooldown_seconds = 60
+    state.redis.errors = 0
+    state.redis.blocked_until = 0
+
+    async def slow(*args: Any, **kwargs: Any) -> object:
+        await asyncio.sleep(1)
+        return 1
+
+    delayed = AsyncMock(side_effect=slow)
+    with patch.object(state.redis.client, "evalsha", new=delayed):
+        for _ in range(10):
+            result = client.post("/v1/chat/completions", json=BODY, headers=auth)
+            assert result.status_code == (200 if fail_open else 503)
+    assert delayed.await_count == (3 if fail_open else 10)
+    if fail_open:
+        assert state.limits.counters["skipped_budget_accounting"] == 10

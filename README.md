@@ -968,8 +968,8 @@ warning/exceeded only. Threshold events are recorded once per tenant/month/kind/
 null thresholds, using a Redis outbox and PostgreSQL NULLS NOT DISTINCT uniqueness.
 
 Reservations expire after RESERVATION_TTL_SECONDS and are released by the reaper or the next budget
-operation. Maximum stuck reservation time is TTL plus reaper interval while Redis and the worker are
-healthy (up to another interval per 1,000 expired reservations). Late completions still charge actual
+operation. Maximum stuck reservation time while Redis and the worker are healthy is TTL plus reaper interval
+plus one sweep's processing time (up to another sweep per 1,000 expired reservations). Late completions still charge actual
 spend. A crashed request whose upstream billed tokens but never logged usage cannot be reconstructed.
 The completed-request idempotency ledger expires with its period after 62 days of inactivity.
 Month rollover selects a new UTC period key; no reset scheduler is required.
@@ -1090,3 +1090,71 @@ Compose Redis service, and checks a known-cost workload with failures and cancel
 stack; do not run against shared infrastructure. Raw request-level results are saved in
 backend/benchmark-phase5.json. Temporary benchmark settings containing credentials are removed
 with their temporary directory; raw results contain no keys.
+
+
+### Phase 5 measurements and review notes
+
+The complete Windows/Docker Desktop session uses an explicit **250 ms Redis command/connect timeout**
+and 40 warmup requests per worker for both revisions. This differs from the production default of
+25 ms. The first default-25-ms session activated fail-open during local connection/load spikes;
+494 of 500 accuracy responses reported skipped rate enforcement. Its incomplete raw data is retained
+in `backend/benchmark-phase5-default25ms-incomplete.json` and is **not** an accuracy or happy-path
+overhead result. Calibrate the deadline to the deployment's event-loop and Redis latency; a short
+fail-open deadline trades enforcement availability for serving availability.
+
+Five alternating pairs, 200 requests per trial, concurrency 20. The following combines the 1,000
+measured requests for each revision; throughput is total requests divided by total measured time:
+
+| Measurement | Phase 4 | Phase 5 |
+| --- | ---: | ---: |
+| Mean latency (ms) | 66.475 | 87.633 |
+| p50 latency (ms) | 49.652 | 68.586 |
+| p95 latency (ms) | 179.433 | 184.280 |
+| Throughput (req/s) | 281.451 | 221.809 |
+
+The paired mean-latency increase is **21.158 ms**, with a 95% Student-t interval of
+**[1.744, 40.573] ms**. It is distinguishable from zero in this session. Five pairs are a small,
+noisy sample; this is not a production overhead guarantee. Every measured Phase 5 happy-path response
+was checked for active rate enforcement, rather than silently including fail-open requests.
+
+| Two-process burst, same key / tenant, 500 requests | Observed | Allowed |
+| --- | ---: | ---: |
+| 100 RPM, burst 100, 2.709 seconds | 104 admissions | 104 including refill |
+| 200 TPM, burst 200, 2.025 seconds | 100 admissions / 200 actual tokens | 206 tokens including refill |
+
+There were no 5xx errors in either accuracy experiment. The deterministic fixed-clock Redis test
+admits exactly 100 of 500 contenders, so refill is not confused with excess burst capacity.
+
+Outage: continuous offered load of 20 req/s; actual starts averaged roughly 17-18 req/s on this
+machine. Redis was killed, held for three seconds, then restarted. Kill command through confirmed
+availability took **5.454 seconds**, including Docker restart time. **0/250 client errors** overall,
+including **0/96** during the outage. p95 was **177.357 ms** before and **266.273 ms** during the outage,
+a rise of **88.916 ms**. Limits resumed **0.591 seconds** after Redis became reachable. These figures
+verify serving availability but do not establish negligible outage latency. Forced reconciliation
+returned Redis spend 793500 versus database 822600 integer units, a **-29100-unit (-$0.000291)** drift;
+the recorded adjustment raises the Redis counter. The configured deadline for this experiment was
+250 ms, so this is not a latency measurement of the default 25 ms configuration.
+
+| Known-cost workload: 20 successes, 5 failures, 5 cancelled streams | USD | Drift from expected |
+| --- | ---: | ---: |
+| Expected from mock prices and defined partial-stream estimator | 0.00011500 | 0 |
+| Redis committed spend | 0.00011500 | 0 |
+| request_logs SUM(cost) | 0.00011500 | 0 |
+
+Raw per-request data: `backend/benchmark-phase5.json`. Compact tables and calculations:
+`backend/phase5-benchmark-summary.json`. The budget total is an estimator-based expected value for
+cancelled streams, not an assertion about a real provider's invoice. Reconciliation preserves higher
+Redis spend and only adjusts upward to a larger database sum, always recording drift above tolerance.
+
+Implementation checks passed Ruff, formatting and strict mypy. Migration 0004 passed isolated
+upgrade / downgrade to 0003 / upgrade verification. The final Linux suite passed **391 tests** with **99.9656% total coverage** (all new modules 100%),
+above Phase 4's 99.9562%. A focused Windows run passed 24 tests. Evidence is retained in
+`backend/phase5-test-output.txt` and `backend/phase5-verification.json`. [Hosted implementation CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/47995952283)
+passed Python 3.11, 3.12, 3.13 and Compose migration/official-SDK smoke tests. The latest branch CI
+result is reported with delivery.
+
+Review the estimate-based hard-budget bound: admission can reserve past the budget, then blocks new
+requests until reconciled. The bound by in-flight reservations assumes actual usage does not exceed
+those estimates. Enforcing a strict invoiced-cost bound would require stronger upstream usage bounds
+or stopping requests already in flight, which conflicts with this phase's prescribed behavior.
+Budgets default to soft. Failed-attempt charges unknown to the gateway remain outside this ledger.

@@ -192,3 +192,51 @@ def test_independent_keys_and_tenants(
         ).status_code
         == 200
     )
+
+
+async def test_hard_budget_race_and_month_rollover(limits: LimitService) -> None:
+    from test_limits import admission
+
+    base = admission(limits, budget_enforcement="hard")
+    keys = limits.budget_keys(base.context.tenant_id, base.period)
+    await client_of(limits).hset(keys[0], mapping={"spend": "0", "reserved": "0"})
+
+    async def reserve(index: int) -> list[str] | None:
+        item = Admission(base.context, str(index), base.period, 0, 0, [0] * 4)
+        return await limits.budget(item, "reserve", 1_000_000, now=100)
+
+    results = await asyncio.gather(*(reserve(i) for i in range(200)))
+    assert sum(result is not None and result[0] == "ok" for result in results) == 100
+    assert await client_of(limits).hget(keys[0], "reserved") == "100000000"
+    assert (await client_of(limits).hkeys(keys[4])).count("hard_block_started:") == 1
+    base.period = datetime(2027, 1, 1, tzinfo=UTC)
+    result = await limits.budget(base, "reserve", 10, now=100)
+    assert result == ["ok", "0", "10", "ok"]
+    assert await client_of(limits).hget(keys[0], "reserved") == "100000000"
+
+
+def test_estimate_uses_highest_chain_prices_and_context_cap(limits: LimitService) -> None:
+    from test_limits import admission
+
+    from app.schemas.chat import ChatRequest
+
+    primary = next(model for model in limits.models.models if model.name == "mock-primary")
+    primary = primary.model_copy(
+        update={
+            "context_window": 16,
+            "input_price_per_1m": Decimal("2"),
+            "output_price_per_1m": Decimal("3"),
+        }
+    )
+    fallback = limits.models.models[0].model_copy(
+        update={"input_price_per_1m": Decimal("9"), "output_price_per_1m": Decimal("11")}
+    )
+    limits.models.models = [primary, fallback]
+    context = admission(limits).context
+    assert limits.estimate(ChatRequest(**BODY), context, primary.name) == (16, 16000)
+    assert limits.estimate(ChatRequest(**{**BODY, "max_tokens": 100}), context, primary.name) == (
+        16,
+        16000,
+    )
+    permitted = AuthContext(context.tenant_id, "test", context.api_key_id, (primary.name,))
+    assert limits.estimate(ChatRequest(**BODY), permitted, primary.name) == (16, 4000)
