@@ -19,7 +19,7 @@ async def test_batch_results_errors_and_transport_failure() -> None:
     try:
         assert batcher.pool.connection_kwargs["socket_timeout"] == 0.025
         assert batcher.pool.connection_kwargs["socket_connect_timeout"] == 0.025
-        assert batcher.pool.max_connections == 4
+        assert batcher.pool.max_connections == 1
         with patch.object(batcher, "_send", return_value=["ok", NoScriptError()]):
             results = await asyncio.gather(
                 batcher.execute("sha", [], []),
@@ -43,6 +43,8 @@ async def test_batch_shutdown_completes_queued_and_inflight_waiters() -> None:
     await batcher.close()
     with pytest.raises(RedisError, match="closed"):
         await queued
+    with pytest.raises(RedisError, match="closed"):
+        await batcher.execute("sha", [], [])
     await client.aclose()
 
     client = Redis()
@@ -154,6 +156,23 @@ async def test_transport_preserves_tls_and_unix_urls(url: str) -> None:
             assert batcher.pool.connection_kwargs["host"] == "example.test"
         else:
             assert batcher.pool.connection_kwargs["path"] == "/tmp/redis.sock"
+    finally:
+        await batcher.close()
+        await client.aclose()
+
+
+async def test_cancelled_cohort_does_not_starve_next_batch() -> None:
+    client: Redis = Redis()
+    batcher = ScriptBatcher(client, 0.025)
+    try:
+        with patch.object(batcher, "_send", return_value=["ok"] * 6):
+            pending = [asyncio.create_task(batcher.execute("sha", [], [])) for _ in range(70)]
+            await asyncio.sleep(0)
+            for task in pending[:64]:
+                task.cancel()
+            results = await asyncio.gather(*pending, return_exceptions=True)
+            assert all(isinstance(r, asyncio.CancelledError) for r in results[:64])
+            assert results[64:] == ["ok"] * 6
     finally:
         await batcher.close()
         await client.aclose()

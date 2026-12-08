@@ -1,4 +1,4 @@
-"""Coalesce ready script commands without delaying them or sharing transactions."""
+"""Coalesce ready commands behind one pipeline; each Lua call stays atomic."""
 
 import asyncio
 from collections import deque
@@ -34,7 +34,7 @@ class ScriptBatcher:
         options.update(
             socket_timeout=timeout, socket_connect_timeout=timeout, retry=Retry(NoBackoff(), 0)
         )
-        workers = min(4, client.connection_pool.max_connections)
+        workers = 1
         self.resolver = ThreadPoolExecutor(max_workers=1, thread_name_prefix="redis-dns")
         connection_class: type[AbstractConnection]
         if issubclass(client.connection_pool.connection_class, AsyncUnixConnection):
@@ -54,6 +54,7 @@ class ScriptBatcher:
         self.pending: deque[Command] = deque()
         self.scheduled: asyncio.Handle | None = None
         self.tasks: set[asyncio.Task[None]] = set()
+        self.closed = False
 
     async def prewarm(self, count: int) -> None:
         def warm() -> None:
@@ -71,10 +72,12 @@ class ScriptBatcher:
         await asyncio.get_running_loop().run_in_executor(self.executor, warm)
 
     async def execute(self, sha: str, keys: list[str], args: list[str | int]) -> Any:
+        if self.closed:
+            raise RedisError("Script batch closed")
         loop = asyncio.get_running_loop()
         future: asyncio.Future[Any] = loop.create_future()
         self.pending.append(Command(sha, keys, args, future))
-        if self.scheduled is None:
+        if self.scheduled is None and not self.tasks:
             self.scheduled = loop.call_soon(self._launch)
         return await future
 
@@ -85,8 +88,13 @@ class ScriptBatcher:
         if commands:
             task = asyncio.create_task(self._flush(commands), name="redis-script-batch")
             self.tasks.add(task)
-            task.add_done_callback(self.tasks.discard)
-        if self.pending:
+            task.add_done_callback(self._completed)
+        elif self.pending:
+            self.scheduled = asyncio.get_running_loop().call_soon(self._launch)
+
+    def _completed(self, task: asyncio.Task[None]) -> None:
+        self.tasks.discard(task)
+        if self.pending and not self.closed and self.scheduled is None:
             self.scheduled = asyncio.get_running_loop().call_soon(self._launch)
 
     async def _flush(self, commands: list[Command]) -> None:
@@ -121,6 +129,7 @@ class ScriptBatcher:
             return list(pipeline.execute(raise_on_error=False))
 
     async def close(self) -> None:
+        self.closed = True
         if self.scheduled is not None:
             self.scheduled.cancel()
             self.scheduled = None

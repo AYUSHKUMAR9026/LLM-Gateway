@@ -158,12 +158,15 @@ async def servers(
                     base_url=f"http://127.0.0.1:{port}", timeout=30, trust_env=False
                 )
                 clients.append(client)
+                last_readiness = "No readiness response"
                 for _ in range(400):
                     try:
-                        if (await client.get("/readyz")).status_code == 200:
+                        response = await client.get("/readyz")
+                        last_readiness = f"{response.status_code}: {response.text}"
+                        if response.status_code == 200:
                             break
-                    except httpx.HTTPError:
-                        pass
+                    except httpx.HTTPError as error:
+                        last_readiness = type(error).__name__
                     if processes[-1].poll() is not None:
                         diagnostic.seek(0)
                         raise RuntimeError(
@@ -174,7 +177,8 @@ async def servers(
                 else:
                     diagnostic.seek(0)
                     raise RuntimeError(
-                        "Worker readiness timed out: " + diagnostic.read().decode(errors="replace")
+                        f"Worker readiness timed out ({last_readiness}): "
+                        + diagnostic.read().decode(errors="replace")
                     )
             yield clients
         finally:
