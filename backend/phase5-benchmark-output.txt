@@ -1,12 +1,12 @@
-pair=1 phase=4 mean_ms=204.977
-pair=1 phase=5 mean_ms=132.724
-pair=2 phase=5 mean_ms=204.088
-pair=2 phase=4 mean_ms=75.781
-pair=3 phase=4 mean_ms=154.862
-pair=3 phase=5 mean_ms=132.033
-pair=4 phase=5 mean_ms=241.878
-pair=4 phase=4 mean_ms=138.138
-pair=5 phase=4 mean_ms=97.664
-pair=5 phase=5 mean_ms=185.729
+pair=1 phase=4 mean_ms=75.010
+pair=1 phase=5 mean_ms=218.639
+pair=2 phase=5 mean_ms=294.872
+pair=2 phase=4 mean_ms=50.184
+pair=3 phase=4 mean_ms=56.997
+pair=3 phase=5 mean_ms=341.964
+pair=4 phase=5 mean_ms=321.382
+pair=4 phase=4 mean_ms=55.850
+pair=5 phase=4 mean_ms=65.496
+pair=5 phase=5 mean_ms=271.616
 accuracy complete
 outage complete

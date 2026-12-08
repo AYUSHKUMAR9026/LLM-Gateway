@@ -1,80 +1,80 @@
 {
   "phase4": {
     "requests": 1000,
-    "mean_ms": 134.2841868999867,
-    "p50_ms": 86.79785000003903,
-    "p95_ms": 384.5277000000351,
-    "throughput_rps": 138.77612750295722
+    "mean_ms": 60.70731099999739,
+    "p50_ms": 42.961550000654825,
+    "p95_ms": 160.80150000016147,
+    "throughput_rps": 309.15984667780947
   },
   "phase5": {
     "requests": 1000,
-    "mean_ms": 179.29027580000457,
-    "p50_ms": 159.3495500001154,
-    "p95_ms": 334.1723000003185,
-    "throughput_rps": 107.59997565656215
+    "mean_ms": 289.694848199988,
+    "p50_ms": 268.54050000019924,
+    "p95_ms": 544.1855999997642,
+    "throughput_rps": 67.43444286458973
   },
   "paired_difference": {
-    "mean_ms": 45.00608890001786,
+    "mean_ms": 228.98753719999058,
     "ci95_ms": [
-      -63.584839871304,
-      153.5970176713397
+      159.50788265557227,
+      298.46719174440886
     ]
   },
   "accuracy_two_processes": {
-    "elapsed_seconds": 3.1094003999996858,
-    "admitted": 105,
+    "elapsed_seconds": 6.3139115000003585,
+    "admitted": 110,
     "errors": 0,
-    "mean_ms": 237.2826650000079,
-    "p50_ms": 191.8963500006612,
-    "p95_ms": 587.1495999999752,
-    "throughput_rps": 160.8027065282588,
-    "allowed_upper_bound": 105
+    "mean_ms": 484.7368803999816,
+    "p50_ms": 372.1765000000232,
+    "p95_ms": 1135.8265999997457,
+    "throughput_rps": 79.19021354670106,
+    "allowed_upper_bound": 110
   },
   "tpm_accuracy_two_processes": {
-    "elapsed_seconds": 4.150522500000079,
-    "admitted": 103,
+    "elapsed_seconds": 6.018118799999684,
+    "admitted": 106,
     "errors": 0,
-    "mean_ms": 315.6384129999915,
-    "p50_ms": 234.81644999992568,
-    "p95_ms": 875.3210000004401,
-    "throughput_rps": 120.4667605102708,
+    "mean_ms": 455.95926239998516,
+    "p50_ms": 328.34615000001577,
+    "p95_ms": 1367.9984000000331,
+    "throughput_rps": 83.08244097807213,
     "actual_tokens_per_success": 2,
-    "allowed_token_upper_bound": 213
+    "allowed_token_upper_bound": 220
   },
   "outage": {
-    "kill_seconds": 2.0129099000005226,
-    "redis_available_seconds": 6.80839670000023,
+    "kill_seconds": 2.0002972000002046,
+    "redis_available_seconds": 8.448633900000459,
     "requested_down_seconds": 3,
     "offered_rps": 20,
     "baseline": {
-      "mean_ms": 23.294805882307948,
-      "p50_ms": 20.360750000236294,
-      "p95_ms": 47.55930000010267,
-      "throughput_rps": 16.836133908661544,
+      "mean_ms": 73.04139411762128,
+      "p50_ms": 78.56995000020106,
+      "p95_ms": 149.89190000051167,
+      "throughput_rps": 15.809875275895049,
       "requests": 34,
       "client_errors": 0
     },
     "outage": {
-      "mean_ms": 32.37329102561349,
-      "p50_ms": 4.064149999976507,
-      "p95_ms": 257.68779999998515,
-      "throughput_rps": 16.4725012815283,
-      "requests": 78,
+      "mean_ms": 61.77068571431023,
+      "p50_ms": 8.126499999889347,
+      "p95_ms": 266.2523999997575,
+      "throughput_rps": 16.54611326126462,
+      "requests": 105,
       "client_errors": 0
     },
     "recovered": {
-      "mean_ms": 13.364091228092883,
-      "p50_ms": 11.04205000001457,
-      "p95_ms": 22.21330000065791,
-      "throughput_rps": 16.34181456785268,
-      "requests": 114,
+      "mean_ms": 35.96034107142389,
+      "p50_ms": 19.902199999705772,
+      "p95_ms": 92.70889999970677,
+      "throughput_rps": 16.625419298268636,
+      "requests": 112,
       "client_errors": 0
     },
-    "limits_resume_seconds": 0.6654163000002882,
+    "limits_resume_seconds": 0.6402324999999109,
     "reconciliation": {
-      "redis_units": 764100,
-      "database_units": 789000,
-      "drift_units": -24900
+      "redis_units": 777300,
+      "database_units": 805500,
+      "drift_units": -28200
     }
   },
   "budget_accuracy": {

@@ -980,6 +980,24 @@ The completed-request idempotency ledger expires with its period after 62 days o
 Budget periods use the HTTP ingress timestamp, matching request_logs.created_at even when admission
 crosses UTC midnight. Month rollover selects a new UTC period key; no reset scheduler is required.
 
+```mermaid
+stateDiagram-v2
+    [*] --> ok: new UTC ingress month
+    ok --> warning: warning threshold reached
+    ok --> exceeded: 100 percent reached
+    warning --> exceeded: 100 percent reached
+    state "hard blocked (exceeded + hard policy)" as hard_blocked
+    exceeded --> hard_blocked: next admission with hard enforcement
+    hard_blocked --> exceeded: enforcement changed to soft
+    warning --> ok: reservation refund below thresholds
+    exceeded --> warning: reservation refund below 100 percent
+    hard_blocked --> ok: new month or sufficient budget increase/refund
+```
+
+Thresholds include reservations. Reconciliation can return any state to ok when usage falls below
+all thresholds; a new month uses independent keys. The hard-blocked node is the enforcement condition,
+while the stored/header state remains exceeded.
+
 ### Redis key schema
 
 All keys start with configurable REDIS_PREFIX, default lgw. `{tenant-uuid}` is a Redis Cluster hash tag;
@@ -1100,54 +1118,54 @@ with their temporary directory; raw results contain no keys.
 
 ### Phase 5 measurements and review notes
 
-The final Windows/Docker Desktop session measures gateway commit 0b5393e. It uses an explicit
+The final Windows/Docker Desktop session measures gateway commit 0c7f2c5. It uses an explicit
 **250 ms Redis command/connect timeout**, 40 warmup requests per worker, pool size 100, and a
 0.1-second maintenance interval for both revisions (Phase 4 ignores Redis-only settings). This differs
-from the production defaults of 25 ms and a 10-second maintenance interval. The first default-25-ms
-session activated fail-open during local connection/load spikes; 494 of 500 accuracy responses skipped
-rate enforcement. Its incomplete raw data remains in
-`backend/benchmark-phase5-default25ms-incomplete.json` and is **not** an accuracy or overhead result.
-Calibrate deadlines to the deployment's event-loop/Redis latency: shorter fail-open deadlines trade
-enforcement availability for serving availability. Earlier complete measurements remain in Git history;
-the tables below use the final-source session throughout, without selecting favorable trials.
+from production defaults of 25 ms and a 10-second maintenance interval. The first default-25-ms session
+activated fail-open during local connection/load spikes: 494 of 500 accuracy responses skipped rate
+enforcement. Its incomplete raw data remains in `backend/benchmark-phase5-default25ms-incomplete.json`
+and is **not** an accuracy or overhead result. Calibrate deadlines to event-loop/Redis latency:
+shorter fail-open deadlines trade enforcement availability for serving availability. Earlier complete
+measurements remain in Git history; these tables use the final-source session throughout.
 
 Five alternating pairs, 200 requests per trial, concurrency 20. The table pools the 1,000 measured
 requests per revision; throughput is total requests divided by total measured time:
 
 | Measurement | Phase 4 | Phase 5 |
 | --- | ---: | ---: |
-| Mean latency (ms) | 134.284 | 179.290 |
-| p50 latency (ms) | 86.798 | 159.350 |
-| p95 latency (ms) | 384.528 | 334.172 |
-| Throughput (req/s) | 138.776 | 107.600 |
+| Mean latency (ms) | 60.707 | 289.695 |
+| p50 latency (ms) | 42.962 | 268.541 |
+| p95 latency (ms) | 160.802 | 544.186 |
+| Throughput (req/s) | 309.160 | 67.434 |
 
-The paired mean-latency difference is **45.006 ms**, with a 95% Student-t interval of
-**[-63.585, 153.597] ms**. It is **not statistically distinguishable from zero**. This wide interval
-is not evidence of zero overhead or equivalence: five local pairs are a small, noisy sample, including
-substantial baseline variability. Each measured Phase 5 happy-path response was checked for active
-rate enforcement rather than silently including fail-open traffic.
+The paired mean-latency increase is **228.988 ms**, with a 95% Student-t interval of
+**[159.508, 298.467] ms**. It is statistically distinguishable from zero in this session. This is
+substantial measured overhead; no low-overhead or production-readiness latency claim is made. Five
+local pairs are a small sample, and these Windows/Docker results do not predict production capacity.
+Each measured Phase 5 happy-path response was checked for active rate enforcement rather than
+silently including fail-open traffic.
 
 | Two-process burst, same key / tenant, 500 requests | Observed | Allowed |
 | --- | ---: | ---: |
-| 100 RPM, burst 100, 3.109 seconds | 105 admissions | 105 including refill |
-| 200 TPM, burst 200, 4.151 seconds | 103 admissions / 206 actual tokens | 213 tokens including refill |
+| 100 RPM, burst 100, 6.314 seconds | 110 admissions | 110 including refill |
+| 200 TPM, burst 200, 6.018 seconds | 106 admissions / 212 actual tokens | 220 tokens including refill |
 
 Neither accuracy experiment had 5xx errors or skipped rate enforcement in its response headers.
 The deterministic fixed-clock Redis test admits exactly 100 of 500 contenders, so refill is not
 confused with excess instantaneous burst capacity.
 
-Outage: continuous offered load of 20 req/s; actual starts averaged roughly 16-17 req/s on this
-machine. Redis was killed, held for three seconds, and restarted. Kill command through confirmed
-availability took **4.795 seconds**, including Docker restart.
-There were **0/226 client errors** overall,
-including **0/78** during the outage. p95 was **47.559 ms**
-before and **257.688 ms** during the outage, a rise of
-**210.128 ms**. Limits resumed **0.665 seconds**
+Outage: continuous offered load 20 req/s; actual starts averaged roughly 16-17 req/s. Redis was killed,
+held for three seconds, and restarted. Kill command through confirmed availability took
+**6.448 seconds**, including Docker restart time.
+There were **0/251 client errors** overall,
+including **0/105** during the outage. p95 was **149.892 ms** before
+and **266.252 ms** during the outage, a rise of
+**116.36 ms**. Limits resumed **0.640 seconds**
 after Redis became reachable. Serving availability passed; negligible added tail latency was **not**
-established. This experiment used the explicit 250 ms timeout, not the 25 ms production default.
-Forced reconciliation returned Redis spend 764100 versus database
-789000 integer units, a **-24900-unit
-(-$0.000249)** drift; reconciliation records the adjustment and raises the undercounted Redis value.
+established. This uses the explicit 250 ms timeout, not the 25 ms production default.
+Forced reconciliation returned Redis spend 777300 versus database
+805500 integer units: **-28200 units ($-0.000282)**
+of drift. Reconciliation records the adjustment and raises an undercounted Redis value.
 
 | Known-cost workload: 20 successes, 5 failures, 5 cancelled streams | USD | Drift from expected |
 | --- | ---: | ---: |
@@ -1157,15 +1175,16 @@ Forced reconciliation returned Redis spend 764100 versus database
 
 Raw request-level data: `backend/benchmark-phase5.json`. Compact tables:
 `backend/phase5-benchmark-summary.json`. Cancelled-stream expected cost uses the defined byte estimator;
-it is not an assertion about a real provider invoice. Redis spend is not lowered to incomplete logs;
-upward adjustment to a larger database sum always records drift above tolerance.
+it is not a real provider invoice. Redis spend is not lowered to incomplete logs; upward adjustment
+to a larger database sum always records drift above tolerance.
 
 Ruff, formatting and strict mypy pass. Migration 0004 passed isolated upgrade / downgrade to 0003 /
-upgrade verification. The final-source Linux suite passed **396 tests** with **99.9660% total coverage**
-(all new modules 100%), above Phase 4's 99.9562%. A focused Windows run passed 24 tests. Nonzero paid-log rebuild,
-negative-drift adjustment, and final totals are recorded in `backend/phase5-test-output.txt` and
-`backend/phase5-verification.json`.
-[Hosted source CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48001334563) passed Python
+upgrade verification. The final-source local Linux suite passed **400 tests** with
+**99.9662% total coverage** (all new modules 100%), above Phase 4's
+99.9562%. A focused Windows run passed 24 tests. Paid-log rebuild, negative-drift adjustment,
+ingress-deadline preservation, and final totals are recorded in `backend/phase5-test-output.txt`
+and `backend/phase5-verification.json`.
+[Hosted source CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48003910391) passed Python
 3.11, 3.12, 3.13 plus Compose migration/official-SDK smoke tests. Latest branch CI is reported at delivery.
 
 Review the estimate-based hard-budget bound: admission can reserve past the budget, then blocks new
