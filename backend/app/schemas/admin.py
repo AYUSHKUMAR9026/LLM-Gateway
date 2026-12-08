@@ -38,6 +38,24 @@ class TenantView(BaseModel):
     allowed_models: list[str] | None
     created_at: datetime
     updated_at: datetime
+    cache_mode: Literal["off", "exact", "semantic"] = "off"
+    cache_scope: Literal["tenant", "user"] = "tenant"
+    cache_ttl_seconds: int | None = None
+    similarity_threshold: Decimal | None = None
+
+
+class TenantCachePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["off", "exact", "semantic"] | None = None
+    scope: Literal["tenant", "user"] | None = None
+    ttl: int | None = Field(default=None, ge=1, le=31536000)
+    threshold: Decimal | None = Field(default=None, ge=Decimal("0.5"), le=Decimal("1"))
+
+    @model_validator(mode="after")
+    def nonnull(self) -> "TenantCachePatch":
+        if any(f in self.model_fields_set and getattr(self, f) is None for f in ("mode", "scope")):
+            raise ValueError("mode and scope cannot be null")
+        return self
 
 
 class KeyCreate(BaseModel):
@@ -93,6 +111,8 @@ class UsageView(BaseModel):
     avg_attempts: Decimal
     avg_latency_ms: Decimal
     p95_latency_ms: Decimal
+    cache_hit_rate: Decimal = Decimal(0)
+    saved_cost: Decimal = Decimal(0)
 
 
 class AttemptView(BaseModel):

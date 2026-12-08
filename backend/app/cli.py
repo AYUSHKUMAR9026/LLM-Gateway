@@ -21,7 +21,7 @@ async def execute(args: argparse.Namespace) -> None:
             print(tenant.model_dump_json())
         else:
             key = (
-                await admin.seed()
+                await admin.seed(semantic_cache=getattr(args, "semantic_cache", False))
                 if args.command == "seed"
                 else await admin.create_key(UUID(args.tenant_id), KeyCreate(name=args.name))
             )
@@ -43,7 +43,10 @@ def main() -> None:
     key = commands.add_parser("create-key")
     key.add_argument("--tenant-id", required=True)
     key.add_argument("--name", default="default")
-    commands.add_parser("seed")
+    seed = commands.add_parser("seed")
+    seed.add_argument(
+        "--semantic-cache", action="store_true", help="Opt the demo tenant into semantic caching"
+    )
     try:
         asyncio.run(execute(parser.parse_args()))
     except GatewayError as exc:

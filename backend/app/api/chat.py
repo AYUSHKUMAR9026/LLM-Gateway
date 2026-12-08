@@ -114,6 +114,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
     )
     request.state.accounting = accounting
     accounting.defer_reconcile = not body.stream
+    accounting.defer_finish = True
+    accounting.cache_control = request.headers.get("X-Gateway-Cache-Control", "")
     report = ExecutionReport(
         budget_seconds=(
             request.app.state.settings.request_deadline_seconds
@@ -135,6 +137,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
         headers = report.headers()
         if accounting.admission is not None:
             headers.update(accounting.admission.headers)
+        if accounting.cache is not None:
+            headers.update(accounting.cache.headers())
         return Response(result.model_dump_json(), media_type="application/json", headers=headers)
     chunks = gateway.stream(
         body, failure, context=request.state.auth_context, accounting=accounting, report=report
@@ -168,4 +172,6 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
     response.headers.update(report.headers())
     if accounting.admission is not None:
         response.headers.update(accounting.admission.headers)
+    if accounting.cache is not None:
+        response.headers.update(accounting.cache.headers())
     return response

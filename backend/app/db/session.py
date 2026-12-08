@@ -1,7 +1,16 @@
-from sqlalchemy import text
+from typing import Any
+
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
+from app.services.redis_metrics import CURRENT
+
+
+def count_query(*args: Any) -> None:
+    current = CURRENT.get()
+    if current is not None:
+        current.database_queries += 1
 
 
 class Database:
@@ -19,6 +28,7 @@ class Database:
             },
         )
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
+        event.listen(self.engine.sync_engine, "before_cursor_execute", count_query)
 
     async def ready(self) -> bool:
         try:

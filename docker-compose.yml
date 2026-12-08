@@ -1,7 +1,10 @@
 name: llm-gateway
 services:
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        WITH_SEMANTIC: ${WITH_SEMANTIC:-true}
     env_file:
       - path: .env
         required: false
@@ -9,6 +12,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gateway}:${POSTGRES_PASSWORD:-gateway-dev-password}@postgres:5432/${POSTGRES_DB:-gateway}
       MODELS_PATH: /app/models.yaml
       REDIS_URL: redis://redis:6379/0
+      CACHE_REDIS_URL: redis://redis-cache:6379/0
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -19,6 +23,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
@@ -31,10 +37,14 @@ services:
     build:
       context: ./backend
       target: tests
+      args:
+        WITH_SEMANTIC: "false"
     environment:
       TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gateway}:${POSTGRES_PASSWORD:-gateway-dev-password}@postgres:5432/gateway_test
       REDIS_URL: redis://redis:6379/0
       TEST_REDIS_URL: redis://redis:6379/1
+      CACHE_REDIS_URL: redis://redis-cache:6379/0
+      CACHE_EMBEDDER: fake
       COVERAGE_FILE: /tmp/gateway.coverage
     volumes:
       - ./backend:/workspace
@@ -47,8 +57,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      redis-cache:
+        condition: service_healthy
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
     environment:
@@ -69,6 +81,16 @@ services:
       - "127.0.0.1:${REDIS_PORT:-56379}:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis-cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "${CACHE_REDIS_MAXMEMORY:-256mb}", "--maxmemory-policy", "allkeys-lru", "--appendonly", "no", "--save", ""]
+    ports:
+      - "127.0.0.1:${CACHE_REDIS_PORT:-56380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

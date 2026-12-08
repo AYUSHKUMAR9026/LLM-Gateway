@@ -24,6 +24,7 @@ class Command:
     keys: list[str]
     args: list[str | int]
     future: asyncio.Future[Any]
+    raw: tuple[Any, ...] | None = None
 
 
 class ScriptBatcher:
@@ -81,6 +82,16 @@ class ScriptBatcher:
             self.scheduled = loop.call_soon(self._launch)
         return await future
 
+    async def execute_command(self, name: str, *args: Any) -> Any:
+        if self.closed:
+            raise RedisError("Script batch closed")
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[Any] = loop.create_future()
+        self.pending.append(Command("", [], [], future, (name, *args)))
+        if self.scheduled is None and not self.tasks:
+            self.scheduled = loop.call_soon(self._launch)
+        return await future
+
     def _launch(self) -> None:
         self.scheduled = None
         commands = [self.pending.popleft() for _ in range(min(64, len(self.pending)))]
@@ -123,9 +134,13 @@ class ScriptBatcher:
     def _send(self, commands: list[Command]) -> list[Any]:
         with self.client.pipeline(transaction=False) as pipeline:
             for command in commands:
-                pipeline.evalsha(
-                    command.sha, len(command.keys), *command.keys, *map(str, command.args)
-                )
+                if command.raw is not None:
+                    raw_pipeline: Any = pipeline
+                    raw_pipeline.execute_command(*command.raw)
+                else:
+                    pipeline.evalsha(
+                        command.sha, len(command.keys), *command.keys, *map(str, command.args)
+                    )
             return list(pipeline.execute(raise_on_error=False))
 
     async def close(self) -> None:

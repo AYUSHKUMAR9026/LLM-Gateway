@@ -1534,3 +1534,105 @@ Use the same A command with `--happy-only --requests 1000 --concurrency 50` and 
 output filename for its second scenario. The outage runner deliberately kills/restarts this
 development Redis service. The reporter expects all four final filenames, retains failed trials,
 and does not convert invalid enforcement measurements into a passing performance reference.
+
+
+## Phase 6: opt-in exact and semantic caching
+
+Tenant caches default to `off`. Enable `exact` for disposable Redis responses or `semantic`
+for Redis plus tenant-filtered pgvector retrieval. Cached content is privacy-sensitive: opting
+in stores prompts indirectly as embeddings and stores response content until TTL/eviction.
+The no-op `MatchGuard` is the Phase 7 extension point; 0.95 is an uncalibrated placeholder.
+
+```mermaid
+flowchart LR
+  Auth[Authenticate] --> Admission[RPM / TPM / budget admission]
+  Admission --> Policy[Eligibility and tenant scope]
+  Policy --> Exact[One cache Redis GET]
+  Exact -->|miss, single turn semantic| Vector[Bounded CPU embedding + pgvector query]
+  Exact -->|hit| Deliver[Deliver JSON or SSE]
+  Vector -->|hit| Deliver
+  Vector -->|miss / timeout / error| Execute[Existing retry / fallback executor]
+  Policy -->|off / skip / bypass| Execute
+  Execute --> Deliver
+  Deliver --> Settle[Existing zero-cost hit settlement]
+  Deliver --> Queue[Bounded background cache writer]
+```
+
+Admission is unchanged and always precedes cache lookup. A hit consumes RPM, returns the
+original client-visible usage, and settles actual tokens/cost to zero, releasing TPM and budget
+reservations. A hard budget block happens before lookup and can therefore reject a cache hit.
+Normal requests settle after delivery; streams settle at stream end/cancellation as before.
+The writer only receives normally delivered, successful, complete responses. Cancellation,
+provider errors, partial streams and truncated completions never create reusable entries.
+
+Cache keys are `v1:<tenant UUID>:<SHA-256>` of sorted canonical UTF-8 JSON: tenant, scope,
+requested model alias, every message role/content, temperature, top_p, max_tokens, stop, seed,
+response_format and both penalties. Stream options and unknown fields are excluded. `user`
+only matters under user scope; missing users are skipped in that scope. The context fingerprint
+removes only the last user message. Semantic retrieval is limited to system messages followed
+by exactly one user message. Multi-turn requests use exact caching only: changing prior turns
+would alter the meaning of a semantically similar final question. Original upstream model and
+deployment remain entry metadata; aliases never share keys.
+
+Eligible requests require explicit temperature <= `CACHE_MAX_TEMPERATURE` and text-only input.
+Skip reasons include `cache_disabled`, `model_cache_disabled`, `tools_present`, `tool_results`,
+`non_text_content`, `multiple_choices`, `logprobs`, `audio`, `temperature_missing`,
+`temperature_too_high`, `scope_requires_user`, and `input_too_long`. Responses must contain
+one nonempty text choice finishing with `stop`, no tool calls and fit the size limit;
+`response_tools`, `response_finish_reason`, `response_empty`, `response_too_large` explain
+rejected stores. Cache-control: `no-cache` skips lookup but allows storage, `no-store` allows
+lookup but prevents storage/read-through, and `bypass` skips both. Unknown values warn and
+are ignored. Hit headers are `hit-exact` / `hit-semantic`, age and optional similarity; misses,
+bypasses and skips are labeled too. Cached SSE has a new ID/time, configurable content chunks,
+a stop chunk, optional original usage chunk and `[DONE]`, without artificial delay.
+
+`redis-cache` is a physically separate Redis instance with allkeys-lru and a configurable
+memory cap, no AOF/RDB. The accounting Redis must never evict ledger keys. Compressed JSON
+holds response and metadata; expiry is checked in both Redis TTL and payload. Exact hits add
+one GET before delivery and no database query. Semantic misses add one embedding and two SQL
+statements (transaction-local HNSW/deadline settings, then top-1 query), never another Redis
+read. Disabled caching adds zero cache I/O. Admission/settlement retain their existing one-call
+budgets. Background writes and semantic hit touches are outside these request-path counts.
+
+Semantic rows use JSONB for the response: PostgreSQL TOAST compresses large values and JSONB
+keeps migrations/inspection straightforward. Redis uses zlib separately. `cache_entries` has a
+unique tenant/scope/request-hash constraint, HNSW cosine index, context and expiry indexes,
+embedding model+dimension metadata and original cost/usage/producer/source-request metadata.
+The pinned Compose pgvector image provides 0.8.7 (>=0.8.0). Queries enable iterative HNSW
+`strict_order`, ef_search=200 and max_scan_tuples=100000 to reduce post-filter losses. ANN is
+still approximate and bounded by lookup time/scan budget; it can miss entries. It cannot relax
+any tenant, scope, alias, context, model-space or expiry predicate.
+
+The optional `semantic` dependency group uses CPU-only torch. Docker builds bake MiniLM
+weights; runtime is offline and loads local files only. One startup-loaded model runs in a
+dedicated bounded thread pool with torch intra-op threads limited to one, normalized vectors,
+a small in-process LRU and one embedding reused for lookup/store. CI uses the deterministic
+hash fake (not a model-quality substitute); the manual Real CPU embedder workflow installs the
+optional group and checks real paraphrases. The writer batches upserts, records queue drops,
+flushes on shutdown and fails open on storage errors. Cleanup deletes expired/least-recently
+used semantic rows in small SKIP LOCKED batches; the per-tenant maximum is enforced eventually.
+
+| Failure | Request behavior | Diagnostic |
+| --- | --- | --- |
+| Cache Redis unavailable / >25 ms | Miss; local cooldown guard skips later commands | cache Redis errors / guard_skipped |
+| Embedding or vector query >150 ms | Miss and provider execution | lookup_timeouts |
+| Embedding queue full | Miss and provider execution | embedder_queue_full |
+| Vector query / corrupt value / guard error | Miss and provider execution | lookup_errors |
+| Writer queue full | Response delivered; entry dropped | queue_drops |
+| Background DB/Redis failure | Response delivered; cache write dropped | writer_db_errors / writer_redis_errors |
+| Shutdown flush exceeds budget | Remaining cache work dropped | shutdown_drops |
+
+Unlike accounting reconciliation, cache writes are best effort and need no durable retry: a
+lost entry only causes a later provider call. Request logs keep cache status, reason, entry ID,
+similarity and saved tokens/cost; cached usage and tenant cost in those logs are zero.
+`PATCH /admin/tenants/{id}/cache` accepts mode, scope, ttl and threshold (null TTL/threshold
+restore defaults), evicts auth snapshots locally and via existing pub/sub. `GET /admin/cache/stats`
+supports tenant_id/model/from/to/group_by=day|model|tenant, aggregates savings and skip reasons,
+reports storage metadata plus process-local queue/error/embedding diagnostics. Exact-only
+inventory scans are admin-only, may be incomplete during failures/concurrent expiry, and return
+no content. `GET /admin/usage` includes cache_hit_rate and saved_cost.
+
+Configuration and launch examples, performance qualification, and acceptance results follow
+as Phase 6 verification completes. Deferred to later phases: calibrated thresholds, risky-match
+rules, time-sensitivity detection, invalidation tooling, routing, evaluation and observability.
+No cache-content listing or invalidation API is introduced here.

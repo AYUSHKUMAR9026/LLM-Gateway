@@ -17,6 +17,7 @@ from app.schemas.admin import (
     KeyCreated,
     KeyView,
     Page,
+    TenantCachePatch,
     TenantCreate,
     TenantPatch,
     TenantView,
@@ -69,6 +70,11 @@ async def update_tenant(tenant_id: UUID, data: TenantPatch, request: Request) ->
 @router.post("/tenants/{tenant_id}/keys", status_code=201)
 async def create_key(tenant_id: UUID, data: KeyCreate, request: Request) -> KeyCreated:
     return await service(request).create_key(tenant_id, data)
+
+
+@router.patch("/tenants/{tenant_id}/cache")
+async def update_cache(tenant_id: UUID, data: TenantCachePatch, request: Request) -> TenantView:
+    return await service(request).update_cache(tenant_id, data)
 
 
 @router.get("/tenants/{tenant_id}/keys")

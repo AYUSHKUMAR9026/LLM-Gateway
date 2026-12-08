@@ -1,0 +1,187 @@
+import asyncio
+import time
+import zlib
+from dataclasses import replace
+from decimal import Decimal
+from typing import Any, cast
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
+
+import pytest
+from redis.exceptions import ConnectionError
+from sqlalchemy import select
+from test_cache_http import BODY
+
+from app.core.auth import AuthContext
+from app.core.config import Settings
+from app.db.models import Tenant
+from app.db.session import Database
+from app.registry.models import ModelRegistry
+from app.schemas.chat import ChatRequest, NormalizedResponse
+from app.services.cache import CacheRecord, CacheService, decode, encode
+from app.services.embeddings import SentenceTransformerEmbedder
+from app.services.redis_metrics import RedisMetrics
+
+
+@pytest.fixture
+async def cache(settings: Settings) -> Any:
+    db = Database(settings)
+    service = CacheService(db.sessions, settings, RedisMetrics())
+    await service.start()
+    async with db.sessions() as session:
+        tenant = await session.scalar(select(Tenant))
+        assert tenant is not None
+        cast(Any, service).test_context = AuthContext(
+            tenant.id, "test", uuid4(), None, cache_mode="semantic"
+        )
+    yield service
+    await service.close()
+    await db.close()
+
+
+def state(cache: Any, **kw: Any) -> Any:
+    return cache.eligible(ChatRequest(**BODY), replace(cache.test_context, **kw), True, "")
+
+
+def record(cache: Any) -> CacheRecord:
+    item = state(cache)
+    return CacheRecord(
+        id=uuid4(),
+        tenant_id=item.context.tenant_id,
+        scope_key="",
+        model_alias="mock-echo",
+        context_fingerprint=item.fingerprint,
+        request_hash=item.key,
+        embedding_model="fake-hash-v1",
+        response=NormalizedResponse.model_validate(
+            {
+                "id": "original",
+                "model": "echo",
+                "choices": [{"message": {"content": "answer"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 2, "total_tokens": 4},
+            }
+        ),
+        original_cost=Decimal("0.01"),
+        original_provider="mock",
+        original_model="echo",
+        created=time.time(),
+        expires=time.time() + 60,
+        source_request_id=uuid4(),
+        mode="semantic",
+    )
+
+
+@pytest.mark.parametrize(
+    "error,counter,reason",
+    [
+        (TimeoutError(), "lookup_timeouts", "lookup_timeout"),
+        (RuntimeError(), "lookup_errors", "lookup_error"),
+        (asyncio.QueueFull(), "embedder_queue_full", "embedder_queue_full"),
+    ],
+)
+async def test_lookup_failures(cache: Any, error: Exception, counter: str, reason: str) -> None:
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch.object(cache.embedder, "embed", new=AsyncMock(side_effect=error)),
+    ):
+        result = await cache.lookup(state(cache))
+    assert not result.hit and result.reason == reason and cache.counters[counter] == 1
+
+
+async def test_corrupt_and_guard(cache: Any) -> None:
+    with pytest.raises(ValueError):
+        decode(zlib.compress(b"x" * 10000), 1)
+    with patch.object(cache.redis, "command", new=AsyncMock(return_value=b"invalid")):
+        assert (await cache.lookup(state(cache))).reason == "lookup_error"
+    original = record(cache)
+    for change in (
+        {"tenant_id": uuid4()},
+        {"scope_key": "other"},
+        {"model_alias": "other"},
+        {"context_fingerprint": "other"},
+        {"expires": 0},
+        {"request_hash": "other"},
+    ):
+        assert not cache.matches(original.model_copy(update=change), state(cache), exact=True)
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=encode(original))),
+        patch.object(cache.guard, "allows", new=AsyncMock(return_value=False)),
+        patch.object(cache.embedder, "embed", new=AsyncMock(side_effect=RuntimeError)),
+    ):
+        assert not (await cache.lookup(state(cache))).hit
+
+
+async def test_redis_guard_recovery(cache: Any) -> None:
+    with patch.object(
+        cache.redis.batcher, "execute_command", new=AsyncMock(side_effect=ConnectionError)
+    ) as command:
+        for _ in range(cache.settings.cache_error_threshold + 1):
+            assert await cache.redis.command("GET", "x") is None
+        assert command.await_count == cache.settings.cache_error_threshold
+        assert cache.redis.counters["guard_skipped"] == 1
+    cache.redis.blocked_until = 0
+    with patch.object(cache.redis.batcher, "execute_command", new=AsyncMock(return_value=b"ok")):
+        assert await cache.redis.command("GET", "x") == b"ok"
+        assert cache.redis.errors == 0
+
+
+async def test_store_errors_and_queue(cache: Any) -> None:
+    result, entry = state(cache), record(cache)
+    with (
+        patch.object(cache.embedder, "embed", new=AsyncMock(side_effect=RuntimeError)),
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+    ):
+        await cache._persist([("store", result, entry)])
+    assert cache.counters["store_embedding_errors"] == cache.counters["writer_redis_errors"] == 1
+    result.embedding_attempted, result.embedding = True, [1.0] * 384
+    with patch(
+        "app.services.cache.CacheRepository.upsert", new=AsyncMock(side_effect=RuntimeError)
+    ):
+        await cache._persist([("store", result, entry)])
+    assert cache.counters["writer_db_errors"] == 1
+    with patch.object(cache.queue, "put_nowait", side_effect=asyncio.QueueFull):
+        cache.enqueue("store", result, entry)
+    assert cache.counters["queue_drops"] == 1
+    producer = ModelRegistry.load(cache.settings.models_path).models[0]
+    with patch.object(cache, "enqueue") as enqueue:
+        cache.delivered(result, entry.response, uuid4(), producer, False, None)
+        cache.delivered(result, entry.response, uuid4(), producer, True, RuntimeError())
+        assert not enqueue.called
+        cache.delivered(
+            result,
+            entry.response,
+            uuid4(),
+            producer.model_copy(update={"cache": False}),
+            True,
+            None,
+        )
+        assert result.reason == "producer_cache_disabled"
+    with patch.object(cache, "_persist", new=AsyncMock(side_effect=RuntimeError)):
+        cache.enqueue("store", result, entry)
+        await cache.flush()
+    assert cache.counters["writer_errors"] == 1
+
+
+async def test_background_cleanup_and_startup_failure(settings: Settings) -> None:
+    db = Database(settings)
+    config = settings.model_copy(
+        update={"cache_embedder": "sentence-transformers", "cache_cleanup_interval": 0.001}
+    )
+    service = CacheService(db.sessions, config, RedisMetrics())
+    with (
+        patch.object(SentenceTransformerEmbedder, "start", new=AsyncMock(side_effect=RuntimeError)),
+        patch(
+            "app.services.cache.CacheRepository.cleanup", new=AsyncMock(side_effect=RuntimeError)
+        ),
+    ):
+        with patch.object(
+            service.redis.batcher, "prewarm", new=AsyncMock(side_effect=ConnectionError)
+        ):
+            await service.start()
+        await asyncio.sleep(0.02)
+        assert service.counters["embedder_startup_errors"] == 1
+        assert service.redis.counters["startup_errors"] == 1
+        assert service.counters["cleanup_errors"] > 0
+        with patch.object(service, "flush", new=AsyncMock(side_effect=TimeoutError)):
+            await service.close()
+    await db.close()

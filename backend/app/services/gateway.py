@@ -3,6 +3,7 @@ import inspect
 import time
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
+from uuid import uuid4
 
 import anyio
 
@@ -13,10 +14,11 @@ from app.providers.base import LLMProvider
 from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
 from app.registry.models import ModelEntry, ModelRegistry
-from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
+from app.schemas.chat import ChatRequest, ChunkChoice, Delta, NormalizedChunk, NormalizedResponse
 from app.services.accounting import RequestAccounting
 from app.services.auth import model_allowed
 from app.services.balancing import BalancedSelector
+from app.services.cache import CacheService
 from app.services.executor import (
     CandidateSelector,
     ExecutionReport,
@@ -40,6 +42,7 @@ class Gateway:
         self.models = models
         self.providers = providers
         self.limits: LimitService | None = None
+        self.cache: CacheService | None = None
         config = settings or Settings()
         self.health = InMemoryHealthStore(config.health)
         self.available = {
@@ -134,6 +137,41 @@ class Gateway:
             if report is not None and report.budget_seconds is not None:
                 report.budget_seconds -= time.perf_counter() - started
 
+    async def _cached(
+        self,
+        chat: ChatRequest,
+        model: ModelEntry,
+        context: AuthContext | None,
+        accounting: RequestAccounting | None,
+        report: ExecutionReport | None,
+    ) -> NormalizedResponse | None:
+        if self.cache is None or context is None or accounting is None:
+            return None
+        accounting.cache_service = self.cache
+        result = self.cache.eligible(chat, context, model.cache, accounting.cache_control)
+        accounting.cache = result
+        started = time.perf_counter()
+        try:
+            remaining = report.budget_seconds if report is not None else None
+            async with asyncio.timeout(remaining):
+                await self.cache.lookup(result)
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
+        finally:
+            if report is not None and report.budget_seconds is not None:
+                report.budget_seconds -= time.perf_counter() - started
+        if result.entry is None:
+            return None
+        response = result.entry.response.model_copy(
+            update={
+                "id": "chatcmpl-" + uuid4().hex,
+                "created": int(time.time()),
+                "model": chat.model,
+            }
+        )
+        accounting.response(response)
+        return response
+
     async def complete(
         self,
         chat: ChatRequest,
@@ -147,6 +185,9 @@ class Gateway:
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
             await self._admit(chat, model, context, accounting, report)
+            cached = await self._cached(chat, model, context, accounting, report)
+            if cached is not None:
+                return cached
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -204,6 +245,50 @@ class Gateway:
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
             await self._admit(chat, model, context, accounting, report)
+            cached = await self._cached(chat, model, context, accounting, report)
+            if cached is not None:
+                content = cached.choices[0].message.content or ""
+                size = self.cache.settings.cache_stream_chunk_characters if self.cache else 64
+                hit_chunks = [
+                    NormalizedChunk(
+                        id=cached.id,
+                        created=cached.created,
+                        model=chat.model,
+                        choices=[ChunkChoice(delta=Delta(role="assistant"))],
+                    )
+                ]
+                hit_chunks.extend(
+                    NormalizedChunk(
+                        id=cached.id,
+                        created=cached.created,
+                        model=chat.model,
+                        choices=[ChunkChoice(delta=Delta(content=content[i : i + size]))],
+                    )
+                    for i in range(0, len(content), size)
+                )
+                hit_chunks.append(
+                    NormalizedChunk(
+                        id=cached.id,
+                        created=cached.created,
+                        model=chat.model,
+                        choices=[ChunkChoice(delta=Delta(), finish_reason="stop")],
+                    )
+                )
+                if (chat.stream_options or {}).get("include_usage"):
+                    hit_chunks.append(
+                        NormalizedChunk(
+                            id=cached.id,
+                            created=cached.created,
+                            model=chat.model,
+                            choices=[],
+                            usage=cached.usage,
+                        )
+                    )
+                for cached_chunk in hit_chunks:
+                    if accounting is not None:
+                        accounting.chunk(cached_chunk)
+                    yield cached_chunk
+                return
             report = report if report is not None else ExecutionReport()
             report.primary_model = model.name
             if accounting is not None:
@@ -229,8 +314,10 @@ class Gateway:
             raise
         finally:
             if accounting is not None:
-                with anyio.CancelScope(shield=True):
-                    await accounting.reconcile(error)
+                accounting.error = error
+                if not accounting.defer_reconcile:
+                    with anyio.CancelScope(shield=True):
+                        await accounting.reconcile(error)
                 if (
                     isinstance(error, GatewayError)
                     and error.code == "rate_limited"
@@ -238,4 +325,5 @@ class Gateway:
                     and not self.limits.sample_rejection(accounting.context.api_key_id)
                 ):
                     accounting.finished = True
-                accounting.finish(error)
+                if not accounting.defer_finish:
+                    accounting.finish(error)

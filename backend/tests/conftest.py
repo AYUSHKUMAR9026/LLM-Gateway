@@ -19,6 +19,30 @@ from app.repositories.tenants import TenantRepository
 
 TEST_KEY = "lgw_testkey1_" + "a" * 43
 
+
+@pytest.fixture(scope="session", autouse=True)
+def vector_extension() -> None:
+    async def install() -> None:
+        config = Settings(
+            database_url=SecretStr(
+                os.getenv(
+                    "TEST_DATABASE_URL",
+                    "postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:55432/gateway_test",
+                )
+            )
+        )
+        database = Database(config)
+        try:
+            async with database.engine.begin() as connection:
+                await connection.execute(
+                    text("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+                )
+        finally:
+            await database.close()
+
+    asyncio.run(install())
+
+
 # asyncpg connection shutdown must use a selector loop on Windows test runners.
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -42,6 +66,7 @@ def settings() -> Iterator[Settings]:
         groq_api_key=None,
         gemini_api_key=None,
         mock_latency_ms=0,
+        cache_embedder="fake",
     )
 
     async def prepare() -> None:

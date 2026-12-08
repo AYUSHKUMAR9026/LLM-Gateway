@@ -20,6 +20,7 @@ class RequestRedisMetrics:
     response_sent: bool = False
     completed: bool = False
     status: int = 0
+    database_queries: int = 0
 
     def phase(self) -> str:
         if self.response_sent:
@@ -36,6 +37,7 @@ class RequestRedisMetrics:
             "total_wait_ms": sum(command["wait_ms"] for command in self.commands),
             "by_phase": dict(phases),
             "commands": list(self.commands),
+            "database_queries": self.database_queries,
         }
 
 
@@ -114,7 +116,11 @@ class RedisMetricsMiddleware:
             finally:
                 metrics.request_id = str(scope["state"]["gateway_request_id"])
                 accounting = scope["state"].get("accounting")
-                if accounting is not None and accounting.defer_reconcile:
+                if accounting is not None and accounting.defer_finish:
                     with anyio.CancelScope(shield=True):
-                        await accounting.settle()
+                        accounting.delivered(metrics.response_sent)
+                        if accounting.defer_reconcile:
+                            await accounting.settle()
+                        else:
+                            accounting.finish(accounting.error)
                 metrics.completed = True

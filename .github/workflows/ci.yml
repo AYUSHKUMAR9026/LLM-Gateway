@@ -18,7 +18,7 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
       - run: |
-          docker compose up --detach --wait postgres redis
+          docker compose up --detach --wait postgres redis redis-cache
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
       - name: Require 90 percent execution and health coverage
@@ -34,6 +34,9 @@ jobs:
       - if: always()
         run: docker compose down
   compose:
+    env:
+      WITH_SEMANTIC: "false"
+      CACHE_EMBEDDER: fake
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

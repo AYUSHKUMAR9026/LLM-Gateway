@@ -21,6 +21,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.db.vector import Vector384
+
 
 class Base(DeclarativeBase):
     pass
@@ -28,12 +30,22 @@ class Base(DeclarativeBase):
 
 class Tenant(Base):
     __tablename__ = "tenants"
-    __table_args__ = (CheckConstraint("status IN ('active','suspended')", name="tenant_status"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('active','suspended')", name="tenant_status"),
+        CheckConstraint("cache_mode IN ('off','exact','semantic')", name="tenant_cache_mode"),
+        CheckConstraint("cache_scope IN ('tenant','user')", name="tenant_cache_scope"),
+        CheckConstraint("cache_ttl_seconds BETWEEN 1 AND 31536000", name="tenant_cache_ttl"),
+        CheckConstraint("similarity_threshold BETWEEN 0.5 AND 1.0", name="tenant_cache_threshold"),
+    )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200))
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     allowed_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    cache_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
+    cache_scope: Mapped[str] = mapped_column(Text, default="tenant", server_default="tenant")
+    cache_ttl_seconds: Mapped[int | None] = mapped_column(Integer)
+    similarity_threshold: Mapped[Decimal | None] = mapped_column(Numeric(8, 6))
     rpm_limit: Mapped[int | None] = mapped_column(BigInteger)
     tpm_limit: Mapped[int | None] = mapped_column(BigInteger)
     monthly_budget: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
@@ -122,6 +134,11 @@ class RequestLog(Base):
     time_to_first_token_ms: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
     stream: Mapped[bool] = mapped_column(Boolean)
     cache_status: Mapped[str | None] = mapped_column(Text)
+    cache_similarity: Mapped[Decimal | None] = mapped_column(Numeric(10, 8))
+    cache_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    cache_skip_reason: Mapped[str | None] = mapped_column(Text)
+    saved_cost: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
+    saved_tokens: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     request_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
@@ -145,3 +162,41 @@ class RequestAttempt(Base):
     latency_ms: Mapped[Decimal] = mapped_column(Numeric(18, 3))
     backoff_ms_before: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CacheEntry(Base):
+    __tablename__ = "cache_entries"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "scope_key", "request_hash", name="uq_cache_request"),
+        CheckConstraint("embedding_dimension = 384", name="cache_dimension"),
+        Index("ix_cache_context", "tenant_id", "model_alias", "context_fingerprint"),
+        Index("ix_cache_expiry", "expires_at"),
+        Index(
+            "ix_cache_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "public.vector_cosine_ops"},
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    scope_key: Mapped[str] = mapped_column(Text, default="", server_default="")
+    model_alias: Mapped[str] = mapped_column(Text)
+    context_fingerprint: Mapped[str] = mapped_column(Text)
+    request_hash: Mapped[str] = mapped_column(Text)
+    embedding_model: Mapped[str] = mapped_column(Text)
+    embedding_dimension: Mapped[int] = mapped_column(Integer, default=384, server_default="384")
+    embedding: Mapped[list[float]] = mapped_column(Vector384())
+    response: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    prompt_tokens: Mapped[int] = mapped_column(BigInteger)
+    completion_tokens: Mapped[int] = mapped_column(BigInteger)
+    original_cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    original_provider: Mapped[str] = mapped_column(Text)
+    original_model: Mapped[str] = mapped_column(Text)
+    original_deployment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    hit_count: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    source_request_id: Mapped[uuid.UUID] = mapped_column(Uuid)

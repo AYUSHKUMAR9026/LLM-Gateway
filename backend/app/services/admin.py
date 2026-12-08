@@ -9,7 +9,15 @@ from app.db.session import SessionFactory
 from app.registry.models import ModelRegistry
 from app.repositories.keys import KeyRepository
 from app.repositories.tenants import TenantRepository
-from app.schemas.admin import KeyCreate, KeyCreated, KeyView, TenantCreate, TenantPatch, TenantView
+from app.schemas.admin import (
+    KeyCreate,
+    KeyCreated,
+    KeyView,
+    TenantCachePatch,
+    TenantCreate,
+    TenantPatch,
+    TenantView,
+)
 from app.services.auth import Authenticator
 from app.services.invalidation import AuthInvalidation
 
@@ -50,7 +58,9 @@ class AdminService:
         self.validate_models(data.allowed_models)
         try:
             async with self.sessions.begin() as session:
-                tenant = await TenantRepository(session).create(**data.model_dump())
+                tenant = await TenantRepository(session).create(
+                    **data.model_dump(), cache_mode=self.settings.cache_default_mode
+                )
                 return TenantView.model_validate(tenant)
         except IntegrityError as exc:
             raise conflict() from exc
@@ -70,6 +80,28 @@ class AdminService:
             if tenant is None:
                 raise missing()
             tenant = await repo.update(tenant, data.model_dump(exclude_unset=True))
+            result = TenantView.model_validate(tenant)
+        if self.authenticator:
+            self.authenticator.evict(tenant_id=tenant_id)
+        if self.invalidation:
+            await self.invalidation.invalidate(tenant_id=tenant_id)
+        return result
+
+    async def update_cache(self, tenant_id: UUID, data: TenantCachePatch) -> TenantView:
+        mapping = {
+            "mode": "cache_mode",
+            "scope": "cache_scope",
+            "ttl": "cache_ttl_seconds",
+            "threshold": "similarity_threshold",
+        }
+        async with self.sessions.begin() as session:
+            repo = TenantRepository(session)
+            tenant = await repo.get(tenant_id)
+            if tenant is None:
+                raise missing()
+            await repo.update(
+                tenant, {mapping[k]: v for k, v in data.model_dump(exclude_unset=True).items()}
+            )
             result = TenantView.model_validate(tenant)
         if self.authenticator:
             self.authenticator.evict(tenant_id=tenant_id)
@@ -106,9 +138,13 @@ class AdminService:
             await self.invalidation.invalidate(key_id=key_id)
         return result
 
-    async def seed(self) -> KeyCreated:
+    async def seed(self, semantic_cache: bool = False) -> KeyCreated:
         # PostgreSQL conflict handling makes repeated/concurrent seed runs tenant-idempotent.
         async with self.sessions.begin() as session:
             tenant = await TenantRepository(session).ensure_demo()
             tenant_id = tenant.id
+            if semantic_cache:
+                await TenantRepository(session).update(tenant, {"cache_mode": "semantic"})
+        if semantic_cache:
+            await self.update_cache(tenant_id, TenantCachePatch(mode="semantic"))
         return await self.create_key(tenant_id, KeyCreate(name="seed"))

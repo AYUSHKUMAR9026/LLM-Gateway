@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI
 
-from app.api import admin, chat, health, limits_admin, models
+from app.api import admin, cache_admin, chat, health, limits_admin, models
 from app.core.auth import authenticate
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings
@@ -15,6 +15,7 @@ from app.db.session import Database
 from app.providers.registry import build_providers
 from app.registry.models import ModelRegistry
 from app.services.auth import Authenticator
+from app.services.cache import CacheService
 from app.services.gateway import Gateway
 from app.services.invalidation import AuthInvalidation
 from app.services.limits import LimitService
@@ -33,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         writer = UsageLogger(database.sessions, config)
         writer.start()
         metrics = RedisMetrics()
+        cache = CacheService(database.sessions, config, metrics)
+        await cache.start()
         redis = RedisRuntime(config, metrics)
         if await redis.ready():
             await redis.prewarm()
@@ -57,6 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.invalidation = invalidation
             app.state.http_client = client
             app.state.gateway = Gateway(registry, build_providers(config, client, registry), config)
+            app.state.cache = cache
+            app.state.gateway.cache = cache
             limits = LimitService(redis, database.sessions, config, registry)
             limits.background = background_redis
             limits.writer = writer
@@ -66,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             try:
                 yield
             finally:
+                await cache.close()
                 await limits.close()
                 await invalidation.close()
                 await writer.close()
@@ -80,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(admin.router)
+    app.include_router(cache_admin.router)
     app.include_router(limits_admin.router)
     for router in (chat.router, models.router):
         app.include_router(router, prefix="/v1", dependencies=[Depends(authenticate)])

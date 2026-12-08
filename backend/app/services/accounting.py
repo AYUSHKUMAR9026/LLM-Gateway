@@ -11,7 +11,15 @@ from app.core.auth import AuthContext
 from app.core.errors import GatewayError
 from app.providers.errors import ProviderError
 from app.registry.models import ModelEntry
-from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse, Usage
+from app.schemas.chat import (
+    AssistantMessage,
+    ChatRequest,
+    Choice,
+    NormalizedChunk,
+    NormalizedResponse,
+    Usage,
+)
+from app.services.cache import CacheResult, CacheService
 from app.services.cost import calculate_cost, estimate_usage
 from app.services.executor import ExecutionReport
 from app.services.limits import Admission, LimitService
@@ -44,8 +52,38 @@ class RequestAccounting:
         self.limits: LimitService | None = None
         self.partial_usage = False
         self.defer_reconcile = False
+        self.defer_finish = False
         self.error: BaseException | None = None
         self._settle_lock = asyncio.Lock()
+        self.cache: CacheResult | None = None
+        self.cache_service: CacheService | None = None
+        self.cache_control = ""
+        self.cache_response: NormalizedResponse | None = None
+        self.cache_text: list[str] = []
+        self.cache_bytes = 0
+        self.cache_finish: str | None = None
+        self.cache_unsafe = False
+
+    def delivered(self, delivered: bool) -> None:
+        if self.cache is None or self.cache_service is None:
+            return
+        response = self.cache_response
+        if self.request.stream and response is None and self.cache_finish == "stop":
+            response = NormalizedResponse(
+                id=str(self.id),
+                model=self.request.model,
+                choices=[
+                    Choice(
+                        message=AssistantMessage(content="".join(self.cache_text)),
+                        finish_reason="stop",
+                    )
+                ],
+                usage=self.usage or estimate_usage(self.request, "".join(self.cache_text)),
+                cache_unsafe=self.cache_unsafe,
+            )
+        self.cache_service.delivered(
+            self.cache, response, self.id, self.model, delivered, self.error
+        )
 
     async def settle(self) -> None:
         async with self._settle_lock:
@@ -60,6 +98,9 @@ class RequestAccounting:
         if self.admission is None or self.limits is None:
             return
         usage = self.usage
+        if self.cache is not None and self.cache.hit:
+            await self.limits.finish(self.admission, 0, Decimal(0))
+            return
         self.partial_usage = error is not None and self.request.stream and self.generated_bytes > 0
         if self.partial_usage:
             prompt = estimate_usage(self.request, "").prompt_tokens
@@ -86,6 +127,17 @@ class RequestAccounting:
         await self.limits.finish(self.admission, usage.total_tokens, cost)
 
     def chunk(self, chunk: NormalizedChunk) -> None:
+        if self.cache is not None and self.cache.policy.store and not self.cache.hit:
+            self.cache_unsafe |= chunk.cache_unsafe or len(chunk.choices) > 1
+            for choice in chunk.choices:
+                self.cache_bytes += len((choice.delta.content or "").encode())
+                if self.cache_bytes <= self.writer.settings.cache_max_entry_bytes:
+                    self.cache_text.append(choice.delta.content or "")
+                else:
+                    self.cache_text.clear()
+                    self.cache_unsafe = True
+                if choice.finish_reason is not None:
+                    self.cache_finish = choice.finish_reason
         if chunk.usage is not None:
             self.usage = chunk.usage
         for choice in chunk.choices:
@@ -97,6 +149,8 @@ class RequestAccounting:
             self.chunks.append(chunk.model_dump(mode="json"))
 
     def response(self, response: NormalizedResponse) -> None:
+        if self.cache is not None and self.cache.policy.store:
+            self.cache_response = response
         self.usage = response.usage
         if self.writer.settings.log_request_bodies:
             self.response_body = response.model_dump(mode="json")
@@ -132,6 +186,10 @@ class RequestAccounting:
                 completion_tokens=completion,
                 total_tokens=prompt + completion,
             )
+        hit = self.cache is not None and self.cache.hit
+        if hit:
+            self.usage = Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+            estimated = False
         if self.execution is not None and self.execution.final_target is not None:
             self.model = self.execution.final_target
         model = self.model
@@ -152,7 +210,7 @@ class RequestAccounting:
                 "api_key_id": self.context.api_key_id,
                 "requested_model": self.request.model,
                 "resolved_model": model.name if model else None,
-                "provider": model.provider if model else None,
+                "provider": "cache" if hit else (model.provider if model else None),
                 "upstream_model": model.upstream_model if model else None,
                 "deployment_id": model.deployment_id if model else None,
                 "status": "error" if error is not None else "success",
@@ -171,7 +229,16 @@ class RequestAccounting:
                 "latency_ms": Decimal(str((time.perf_counter() - self.started) * 1000)),
                 "time_to_first_token_ms": self.ttft,
                 "stream": self.request.stream,
-                "cache_status": None,
+                "cache_status": self.cache.status if self.cache else "skipped",
+                "cache_similarity": self.cache.similarity if self.cache else None,
+                "cache_entry_id": self.cache.entry.id if self.cache and self.cache.entry else None,
+                "cache_skip_reason": self.cache.reason if self.cache and not hit else None,
+                "saved_cost": self.cache.entry.original_cost
+                if self.cache and self.cache.entry
+                else None,
+                "saved_tokens": self.cache.entry.response.usage.total_tokens
+                if self.cache and self.cache.entry
+                else None,
                 "created_at": self.created_at,
                 "request_body": self.request.model_dump(mode="json") if bodies else None,
                 "response_body": self.response_body if bodies else None,
