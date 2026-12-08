@@ -58,6 +58,7 @@ class ModelEntry(BaseModel):
     tier: Literal["small", "medium", "powerful"]
     context_window: int = Field(gt=0)
     enabled: bool
+    cache: bool = True
     fallbacks: list[str] = Field(default_factory=list)
     deployments: list[Deployment] | None = Field(default=None, min_length=1)
     balancing: Literal[

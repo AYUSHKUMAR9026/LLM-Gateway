@@ -1,10 +1,29 @@
-# LLM Gateway - Phase 5
+# LLM Gateway - Phase 6
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
 Redis enforces rate limits and tracks monthly budget reservations. A dedicated executor provides bounded retries, deadlines, and
-deployment balancing, passive health tracking and circuit breakers. Routing policy and response caching remain deferred.
+deployment balancing, passive health tracking and circuit breakers. Phase 6 adds opt-in tenant-scoped exact and semantic caching;
+routing and Phase 7 safety/calibration/invalidation remain deferred.
+
+## Phase 6 implementation notes
+
+Caching defaults off. Admission precedes lookup, so RPM protects embedding work and a hard budget
+block rejects before a cached response can be served. Cache hits retain original client-visible usage
+but release TPM/budget reservations with zero tenant usage/cost. Writes are queued after delivery.
+Canonical SHA-256 keys are versioned, tenant/scope/alias-specific and include all messages and
+output-affecting generation parameters; transport flags and unknown parameters are excluded.
+Semantic lookup is restricted to system-prefix plus one user message, with identical prior context
+and generation settings. Multi-turn prompts use exact matching only: embeddings of a final message
+alone cannot represent the full conversational meaning safely.
+
+Requests require an explicit low temperature, text-only messages, and no tools, audio, logprobs or
+multiple choices. `X-Gateway-Cache-Control` supports `no-cache`, `no-store`, and `bypass`; unknown
+values warn and are ignored. Internal eligibility input is private and never serialized upstream.
+Only nonempty, successful, complete `stop` responses within the entry-size bound may be stored.
+The local pgvector image provides 0.8.7 (verified); iterative filtered HNSW search needs >=0.8.0.
+Implementation and qualification results are added below as sections are completed.
 
 ## Architecture
 

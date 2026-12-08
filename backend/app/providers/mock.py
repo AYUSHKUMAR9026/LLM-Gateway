@@ -105,9 +105,7 @@ class MockProvider(LLMProvider):
             raise FAILURES.get(failure, ProviderBadRequest)()
 
     def response(self, request: ProviderRequest) -> NormalizedResponse:
-        last_user = next(
-            (m.content for m in reversed(request.chat.messages) if m.role == "user"), ""
-        )
+        last_user = next((m.text for m in reversed(request.chat.messages) if m.role == "user"), "")
         text = "Mock response: " + last_user
         stops = request.chat.stop or []
         if isinstance(stops, str):
@@ -118,7 +116,7 @@ class MockProvider(LLMProvider):
         if request.chat.max_tokens and len(text.split()) > request.chat.max_tokens:
             text = " ".join(text.split()[: request.chat.max_tokens])
             finish = "length"
-        prompt = sum(len(m.content.split()) for m in request.chat.messages)
+        prompt = sum(len(m.text.split()) for m in request.chat.messages)
         completion = len(text.split())
         digest = hashlib.sha256(request.chat.model_dump_json().encode()).hexdigest()[:24]
         return NormalizedResponse(
