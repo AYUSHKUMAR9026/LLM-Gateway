@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import platform
+import random
 import statistics
 import sys
 import tempfile
@@ -46,6 +47,10 @@ def serve(args: argparse.Namespace) -> None:
     @asynccontextmanager
     async def lifespan(application: Any) -> Any:
         async with original(application):
+            if os.getenv("P61_TRACE_BASELINE"):
+                from scripts.trace_phase6 import install
+
+                application.state.phase6_trace_source = install(application.state.cache)
 
             async def monitor() -> None:
                 while True:
@@ -89,6 +94,10 @@ def serve(args: argparse.Namespace) -> None:
             "redis_cache": dict(cache.redis.counters) if cache else {},
             "redis_ledger": dict(app.state.redis.counters),
             "accounting": dict(app.state.limits.counters),
+            "phase6_trace": getattr(app.state, "phase6_trace_source", []),
+            "semantic_performance": cache.performance(raw=True)
+            if cache and hasattr(cache, "performance")
+            else {},
         }
 
     app.add_api_route("/_benchmark/drain", drain, methods=["POST"])
@@ -113,10 +122,17 @@ def serve(args: argparse.Namespace) -> None:
         profiler.dump_stats(os.environ["P6_PROFILE"])
 
 
-async def load(client: Any, key: str, count: int, kind: str) -> dict[str, Any]:
+async def load(
+    client: Any,
+    key: str,
+    count: int,
+    kind: str,
+    concurrency: int = 20,
+    prompts: list[tuple[str, str]] | None = None,
+) -> dict[str, Any]:
     from scripts.benchmark_phase4 import summary
 
-    gate = asyncio.Semaphore(20)
+    gate = asyncio.Semaphore(concurrency)
     samples = []
     started = time.perf_counter()
 
@@ -127,7 +143,13 @@ async def load(client: Any, key: str, count: int, kind: str) -> dict[str, Any]:
             "temperature": 0.1,
             "max_tokens": 100,
         }
-        if kind == "miss":
+        if prompts is not None:
+            context, prompt = prompts[index]
+            payload["messages"] = [
+                {"role": "system", "content": context},
+                {"role": "user", "content": prompt},
+            ]
+        elif kind == "miss":
             unique = uuid4().hex
             payload["messages"] = [
                 {"role": "system", "content": unique},
@@ -163,13 +185,30 @@ async def load(client: Any, key: str, count: int, kind: str) -> dict[str, Any]:
     }
 
 
+def mixed_prompts() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    from scripts.benchmark_cache_quality import PARAPHRASES
+
+    nonce = uuid4().hex
+    exact = [(f"{nonce} exact {i}", f"How do I see order {i}?") for i in range(20)]
+    seeds = list(exact)
+    queries = exact * 5
+    for i in range(50):
+        stored, query = PARAPHRASES[i % len(PARAPHRASES)]
+        context = f"{nonce} paraphrase {i}"
+        seeds.append((context, stored))
+        queries.append((context, query))
+        queries.append((f"{nonce} unique {i}", f"Explain the billing period for item {i}."))
+    random.Random(61).shuffle(queries)
+    return seeds, queries
+
+
 async def main(args: argparse.Namespace) -> None:
     from pydantic import SecretStr
-    from sqlalchemy import text
+    from sqlalchemy import func, select, text
 
     import scripts.benchmark_phase51 as worker
     from app.core.config import Settings
-    from app.db.models import Base, Tenant
+    from app.db.models import Base, RequestLog, Tenant
     from app.db.session import Database
     from app.registry.models import ModelRegistry
     from app.services.admin import AdminService
@@ -231,7 +270,9 @@ async def main(args: argparse.Namespace) -> None:
         db = Database(config)
         path = folder / "config.json"
 
-        async def run(source: Path, mode: str, kind: str, delay: int) -> dict[str, Any]:
+        async def run(
+            source: Path, mode: str, kind: str, delay: int, concurrency: int = 20
+        ) -> dict[str, Any]:
             async with db.sessions.begin() as session:
                 tenant = await session.get(Tenant, key.tenant_id)
                 assert tenant is not None
@@ -250,6 +291,7 @@ async def main(args: argparse.Namespace) -> None:
             # Model import/warm-up is startup work, excluded from request measurements.
             async with worker.servers(source, path, readiness_attempts=4800) as clients:
                 client = clients[0]
+                prompts = None
                 for _ in range(3):
                     await load(
                         client, key.key, 1, "exact" if kind in ("exact", "semantic") else "miss"
@@ -261,8 +303,14 @@ async def main(args: argparse.Namespace) -> None:
                 if kind in ("exact", "semantic"):
                     await load(client, key.key, 20, kind)
                     await client.post("/_benchmark/drain")
+                if kind == "mixed":
+                    seeds, prompts = mixed_prompts()
+                    for start in range(0, len(seeds) if mode != "off" else 0, 4):
+                        group = seeds[start : start + 4]
+                        await load(client, key.key, len(group), "seed", 1, group)
+                        await client.post("/_benchmark/drain")
                 before = (await client.post("/_benchmark/drain")).json()
-                result = await load(client, key.key, 200, kind)
+                result = await load(client, key.key, 200, kind, concurrency, prompts)
                 after = (await client.post("/_benchmark/drain")).json()
                 wanted = {s["id"] for s in result["samples"]}
                 rows = [r for r in after["metrics"]["recent_requests"] if r["request_id"] in wanted]
@@ -288,6 +336,14 @@ async def main(args: argparse.Namespace) -> None:
                         "client_errors": sum(s["status"] != 200 for s in result["samples"]),
                     }
                 )
+                if kind == "mixed":
+                    async with db.sessions() as session:
+                        cost = await session.scalar(
+                            select(func.coalesce(func.sum(RequestLog.saved_cost), 0)).where(
+                                RequestLog.id.in_(wanted)
+                            )
+                        )
+                        result["saved_cost"] = str(cost)
                 return result
 
         try:
@@ -302,7 +358,61 @@ async def main(args: argparse.Namespace) -> None:
 
                 tenant.monthly_budget = Decimal("100000")
             if args.probe:
-                raw["probe"] = await run(ROOT, "semantic", "miss", 0)
+                raw["probe"] = await run(ROOT, "semantic", "miss", 0, args.concurrency)
+                return
+            if args.phase61:
+                for case, concurrency, mode in (
+                    ("miss-c5", 5, "semantic"),
+                    ("miss-c20", 20, "semantic"),
+                    ("disabled", 20, "off"),
+                    ("exact", 20, "exact"),
+                ):
+                    if case == "exact" and args.exact_baseline is None:
+                        continue
+                    baseline = args.exact_baseline.resolve() if case == "exact" else args.baseline
+                    for pair in range(5):
+                        phases = (
+                            ("baseline", "current") if pair % 2 == 0 else ("current", "baseline")
+                        )
+                        for phase in phases:
+                            result = await run(
+                                baseline if phase == "baseline" else ROOT,
+                                "off" if phase == "baseline" and case != "exact" else mode,
+                                "exact" if case == "exact" else "miss",
+                                0,
+                                concurrency,
+                            )
+                            raw["trials"].append(
+                                {"case": case, "pair": pair, "phase": phase, **result}
+                            )
+                            args.output.write_text(json.dumps(raw, indent=2))
+                            print(case, pair, phase, round(result["mean_ms"], 3), flush=True)
+                raw["paired"] = {}
+                for case in dict.fromkeys(t["case"] for t in raw["trials"]):
+                    baseline_trials = [
+                        t for t in raw["trials"] if t["case"] == case and t["phase"] == "baseline"
+                    ]
+                    current_trials = [
+                        t for t in raw["trials"] if t["case"] == case and t["phase"] == "current"
+                    ]
+                    differences = [
+                        b["mean_ms"] - a["mean_ms"]
+                        for a, b in zip(baseline_trials, current_trials, strict=True)
+                    ]
+                    mean = statistics.mean(differences)
+                    margin = 2.776 * statistics.stdev(differences) / 5**0.5
+                    raw["paired"][case] = {
+                        "mean_ms": mean,
+                        "interval95_ms": [mean - margin, mean + margin],
+                        "differences_ms": differences,
+                    }
+                raw["mixed"] = []
+                for delay in (500, 1500):
+                    for mode in ("off", "exact", "semantic"):
+                        result = await run(ROOT, mode, "mixed", delay)
+                        raw["mixed"].append({"delay_ms": delay, "mode": mode, **result})
+                        args.output.write_text(json.dumps(raw, indent=2))
+                        print("mixed", delay, mode, round(result["mean_ms"], 3), flush=True)
                 return
             # Baseline and current both exercise the ledger; cold initialization excluded by warmup.
             for case in () if args.hits_only else ("disabled", "miss"):
@@ -366,6 +476,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--concurrency", type=int, default=20)
+    parser.add_argument("--phase61", action="store_true")
+    parser.add_argument("--exact-baseline", type=Path)
     parser.add_argument("--hits-only", action="store_true")
     parser.add_argument("--embedder", choices=["fake", "sentence-transformers"], default="fake")
     parser.add_argument("--source", type=Path, default=ROOT)
