@@ -136,7 +136,7 @@ def free_port() -> int:
 
 @asynccontextmanager
 async def servers(
-    source: Path, config: Path, count: int = 1
+    source: Path, config: Path, count: int = 1, *, readiness_attempts: int = 400
 ) -> AsyncIterator[list[httpx.AsyncClient]]:
     processes: list[subprocess.Popen[bytes]] = []
     clients = []
@@ -167,7 +167,7 @@ async def servers(
                 )
                 clients.append(client)
                 last_readiness = "No readiness response"
-                for _ in range(400):
+                for _ in range(readiness_attempts):
                     try:
                         response = await client.get("/readyz")
                         last_readiness = f"{response.status_code}: {response.text}"

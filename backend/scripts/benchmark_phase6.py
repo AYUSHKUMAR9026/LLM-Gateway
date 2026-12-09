@@ -245,7 +245,8 @@ async def main(args: argparse.Namespace) -> None:
             ):
                 values[name] = getattr(config, name).get_secret_value()
             path.write_text(json.dumps(values))
-            async with worker.servers(source, path) as clients:
+            # Model import/warm-up is startup work, excluded from request measurements.
+            async with worker.servers(source, path, readiness_attempts=4800) as clients:
                 client = clients[0]
                 for _ in range(3):
                     await load(
