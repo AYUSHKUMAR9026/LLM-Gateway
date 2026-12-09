@@ -23,7 +23,7 @@ multiple choices. `X-Gateway-Cache-Control` supports `no-cache`, `no-store`, and
 values warn and are ignored. Internal eligibility input is private and never serialized upstream.
 Only nonempty, successful, complete `stop` responses within the entry-size bound may be stored.
 The local pgvector image provides 0.8.7 (verified); iterative filtered HNSW search needs >=0.8.0.
-Implementation and qualification results are added below as sections are completed.
+See the Phase 6 qualification section for measured results and raw samples.
 
 ## Architecture
 
@@ -1583,10 +1583,14 @@ deployment remain entry metadata; aliases never share keys.
 Eligible requests require explicit temperature <= `CACHE_MAX_TEMPERATURE` and text-only input.
 Skip reasons include `cache_disabled`, `model_cache_disabled`, `tools_present`, `tool_results`,
 `non_text_content`, `multiple_choices`, `logprobs`, `audio`, `temperature_missing`,
-`temperature_too_high`, `scope_requires_user`, and `input_too_long`. Responses must contain
+`temperature_too_high`, `scope_requires_user`, `input_too_long`, and
+`uncanonicalizable_request`. User scope uses the caller-provided OpenAI `user` identifier
+within its authenticated tenant. Applications that serve several users should supply that
+identifier from their own authenticated user context. Responses must contain
 one nonempty text choice finishing with `stop`, no tool calls and fit the size limit;
-`response_tools`, `response_finish_reason`, `response_empty`, `response_too_large` explain
-rejected stores. Cache-control: `no-cache` skips lookup but allows storage, `no-store` allows
+`response_tools`, `response_finish_reason`, `response_empty`, `response_too_large`,
+`response_error`, and `response_incomplete` explain rejected stores. Cache-control: `no-cache`
+skips lookup but allows storage, `no-store` allows
 lookup but prevents storage/read-through, and `bypass` skips both. Unknown values warn and
 are ignored. Hit headers are `hit-exact` / `hit-semantic`, age and optional similarity; misses,
 bypasses and skips are labeled too. Cached SSE has a new ID/time, configurable content chunks,
@@ -1613,7 +1617,9 @@ any tenant, scope, alias, context, model-space or expiry predicate.
 The optional `semantic` dependency group uses CPU-only torch. Docker builds bake MiniLM
 weights; runtime is offline and loads local files only. One startup-loaded model runs in a
 dedicated bounded thread pool with torch intra-op threads limited to one, normalized vectors,
-a small in-process LRU and one embedding reused for lookup/store. CI uses the deterministic
+a small in-process LRU and one embedding reused for lookup/store. A lookup timeout cancels
+inference that is still queued. Inference already running retains its worker slot until it
+returns. CI uses the deterministic
 hash fake (not a model-quality substitute); the manual Real CPU embedder workflow installs the
 optional group and checks real paraphrases. The writer batches upserts, records queue drops,
 flushes on shutdown and fails open on storage errors. Cleanup deletes expired/least-recently
@@ -1761,3 +1767,120 @@ $cacheSettings = @{ mode = 'semantic'; scope = 'user'; ttl = 86400; threshold = 
 Invoke-RestMethod "http://localhost:8000/admin/tenants/$env:TENANT_ID/cache" -Method Patch -Headers $adminHeaders -ContentType 'application/json' -Body $cacheSettings
 Invoke-RestMethod 'http://localhost:8000/admin/cache/stats?group_by=model' -Headers $adminHeaders
 ```
+
+### Phase 6 qualification
+
+Topology A runs the HTTP load generator and gateway on Linux inside Docker Desktop, with
+PostgreSQL and the two Redis instances on the Compose network. The HTTP runs use local MiniLM
+CPU inference, a 25 ms Redis socket deadline, and a 150 ms cache lookup budget. Warm auth
+removes authentication queries from the measured request path. Logical Redis command counts
+include admission and settlement. Redis can pipeline commands from several requests in one
+physical round trip. A request with a healthy ledger uses one admission command, at most one
+cache GET, and one settlement command after delivery. Background cache writes and touches
+have separate lifetimes. SQL counts cover statements the application issues and exclude
+transaction protocol and driver pool pre-pings.
+
+#### Paired HTTP overhead
+
+The run paired Phase 5.1 (`90976cc`) with Phase 6 (`8a747cf`) at 200 requests and concurrency
+20, with five alternating pairs per mode and a zero-delay mock provider. The table averages the
+five trial summaries. Redis and SQL counts are per request. The interval uses a paired
+Student t estimate over the five trial mean differences.
+
+| Workload | Build | Mean (ms) | p50 (ms) | p95 (ms) | Requests/s | Redis | SQL |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cache off | Phase 5.1 | 47.68 | 40.42 | 105.40 | 393.61 | 2 | 0 |
+| Cache off | Phase 6 | 45.03 | 37.68 | 96.02 | 418.87 | 2 | 0 |
+| Unique prompts | Phase 5.1 | 62.17 | 51.13 | 145.53 | 323.33 | 2 | 0 |
+| Unique prompts | Phase 6 semantic misses | 197.72 | 172.06 | 433.89 | 96.03 | 3 | 0.168 |
+
+Cache-off mean difference (Phase 6 minus Phase 5.1) was **−2.65 ms** with a 95% interval
+of **[−8.46, +3.16] ms**. The run detected no increase and allows a small overhead. Five
+pairs on this host are insufficient to establish a tighter equivalence margin. Semantic
+miss overhead was **+135.55 ms** with a 95% interval of **[+116.00, +155.10] ms**.
+951 of 1,000 enabled misses reached the lookup deadline under the cold embedding load.
+The low average SQL count reflects requests timing out before reaching the vector query.
+The cache timed out and handed those requests to the provider. There were zero client
+errors or admission fail-open events in the paired trials.
+
+#### Cache hit latency
+
+Each row is a 200-request run at concurrency 20. The semantic run uses a whitespace
+variant with identical tokenization, a warmed embedding LRU, and `no-store` to keep
+the lookup on the vector path. The exact and semantic rows include any timeout-driven
+misses. The 50 ms value is the configured mock provider delay per request.
+
+| Mock delay | Workload | Hits / 200 | Mean (ms) | p50 (ms) | p95 (ms) | Requests/s | SQL/request |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 ms | Unique misses | 0 | 193.02 | 167.26 | 443.64 | 98.58 | 0.17 |
+| 0 ms | Exact | 196 | 90.93 | 47.36 | 424.48 | 211.75 | 0 |
+| 0 ms | Semantic | 198 | 117.52 | 88.54 | 413.95 | 164.60 | 1.99 |
+| 50 ms | Unique misses | 0 | 251.10 | 224.08 | 483.42 | 76.50 | 0.23 |
+| 50 ms | Exact | 197 | 77.38 | 47.75 | 327.13 | 247.25 | 0 |
+| 50 ms | Semantic | 195 | 130.29 | 91.37 | 504.15 | 149.95 | 1.96 |
+
+Every request in these trials used two logical Redis commands before delivery (admission
+and cache GET) and one for settlement. Exact and semantic hits reduced mean latency at both
+provider delays. Tail measurements varied on this host, and semantic p95 at 50 ms exceeded
+miss p95. All 5,200 timed HTTP requests across the paired and hit trials returned successfully.
+See [benchmark-phase6-http-final-compose.json](backend/benchmark-phase6-http-final-compose.json)
+for raw samples, command phases, SQL counts, timeout counters and event-loop lag.
+
+#### CPU embedding, vector scaling, and smoke workload
+
+The model run used CPU torch 2.10.0 and Sentence Transformers 5.7.0. Each worker setting
+processed 200 distinct prompts at concurrency 20, with no embedding LRU. CPU percentages
+are relative to one core. The 18-logical-CPU host used eight threads for the largest pool.
+The event-loop probe measured overshoot of a 5 ms timer while inference ran in the pool.
+
+| Workers | Embed p50 / p95 (ms) | Embeddings/s | CPU, one core | Event-loop lag p50 / p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 242.04 / 264.75 | 81.98 | 102.7% | 0.31 / 1.70 |
+| 4 | 395.14 / 753.68 | 41.95 | 164.7% | 0.50 / 1.76 |
+| 8 | 925.35 / 1155.06 | 21.39 | 162.8% | 0.92 / 3.23 |
+
+Embedding latency includes time in the worker queue. The default one-worker configuration
+had the highest throughput in this session. At concurrency 20, even that configuration can
+exceed the lookup budget for new text. Inference stays off the event loop, and CPU contention
+can still affect scheduling.
+
+| Entries across 10 tenants | HNSW p50 / p95 (ms) | Brute-force p50 / p95 (ms) | Top-1 recall |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 3.08 / 6.52 | 1.69 / 2.64 | 30/30 |
+| 10,000 | 3.25 / 4.25 | 3.61 / 5.29 | 29/30 |
+| 100,000 | 6.27 / 15.87 | 65.10 / 129.88 | 29/30 |
+
+The scaling harness forces HNSW and compares 30 top-1 queries at each scale with a brute-force
+oracle. The integration test also exercises filtered HNSW for a five-row tenant with 9,500
+closer distractors from 19 other tenants and compares the result with the exact oracle. The
+smoke workload scored 1/20 paraphrase hits and 6/20 near-miss false hits at 0.95. The six
+individual failures are listed in Known semantic risks above. Embedding samples, raw similarity
+scores, and scaling timings are saved in [benchmark-phase6-quality-compose.json](backend/benchmark-phase6-quality-compose.json).
+
+#### Reproduce Topology A
+
+Run against the development services with a dedicated `gateway_test` database. The following
+commands work in bash and PowerShell. Run `createdb` once. The two Git archives feed the paired
+runner the exact Phase 5.1 source and the checked-out Phase 6 commit. The baked image supplies
+the same Python environment, model weights, and CPU runtime to the worker processes.
+
+```sh
+docker compose up --detach --wait postgres redis redis-cache
+docker compose exec -T postgres createdb -U gateway gateway_test
+docker compose build --build-arg WITH_SEMANTIC=true api
+docker compose run --detach --no-deps --name gateway-cache-bench --entrypoint sleep api infinity
+git archive --format=tar --output=phase51-source.tar 90976cc backend
+git archive --format=tar --output=phase6-source.tar HEAD backend
+docker cp phase51-source.tar gateway-cache-bench:/tmp/phase51-source.tar
+docker cp phase6-source.tar gateway-cache-bench:/tmp/phase6-source.tar
+docker exec gateway-cache-bench sh -c 'mkdir -p /tmp/p51 /tmp/p6 && tar -xf /tmp/phase51-source.tar -C /tmp/p51 && tar -xf /tmp/phase6-source.tar -C /tmp/p6'
+docker exec --workdir /tmp/p6/backend --env TEST_DATABASE_URL=postgresql+asyncpg://gateway:gateway-dev-password@postgres:5432/gateway_test gateway-cache-bench python -m scripts.benchmark_phase6 --topology A --baseline /tmp/p51/backend --embedder sentence-transformers --output /tmp/http.json
+docker cp gateway-cache-bench:/tmp/http.json backend/benchmark-phase6-http-local.json
+docker exec --workdir /tmp/p6/backend --env CACHE_QUALITY_OUTPUT=/tmp/quality.json gateway-cache-bench python -m scripts.benchmark_cache_quality
+docker cp gateway-cache-bench:/tmp/quality.json backend/benchmark-phase6-quality-local.json
+```
+
+To label the raw HTTP output with its source commit, set `P6_REVISION` to `git rev-parse HEAD`
+and pass `--env P6_REVISION` to the HTTP `docker exec` command. For bash use
+`export P6_REVISION="$(git rev-parse HEAD)"`. For PowerShell use
+`$env:P6_REVISION = git rev-parse HEAD`.
