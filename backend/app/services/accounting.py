@@ -15,6 +15,7 @@ from app.schemas.chat import (
     AssistantMessage,
     ChatRequest,
     Choice,
+    FinishReason,
     NormalizedChunk,
     NormalizedResponse,
     Usage,
@@ -61,24 +62,35 @@ class RequestAccounting:
         self.cache_response: NormalizedResponse | None = None
         self.cache_text: list[str] = []
         self.cache_bytes = 0
-        self.cache_finish: str | None = None
+        self.cache_finish: FinishReason | None = None
         self.cache_unsafe = False
 
     def delivered(self, delivered: bool) -> None:
         if self.cache is None or self.cache_service is None:
             return
         response = self.cache_response
-        if self.request.stream and response is None and self.cache_finish == "stop":
+        if (
+            self.request.stream
+            and self.cache.policy.store
+            and not self.cache.hit
+            and delivered
+            and self.error is None
+            and self.cache_finish is not None
+        ):
+            if self.cache_bytes > self.writer.settings.cache_max_entry_bytes:
+                self.cache.reason = "response_too_large"
+                return
+            content = "".join(self.cache_text)
             response = NormalizedResponse(
                 id=str(self.id),
                 model=self.request.model,
                 choices=[
                     Choice(
-                        message=AssistantMessage(content="".join(self.cache_text)),
-                        finish_reason="stop",
+                        message=AssistantMessage(content=content),
+                        finish_reason=self.cache_finish,
                     )
                 ],
-                usage=self.usage or estimate_usage(self.request, "".join(self.cache_text)),
+                usage=self.usage or estimate_usage(self.request, content),
                 cache_unsafe=self.cache_unsafe,
             )
         self.cache_service.delivered(
@@ -130,12 +142,14 @@ class RequestAccounting:
         if self.cache is not None and self.cache.policy.store and not self.cache.hit:
             self.cache_unsafe |= chunk.cache_unsafe or len(chunk.choices) > 1
             for choice in chunk.choices:
-                self.cache_bytes += len((choice.delta.content or "").encode())
+                content = choice.delta.content or ""
+                self.cache_unsafe |= choice.index != 0
+                self.cache_bytes += len(content.encode())
                 if self.cache_bytes <= self.writer.settings.cache_max_entry_bytes:
-                    self.cache_text.append(choice.delta.content or "")
+                    if content:
+                        self.cache_text.append(content)
                 else:
                     self.cache_text.clear()
-                    self.cache_unsafe = True
                 if choice.finish_reason is not None:
                     self.cache_finish = choice.finish_reason
         if chunk.usage is not None:

@@ -55,9 +55,10 @@ async def test_filtered_ann_recall_and_cleanup(settings: Settings) -> None:
             session.add_all(
                 Tenant(id=identity, name="ANN", slug="ann-" + str(identity)) for identity in ids
             )
-        # Correlated subquery generates distinct 384-dimensional synthetic vectors per row.
+        # Every distractor is closer to the probe than any of the small tenant's rows.
         async with db.sessions.begin() as session:
             for tenant in ids:
+                small_tenant = tenant == ids[-1]
                 await session.execute(
                     text("""
                     INSERT INTO cache_entries (id, tenant_id, scope_key, model_alias,
@@ -69,45 +70,58 @@ async def test_filtered_ann_recall_and_cleanup(settings: Settings) -> None:
                     SELECT md5(CAST(:tenant AS text) || g.i)::uuid, CAST(:tenant AS uuid),
                         '', 'ann', 'ctx',
                         'ann-'||g.i, 'synthetic', 384,
-                        ARRAY(SELECT random()+g.i*0 FROM generate_series(1,384))
+                        ARRAY(SELECT CASE WHEN j = 1 THEN 1.0
+                            ELSE random() * CAST(:spread AS double precision) + g.i*0
+                            END FROM generate_series(1,384) j)
                         ::public.vector(384),
                         '{}'::jsonb, 1, 1, 0, 'mock', 'echo', now()+interval '1 day', 100,
                         CAST(:tenant AS uuid)
-                    FROM generate_series(1,500) g(i)
+                    FROM generate_series(1,CAST(:count AS integer)) g(i)
                 """),
-                    {"tenant": str(tenant)},
+                    {
+                        "tenant": str(tenant),
+                        "spread": 1.0 if small_tenant else 0.001,
+                        "count": 5 if small_tenant else 500,
+                    },
                 )
         async with db.sessions.begin() as session:
             await session.execute(text("ANALYZE cache_entries"))
             await session.execute(text("SET LOCAL enable_seqscan=off"))
             await session.execute(text("SET LOCAL enable_bitmapscan=off"))
             await session.execute(text("SET LOCAL enable_sort=off"))
-            target = await session.scalar(
-                select(CacheEntry).where(
-                    CacheEntry.tenant_id == ids[-1], CacheEntry.request_hash == "ann-251"
-                )
-            )
-            assert target is not None
+            probe = [1.0, *([0.0] * 383)]
             plan = await session.execute(
                 text(
                     "EXPLAIN SELECT id FROM cache_entries WHERE tenant_id=CAST(:tenant AS uuid) "
                     "ORDER BY embedding OPERATOR(public.<=>) CAST(:vector AS public.vector) LIMIT 1"
                 ),
-                {"tenant": str(ids[-1]), "vector": str(target.embedding)},
+                {"tenant": str(ids[-1]), "vector": str(probe)},
             )
             assert "ix_cache_embedding" in str(plan.all())
             found = await CacheRepository(session).nearest(
-                ids[-1], "", "ann", "ctx", "synthetic", target.embedding, settings
+                ids[-1], "", "ann", "ctx", "synthetic", probe, settings
             )
-            assert found is not None and found[0].id == target.id and found[1] > 0.99999
+            assert found is not None and found[0].tenant_id == ids[-1]
+            assert found[1] < 0.5
+            target_id = found[0].id
+            await session.execute(text("SET LOCAL enable_indexscan=off"))
+            await session.execute(text("SET LOCAL enable_seqscan=on"))
+            await session.execute(text("SET LOCAL enable_sort=on"))
+            oracle = await session.scalar(
+                select(CacheEntry.id)
+                .where(CacheEntry.tenant_id == ids[-1])
+                .order_by(CacheEntry.embedding.op("OPERATOR(public.<=>)")(probe))
+                .limit(1)
+            )
+            assert oracle == target_id
         async with db.sessions.begin() as session:
             # Expired rows and LRU excess are both removed in bounded batches.
-            target = await session.get(CacheEntry, target.id)
+            target = await session.get(CacheEntry, target_id)
             assert target is not None
             target.expires_at = datetime.now(UTC) - timedelta(seconds=1)
             target.last_hit_at = datetime.now(UTC)
         async with db.sessions.begin() as session:
-            assert await CacheRepository(session).cleanup(10000, 2) == 9960
+            assert await CacheRepository(session).cleanup(10000, 2) == 9465
             assert await session.scalar(select(func.count()).select_from(CacheEntry)) == 40
             assert await CacheRepository(session).upsert([]) == {}
     finally:

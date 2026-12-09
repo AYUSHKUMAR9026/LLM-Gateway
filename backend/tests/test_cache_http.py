@@ -1,12 +1,19 @@
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import select
 from starlette.applications import Starlette
 
+from app.core.config import Settings
 from app.db.models import CacheEntry, RequestLog
+from app.main import create_app
+from app.schemas.chat import ChatRequest
+from app.services.cache import CacheService
+from app.services.cache_policy import keys
 
 BODY: dict[str, Any] = {
     "model": "mock-echo",
@@ -36,6 +43,17 @@ def flush(client: TestClient) -> None:
         await cast(Starlette, client.app).state.usage_logger.flush()
 
     client.portal.call(drain)
+
+
+def evict_exact(client: TestClient, tenant: str, body: dict[str, Any], scope: str = "") -> None:
+    cache: CacheService = cast(Starlette, client.app).state.cache
+    key, _ = keys(ChatRequest(**body), UUID(tenant), scope)
+
+    async def evict() -> None:
+        assert await cache.redis.command("DEL", cache.redis_key(key)) == 1
+
+    assert client.portal is not None
+    client.portal.call(evict)
 
 
 def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> None:
@@ -217,7 +235,7 @@ def test_different_context_misses(
 
 
 def test_user_scope_and_readthrough(client: TestClient, auth: dict[str, str]) -> None:
-    enable(client, scope="user")
+    tenant = enable(client, scope="user")
     assert (
         client.post("/v1/chat/completions", headers=auth, json=BODY).headers[
             "X-Gateway-Cache-Reason"
@@ -227,13 +245,7 @@ def test_user_scope_and_readthrough(client: TestClient, auth: dict[str, str]) ->
     body = {**BODY, "user": "alice"}
     client.post("/v1/chat/completions", headers=auth, json=body)
     flush(client)
-    app = cast(Starlette, client.app)
-
-    async def evict_exact() -> None:
-        await app.state.cache.redis.command("FLUSHDB")
-
-    assert client.portal is not None
-    client.portal.call(evict_exact)
+    evict_exact(client, tenant, body, scope="alice")
     other = client.post("/v1/chat/completions", headers=auth, json={**body, "user": "bob"})
     assert other.headers["X-Gateway-Cache"] == "miss"
     exact = client.post("/v1/chat/completions", headers=auth, json=body)
@@ -247,7 +259,7 @@ def test_user_scope_and_readthrough(client: TestClient, auth: dict[str, str]) ->
 
 
 def test_tenant_isolation_every_path(client: TestClient, auth: dict[str, str]) -> None:
-    enable(client)
+    original_tenant = enable(client)
     admin = {
         "Authorization": "Bearer "
         + cast(Starlette, client.app).state.settings.admin_token.get_secret_value()
@@ -268,11 +280,7 @@ def test_tenant_isolation_every_path(client: TestClient, auth: dict[str, str]) -
         )
         assert response.headers["X-Gateway-Cache"] == "miss"
 
-    async def evict() -> None:
-        await cast(Starlette, client.app).state.cache.redis.command("FLUSHDB")
-
-    assert client.portal is not None
-    client.portal.call(evict)
+    evict_exact(client, original_tenant, BODY)
     response = client.post(
         "/v1/chat/completions", headers={**other, "X-Gateway-Cache-Control": "no-store"}, json=BODY
     )
@@ -440,6 +448,21 @@ def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:
     ):
         response = client.post("/v1/chat/completions", headers=auth, json=BODY)
         assert response.status_code == 200
+
+
+def test_unavailable_cache_redis_http(
+    settings: Settings, auth: dict[str, str], unused_tcp_port: int
+) -> None:
+    settings.cache_redis_url = SecretStr(f"redis://127.0.0.1:{unused_tcp_port}/0")
+    app = create_app(settings)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        enable(client, "exact")
+        headers = {**auth, "X-Gateway-Cache-Control": "no-store"}
+        for _ in range(settings.cache_error_threshold + 2):
+            response = client.post("/v1/chat/completions", headers=headers, json=BODY)
+            assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
+        assert app.state.cache.redis.counters["errors"] == settings.cache_error_threshold
+        assert app.state.cache.redis.counters["guard_skipped"] >= 2
 
 
 def test_provider_errors_keep_cache_headers(client: TestClient, auth: dict[str, str]) -> None:

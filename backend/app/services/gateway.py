@@ -3,6 +3,7 @@ import inspect
 import time
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
+from itertools import chain
 from uuid import uuid4
 
 import anyio
@@ -14,7 +15,14 @@ from app.providers.base import LLMProvider
 from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
 from app.registry.models import ModelEntry, ModelRegistry
-from app.schemas.chat import ChatRequest, ChunkChoice, Delta, NormalizedChunk, NormalizedResponse
+from app.schemas.chat import (
+    ChatRequest,
+    ChunkChoice,
+    Delta,
+    NormalizedChunk,
+    NormalizedResponse,
+    Usage,
+)
 from app.services.accounting import RequestAccounting
 from app.services.auth import model_allowed
 from app.services.balancing import BalancedSelector
@@ -150,6 +158,8 @@ class Gateway:
         accounting.cache_service = self.cache
         result = self.cache.eligible(chat, context, model.cache, accounting.cache_control)
         accounting.cache = result
+        if not result.policy.lookup:
+            return None
         started = time.perf_counter()
         try:
             remaining = report.budget_seconds if report is not None else None
@@ -249,42 +259,30 @@ class Gateway:
             if cached is not None:
                 content = cached.choices[0].message.content or ""
                 size = self.cache.settings.cache_stream_chunk_characters if self.cache else 64
-                hit_chunks = [
-                    NormalizedChunk(
+
+                def hit_chunk(
+                    choices: list[ChunkChoice], usage: Usage | None = None
+                ) -> NormalizedChunk:
+                    return NormalizedChunk(
                         id=cached.id,
                         created=cached.created,
                         model=chat.model,
-                        choices=[ChunkChoice(delta=Delta(role="assistant"))],
+                        choices=choices,
+                        usage=usage,
                     )
-                ]
-                hit_chunks.extend(
-                    NormalizedChunk(
-                        id=cached.id,
-                        created=cached.created,
-                        model=chat.model,
-                        choices=[ChunkChoice(delta=Delta(content=content[i : i + size]))],
-                    )
+
+                role = hit_chunk([ChunkChoice(delta=Delta(role="assistant"))])
+                text_chunks = (
+                    hit_chunk([ChunkChoice(delta=Delta(content=content[i : i + size]))])
                     for i in range(0, len(content), size)
                 )
-                hit_chunks.append(
-                    NormalizedChunk(
-                        id=cached.id,
-                        created=cached.created,
-                        model=chat.model,
-                        choices=[ChunkChoice(delta=Delta(), finish_reason="stop")],
-                    )
+                stop = hit_chunk([ChunkChoice(delta=Delta(), finish_reason="stop")])
+                usage = (
+                    (hit_chunk([], cached.usage),)
+                    if (chat.stream_options or {}).get("include_usage")
+                    else ()
                 )
-                if (chat.stream_options or {}).get("include_usage"):
-                    hit_chunks.append(
-                        NormalizedChunk(
-                            id=cached.id,
-                            created=cached.created,
-                            model=chat.model,
-                            choices=[],
-                            usage=cached.usage,
-                        )
-                    )
-                for cached_chunk in hit_chunks:
+                for cached_chunk in chain((role,), text_chunks, (stop,), usage):
                     if accounting is not None:
                         accounting.chunk(cached_chunk)
                     yield cached_chunk

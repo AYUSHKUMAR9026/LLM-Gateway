@@ -229,7 +229,14 @@ class CacheService:
         elif decision.control == "no-cache":
             result.reason = "request_no_cache"
         if decision.lookup or decision.store:
-            result.key, result.fingerprint = keys(request, context.tenant_id, decision.scope_key)
+            try:
+                result.key, result.fingerprint = keys(
+                    request, context.tenant_id, decision.scope_key
+                )
+            except ValueError:
+                reason = "uncanonicalizable_request"
+                result.policy = CachePolicy(False, False, False, reason=reason)
+                result.status, result.reason = "skipped", reason
         return result
 
     def matches(self, entry: CacheRecord, result: CacheResult, *, exact: bool) -> bool:
@@ -283,12 +290,15 @@ class CacheService:
                                 and (exact or similarity >= threshold)
                                 and await self.guard.allows(result.request, entry, similarity)
                             ):
-                                result.entry, result.similarity = entry, similarity
-                                result.status, result.reason = (
-                                    "hit_exact" if exact else "hit_semantic",
-                                    None,
-                                )
-                                result.read_through = exact
+                                accepted = (entry, similarity, exact)
+                            else:
+                                accepted = None
+                        else:
+                            accepted = None
+                    if accepted is not None:
+                        result.entry, result.similarity, result.read_through = accepted
+                        result.status = "hit_exact" if result.read_through else "hit_semantic"
+                        result.reason = None
         except TimeoutError:
             self.counters["lookup_timeouts"] += 1
             result.reason = "lookup_timeout"
@@ -316,9 +326,16 @@ class CacheService:
         error: BaseException | None,
     ) -> None:
         if result.entry:
-            self.enqueue("hit", result, result.entry)
+            if delivered and error is None and result.entry.mode == "semantic":
+                self.enqueue("hit", result, result.entry)
             return
-        if not delivered or error is not None or response is None or not result.policy.store:
+        if not result.policy.store:
+            return
+        if error is not None or not delivered:
+            result.reason = "response_error" if error is not None else "response_incomplete"
+            return
+        if response is None:
+            result.reason = "response_incomplete"
             return
         reason = storable(response, self.settings.cache_max_entry_bytes)
         if reason or producer is None or not producer.cache:

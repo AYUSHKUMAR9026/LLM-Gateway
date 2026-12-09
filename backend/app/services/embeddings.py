@@ -84,16 +84,23 @@ class SentenceTransformerEmbedder:
             raise asyncio.QueueFull
         self.pending += 1
         started = time.perf_counter()
-        future = asyncio.get_running_loop().run_in_executor(self.executor, self._encode, text)
+        submitted = self.executor.submit(self._encode, text)
+        future = asyncio.wrap_future(submitted)
 
         def completed(task: asyncio.Future[list[float]]) -> None:
             self.pending -= 1
-            self.latencies.append((time.perf_counter() - started) * 1000)
             if not task.cancelled():
+                self.latencies.append((time.perf_counter() - started) * 1000)
                 task.exception()  # A timed-out caller does not orphan an eventual worker error.
 
         future.add_done_callback(completed)
-        return await asyncio.shield(future)
+        try:
+            return await asyncio.shield(future)
+        except asyncio.CancelledError:
+            # Deadlined jobs still waiting for a worker no longer need CPU time.
+            # A running job keeps its slot until the worker actually finishes.
+            submitted.cancel()
+            raise
 
     async def close(self) -> None:
         await asyncio.to_thread(self.executor.shutdown, wait=True, cancel_futures=True)

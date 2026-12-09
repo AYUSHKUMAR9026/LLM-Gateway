@@ -64,6 +64,7 @@ def policy(
     request: ChatRequest, mode: str, scope: str, model_cache: bool, control: str, settings: Settings
 ) -> CachePolicy:
     raw = request.cache_input
+    modalities = raw.get("modalities")
     control = control.strip().lower()
     if control not in ("", "no-cache", "no-store", "bypass"):
         logging.getLogger("gateway").warning("unknown_cache_control")
@@ -76,7 +77,7 @@ def policy(
     elif any(raw.get(k) for k in ("tools", "functions", "tool_choice", "function_call")):
         reason = "tools_present"
     elif any(
-        m.role == "tool" or r.get("tool_calls") or r.get("function_call")
+        m.role == "tool" or r.get("tool_calls") or r.get("function_call") or r.get("tool_call_id")
         for m, r in zip(
             request.messages, raw.get("messages", [{}] * len(request.messages)), strict=True
         )
@@ -96,7 +97,7 @@ def policy(
         reason = "multiple_choices"
     elif raw.get("logprobs") or raw.get("top_logprobs"):
         reason = "logprobs"
-    elif raw.get("audio") or "audio" in raw.get("modalities", []):
+    elif raw.get("audio") or (modalities is not None and modalities != ["text"]):
         reason = "audio"
     elif request.temperature is None:
         reason = "temperature_missing"

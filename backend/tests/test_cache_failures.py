@@ -122,6 +122,22 @@ async def test_lookup_deadline_and_threshold(cache: Any) -> None:
             ),
         ):
             assert (await cache.lookup(state(cache))).hit == hit
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch(
+            "app.services.cache.CacheRepository.nearest", new=AsyncMock(return_value=(row, 0.95))
+        ),
+        patch("sqlalchemy.orm.SessionTransaction.commit", side_effect=RuntimeError),
+    ):
+        result = await cache.lookup(state(cache))
+        assert not result.hit and result.reason == "lookup_error"
+
+
+async def test_uncanonicalizable_input_is_skipped(cache: Any) -> None:
+    request = ChatRequest(**BODY, response_format={"unsupported": float("nan")})
+    result = cache.eligible(request, cache.test_context, True, "")
+    assert result.reason == "uncanonicalizable_request"
+    assert not result.policy.lookup and not result.policy.store
 
 
 async def test_corrupt_and_guard(cache: Any) -> None:
@@ -182,6 +198,9 @@ async def test_store_errors_and_queue(cache: Any) -> None:
     with patch.object(cache, "enqueue") as enqueue:
         cache.delivered(result, entry.response, uuid4(), producer, False, None)
         cache.delivered(result, entry.response, uuid4(), producer, True, RuntimeError())
+        assert result.reason == "response_error"
+        cache.delivered(result, None, uuid4(), producer, True, None)
+        assert result.reason == "response_incomplete"
         assert not enqueue.called
         cache.delivered(
             result,
@@ -214,7 +233,10 @@ async def test_background_cleanup_and_startup_failure(settings: Settings) -> Non
             service.redis.batcher, "prewarm", new=AsyncMock(side_effect=ConnectionError)
         ):
             await service.start()
-        await asyncio.sleep(0.02)
+        for _ in range(100):
+            if service.counters["cleanup_errors"]:
+                break
+            await asyncio.sleep(0.05)
         assert service.counters["embedder_startup_errors"] == 1
         assert service.redis.counters["startup_errors"] == 1
         assert service.counters["cleanup_errors"] > 0

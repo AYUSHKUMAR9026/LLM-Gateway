@@ -1,6 +1,6 @@
 import asyncio
 import math
-import time
+from threading import Event
 from typing import Any
 from unittest.mock import patch
 
@@ -33,6 +33,10 @@ async def test_normalized_lru() -> None:
 
 
 async def test_workers_load_bounds_and_loop(settings: Settings) -> None:
+    loop = asyncio.get_running_loop()
+    running = asyncio.Event()
+    can_finish = Event()
+
     class Vector:
         def tolist(self) -> list[float]:
             return [1.0] * 384
@@ -41,8 +45,10 @@ async def test_workers_load_bounds_and_loop(settings: Settings) -> None:
         def __init__(self, *args: Any, **kw: Any) -> None:
             assert kw["local_files_only"] and kw["device"] == "cpu"
 
-        def encode(self, *args: Any, **kw: Any) -> Vector:
-            time.sleep(0.03)
+        def encode(self, text: str, **kw: Any) -> Vector:
+            if text == "one":
+                loop.call_soon_threadsafe(running.set)
+                assert can_finish.wait(5)
             return Vector()
 
     class Torch:
@@ -61,17 +67,24 @@ async def test_workers_load_bounds_and_loop(settings: Settings) -> None:
     with patch("app.services.embeddings.importlib.import_module", side_effect=[Torch, Module]):
         await embedder.start()
     one = asyncio.create_task(embedder.embed("one"))
-    two = asyncio.create_task(embedder.embed("two"))
-    await asyncio.sleep(0.001)
-    with pytest.raises(asyncio.QueueFull):
-        await embedder.embed("full")
-    one.cancel()
-    await asyncio.gather(one, return_exceptions=True)
-    assert embedder.pending == 2
-    assert await two
-    await asyncio.sleep(0.001)
-    assert embedder.pending == 0 and len(embedder.latencies) == 2
-    await embedder.close()
+    try:
+        await asyncio.wait_for(running.wait(), 5)
+        two = asyncio.create_task(embedder.embed("two"))
+        await asyncio.sleep(0)
+        with pytest.raises(asyncio.QueueFull):
+            await embedder.embed("full")
+        two.cancel()
+        await asyncio.gather(two, return_exceptions=True)
+        assert embedder.pending == 1
+        one.cancel()
+        await asyncio.gather(one, return_exceptions=True)
+        assert embedder.pending == 1
+        can_finish.set()
+        assert await embedder.embed("three")
+        assert embedder.pending == 0 and len(embedder.latencies) == 2
+    finally:
+        can_finish.set()
+        await embedder.close()
 
 
 @pytest.mark.real_embedder

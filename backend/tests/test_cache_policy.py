@@ -88,6 +88,7 @@ def test_text_parts_preserved_in_key() -> None:
         ({"logprobs": True}, "logprobs"),
         ({"audio": {"voice": "v"}}, "audio"),
         ({"modalities": ["audio"]}, "audio"),
+        ({"modalities": 42}, "audio"),
         ({"temperature": None}, "temperature_missing"),
         ({"temperature": 1}, "temperature_too_high"),
         ({"messages": [{"role": "user", "content": "x" * 8193}]}, "input_too_long"),
