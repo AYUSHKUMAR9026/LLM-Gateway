@@ -1587,8 +1587,9 @@ a stop chunk, optional original usage chunk and `[DONE]`, without artificial del
 `redis-cache` is a physically separate Redis instance with allkeys-lru and a configurable
 memory cap, no AOF/RDB. The accounting Redis must never evict ledger keys. Compressed JSON
 holds response and metadata; expiry is checked in both Redis TTL and payload. Exact hits add
-one GET before delivery and no database query. Semantic misses add one embedding and two SQL
-statements (transaction-local HNSW/deadline settings, then top-1 query), never another Redis
+one GET before delivery and no database query. Semantic misses add one embedding and two application SQL
+statements (transaction-local HNSW/deadline settings, then top-1 query), plus the existing
+SQLAlchemy pool's `SELECT 1` pre-ping on a reused connection, never another Redis
 read. Disabled caching adds zero cache I/O. Admission/settlement retain their existing one-call
 budgets. Background writes and semantic hit touches are outside these request-path counts.
 

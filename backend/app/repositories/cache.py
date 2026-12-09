@@ -78,11 +78,11 @@ class CacheRepository:
         )
         return {row[0]: row[1] for row in rows}
 
-    async def touch(self, tenant: UUID, identity: UUID) -> None:
+    async def touch(self, tenant: UUID, identity: UUID, hits: int = 1) -> None:
         await self.session.execute(
             update(CacheEntry)
             .where(CacheEntry.id == identity, CacheEntry.tenant_id == tenant)
-            .values(hit_count=CacheEntry.hit_count + 1, last_hit_at=datetime.now(UTC))
+            .values(hit_count=CacheEntry.hit_count + hits, last_hit_at=datetime.now(UTC))
         )
 
     async def cleanup(self, batch: int, maximum: int) -> int:

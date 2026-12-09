@@ -139,9 +139,11 @@ async def load(client: Any, key: str, count: int, kind: str) -> dict[str, Any]:
             payload["messages"] = [{"role": "user", "content": "hello  world"}]
         async with gate:
             before = time.perf_counter()
-            response = await client.post(
-                "/v1/chat/completions", json=payload, headers={"Authorization": "Bearer " + key}
-            )
+            headers = {"Authorization": "Bearer " + key}
+            if kind == "semantic":
+                # Keep a fail-open miss from changing subsequent requests into exact hits.
+                headers["X-Gateway-Cache-Control"] = "no-store"
+            response = await client.post("/v1/chat/completions", json=payload, headers=headers)
             samples.append(
                 {
                     "latency_ms": (time.perf_counter() - before) * 1000,
@@ -253,6 +255,12 @@ async def main(args: argparse.Namespace) -> None:
                         client, key.key, 1, "exact" if kind in ("exact", "semantic") else "miss"
                     )
                     await client.post("/_benchmark/drain")
+                if kind == "semantic":
+                    await load(client, key.key, 1, "semantic")
+                    await client.post("/_benchmark/drain")
+                if kind in ("exact", "semantic"):
+                    await load(client, key.key, 20, kind)
+                    await client.post("/_benchmark/drain")
                 before = (await client.post("/_benchmark/drain")).json()
                 result = await load(client, key.key, 200, kind)
                 after = (await client.post("/_benchmark/drain")).json()
@@ -297,7 +305,7 @@ async def main(args: argparse.Namespace) -> None:
                 raw["probe"] = await run(ROOT, "semantic", "miss", 0)
                 return
             # Baseline and current both exercise the ledger; cold initialization excluded by warmup.
-            for case in ("disabled", "miss"):
+            for case in () if args.hits_only else ("disabled", "miss"):
                 for pair in range(5):
                     order = ["baseline", "current"] if pair % 2 == 0 else ["current", "baseline"]
                     for phase in order:
@@ -325,7 +333,7 @@ async def main(args: argparse.Namespace) -> None:
                     args.output.write_text(json.dumps(raw, indent=2))
                     print("hit", delay, kind, round(result["mean_ms"], 3), flush=True)
             raw["paired"] = {}
-            for case in ("disabled", "miss"):
+            for case in () if args.hits_only else ("disabled", "miss"):
                 differences = [
                     next(
                         t["mean_ms"]
@@ -358,6 +366,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--hits-only", action="store_true")
     parser.add_argument("--embedder", choices=["fake", "sentence-transformers"], default="fake")
     parser.add_argument("--source", type=Path, default=ROOT)
     parser.add_argument("--config", type=Path)

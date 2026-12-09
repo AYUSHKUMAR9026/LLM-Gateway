@@ -9,6 +9,7 @@ import platform
 import statistics
 import time
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -139,7 +140,7 @@ async def embeddings(config: Settings) -> dict[str, Any]:
     return result
 
 
-async def scaling(config: Settings) -> list[dict[str, Any]]:
+async def scaling(config: Settings, checkpoint: Path | None = None) -> list[dict[str, Any]]:
     database = Database(config)
     result = []
     tenants = [uuid4() for _ in range(10)]
@@ -231,6 +232,8 @@ async def scaling(config: Settings) -> list[dict[str, Any]]:
                 }
             )
             previous = total
+            if checkpoint is not None:
+                await asyncio.to_thread(checkpoint.write_text, json.dumps(result, indent=2))
             print("scaling", total, result[-1]["recall"], flush=True)
     finally:
         async with database.engine.begin() as connection:
@@ -253,6 +256,12 @@ async def main() -> None:
     result: dict[str, Any] = {
         "started_at": datetime.now(UTC).isoformat(),
         "platform": platform.platform(),
+        "python": platform.python_version(),
+        "cpu_count": os.cpu_count(),
+        "package_versions": {
+            name: version(name)
+            for name in ("torch", "sentence-transformers", "sqlalchemy", "asyncpg")
+        },
         "lookup_timeout_ms": config.cache_lookup_timeout_ms,
         "threshold": 0.95,
     }
@@ -261,7 +270,9 @@ async def main() -> None:
         result["embeddings"] = await embeddings(config)
         await asyncio.to_thread(output.write_text, json.dumps(result, indent=2))
         print("embeddings complete", flush=True)
-        result["scaling"] = await scaling(config)
+        result["scaling"] = await scaling(
+            config, output.with_name(output.stem + "-scaling-progress.json")
+        )
     finally:
         result["finished_at"] = datetime.now(UTC).isoformat()
         await asyncio.to_thread(output.write_text, json.dumps(result, indent=2))

@@ -30,6 +30,16 @@ def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONR
     report = getattr(request.state, "execution_report", None)
     if report is not None:
         headers.update(report.headers())
+    accounting = getattr(request.state, "accounting", None)
+    if accounting is not None:
+        if accounting.admission is not None:
+            headers.update(accounting.admission.headers)
+        if accounting.cache is not None:
+            headers.update(accounting.cache.headers())
+        else:
+            headers.update(
+                {"X-Gateway-Cache": "skip", "X-Gateway-Cache-Reason": "request_not_executed"}
+            )
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
     return JSONResponse(body, status_code=status, headers=headers)

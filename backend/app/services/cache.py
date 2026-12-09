@@ -394,10 +394,13 @@ class CacheService:
                 async with self.sessions.begin() as session:
                     repository = CacheRepository(session)
                     identities = await repository.upsert(records)
+                    hits: Counter[tuple[UUID, UUID]] = Counter()
                     for operation, _, record in batch:
                         record.id = identities.get(record.request_hash, record.id)
                         if operation == "hit" and record.mode == "semantic":
-                            await repository.touch(record.tenant_id, record.id)
+                            hits[(record.tenant_id, record.id)] += 1
+                    for (tenant, identity), count in hits.items():
+                        await repository.touch(tenant, identity, count)
             except Exception:
                 self.counters["writer_db_errors"] += 1
         for operation, result, record in batch:

@@ -69,7 +69,8 @@ def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> No
             assert rows[1].cost == rows[2].cost == 0
             assert rows[1].saved_tokens == first.json()["usage"]["total_tokens"]
             assert rows[1].saved_cost == rows[2].saved_cost == rows[0].cost > 0
-            assert len(list(await session.scalars(select(CacheEntry)))) == 1
+            entries = list(await session.scalars(select(CacheEntry)))
+            assert len(entries) == 1 and entries[0].hit_count == 2
 
     assert client.portal is not None
     client.portal.call(check)
@@ -175,6 +176,7 @@ def test_concurrent_upserts_and_mixed_hits(client: TestClient, auth: dict[str, s
             assert len(entries) == 1
             logs = list(await session.scalars(select(RequestLog)))
             assert len(logs) == 24
+            assert entries[0].hit_count == sum(r.cache_status.startswith("hit") for r in logs)
             assert all(
                 r.cost == 0 and r.total_tokens == 0
                 for r in logs
@@ -438,6 +440,19 @@ def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:
     ):
         response = client.post("/v1/chat/completions", headers=auth, json=BODY)
         assert response.status_code == 200
+
+
+def test_provider_errors_keep_cache_headers(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client)
+    failed = client.post(
+        "/v1/chat/completions", headers={**auth, "X-Mock-Failure": "bad_request"}, json=BODY
+    )
+    assert failed.status_code == 400 and failed.headers["X-Gateway-Cache"] == "miss"
+    flush(client)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
+        == "miss"
+    )
 
 
 def test_fallback_stores_one_result(client: TestClient, auth: dict[str, str]) -> None:
