@@ -21,15 +21,25 @@ jobs:
           docker compose up --detach --wait postgres redis redis-cache
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
-      - name: Require 90 percent execution and health coverage
+      - name: Require 90 percent coverage for execution, accounting, and cache modules
         working-directory: backend
         run: |
           python - <<'PY'
           import json
           data = json.load(open("coverage.json"))
-          for name in ("executor", "health", "balancing", "limits", "redis_runtime", "redis_batch", "redis_connection", "redis_metrics", "accounting", "auth", "invalidation", "budget_admin", "cache", "cache_policy", "cache_redis", "embeddings"):
-              summary = data["files"][f"app/services/{name}.py"]["summary"]
-              assert summary["percent_covered"] >= 90, (name, summary)
+          services = (
+              "executor", "health", "balancing", "limits", "redis_runtime", "redis_batch",
+              "redis_connection", "redis_metrics", "accounting", "auth", "invalidation",
+              "budget_admin", "cache", "cache_policy", "cache_redis", "embeddings",
+          )
+          cache_files = (
+              "app/api/cache_admin.py", "app/db/vector.py",
+              "app/repositories/cache.py", "app/repositories/cache_stats.py",
+          )
+          service_files = tuple(f"app/services/{name}.py" for name in services)
+          for filename in service_files + cache_files:
+              summary = data["files"][filename]["summary"]
+              assert summary["percent_covered"] >= 90, (filename, summary)
           PY
       - if: always()
         run: docker compose down

@@ -1,19 +1,29 @@
+import asyncio
+import json
+import runpy
+import sys
+from decimal import Decimal
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
+from conftest import TEST_KEY
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import select
 from starlette.applications import Starlette
+from test_limits import phase5_client
 
 from app.core.config import Settings
 from app.db.models import CacheEntry, RequestLog
 from app.main import create_app
 from app.schemas.chat import ChatRequest
+from app.services.accounting import RequestAccounting
 from app.services.cache import CacheService
 from app.services.cache_policy import keys
+
+__all__ = ["phase5_client"]
 
 BODY: dict[str, Any] = {
     "model": "mock-echo",
@@ -83,6 +93,8 @@ def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> No
         async with cast(Starlette, client.app).state.database.sessions() as session:
             rows = list(await session.scalars(select(RequestLog).order_by(RequestLog.created_at)))
             assert len(rows) == 3
+            assert [row.attempts for row in rows] == [1, 0, 0]
+            assert [row.cache_status for row in rows] == ["miss", "hit_exact", "hit_semantic"]
             assert rows[1].total_tokens == rows[2].total_tokens == 0
             assert rows[1].cost == rows[2].cost == 0
             assert rows[1].saved_tokens == first.json()["usage"]["total_tokens"]
@@ -119,6 +131,12 @@ def test_disabled_and_controls(client: TestClient, auth: dict[str, str]) -> None
         flush(client)
     hit = client.post("/v1/chat/completions", headers=auth, json=BODY)
     assert hit.headers["X-Gateway-Cache"] == "hit-exact"
+    no_store_hit = client.post(
+        "/v1/chat/completions",
+        headers={**auth, "X-Gateway-Cache-Control": "no-store"},
+        json=BODY,
+    )
+    assert no_store_hit.headers["X-Gateway-Cache"] == "hit-exact"
 
 
 def test_stream_semantic_hit(client: TestClient, auth: dict[str, str]) -> None:
@@ -133,6 +151,26 @@ def test_stream_semantic_hit(client: TestClient, auth: dict[str, str]) -> None:
     assert response.headers["X-Gateway-Cache"] == "hit-semantic"
     assert response.text.endswith("data: [DONE]\n\n")
     assert '"usage":{' not in response.text
+
+
+def test_stream_exceeding_cache_limit_is_still_delivered(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    enable(client, "exact")
+    app = cast(Starlette, client.app)
+    app.state.settings.cache_max_entry_bytes = 16
+    for _ in range(2):
+        response = client.post("/v1/chat/completions", headers=auth, json={**BODY, "stream": True})
+        assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
+        assert response.text.endswith("data: [DONE]\n\n")
+        flush(client)
+
+    async def reason() -> set[str | None]:
+        async with app.state.database.sessions() as session:
+            return set(await session.scalars(select(RequestLog.cache_skip_reason)))
+
+    assert client.portal is not None
+    assert client.portal.call(reason) == {"response_too_large"}
 
 
 def test_hit_settlement_and_rpm(client: TestClient, auth: dict[str, str]) -> None:
@@ -425,6 +463,96 @@ def test_cache_disabled_call_budget(client: TestClient, auth: dict[str, str]) ->
     assert row.database_queries == 1  # Cold auth only; no cache query.
     client.post("/v1/chat/completions", headers=auth, json=BODY)
     assert app.state.redis_metrics.recent[-1].database_queries == 0
+
+
+def test_default_semantic_mode_and_cli_opt_in(
+    client: TestClient,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    app = cast(Starlette, client.app)
+    settings.cache_default_mode = "semantic"
+    headers = {"Authorization": "Bearer " + settings.admin_token.get_secret_value()}
+    created = client.post(
+        "/admin/tenants", headers=headers, json={"name": "Default", "slug": "default"}
+    )
+    assert created.status_code == 201 and created.json()["cache_mode"] == "semantic"
+    assert app.state.cache._warmed
+
+    monkeypatch.setenv("DB_SCHEMA", settings.db_schema)
+    monkeypatch.setenv("DATABASE_URL", settings.database_url.get_secret_value())
+    monkeypatch.setenv("KEY_HASH_SECRET", settings.key_hash_secret.get_secret_value())
+    monkeypatch.setattr(sys, "argv", ["app.cli", "seed", "--semantic-cache"])
+    runpy.run_module("app.cli", run_name="__main__")
+    seed = json.loads(capsys.readouterr().out)
+    tenants = client.get("/admin/tenants", headers=headers).json()["data"]
+    assert next(t for t in tenants if t["id"] == seed["tenant_id"])["cache_mode"] == "semantic"
+
+
+def test_hard_budget_blocks_before_cache(phase5_client: TestClient, auth: dict[str, str]) -> None:
+    client = phase5_client
+    tenant = enable(client, "exact")
+    app = cast(Starlette, client.app)
+    model = app.state.gateway.models.models[0]
+    app.state.gateway.models.models[0] = model.model_copy(
+        update={"input_price_per_1m": Decimal("1"), "output_price_per_1m": Decimal("2")}
+    )
+    assert client.post("/v1/chat/completions", headers=auth, json=BODY).status_code == 200
+    flush(client)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
+        == "hit-exact"
+    )
+    headers = {"Authorization": "Bearer " + app.state.settings.admin_token.get_secret_value()}
+    assert (
+        client.put(
+            f"/admin/tenants/{tenant}/budget",
+            headers=headers,
+            json={"monthly_budget": "0.00000001", "enforcement": "hard"},
+        ).status_code
+        == 200
+    )
+    with patch.object(app.state.cache, "lookup", new=AsyncMock()) as lookup:
+        denied = client.post("/v1/chat/completions", headers=auth, json=BODY)
+        assert denied.status_code == 429, denied.text
+        assert denied.json()["error"]["code"] == "insufficient_quota"
+        lookup.assert_not_called()
+
+
+def test_gateway_deadline_applies_during_cache_lookup(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    enable(client, "exact")
+    app = cast(Starlette, client.app)
+    app.state.settings.request_deadline_seconds = 0.5
+
+    async def slow_lookup(*args: Any) -> None:
+        await asyncio.sleep(2)
+
+    with patch.object(app.state.cache, "lookup", side_effect=slow_lookup):
+        response = client.post("/v1/chat/completions", headers=auth, json=BODY)
+    assert response.status_code == 504
+    assert response.json()["error"]["code"] == "request_deadline_exceeded"
+
+
+def test_direct_gateway_stream_finishes_accounting(client: TestClient) -> None:
+    app = cast(Starlette, client.app)
+
+    async def stream() -> None:
+        context = await app.state.authenticator.authenticate(TEST_KEY)
+        request = ChatRequest(**BODY, stream=True)
+        accounting = RequestAccounting(app.state.usage_logger, context, uuid4(), request)
+        chunks = [
+            chunk
+            async for chunk in app.state.gateway.stream(
+                request, context=context, accounting=accounting
+            )
+        ]
+        assert chunks and accounting.finished
+
+    assert client.portal is not None
+    client.portal.call(stream)
 
 
 def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:

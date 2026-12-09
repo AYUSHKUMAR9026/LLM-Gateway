@@ -2,11 +2,18 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.providers.base import ProviderRequest
 from app.providers.mock import MockProvider
-from app.schemas.chat import ChatRequest, Message, NormalizedResponse, contains_calls
+from app.schemas.chat import (
+    ChatRequest,
+    Message,
+    NormalizedChunk,
+    NormalizedResponse,
+    contains_calls,
+)
 from app.services.cache_policy import KEY_VERSION, keys, policy, storable
 
 BODY: dict[str, Any] = {
@@ -176,3 +183,6 @@ def test_raw_input_is_private_and_tool_detection() -> None:
     assert NormalizedResponse.model_validate(data).cache_unsafe
     assert not contains_calls({"choices": None}, "message")
     assert not contains_calls({"choices": [{"message": None}]}, "message")
+    for model in (NormalizedResponse, NormalizedChunk):
+        with pytest.raises(ValidationError):
+            model.model_validate(None)

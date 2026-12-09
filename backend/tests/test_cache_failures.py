@@ -175,6 +175,23 @@ async def test_redis_guard_recovery(cache: Any) -> None:
     with patch.object(cache.redis.batcher, "execute_command", new=AsyncMock(return_value=b"ok")):
         assert await cache.redis.command("GET", "x") == b"ok"
         assert cache.redis.errors == 0
+    await cache.redis.batcher.close()
+    assert await cache.redis.command("GET", "x") is None
+    assert cache.redis.counters["errors"] == cache.settings.cache_error_threshold + 1
+
+
+async def test_admin_inventory_reports_partial_redis_scan(cache: Any) -> None:
+    with patch.object(
+        cache.redis,
+        "command",
+        new=AsyncMock(side_effect=[(1, [b"expired", b"corrupt"]), None, b"invalid", None]),
+    ):
+        stats = await cache.statistics(None, None, None, None)
+    assert stats["exact_only_storage"] == {
+        "entry_count": 0,
+        "total_size_bytes": 0,
+        "inventory_complete": False,
+    }
 
 
 async def test_store_errors_and_queue(cache: Any) -> None:
@@ -225,6 +242,7 @@ async def test_background_cleanup_and_startup_failure(settings: Settings) -> Non
     service = CacheService(db.sessions, config, RedisMetrics())
     with (
         patch.object(SentenceTransformerEmbedder, "start", new=AsyncMock(side_effect=RuntimeError)),
+        patch("sqlalchemy.ext.asyncio.AsyncSession.scalar", new=AsyncMock(side_effect=OSError)),
         patch(
             "app.services.cache.CacheRepository.cleanup", new=AsyncMock(side_effect=RuntimeError)
         ),
@@ -238,8 +256,17 @@ async def test_background_cleanup_and_startup_failure(settings: Settings) -> Non
                 break
             await asyncio.sleep(0.05)
         assert service.counters["embedder_startup_errors"] == 1
+        assert service.counters["lookup_startup_errors"] == 1
         assert service.redis.counters["startup_errors"] == 1
         assert service.counters["cleanup_errors"] > 0
         with patch.object(service, "flush", new=AsyncMock(side_effect=TimeoutError)):
             await service.close()
     await db.close()
+
+
+async def test_lookup_pool_warm_failure_can_recover(cache: Any) -> None:
+    with patch("sqlalchemy.ext.asyncio.AsyncEngine.connect", side_effect=OSError):
+        await cache.warm_lookup_pool()
+    assert cache.counters["lookup_pool_warm_errors"] == 1
+    await cache.warm_lookup_pool()
+    assert cache._warmed
