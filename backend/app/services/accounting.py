@@ -232,7 +232,9 @@ class RequestAccounting:
                 "cache_status": self.cache.status if self.cache else "skipped",
                 "cache_similarity": self.cache.similarity if self.cache else None,
                 "cache_entry_id": self.cache.entry.id if self.cache and self.cache.entry else None,
-                "cache_skip_reason": self.cache.reason if self.cache and not hit else None,
+                "cache_skip_reason": (self.cache.reason if self.cache else "request_not_executed")
+                if not hit
+                else None,
                 "saved_cost": self.cache.entry.original_cost
                 if self.cache and self.cache.entry
                 else None,

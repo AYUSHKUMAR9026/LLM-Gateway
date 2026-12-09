@@ -1,6 +1,8 @@
 """Build-time download only. Runtime uses local_files_only and offline environment."""
 
-from sentence_transformers import SentenceTransformer
+import importlib
+
+SentenceTransformer = importlib.import_module("sentence_transformers").SentenceTransformer
 
 model = SentenceTransformer(
     "sentence-transformers/all-MiniLM-L6-v2", device="cpu", trust_remote_code=False

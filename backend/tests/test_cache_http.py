@@ -39,7 +39,13 @@ def flush(client: TestClient) -> None:
 
 
 def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> None:
+    from decimal import Decimal
+
     enable(client)
+    registry = cast(Starlette, client.app).state.gateway.models
+    registry.models[0] = registry.models[0].model_copy(
+        update={"input_price_per_1m": Decimal("1"), "output_price_per_1m": Decimal("2")}
+    )
     first = client.post("/v1/chat/completions", headers=auth, json=BODY)
     assert first.status_code == 200, first.text
     assert first.headers["X-Gateway-Cache"] == "miss"
@@ -62,7 +68,7 @@ def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> No
             assert rows[1].total_tokens == rows[2].total_tokens == 0
             assert rows[1].cost == rows[2].cost == 0
             assert rows[1].saved_tokens == first.json()["usage"]["total_tokens"]
-            assert rows[1].saved_cost == rows[0].cost
+            assert rows[1].saved_cost == rows[2].saved_cost == rows[0].cost > 0
             assert len(list(await session.scalars(select(CacheEntry)))) == 1
 
     assert client.portal is not None
@@ -94,6 +100,90 @@ def test_disabled_and_controls(client: TestClient, auth: dict[str, str]) -> None
         flush(client)
     hit = client.post("/v1/chat/completions", headers=auth, json=BODY)
     assert hit.headers["X-Gateway-Cache"] == "hit-exact"
+
+
+def test_stream_semantic_hit(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client)
+    client.post("/v1/chat/completions", headers=auth, json=BODY)
+    flush(client)
+    response = client.post(
+        "/v1/chat/completions",
+        headers=auth,
+        json={**BODY, "stream": True, "messages": [{"role": "user", "content": "world hello"}]},
+    )
+    assert response.headers["X-Gateway-Cache"] == "hit-semantic"
+    assert response.text.endswith("data: [DONE]\n\n")
+    assert '"usage":{' not in response.text
+
+
+def test_hit_settlement_and_rpm(client: TestClient, auth: dict[str, str]) -> None:
+    from decimal import Decimal
+
+    tenant = enable(client)
+    app = cast(Starlette, client.app)
+    admin = {"Authorization": "Bearer " + app.state.settings.admin_token.get_secret_value()}
+    assert (
+        client.put(
+            f"/admin/tenants/{tenant}/rate-limits",
+            headers=admin,
+            json={"rpm_limit": 2, "tpm_limit": 10000},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            f"/admin/tenants/{tenant}/budget",
+            headers=admin,
+            json={"monthly_budget": "1", "enforcement": "hard"},
+        ).status_code
+        == 200
+    )
+    calls = app.state.limits.finish
+    with patch.object(app.state.limits, "finish", wraps=calls) as finish:
+        first = client.post("/v1/chat/completions", headers=auth, json=BODY)
+        assert first.status_code == 200
+        flush(client)
+        second = client.post("/v1/chat/completions", headers=auth, json=BODY)
+        assert second.headers["X-Gateway-Cache"] == "hit-exact"
+        flush(client)
+        args = finish.call_args_list[-1].args
+        assert args[1:] == (0, Decimal(0))
+        assert args[0].rate_reserved and args[0].budget_reserved
+    budget = client.get(f"/admin/tenants/{tenant}/budget", headers=admin).json()
+    assert Decimal(budget["reserved"]) == 0
+    denied = client.post("/v1/chat/completions", headers=auth, json=BODY)
+    assert denied.status_code == 429
+
+
+def test_concurrent_upserts_and_mixed_hits(client: TestClient, auth: dict[str, str]) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    enable(client)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        responses = list(
+            pool.map(
+                lambda _: client.post("/v1/chat/completions", headers=auth, json=BODY), range(24)
+            )
+        )
+    assert all(r.status_code == 200 for r in responses)
+    flush(client)
+    app = cast(Starlette, client.app)
+
+    async def check() -> None:
+        async with app.state.database.sessions() as session:
+            entries = list(await session.scalars(select(CacheEntry)))
+            assert len(entries) == 1
+            logs = list(await session.scalars(select(RequestLog)))
+            assert len(logs) == 24
+            assert all(
+                r.cost == 0 and r.total_tokens == 0
+                for r in logs
+                if r.cache_status.startswith("hit")
+            )
+        assert app.state.cache.counters["writer_db_errors"] == 0
+
+    assert client.portal is not None
+    client.portal.call(check)
 
 
 @pytest.mark.parametrize(
@@ -245,3 +335,143 @@ def test_noncacheable_http(
 
     assert client.portal is not None
     client.portal.call(check)
+
+
+def test_stats_filters_and_cache_validation(client: TestClient, auth: dict[str, str]) -> None:
+    tenant = enable(client, "exact", ttl=60, threshold=0.99)
+    client.post("/v1/chat/completions", headers=auth, json=BODY)
+    flush(client)
+    headers = {
+        "Authorization": "Bearer "
+        + cast(Starlette, client.app).state.settings.admin_token.get_secret_value()
+    }
+    for group in ("day", "model", "tenant"):
+        response = client.get(
+            "/admin/cache/stats",
+            headers=headers,
+            params={
+                "tenant_id": tenant,
+                "model": "mock-echo",
+                "from": "2020-01-01T00:00:00Z",
+                "to": "2099-01-01T00:00:00Z",
+                "group_by": group,
+            },
+        )
+        assert response.status_code == 200 and response.json()["entry_count"] == 1
+    for patch_body in (
+        {"mode": None},
+        {"scope": None},
+        {"ttl": 0},
+        {"threshold": 0.49},
+        {"mode": "unknown"},
+    ):
+        assert (
+            client.patch(
+                f"/admin/tenants/{tenant}/cache", headers=headers, json=patch_body
+            ).status_code
+            == 400
+        )
+    assert (
+        client.patch(
+            "/admin/tenants/00000000-0000-0000-0000-000000000000/cache",
+            headers=headers,
+            json={"mode": "exact"},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"/admin/tenants/{tenant}/cache", headers=headers, json={"ttl": None, "threshold": None}
+        ).status_code
+        == 200
+    )
+    import time
+
+    assert (
+        client.patch(f"/admin/tenants/{tenant}/cache", headers=headers, json={"ttl": 1}).status_code
+        == 200
+    )
+    expiry_body = {**BODY, "messages": [{"role": "user", "content": "expiry check"}]}
+    assert client.post("/v1/chat/completions", headers=auth, json=expiry_body).status_code == 200
+    flush(client)
+    time.sleep(1.05)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=expiry_body).headers[
+            "X-Gateway-Cache"
+        ]
+        == "miss"
+    )
+
+
+def test_cache_disabled_call_budget(client: TestClient, auth: dict[str, str]) -> None:
+    app = cast(Starlette, client.app)
+    with patch.object(
+        app.state.cache.redis, "command", new=AsyncMock(side_effect=AssertionError)
+    ) as command:
+        response = client.post("/v1/chat/completions", headers=auth, json=BODY)
+        assert response.status_code == 200
+        command.assert_not_called()
+    row = app.state.redis_metrics.recent[-1]
+    assert row.database_queries == 1  # Cold auth only; no cache query.
+    client.post("/v1/chat/completions", headers=auth, json=BODY)
+    assert app.state.redis_metrics.recent[-1].database_queries == 0
+
+
+def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client)
+    app = cast(Starlette, client.app)
+    with patch.object(
+        app.state.cache.redis.batcher,
+        "execute_command",
+        new=AsyncMock(side_effect=__import__("redis").exceptions.ConnectionError),
+    ):
+        for _ in range(5):
+            response = client.post(
+                "/v1/chat/completions",
+                headers={**auth, "X-Gateway-Cache-Control": "no-store"},
+                json=BODY,
+            )
+            assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
+        assert app.state.cache.redis.counters["guard_skipped"] >= 2
+    with patch(
+        "app.repositories.cache.CacheRepository.nearest", new=AsyncMock(side_effect=RuntimeError)
+    ):
+        response = client.post("/v1/chat/completions", headers=auth, json=BODY)
+        assert response.status_code == 200
+
+
+def test_fallback_stores_one_result(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client)
+    app = cast(Starlette, client.app)
+    app.state.settings.retry_base_delay_ms = 0
+    body = {**BODY, "model": "mock-primary"}
+    first = client.post("/v1/chat/completions", headers=auth, json=body)
+    assert first.status_code == 200 and int(first.headers["X-Gateway-Attempts"]) > 1
+    flush(client)
+    second = client.post("/v1/chat/completions", headers=auth, json=body)
+    assert second.headers["X-Gateway-Cache"] == "hit-exact"
+
+    async def check() -> None:
+        async with app.state.database.sessions() as session:
+            rows = list(await session.scalars(select(CacheEntry)))
+            assert len(rows) == 1
+            assert rows[0].model_alias == "mock-primary"
+            assert rows[0].original_model == "echo"
+
+    assert client.portal is not None
+    client.portal.call(check)
+
+
+def test_stream_failure_never_stored(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client)
+    failed = client.post(
+        "/v1/chat/completions",
+        headers={**auth, "X-Mock-Failure": "malformed_stream"},
+        json={**BODY, "stream": True},
+    )
+    assert "provider_error" in failed.text
+    flush(client)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
+        == "miss"
+    )

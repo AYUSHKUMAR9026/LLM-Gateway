@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     cache_max_entries_per_tenant: int = Field(default=10000, gt=0)
     cache_hnsw_ef_search: int = Field(default=200, ge=1, le=1000)
     cache_hnsw_max_scan_tuples: int = Field(default=100000, gt=0)
+    cache_db_pool_size: int = Field(default=20, ge=1, le=128)
     cache_embedder: Literal["sentence-transformers", "fake"] = "sentence-transformers"
     cache_embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     cache_model_path: Path = Path("/opt/models/all-MiniLM-L6-v2")

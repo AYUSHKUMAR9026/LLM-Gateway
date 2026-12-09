@@ -82,7 +82,7 @@ there is no endpoint to recover it. Old seed keys remain valid until revoked or 
 
 Migrations never run automatically, in dev or production. Run the explicit command above before
 seeding or using the API. The initial migration installs `vector` and creates the tables/indexes;
-embeddings and vector operations are not implemented. Migration privileges must permit extension
+Phase 6 adds vector-backed caching through migration `0005`. Migration privileges must permit extension
 creation. The API image runs as a non-root OS user; database privileges are independently configured.
 
 For local execution, start PostgreSQL, migrate with `uv run --directory backend alembic upgrade head`,
@@ -185,7 +185,7 @@ erDiagram
         numeric latency_ms
         numeric time_to_first_token_ms
         boolean stream
-        text cache_status "reserved, always null"
+        text cache_status "hit_exact / hit_semantic / miss / bypass / skipped"
         timestamptz created_at
         jsonb request_body "opt-in only"
         jsonb response_body "opt-in only"
@@ -653,9 +653,9 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 1. Foundation and unified gateway - complete.
 2. Multi-tenancy, API keys, request logging and cost tracking - complete.
 3. Retries, timeouts and fallback - complete.
-4. Load balancing and circuit breaker - implemented here.
-5. Rate limiting and budgets.
-6. Exact and semantic caching.
+4. Load balancing and circuit breaker - complete.
+5. Rate limiting and budgets (including Phase 5.1 performance work) - complete.
+6. Exact and semantic caching - implemented; qualification results below.
 7. Cache safety and invalidation.
 8. Model routing.
 9. Evaluation and quality-checked cascading.
@@ -665,11 +665,9 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 
 ## Deferred to later phases
 
-Rate limits/budgets; response caches,
-embeddings, cache invalidation; model routing policy; evaluations/cascades; metrics/tracing and
+Cache safety/calibration/invalidation; model routing policy; evaluations/cascades; metrics/tracing and
 Prometheus/Grafana; dashboard; broad benchmarking/production hardening; monthly log partitioning,
-retention automation, and durable logging. Redis is unused. The small auth lookup cache and narrow
-logging benchmark are explicit Phase 2 requirements, not implementations of later roadmap phases.
+retention automation, and durable logging. Phase-specific benchmarks verify the implemented phases.
 
 ## Phase 4 deployment health design
 
@@ -1091,7 +1089,7 @@ false during fail-open outages, so its zero placeholder spend must not be interp
 
 ### Deferred to later phases
 
-Caching (6), cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
+Cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
 and benchmarking features (12) are deferred. Phase 5 validation benchmarks are included only as
 verification. Circuit breaker state remains per-process. Auth invalidation is best-effort pub/sub
 with TTL fallback. Usage persistence, token estimates, crash accounting, and Redis AOF durability
@@ -1632,7 +1630,104 @@ reports storage metadata plus process-local queue/error/embedding diagnostics. E
 inventory scans are admin-only, may be incomplete during failures/concurrent expiry, and return
 no content. `GET /admin/usage` includes cache_hit_rate and saved_cost.
 
-Configuration and launch examples, performance qualification, and acceptance results follow
-as Phase 6 verification completes. Deferred to later phases: calibrated thresholds, risky-match
+Deferred to later phases: calibrated thresholds, risky-match
 rules, time-sensitivity detection, invalidation tooling, routing, evaluation and observability.
 No cache-content listing or invalidation API is introduced here.
+
+### Cache configuration
+
+All settings are environment variables; durations are seconds unless the name ends in `_MS`.
+Tenant `cache_mode` overrides `CACHE_DEFAULT_MODE` at creation, scope defaults to `tenant`,
+and nullable tenant TTL/threshold use the environment defaults. Existing tenants stay off.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `CACHE_DEFAULT_MODE` | `off` | New tenant default: off, exact, semantic |
+| `CACHE_REDIS_URL` | `redis://127.0.0.1:56380/0` | Disposable response cache, separate from ledger Redis |
+| `CACHE_REDIS_PREFIX` | `cache` | Namespace for versioned exact keys |
+| `CACHE_COMMAND_TIMEOUT` | `0.025` | Cache Redis command/connect deadline |
+| `CACHE_ERROR_THRESHOLD` | `3` | Failures before local guard opens |
+| `CACHE_COOLDOWN_SECONDS` | `1` | Local guard cooldown |
+| `CACHE_MAX_TEMPERATURE` | `0.2` | Explicit temperature ceiling |
+| `CACHE_MAX_ENTRY_BYTES` | `262144` | Maximum serialized response bytes; bounded stream accumulation |
+| `CACHE_DEFAULT_TTL_SECONDS` | `86400` | Entry lifetime, tenant-overridable (1–31536000) |
+| `CACHE_SIMILARITY_THRESHOLD` | `0.95` | Uncalibrated threshold, tenant-overridable (0.5–1) |
+| `CACHE_LOOKUP_TIMEOUT_MS` | `150` | Total Redis/embedding/vector lookup deadline |
+| `CACHE_WRITER_QUEUE_SIZE` | `10000` | Pending cache operations, drop when full |
+| `CACHE_WRITER_BATCH_SIZE` | `50` | Maximum operations per writer batch |
+| `CACHE_SHUTDOWN_TIMEOUT` | `10` | Maximum shutdown flush wait |
+| `CACHE_CLEANUP_INTERVAL` | `60` | Cleanup cadence |
+| `CACHE_CLEANUP_BATCH_SIZE` | `500` | Maximum expired and excess rows per cleanup pass each |
+| `CACHE_MAX_ENTRIES_PER_TENANT` | `10000` | Eventual semantic-row LRU cap; Redis uses memory eviction |
+| `CACHE_HNSW_EF_SEARCH` | `200` | HNSW candidate breadth |
+| `CACHE_HNSW_MAX_SCAN_TUPLES` | `100000` | Iterative scan work bound |
+| `CACHE_DB_POOL_SIZE` | `20` | Separate semantic lookup pool; writer uses existing DB pool |
+| `CACHE_EMBEDDER` | `sentence-transformers` | CPU MiniLM, or deterministic `fake` for tests/dev |
+| `CACHE_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Embedding-space identity stored with rows |
+| `CACHE_MODEL_PATH` | `/opt/models/all-MiniLM-L6-v2` | Baked local model directory; no runtime download |
+| `CACHE_EMBEDDING_WORKERS` | `1` | Dedicated CPU worker threads, 1–32 |
+| `CACHE_EMBEDDING_QUEUE_SIZE` | `64` | Pending embedding bound in addition to running workers |
+| `CACHE_EMBEDDING_LRU_SIZE` | `1024` | Recent text/vector entries; 0 disables |
+| `CACHE_EMBEDDING_MAX_CHARACTERS` | `8192` | Maximum characters per input message |
+| `CACHE_STREAM_CHUNK_CHARACTERS` | `64` | Cached SSE content chunk size |
+| `CACHE_REDIS_MAXMEMORY` | `256mb` | Compose cache Redis memory cap |
+| `CACHE_REDIS_PORT` | `56380` | Compose host port, loopback only |
+| `WITH_SEMANTIC` | `true` | Docker build argument; false excludes torch and model weights |
+
+The semantic pool is warmed at startup when semantic tenants exist and when admin enables
+semantic mode. Warming happens outside chat requests, avoids connection setup inside the 150 ms
+lookup budget, and adds up to `CACHE_DB_POOL_SIZE` database connections per process. Reserve
+PostgreSQL connection capacity accordingly. Embedding model changes require matching baked
+weights and a distinct model name; the database dimension is fixed at 384 in this phase.
+
+### Enable the demo cache
+
+These Docker commands work in bash and PowerShell:
+
+```sh
+docker compose up --build --detach --wait
+docker compose exec -T api alembic upgrade head
+docker compose exec -T api python -m app.cli seed --semantic-cache
+```
+
+Use the returned key. Bash:
+
+```bash
+export GATEWAY_TENANT_KEY='<returned key>'
+curl http://localhost:8000/v1/chat/completions \
+  -H "Authorization: Bearer $GATEWAY_TENANT_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"mock-echo","messages":[{"role":"user","content":"hello world"}],"temperature":0.1}'
+```
+
+PowerShell:
+
+```powershell
+$env:GATEWAY_TENANT_KEY = '<returned key>'
+$headers = @{ Authorization = "Bearer $env:GATEWAY_TENANT_KEY" }
+$body = @{ model = 'mock-echo'; messages = @(@{ role = 'user'; content = 'hello world' }); temperature = 0.1 } | ConvertTo-Json -Depth 5
+Invoke-WebRequest http://localhost:8000/v1/chat/completions -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Repeat after the background write finishes for `X-Gateway-Cache: hit-exact`. With semantic mode,
+changing the final message to a sufficiently similar prompt can yield `hit-semantic`; 0.95 does
+not guarantee that natural paraphrases hit. For streaming add `stream: true` and optionally
+`stream_options: {include_usage: true}`. A model entry can declare `cache: false` in `models.yaml`.
+
+For a light development image, bash: `WITH_SEMANTIC=false CACHE_EMBEDDER=fake docker compose up --build -d --wait`.
+PowerShell: `$env:WITH_SEMANTIC='false'; $env:CACHE_EMBEDDER='fake'; docker compose up --build -d --wait`.
+Fake embeddings establish deterministic functionality, not semantic quality.
+
+Use an administrator token to update an existing tenant:
+
+```bash
+curl -X PATCH "http://localhost:8000/admin/tenants/$TENANT_ID/cache" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"mode":"semantic","scope":"user","ttl":86400,"threshold":0.95}'
+```
+
+```powershell
+$adminHeaders = @{ Authorization = "Bearer $env:ADMIN_TOKEN" }
+$cacheSettings = @{ mode = 'semantic'; scope = 'user'; ttl = 86400; threshold = 0.95 } | ConvertTo-Json
+Invoke-RestMethod "http://localhost:8000/admin/tenants/$env:TENANT_ID/cache" -Method Patch -Headers $adminHeaders -ContentType 'application/json' -Body $cacheSettings
+Invoke-RestMethod 'http://localhost:8000/admin/cache/stats?group_by=model' -Headers $adminHeaders
+```

@@ -13,7 +13,7 @@ from test_logging import logs
 from test_tenants import app_of
 
 from app.core.config import Settings
-from app.db.models import RequestLog, Tenant
+from app.db.models import CacheEntry, RequestLog, Tenant
 from app.db.session import Database
 from app.main import create_app
 
@@ -33,6 +33,7 @@ async def test_disconnect_refunds_tokens_and_charges_partial_budget(
     async with database.sessions.begin() as session:
         tenant = (await session.scalars(select(Tenant))).one()
         tenant.monthly_budget = Decimal("1")
+        tenant.cache_mode = "semantic"
         identity = tenant.id
     await database.close()
     app = create_app(settings)
@@ -45,6 +46,7 @@ async def test_disconnect_refunds_tokens_and_charges_partial_budget(
                     **BODY,
                     "stream": True,
                     "max_tokens": 100,
+                    "temperature": 0.1,
                 }
             ).encode(),
             "more_body": False,
@@ -87,6 +89,7 @@ async def test_disconnect_refunds_tokens_and_charges_partial_budget(
         await asyncio.wait_for(app(scope, incoming.get, send), 5)
         assert disconnected
         await state.usage_logger.flush()
+        await state.cache.flush()
         keys = [
             key
             async for key in state.redis.client.scan_iter(
@@ -96,6 +99,7 @@ async def test_disconnect_refunds_tokens_and_charges_partial_budget(
         counter = await state.redis.client.hgetall(keys[0])
         assert counter["reserved"] == "0" and int(counter["spend"]) > 0
         async with state.database.sessions() as session:
+            assert list(await session.scalars(select(CacheEntry))) == []
             rows = list(await session.scalars(select(RequestLog)))
         if logging_enabled:
             assert len(rows) == 1 and rows[0].usage_estimated

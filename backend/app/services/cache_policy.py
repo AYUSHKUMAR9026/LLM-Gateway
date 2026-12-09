@@ -82,7 +82,15 @@ def policy(
         )
     ):
         reason = "tool_results"
-    elif any(not isinstance(m.content, str) for m in request.messages):
+    elif any(
+        not isinstance(m.content, str)
+        and (
+            not isinstance(m.content, list)
+            or not m.content
+            or any(p.get("type") != "text" or not isinstance(p.get("text"), str) for p in m.content)
+        )
+        for m in request.messages
+    ):
         reason = "non_text_content"
     elif raw.get("n", 1) != 1:
         reason = "multiple_choices"

@@ -42,7 +42,10 @@ def service(request: Request) -> AdminService:
 
 @router.post("/tenants", status_code=201)
 async def create_tenant(data: TenantCreate, request: Request) -> TenantView:
-    return await service(request).create_tenant(data)
+    result = await service(request).create_tenant(data)
+    if result.cache_mode == "semantic":
+        await request.app.state.cache.warm_lookup_pool()
+    return result
 
 
 @router.get("/tenants")
@@ -74,7 +77,10 @@ async def create_key(tenant_id: UUID, data: KeyCreate, request: Request) -> KeyC
 
 @router.patch("/tenants/{tenant_id}/cache")
 async def update_cache(tenant_id: UUID, data: TenantCachePatch, request: Request) -> TenantView:
-    return await service(request).update_cache(tenant_id, data)
+    result = await service(request).update_cache(tenant_id, data)
+    if result.cache_mode == "semantic":
+        await request.app.state.cache.warm_lookup_pool()
+    return result
 
 
 @router.get("/tenants/{tenant_id}/keys")

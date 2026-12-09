@@ -64,7 +64,7 @@ class CacheRepository:
         if not records:
             return {}
         unique = {(r["tenant_id"], r["scope_key"], r["request_hash"]): r for r in records}
-        statement = insert(cast(Table, CacheEntry.__table__)).values(list(unique.values()))
+        statement = insert(cast(Table, CacheEntry.__table__))
         statement = statement.on_conflict_do_update(
             constraint="uq_cache_request",
             set_={
@@ -74,7 +74,7 @@ class CacheRepository:
             },
         )
         rows = await self.session.execute(
-            statement.returning(CacheEntry.request_hash, CacheEntry.id)
+            statement.returning(CacheEntry.request_hash, CacheEntry.id), list(unique.values())
         )
         return {row[0]: row[1] for row in rows}
 

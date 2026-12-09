@@ -13,11 +13,12 @@ from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
+from sqlalchemy import select, text
 
 from app.core.auth import AuthContext
 from app.core.config import Settings
-from app.db.models import CacheEntry
-from app.db.session import SessionFactory
+from app.db.models import CacheEntry, Tenant
+from app.db.session import Database, SessionFactory
 from app.repositories.cache import CacheRepository
 from app.schemas.chat import ChatRequest, NormalizedResponse
 from app.services.cache_policy import CachePolicy, keys, policy, storable
@@ -148,6 +149,16 @@ class CacheService:
         guard: MatchGuard | None = None,
     ) -> None:
         self.sessions, self.settings = sessions, settings
+        self.lookup_database = Database(
+            settings.model_copy(
+                update={
+                    "db_pool_size": settings.cache_db_pool_size,
+                    "db_max_overflow": 0,
+                }
+            )
+        )
+        self._warm_lock = asyncio.Lock()
+        self._warmed = False
         self.redis = CacheRedis(settings, metrics)
         self.raw_embedder = embedder or (
             FakeEmbedder()
@@ -165,6 +176,15 @@ class CacheService:
 
     async def start(self) -> None:
         await self.redis.start()
+        try:
+            async with self.sessions() as session:
+                semantic = await session.scalar(
+                    select(Tenant.id).where(Tenant.cache_mode == "semantic").limit(1)
+                )
+            if semantic is not None:
+                await self.warm_lookup_pool()
+        except Exception:
+            self.counters["lookup_startup_errors"] += 1
         if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
             try:
                 await self.raw_embedder.start()
@@ -173,6 +193,24 @@ class CacheService:
                 logging.getLogger("gateway").warning("embedding_model_unavailable")
         self.writer = asyncio.create_task(self._write_loop(), name="cache-writer")
         self.cleaner = asyncio.create_task(self._cleanup_loop(), name="cache-cleanup")
+
+    async def warm_lookup_pool(self) -> None:
+        async with self._warm_lock:
+            if self._warmed:
+                return
+            connections = []
+            try:
+                for _ in range(self.settings.cache_db_pool_size):
+                    connection = await self.lookup_database.engine.connect()
+                    connections.append(connection)
+                await asyncio.gather(
+                    *(connection.execute(text("SELECT 1")) for connection in connections)
+                )
+                self._warmed = True
+            except Exception:
+                self.counters["lookup_pool_warm_errors"] += 1
+            finally:
+                await asyncio.gather(*(connection.close() for connection in connections))
 
     def redis_key(self, key: str) -> str:
         return self.settings.cache_redis_prefix + ":" + key
@@ -222,7 +260,7 @@ class CacheService:
                 if result.policy.semantic:
                     result.embedding_attempted = True
                     result.embedding = await self.embedder.embed(result.request.messages[-1].text)
-                    async with self.sessions.begin() as session:
+                    async with self.lookup_database.sessions.begin() as session:
                         match = await CacheRepository(session).nearest(
                             result.context.tenant_id,
                             result.policy.scope_key,
@@ -472,3 +510,4 @@ class CacheService:
         if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
             await self.raw_embedder.close()
         await self.redis.close()
+        await self.lookup_database.close()

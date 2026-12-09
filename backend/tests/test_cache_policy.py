@@ -55,6 +55,16 @@ def test_versioned_keys_and_context() -> None:
     assert keys(multi, tenant, "")[1] != fingerprint
 
 
+def test_text_parts_preserved_in_key() -> None:
+    tenant = uuid4()
+    parts = ChatRequest(
+        **{**BODY, "messages": [{"role": "user", "content": [{"type": "text", "text": "Hello"}]}]}
+    )
+    assert policy(parts, "exact", "tenant", True, "", Settings()).lookup
+    plain = ChatRequest(**{**BODY, "messages": [{"role": "user", "content": "Hello"}]})
+    assert keys(parts, tenant, "")[0] != keys(plain, tenant, "")[0]
+
+
 @pytest.mark.parametrize(
     "change,reason",
     [

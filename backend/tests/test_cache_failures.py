@@ -88,6 +88,42 @@ async def test_lookup_failures(cache: Any, error: Exception, counter: str, reaso
     assert not result.hit and result.reason == reason and cache.counters[counter] == 1
 
 
+async def test_lookup_deadline_and_threshold(cache: Any) -> None:
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    async def slow_embed(text: str) -> list[float]:
+        await asyncio.sleep(1)
+        return [1.0] * 384
+
+    cache.settings.cache_lookup_timeout_ms = 5
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch.object(cache.embedder, "embed", side_effect=slow_embed),
+    ):
+        assert (await cache.lookup(state(cache))).reason == "lookup_timeout"
+    cache.settings.cache_lookup_timeout_ms = 150
+    entry = record(cache)
+    row = SimpleNamespace(
+        **{
+            **entry.model_dump(),
+            "request_hash": "different-exact-key",
+            "response": entry.response.model_dump(mode="json"),
+            "created_at": datetime.fromtimestamp(entry.created, UTC),
+            "expires_at": datetime.fromtimestamp(entry.expires, UTC),
+        }
+    )
+    for similarity, hit in ((0.949, False), (0.95, True), (0.951, True)):
+        with (
+            patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+            patch(
+                "app.services.cache.CacheRepository.nearest",
+                new=AsyncMock(return_value=(row, similarity)),
+            ),
+        ):
+            assert (await cache.lookup(state(cache))).hit == hit
+
+
 async def test_corrupt_and_guard(cache: Any) -> None:
     with pytest.raises(ValueError):
         decode(zlib.compress(b"x" * 10000), 1)
