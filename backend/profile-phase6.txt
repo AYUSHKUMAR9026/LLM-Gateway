@@ -1,0 +1,101 @@
+Tue Dec  8 18:14:24 2026    /tmp/profile.pstat
+
+         2091111 function calls (2037869 primitive calls) in 4.260 seconds
+
+   Ordered by: internal time
+   List reduced from 3892 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+    538/1    0.563    0.001    0.000    0.000 {method 'get' of '_queue.SimpleQueue' objects}
+      142    0.182    0.001    0.182    0.001 {built-in method builtins.compile}
+   427/42    0.113    0.000    0.586    0.014 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1636(_execute_clauseelement)
+      812    0.085    0.000    0.093    0.000 /tmp/current/app/services/cache_redis.py:35(command)
+1437/1038    0.082    0.000    0.111    0.000 /app/.venv/lib/python3.12/site-packages/asyncpg/connection.py:426(_get_statement)
+   131/80    0.073    0.001    1.569    0.020 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1172(_commit_impl)
+       75    0.069    0.001    0.070    0.001 /app/.venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:140(__init__)
+  3217/64    0.065    0.000    3.208    0.050 {method 'switch' of 'greenlet.greenlet' objects}
+   427/42    0.065    0.000    0.676    0.016 /app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:517(_execute_on_connection)
+     1198    0.064    0.000    0.065    0.000 /app/.venv/lib/python3.12/site-packages/asyncpg/connection.py:320(execute)
+  685/650    0.061    0.000    0.410    0.001 {method 'recv_into' of '_socket.socket' objects}
+      508    0.048    0.000    0.067    0.000 /app/.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:982(_create_ssl_connection)
+      676    0.044    0.000    0.046    0.000 /app/.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:254(__do_execute)
+13452/13395    0.043    0.000    0.044    0.000 {built-in method __new__ of type object at 0x7730cd50e9e0}
+    13419    0.037    0.000    0.096    0.000 /app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/coercions.py:314(expect)
+171086/171079    0.037    0.000    0.048    0.000 {built-in method builtins.isinstance}
+  394/365    0.036    0.000    1.395    0.004 {method 'sendall' of '_socket.socket' objects}
+   229/47    0.031    0.000    2.711    0.058 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3313(raw_connection)
+      896    0.031    0.000    0.072    0.000 /app/.venv/lib/python3.12/site-packages/asyncpg/connection.py:2035(_do_execute)
+ 3906/427    0.030    0.000    0.056    0.000 /app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/cache_key.py:221(_gen_cache_key)
+   156310    0.025    0.000    0.037    0.000 /tmp/current/app/services/embeddings.py:25(<genexpr>)
+    69842    0.022    0.000    0.024    0.000 {method 'get' of 'dict' objects}
+     2791    0.021    0.000   13.984    0.005 /tmp/current/app/services/gateway.py:175(complete)
+     1004    0.021    0.000    0.021    0.000 /usr/local/lib/python3.12/json/encoder.py:205(iterencode)
+        1    0.020    0.020    0.020    0.020 {method 'load_verify_locations' of '_ssl._SSLContext' objects}
+     1019    0.020    0.000    0.021    0.000 {method 'to_json' of 'pydantic_core._pydantic_core.SchemaSerializer' objects}
+     3354    0.020    0.000   19.752    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:167(greenlet_spawn)
+      416    0.019    0.000    0.027    0.000 /app/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py:461(send)
+     2391    0.018    0.000   11.933    0.005 /tmp/current/app/services/cache.py:207(lookup)
+  674/668    0.018    0.000    0.025    0.000 {method 'settimeout' of '_socket.socket' objects}
+     1430    0.017    0.000    0.036    0.000 {built-in method builtins.sum}
+      406    0.017    0.000    0.095    0.000 /tmp/current/app/services/embeddings.py:24(normalized)
+   229/71    0.016    0.000    0.393    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:722(checkout)
+    87/17    0.016    0.000    0.988    0.058 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1545(invalidate)
+     1250    0.015    0.000    0.195    0.000 /app/.venv/lib/python3.12/site-packages/fastapi/routing.py:1864(_match)
+35376/34346    0.015    0.000    0.024    0.000 {built-in method builtins.hasattr}
+     2280    0.015    0.000    0.015    0.000 /usr/local/lib/python3.12/asyncio/timeouts.py:50(reschedule)
+      796    0.015    0.000    0.631    0.001 /tmp/current/app/core/request_id.py:18(__call__)
+   422/69    0.015    0.000    0.360    0.005 /app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:584(execute)
+     1611    0.014    0.000    0.244    0.000 /app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:515(_prepare_and_execute)
+
+
+Tue Dec  8 18:14:24 2026    /tmp/profile.pstat
+
+         2091111 function calls (2037869 primitive calls) in 4.260 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3892 to 1113 due to restriction <'cache|sqlalchemy'>
+   List reduced from 1113 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     3354    0.020    0.000   19.752    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:167(greenlet_spawn)
+     2433    0.009    0.000   14.150    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:424(execute)
+     2385    0.012    0.000   12.981    0.005 /tmp/current/app/services/gateway.py:140(_cached)
+     2391    0.018    0.000   11.933    0.005 /tmp/current/app/services/cache.py:207(lookup)
+     1985    0.011    0.000   10.090    0.005 /tmp/current/app/repositories/cache.py:19(nearest)
+ 1017/148    0.010    0.000    6.678    0.045 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:93(_go)
+      586    0.002    0.000    5.858    0.010 /app/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:1798(go)
+      362    0.002    0.000    5.240    0.014 /app/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:1884(__aexit__)
+   131/80    0.002    0.000    4.195    0.052 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2641(commit)
+   131/80    0.002    0.000    4.105    0.051 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2758(_do_commit)
+  224/156    0.003    0.000    4.078    0.026 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/util.py:129(__exit__)
+   131/80    0.001    0.000    3.794    0.047 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2733(_connection_commit_impl)
+   131/80    0.004    0.000    3.708    0.046 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1309(commit)
+   433/93    0.003    0.000    3.486    0.037 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2102(_connection_for_bind)
+   433/93    0.006    0.000    3.327    0.036 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1154(_connection_for_bind)
+   229/47    0.002    0.000    3.298    0.070 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3288(connect)
+   230/47    0.013    0.000    3.142    0.067 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:135(__init__)
+   229/47    0.031    0.000    2.711    0.058 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3313(raw_connection)
+   131/80    0.073    0.001    1.569    0.020 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1172(_commit_impl)
+    87/17    0.002    0.000    1.217    0.072 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2251(_handle_dbapi_exception)
+    87/17    0.001    0.000    1.000    0.059 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:724(invalidate)
+    87/17    0.016    0.000    0.988    0.058 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1545(invalidate)
+   427/42    0.004    0.000    0.734    0.017 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1420(execute)
+      112    0.000    0.000    0.694    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:536(scalars)
+   427/42    0.065    0.000    0.676    0.016 /app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:517(_execute_on_connection)
+   427/42    0.113    0.000    0.586    0.014 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1636(_execute_clauseelement)
+       86    0.001    0.000    0.564    0.007 /tmp/current/app/repositories/cache.py:63(upsert)
+   229/47    0.003    0.000    0.494    0.011 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:455(connect)
+   229/47    0.003    0.000    0.468    0.010 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1333(_checkout)
+   431/26    0.005    0.000    0.395    0.015 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2313(execute)
+   433/26    0.014    0.000    0.393    0.015 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2141(_execute_internal)
+   229/71    0.016    0.000    0.393    0.006 /app/.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:722(checkout)
+   421/68    0.002    0.000    0.367    0.005 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:963(do_execute)
+   196/26    0.003    0.000    0.363    0.014 /app/.venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:331(orm_execute_statement)
+   422/69    0.015    0.000    0.360    0.005 /app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:584(execute)
+      203    0.001    0.000    0.317    0.002 /tmp/current/app/services/cache.py:137(encode)
+   421/46    0.012    0.000    0.307    0.007 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1895(_exec_single_context)
+   430/45    0.002    0.000    0.307    0.007 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1836(_execute_context)
+       18    0.000    0.000    0.271    0.015 /app/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:788(_deliver_insertmanyvalues_batches)
+       18    0.001    0.000    0.271    0.015 /app/.venv/lib/python3.12/site-packages/sqlalchemy/sql/compiler.py:5673(_deliver_insertmanyvalues_batches)
+
+
