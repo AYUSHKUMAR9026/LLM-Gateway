@@ -1,4 +1,4 @@
-# LLM Gateway - Phase 6
+# LLM Gateway - Phase 6.1
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
@@ -1680,7 +1680,7 @@ and nullable tenant TTL/threshold use the environment defaults. Existing tenants
 | `CACHE_EMBEDDER` | `sentence-transformers` | CPU MiniLM, or deterministic `fake` for tests/dev |
 | `CACHE_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Embedding-space identity stored with rows |
 | `CACHE_MODEL_PATH` | `/opt/models/all-MiniLM-L6-v2` | Baked local model directory; no runtime download |
-| `CACHE_EMBEDDING_WORKERS` | `1` | Dedicated CPU worker threads, 1–32 |
+| `CACHE_EMBEDDING_WORKERS` | auto | Dedicated CPU workers. See Phase 6.1 CPU sizing |
 | `CACHE_EMBEDDING_QUEUE_SIZE` | `64` | Pending embedding bound in addition to running workers |
 | `CACHE_EMBEDDING_LRU_SIZE` | `1024` | Recent text/vector entries; 0 disables |
 | `CACHE_EMBEDDING_MAX_CHARACTERS` | `8192` | Maximum characters per input message |
@@ -1884,3 +1884,103 @@ To label the raw HTTP output with its source commit, set `P6_REVISION` to `git r
 and pass `--env P6_REVISION` to the HTTP `docker exec` command. For bash use
 `export P6_REVISION="$(git rev-parse HEAD)"`. For PowerShell use
 `$env:P6_REVISION = git rev-parse HEAD`.
+
+## Phase 6.1 semantic lookup performance
+
+Redis exact lookup still runs first. After a Redis miss, semantic admission estimates
+the remaining service time of the running batch, outstanding work and time for a forward
+pass. A lookup that cannot fit the embedding budget continues to the provider immediately
+with `embedder_busy` recorded on the miss. Each accepted lookup has separate embedding
+and vector timers under the existing overall deadline. The vector budget includes pool
+acquisition and the transaction. When it expires, cancellation cleanup runs on its own
+bounded task. An OS scheduling or event-loop stall can delay timer delivery.
+
+Lookup embeddings take priority over store embeddings. The writer reuses a completed
+lookup vector. An idle, closed embedder can compute a missing store vector at low priority.
+Expired lookups with unfinished inference skip semantic storage, and their responses
+can still populate Redis. The queue removes cancelled work before inference and discards
+results from abandoned in-flight jobs. Dedicated inference threads keep the CPU work
+off the event loop. Micro-batches preserve input order and dispatch at the earliest of
+the window, the batch size limit, and the latest estimated start for any pending deadline.
+The embedding LRU folds whitespace and case for ASCII inputs to uncased MiniLM. Exact
+keys, semantic fingerprints, and request text retain their original representation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Closed: Successful lookup resets failure streak
+    Closed --> Open: Consecutive sheds, timeouts or errors reach threshold
+    Open --> Open: Skip semantic lookups during cooldown
+    Open --> HalfOpen: Cooldown expires and a lookup takes a probe slot
+    HalfOpen --> Closed: All probes succeed and reset cooldown
+    HalfOpen --> Open: A probe fails and doubles cooldown up to cap
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CACHE_SEMANTIC_MAX_WAIT_MS` | 40 | Queue wait plus inference budget |
+| `CACHE_SEMANTIC_VECTOR_TIMEOUT_MS` | 35 | Pool acquisition and vector-query budget |
+| `CACHE_SEMANTIC_GUARD_FAILURES` | 8 | Consecutive degradation events required to open the guard |
+| `CACHE_SEMANTIC_GUARD_WINDOW_MS` | 1,000 | Window for the consecutive event count |
+| `CACHE_SEMANTIC_GUARD_COOLDOWN_MS` | 100 | First cooldown |
+| `CACHE_SEMANTIC_GUARD_MAX_MS` | 1,600 | Cooldown ceiling |
+| `CACHE_SEMANTIC_GUARD_PROBES` | 1 | Half-open probe allowance |
+| `CACHE_EMBEDDING_INTRAOP_THREADS` | 1 | Torch intra-op threads |
+| `CACHE_EMBEDDING_INTEROP_THREADS` | 1 | Torch inter-op threads per process |
+| `CACHE_EMBED_BATCH_WINDOW_MS` | 3 | Maximum scheduled collection window |
+| `CACHE_EMBED_BATCH_MAX` | 8 | Maximum texts per forward pass |
+
+The API takes the lower of CPU affinity and the cgroup v2 CPU quota. Automatic sizing
+reserves capacity for the API and caps embedding workers at two. A one-core container
+shares that core. For multiple API processes, each process has its own model, queue,
+guard and worker budget. Start with one intra-op and one inter-op thread. Size workers
+across processes against the container's effective cores and validate against the
+expected prompt lengths and arrival rate.
+
+`GET /admin/cache/stats` reports process-local attempts, completions, sheds, timeouts,
+errors, skipped stores, queue depth, abandoned work, a lookup-duration histogram, and
+stage percentiles. Request logs retain `embedder_busy`, `embedder_guard_open`, and
+`lookup_timeout` on the applicable misses.
+
+### Baseline diagnosis
+
+The Docker Desktop Linux guest exposed 18 CPUs in its affinity mask and cpuset, with
+`cpu.max = max 100000` and zero cgroup throttling. The WSL2 guest reported about 7.47 GiB
+of memory. The API container set no tighter CPU or memory limit. Phase 6 used one embedding
+worker, one Torch intra-op thread, and nine inter-op threads with Torch 2.10.0+cpu.
+
+| Phase 6 C20 diagnostic stage | Samples | p50 ms | p95 ms | Max ms |
+| --- | ---: | ---: | ---: | ---: |
+| Full cache lookup | 200 | 151.36 | 451.42 | 465.13 |
+| Executor wait for jobs that started | 33 | 121.18 | 138.38 | 139.80 |
+| Inference for jobs that started | 33 | 49.48 | 128.82 | 379.42 |
+| Vector stage including pool acquisition | 10 | 23.34 | 32.16 | 36.14 |
+
+195 lookups timed out. The executor cancelled 167 queued jobs before they started. Zero
+jobs started after their lookup ended. Another 21 jobs finished after their caller stopped
+waiting, consuming 1.59 worker-seconds after the caller ended. The unbounded wait at admission,
+slow work under load, and timer scheduling jitter explain the long miss path.
+
+The unloaded CPU matrix covers one, two and four Torch threads, MiniLM's default
+256 tokens and the proposed 128-token cap, and batch sizes 1, 4, 8 and 16. Each configuration
+has 15 forward-pass samples. Larger mixed-length batches pad short texts to the longest
+text in the batch. The token cap changes embedding vectors for long inputs, so the
+gateway retains the model's original limit.
+
+Each cell shows per-text milliseconds and texts per second. The batch-one input
+is shorter than the mixed-length inputs in the larger batches.
+
+| Torch intra-op threads | Token cap | Batch 1 | Batch 4 | Batch 8 | Batch 16 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 256 | 17.07 / 58.59 | 66.18 / 15.11 | 70.93 / 14.10 | 97.25 / 10.28 |
+| 1 | 128 | 14.72 / 67.94 | 44.04 / 22.71 | 41.57 / 24.05 | 44.27 / 22.59 |
+| 2 | 256 | 12.03 / 83.10 | 45.79 / 21.84 | 47.18 / 21.20 | 60.16 / 16.62 |
+| 2 | 128 | 11.44 / 87.39 | 33.22 / 30.10 | 35.49 / 28.18 | 33.43 / 29.92 |
+| 4 | 256 | 14.42 / 69.36 | 41.37 / 24.17 | 46.09 / 21.70 | 65.87 / 15.18 |
+| 4 | 128 | 21.95 / 45.55 | 37.54 / 26.64 | 32.87 / 30.42 | 28.29 / 35.35 |
+
+The evaluated dynamic-int8 ONNX export gave 1.76–2.51× throughput across four batches
+on 200 texts per batch size. Mean cosine fidelity was 0.9426–0.9432 and minima were
+0.9069–0.9146. This export failed both fidelity gates, so Phase 6.1 retains Torch.
+See [CPU trials](backend/benchmark-phase61-cpu.json), [baseline trace](backend/benchmark-phase61-before.json),
+[shedding probe](backend/benchmark-phase61-shed.json), and [ONNX fidelity samples](backend/benchmark-phase61-onnx.json).

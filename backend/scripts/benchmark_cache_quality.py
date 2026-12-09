@@ -121,9 +121,9 @@ async def embeddings(config: Settings) -> dict[str, Any]:
                 "elapsed_seconds": elapsed,
                 "cpu_seconds": cpu_used,
                 "cpu_percent_one_core": 100 * cpu_used / elapsed,
-                "latency": percentiles(list(embedder.latencies)),
+                "latency": percentiles(list(embedder.scheduler.latencies)),
                 "loop_lag": percentiles(lag),
-                "samples_ms": list(embedder.latencies),
+                "samples_ms": list(embedder.scheduler.latencies),
                 "loop_lag_ms": lag,
             }
         )

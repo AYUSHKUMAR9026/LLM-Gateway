@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 SCRIPT = Path(__file__).resolve()
 ROOT = SCRIPT.parents[1]
@@ -101,6 +101,13 @@ def serve(args: argparse.Namespace) -> None:
         }
 
     app.add_api_route("/_benchmark/drain", drain, methods=["POST"])
+
+    async def mock_delay(milliseconds: float) -> None:
+        for provider in app.state.gateway.providers.values():
+            if hasattr(provider, "delay"):
+                provider.delay = milliseconds / 1000
+
+    app.add_api_route("/_benchmark/mock-delay", mock_delay, methods=["POST"])
     from scripts.benchmark_phase51 import measurement_loop
 
     profiler = None
@@ -278,6 +285,8 @@ async def main(args: argparse.Namespace) -> None:
                 assert tenant is not None
                 tenant.cache_mode = mode
             config.mock_latency_ms = delay
+            if args.phase61:
+                config.cache_embedder = args.embedder if mode == "semantic" else "fake"
             values = config.model_dump(mode="json")
             for name in (
                 "database_url",
@@ -305,10 +314,12 @@ async def main(args: argparse.Namespace) -> None:
                     await client.post("/_benchmark/drain")
                 if kind == "mixed":
                     seeds, prompts = mixed_prompts()
-                    for start in range(0, len(seeds) if mode != "off" else 0, 4):
-                        group = seeds[start : start + 4]
-                        await load(client, key.key, len(group), "seed", 1, group)
-                        await client.post("/_benchmark/drain")
+                    if mode != "off":
+                        await client.post("/_benchmark/mock-delay", params={"milliseconds": 0})
+                        for seed in seeds:
+                            await load(client, key.key, 1, "seed", 1, [seed])
+                            await client.post("/_benchmark/drain")
+                        await client.post("/_benchmark/mock-delay", params={"milliseconds": delay})
                 before = (await client.post("/_benchmark/drain")).json()
                 result = await load(client, key.key, 200, kind, concurrency, prompts)
                 after = (await client.post("/_benchmark/drain")).json()
@@ -337,10 +348,11 @@ async def main(args: argparse.Namespace) -> None:
                     }
                 )
                 if kind == "mixed":
+                    request_ids = [UUID(value) for value in wanted if value is not None]
                     async with db.sessions() as session:
                         cost = await session.scalar(
                             select(func.coalesce(func.sum(RequestLog.saved_cost), 0)).where(
-                                RequestLog.id.in_(wanted)
+                                RequestLog.id.in_(request_ids)
                             )
                         )
                         result["saved_cost"] = str(cost)

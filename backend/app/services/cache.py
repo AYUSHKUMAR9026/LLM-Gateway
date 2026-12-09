@@ -5,6 +5,7 @@ import logging
 import math
 import time
 import zlib
+from bisect import bisect_left
 from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -24,14 +25,15 @@ from app.schemas.chat import ChatRequest, NormalizedResponse
 from app.services.cache_policy import CachePolicy, keys, policy, storable
 from app.services.cache_redis import CacheRedis
 from app.services.cost import calculate_cost
+from app.services.embedding_queue import EmbedderBusy
 from app.services.embeddings import (
     Embedder,
-    EmbedderBusy,
     EmbeddingLRU,
     FakeEmbedder,
     SentenceTransformerEmbedder,
 )
 from app.services.redis_metrics import RedisMetrics
+from app.services.semantic_guard import SemanticGuard
 
 
 class CacheRecord(BaseModel):
@@ -168,6 +170,7 @@ class CacheService:
         )
         self.embedder = EmbeddingLRU(self.raw_embedder, settings.cache_embedding_lru_size)
         self.guard = guard or NoOpMatchGuard()
+        self.semantic_guard = SemanticGuard(settings)
         self.counters: Counter[str] = Counter()
         self.semantic_times: dict[str, deque[float]] = {
             name: deque(maxlen=1024) for name in ("lookup", "embed", "vector")
@@ -287,18 +290,27 @@ class CacheService:
         loop = asyncio.get_running_loop()
         text = result.request.messages[-1].text
         began = loop.time()
+        sample_start = time.perf_counter()
         embed_budget = min(self.settings.cache_semantic_max_wait_ms / 1000, deadline - began)
         try:
-            if isinstance(self.raw_embedder, SentenceTransformerEmbedder) and not (
-                self.embedder.contains(text)
-            ):
-                self.raw_embedder.admit(embed_budget * 1000)
+            if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
+                idle_probe = self.semantic_guard.state == "half_open" and not (
+                    self.raw_embedder.pending
+                )
+                if not idle_probe and not self.embedder.contains(text):
+                    self.raw_embedder.admit(embed_budget * 1000)
             async with asyncio.timeout(embed_budget):
-                result.embedding = await self.embedder.embed(text)
+                if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
+                    result.embedding = await self.embedder.embed(
+                        text, deadline=began + embed_budget
+                    )
+                else:
+                    result.embedding = await self.embedder.embed(text)
         finally:
-            self.semantic_times["embed"].append((loop.time() - began) * 1000)
+            self.semantic_times["embed"].append((time.perf_counter() - sample_start) * 1000)
 
         began = loop.time()
+        sample_start = time.perf_counter()
         vector_budget = min(self.settings.cache_semantic_vector_timeout_ms / 1000, deadline - began)
         if vector_budget <= 0 or len(self.vector_tasks) >= self.settings.cache_db_pool_size:
             raise TimeoutError
@@ -318,7 +330,7 @@ class CacheService:
             # A cancelled database transaction cleans up on its own bounded task.
             if not task.done():
                 task.cancel()
-            self.semantic_times["vector"].append((loop.time() - began) * 1000)
+            self.semantic_times["vector"].append((time.perf_counter() - sample_start) * 1000)
         if accepted is not None:
             result.entry, result.similarity, result.read_through = accepted
             result.status = "hit_exact" if result.read_through else "hit_semantic"
@@ -329,7 +341,10 @@ class CacheService:
             return result
         loop = asyncio.get_running_loop()
         started = loop.time()
+        sample_start = time.perf_counter()
         deadline = started + self.settings.cache_lookup_timeout_ms / 1000
+        ticket: int | None = None
+        outcome: bool | None = None
         try:
             async with asyncio.timeout_at(deadline):
                 blob = await self.redis.command("GET", self.redis_key(result.key))
@@ -345,28 +360,41 @@ class CacheService:
                 if result.policy.semantic:
                     result.embedding_attempted = True
                     self.counters["semantic_attempted"] += 1
+                    ticket = self.semantic_guard.acquire()
+                    if ticket is None:
+                        self.counters["semantic_shed"] += 1
+                        self.counters["semantic_guard_skips"] += 1
+                        result.reason = "embedder_guard_open"
+                        return result
                     await self._lookup_semantic(result, deadline)
                     self.counters["semantic_completed"] += 1
+                    outcome = True
         except TimeoutError:
+            outcome = False
             self.counters["lookup_timeouts"] += 1
             result.reason = "lookup_timeout"
             if result.embedding_attempted:
                 self.counters["semantic_timed_out"] += 1
         except EmbedderBusy:
+            outcome = False
             self.counters["semantic_shed"] += 1
             result.reason = "embedder_busy"
         except asyncio.QueueFull:
+            outcome = False
             self.counters["embedder_queue_full"] += 1
             self.counters["semantic_shed"] += 1
             result.reason = "embedder_busy"
         except Exception:
+            outcome = False
             self.counters["lookup_errors"] += 1
             result.reason = "lookup_error"
             if result.embedding_attempted:
                 self.counters["semantic_errored"] += 1
         finally:
+            if ticket is not None:
+                self.semantic_guard.record(ticket, outcome)
             if result.embedding_attempted:
-                self.semantic_times["lookup"].append((loop.time() - started) * 1000)
+                self.semantic_times["lookup"].append((time.perf_counter() - sample_start) * 1000)
         return result
 
     def enqueue(self, operation: str, result: CacheResult, record: CacheRecord) -> None:
@@ -430,15 +458,25 @@ class CacheService:
     async def _store_embedding(self, result: CacheResult) -> None:
         text = result.request.messages[-1].text
         await asyncio.sleep(0)
-        if (
-            isinstance(self.raw_embedder, SentenceTransformerEmbedder)
-            and self.raw_embedder.pending
-            and not self.embedder.contains(text)
-        ):
-            return
+        if not self.embedder.contains(text):
+            if result.reason == "lookup_timeout" or self.semantic_guard.state != "closed":
+                return
+            if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
+                if self.raw_embedder.pending:
+                    return
+                try:
+                    self.raw_embedder.admit(self.settings.cache_semantic_max_wait_ms)
+                except EmbedderBusy:
+                    return
         try:
-            async with asyncio.timeout(self.settings.cache_semantic_max_wait_ms / 1000):
-                result.embedding = await self.embedder.embed(text)
+            budget = self.settings.cache_semantic_max_wait_ms / 1000
+            async with asyncio.timeout(budget):
+                if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
+                    result.embedding = await self.embedder.embed(
+                        text, deadline=asyncio.get_running_loop().time() + budget, background=True
+                    )
+                else:
+                    result.embedding = await self.embedder.embed(text)
         except Exception:
             self.counters["store_embedding_errors"] += 1
 
@@ -537,8 +575,8 @@ class CacheService:
         stages = dict(self.semantic_times)
         embedder = self.raw_embedder
         if isinstance(embedder, SentenceTransformerEmbedder):
-            stages["queue_wait"] = embedder.queue_wait_ms
-            stages["inference"] = embedder.inference_ms
+            stages["queue_wait"] = embedder.scheduler.queue_wait_ms
+            stages["inference"] = embedder.scheduler.inference_ms
         results: dict[str, Any] = {}
         for stage, samples in stages.items():
             values = sorted(samples)
@@ -551,10 +589,32 @@ class CacheService:
             }
             if raw:
                 results[stage]["values_ms"] = list(samples)
+        bounds = (2, 5, 10, 20, 40, 75, 150)
+        buckets = [0] * (len(bounds) + 1)
+        for value in self.semantic_times["lookup"]:
+            buckets[bisect_left(bounds, value)] += 1
+        attempted = self.counters["semantic_attempted"]
         return {
             "stages": results,
-            "queue_depth": getattr(embedder, "pending", 0),
-            "embedding": dict(getattr(embedder, "counters", {})),
+            "lookup_histogram": {"upper_bounds_ms": bounds, "counts": buckets},
+            "attempted": attempted,
+            "completed": self.counters["semantic_completed"],
+            "shed": self.counters["semantic_shed"],
+            "shed_rate": self.counters["semantic_shed"] / attempted if attempted else 0,
+            "timed_out": self.counters["semantic_timed_out"],
+            "errored": self.counters["semantic_errored"],
+            "store_skipped": self.counters["semantic_store_skipped"],
+            "queue_depth": embedder.scheduler.queued
+            if isinstance(embedder, SentenceTransformerEmbedder)
+            else 0,
+            "embedding": dict(embedder.scheduler.counters)
+            if isinstance(embedder, SentenceTransformerEmbedder)
+            else {},
+            "guard_state": self.semantic_guard.state,
+            "guard_retry_after_ms": max(
+                0.0, self.semantic_guard.reopen_at - self.semantic_guard.clock()
+            )
+            * 1000,
         }
 
     async def statistics(
@@ -592,7 +652,11 @@ class CacheService:
                     size += len(row.response.model_dump_json().encode())
             if not cursor:
                 break
-        values = sorted(getattr(self.raw_embedder, "latencies", []))
+        values = (
+            sorted(self.raw_embedder.scheduler.latencies)
+            if isinstance(self.raw_embedder, SentenceTransformerEmbedder)
+            else []
+        )
         return {
             "exact_only_storage": {
                 "entry_count": count,

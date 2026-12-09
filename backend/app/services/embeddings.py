@@ -4,13 +4,14 @@ import asyncio
 import hashlib
 import importlib
 import math
+import os
 import re
-import time
-from collections import Counter, OrderedDict, deque
-from concurrent.futures import ThreadPoolExecutor
+from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Protocol
 
 from app.core.config import Settings
+from app.services.embedding_queue import EmbeddingQueue
 
 DIMENSION = 384
 
@@ -21,8 +22,16 @@ class Embedder(Protocol):
     async def embed(self, text: str) -> list[float]: ...
 
 
-class EmbedderBusy(Exception):
-    """The pending work is unlikely to fit in this lookup's budget."""
+def available_cpus() -> int:
+    affinity = getattr(os, "sched_getaffinity", None)
+    capacity = len(affinity(0)) if affinity is not None else os.cpu_count() or 1
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        if quota != "max":
+            capacity = min(capacity, int(quota) // int(period))
+    except (OSError, ValueError, ZeroDivisionError):
+        pass
+    return max(1, capacity)
 
 
 def normalized(vector: list[float]) -> list[float]:
@@ -49,25 +58,31 @@ class SentenceTransformerEmbedder:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.model_name = settings.cache_embedding_model
-        self.executor = ThreadPoolExecutor(
-            max_workers=settings.cache_embedding_workers, thread_name_prefix="embedding-cpu"
+        self.workers = settings.cache_embedding_workers or min(
+            2, max(1, (available_cpus() - 1) // settings.cache_embedding_intraop_threads)
+        )
+        self.scheduler = EmbeddingQueue(
+            self._encode_many,
+            workers=self.workers,
+            queue_size=settings.cache_embedding_queue_size,
+            batch_max=settings.cache_embed_batch_max,
+            batch_window_ms=settings.cache_embed_batch_window_ms,
+            initial_service_ms=settings.cache_semantic_max_wait_ms / 3,
         )
         self.model: Any = None
-        self.pending = 0
-        self.latencies: deque[float] = deque(maxlen=1000)
-        self.queue_wait_ms: deque[float] = deque(maxlen=1000)
-        self.inference_ms: deque[float] = deque(maxlen=1000)
-        self.counters: Counter[str] = Counter()
-        self.service_ms = settings.cache_semantic_max_wait_ms / 3
+
+    @property
+    def pending(self) -> int:
+        return self.scheduler.pending
 
     def admit(self, budget_ms: float) -> None:
-        waves = 1 + self.pending // self.settings.cache_embedding_workers
-        if self.service_ms * waves > budget_ms:
-            raise EmbedderBusy
+        self.scheduler.admit(budget_ms)
 
     def _load(self) -> None:
         torch = importlib.import_module("torch")
-        torch.set_num_threads(1)
+        torch.set_num_threads(self.settings.cache_embedding_intraop_threads)
+        if torch.get_num_interop_threads() != self.settings.cache_embedding_interop_threads:
+            torch.set_num_interop_threads(self.settings.cache_embedding_interop_threads)
         module = importlib.import_module("sentence_transformers")
         self.model = module.SentenceTransformer(
             str(self.settings.cache_model_path),
@@ -86,59 +101,24 @@ class SentenceTransformerEmbedder:
             [float(x) for x in self.model.encode(text, normalize_embeddings=True).tolist()]
         )
 
+    def _encode_many(self, texts: list[str]) -> list[list[float]]:
+        if len(texts) == 1:
+            return [self._encode(texts[0])]
+        if self.model is None:
+            raise RuntimeError("Embedding model unavailable")
+        vectors = self.model.encode(texts, batch_size=len(texts), normalize_embeddings=True)
+        return [normalized([float(x) for x in vector]) for vector in vectors.tolist()]
+
     async def start(self) -> None:
-        await asyncio.get_running_loop().run_in_executor(self.executor, self._load)
+        await asyncio.get_running_loop().run_in_executor(self.scheduler.executor, self._load)
 
-    async def embed(self, text: str) -> list[float]:
-        if (
-            self.pending
-            >= self.settings.cache_embedding_queue_size + self.settings.cache_embedding_workers
-        ):
-            raise asyncio.QueueFull
-        self.pending += 1
-        started = time.perf_counter()
-        worker_started: float | None = None
-        worker_ended: float | None = None
-        abandoned: float | None = None
-
-        def run() -> list[float]:
-            nonlocal worker_started, worker_ended
-            worker_started = time.perf_counter()
-            try:
-                return self._encode(text)
-            finally:
-                worker_ended = time.perf_counter()
-
-        submitted = self.executor.submit(run)
-        future = asyncio.wrap_future(submitted)
-
-        def completed(task: asyncio.Future[list[float]]) -> None:
-            self.pending -= 1
-            if worker_started is not None and worker_ended is not None:
-                service_ms = (worker_ended - worker_started) * 1000
-                self.queue_wait_ms.append((worker_started - started) * 1000)
-                self.inference_ms.append(service_ms)
-                self.service_ms = 0.8 * self.service_ms + 0.2 * service_ms
-                if abandoned is not None and worker_ended > abandoned:
-                    self.counters["abandoned_running"] += 1
-                    self.counters["abandoned_worker_ms"] += round((worker_ended - abandoned) * 1000)
-            if not task.cancelled():
-                self.latencies.append((time.perf_counter() - started) * 1000)
-                task.exception()  # A timed-out caller does not orphan an eventual worker error.
-
-        future.add_done_callback(completed)
-        try:
-            return await asyncio.shield(future)
-        except asyncio.CancelledError:
-            # Deadlined jobs still waiting for a worker no longer need CPU time.
-            # A running job keeps its slot until the worker actually finishes.
-            abandoned = time.perf_counter()
-            if submitted.cancel():
-                self.counters["abandoned_cancelled"] += 1
-            raise
+    async def embed(
+        self, text: str, *, deadline: float | None = None, background: bool = False
+    ) -> list[float]:
+        return await self.scheduler.submit(text, deadline=deadline, background=background)
 
     async def close(self) -> None:
-        await asyncio.to_thread(self.executor.shutdown, wait=True, cancel_futures=True)
+        await self.scheduler.close()
 
 
 class EmbeddingLRU:
@@ -148,16 +128,33 @@ class EmbeddingLRU:
         self.values: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 
     def contains(self, text: str) -> bool:
-        return text in self.values
+        return self.key(text) in self.values
 
-    async def embed(self, text: str) -> list[float]:
-        if text in self.values:
-            self.values.move_to_end(text)
-            return list(self.values[text])
-        result = normalized(await self.embedder.embed(text))
+    def key(self, text: str) -> str:
+        # Restrict this equivalence to the uncased MiniLM tokenizer and ASCII text.
+        if (
+            self.model_name == "sentence-transformers/all-MiniLM-L6-v2"
+            and text.isascii()
+            and all(ord(character) >= 32 or character in " \t\r\n" for character in text)
+        ):
+            return " ".join(text.lower().split())
+        return text
+
+    async def embed(
+        self, text: str, *, deadline: float | None = None, background: bool = False
+    ) -> list[float]:
+        key = self.key(text)
+        if key in self.values:
+            self.values.move_to_end(key)
+            return list(self.values[key])
+        if isinstance(self.embedder, SentenceTransformerEmbedder):
+            embedded = await self.embedder.embed(text, deadline=deadline, background=background)
+        else:
+            embedded = await self.embedder.embed(text)
+        result = normalized(embedded)
         if self.capacity:
-            self.values[text] = tuple(result)
-            self.values.move_to_end(text)
+            self.values[key] = tuple(result)
+            self.values.move_to_end(key)
             while len(self.values) > self.capacity:
                 self.values.popitem(last=False)
         return result

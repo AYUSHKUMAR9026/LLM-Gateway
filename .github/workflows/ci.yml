@@ -31,6 +31,7 @@ jobs:
               "executor", "health", "balancing", "limits", "redis_runtime", "redis_batch",
               "redis_connection", "redis_metrics", "accounting", "auth", "invalidation",
               "budget_admin", "cache", "cache_policy", "cache_redis", "embeddings",
+              "embedding_queue", "semantic_guard",
           )
           cache_files = (
               "app/api/cache_admin.py", "app/db/vector.py",

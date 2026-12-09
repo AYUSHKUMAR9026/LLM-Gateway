@@ -43,11 +43,15 @@ def varied_text(index: int) -> str:
     return lead + " Compare the current record to the original." * ((index * 17) % 32)
 
 
-def measure(output: Path, repeats: int) -> None:
+def measure(output: Path, repeats: int, short: bool) -> None:
     torch = importlib.import_module("torch")
     transformers = importlib.import_module("sentence_transformers")
     torch.set_num_threads(1)
-    result: dict[str, Any] = {"environment": environment(torch), "trials": []}
+    result: dict[str, Any] = {
+        "environment": environment(torch),
+        "profile": "short" if short else "varied",
+        "trials": [],
+    }
     config = Settings()
     model = transformers.SentenceTransformer(
         str(config.cache_model_path), device="cpu", local_files_only=True
@@ -59,7 +63,10 @@ def measure(output: Path, repeats: int) -> None:
         for length in (max_length, 128):
             model.max_seq_length = length
             for batch in (1, 4, 8, 16):
-                sample = [varied_text(i) for i in range(batch)]
+                sample = [
+                    f"How can I reset password for account number {i}?" if short else varied_text(i)
+                    for i in range(batch)
+                ]
                 model.encode(sample, batch_size=batch, normalize_embeddings=True)
                 times = []
                 for _ in range(repeats):
@@ -85,5 +92,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=15)
+    parser.add_argument("--short", action="store_true")
     args = parser.parse_args()
-    measure(args.output, args.repeats)
+    measure(args.output, args.repeats, args.short)

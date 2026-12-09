@@ -272,6 +272,33 @@ async def test_lookup_pool_warm_failure_can_recover(cache: Any) -> None:
     assert cache._warmed
 
 
+async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any) -> None:
+    cancelled = asyncio.Event()
+    release = asyncio.Event()
+
+    async def slow_query(*args: Any) -> None:
+        try:
+            await asyncio.sleep(1)
+        finally:
+            cancelled.set()
+            await release.wait()
+
+    cache.settings.cache_semantic_vector_timeout_ms = 10
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch.object(cache, "_read_semantic", side_effect=slow_query),
+    ):
+        try:
+            result = await asyncio.wait_for(cache.lookup(state(cache)), 0.5)
+            assert result.reason == "lookup_timeout" and result.embedding is not None
+            await asyncio.wait_for(cancelled.wait(), 0.5)
+            assert len(cache.vector_tasks) == 1
+            assert cache.counters["semantic_timed_out"] == 1
+            assert cache.performance()["stages"]["vector"]["samples"] == 1
+        finally:
+            release.set()
+
+
 async def test_shutdown_drains_inflight_cache_write(cache: Any) -> None:
     entered = asyncio.Event()
     release = asyncio.Event()

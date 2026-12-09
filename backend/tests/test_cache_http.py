@@ -22,6 +22,7 @@ from app.schemas.chat import ChatRequest
 from app.services.accounting import RequestAccounting
 from app.services.cache import CacheService
 from app.services.cache_policy import keys
+from app.services.embedding_queue import EmbedderBusy
 
 __all__ = ["phase5_client"]
 
@@ -576,6 +577,39 @@ def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:
     ):
         response = client.post("/v1/chat/completions", headers=auth, json=BODY)
         assert response.status_code == 200
+
+
+def test_embedder_overload_leaves_exact_hits_and_admission_intact(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    enable(client)
+    app = cast(Starlette, client.app)
+    app.state.settings.cache_semantic_guard_failures = 1
+    app.state.cache.semantic_guard.clock = lambda: 1.0
+    assert client.post("/v1/chat/completions", headers=auth, json=BODY).status_code == 200
+    flush(client)
+    headers = {**auth, "X-Gateway-Cache-Control": "no-store"}
+    with patch.object(
+        app.state.cache.embedder, "embed", new=AsyncMock(side_effect=EmbedderBusy)
+    ) as embed:
+        for prompt in ("different text", "another prompt"):
+            response = client.post(
+                "/v1/chat/completions",
+                headers=headers,
+                json={**BODY, "messages": [{"role": "user", "content": prompt}]},
+            )
+            assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
+        hit = client.post("/v1/chat/completions", headers=headers, json=BODY)
+        assert hit.status_code == 200 and hit.headers["X-Gateway-Cache"] == "hit-exact"
+        assert embed.await_count == 1
+    flush(client)
+
+    async def skip_reasons() -> set[str | None]:
+        async with app.state.database.sessions() as session:
+            return set(await session.scalars(select(RequestLog.cache_skip_reason)))
+
+    assert client.portal is not None
+    assert {"embedder_busy", "embedder_guard_open"} <= client.portal.call(skip_reasons)
 
 
 def test_unavailable_cache_redis_http(
