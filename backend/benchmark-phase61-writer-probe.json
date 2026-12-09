@@ -1,0 +1,6543 @@
+{
+  "started_at": "2026-12-09T14:40:29.249968+00:00",
+  "topology": "A",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+  "baseline_commit": "90976cc",
+  "current_revision": "phase61-writer-candidate",
+  "trials": [],
+  "notes": [
+    "200 requests, concurrency20; paired t interval df4; same session alternating order",
+    "HTTP embedder: sentence-transformers; model performance separately",
+    "Redis25ms; vector+embedding150ms; no timeout increases",
+    "Semantic hits use whitespace variants with identical tokenization; not a quality test"
+  ],
+  "probe": {
+    "samples": [
+      {
+        "latency_ms": 38.48882800048159,
+        "status": 200,
+        "cache": "miss",
+        "id": "3bee9583-ba8f-4c02-8dc0-4fa0afdbb4e8",
+        "enforced": true
+      },
+      {
+        "latency_ms": 38.95447400009289,
+        "status": 200,
+        "cache": "miss",
+        "id": "ad044e97-3cf8-4a50-8783-61565246d075",
+        "enforced": true
+      },
+      {
+        "latency_ms": 7.614077999278379,
+        "status": 200,
+        "cache": "miss",
+        "id": "3d449518-16be-48fa-b9a7-4147d534888e",
+        "enforced": true
+      },
+      {
+        "latency_ms": 7.263137999871105,
+        "status": 200,
+        "cache": "miss",
+        "id": "7a2ff61d-0e43-450f-8833-4be33ec0b2ec",
+        "enforced": true
+      },
+      {
+        "latency_ms": 70.49413599997933,
+        "status": 200,
+        "cache": "miss",
+        "id": "9081e8c2-bb15-47ed-b6eb-65da99f19dad",
+        "enforced": true
+      },
+      {
+        "latency_ms": 77.94798299983086,
+        "status": 200,
+        "cache": "miss",
+        "id": "3005fb15-bfed-4915-8334-75da8f6ae5f6",
+        "enforced": true
+      },
+      {
+        "latency_ms": 28.764628000317316,
+        "status": 200,
+        "cache": "miss",
+        "id": "b5c1bc59-b348-4ce9-99c0-848369f672e3",
+        "enforced": true
+      },
+      {
+        "latency_ms": 29.19546100019943,
+        "status": 200,
+        "cache": "miss",
+        "id": "5d5afb69-be76-47b9-81f5-53f3ca234e09",
+        "enforced": true
+      },
+      {
+        "latency_ms": 87.03050000076473,
+        "status": 200,
+        "cache": "miss",
+        "id": "7aee257b-f49e-477b-a8bb-8e8050330373",
+        "enforced": true
+      },
+      {
+        "latency_ms": 87.80141900024319,
+        "status": 200,
+        "cache": "miss",
+        "id": "113544f0-5b71-49f7-990f-4afa894cda71",
+        "enforced": true
+      },
+      {
+        "latency_ms": 87.47678600047948,
+        "status": 200,
+        "cache": "miss",
+        "id": "c65e8003-6693-4be3-994a-7eccee682ea6",
+        "enforced": true
+      },
+      {
+        "latency_ms": 88.96027199989476,
+        "status": 200,
+        "cache": "miss",
+        "id": "d898ce6f-4e15-448a-bbf6-24c351225327",
+        "enforced": true
+      },
+      {
+        "latency_ms": 88.72275199973956,
+        "status": 200,
+        "cache": "miss",
+        "id": "b0a44358-0fc9-4294-bb0f-9ec53fead913",
+        "enforced": true
+      },
+      {
+        "latency_ms": 88.49062100034644,
+        "status": 200,
+        "cache": "miss",
+        "id": "c6cf3b77-c9a0-4ef1-94c1-5a45ecec1d3c",
+        "enforced": true
+      },
+      {
+        "latency_ms": 87.77971299969067,
+        "status": 200,
+        "cache": "miss",
+        "id": "5ba61c6c-7c5b-43ce-b0b0-912b28e0dce1",
+        "enforced": true
+      },
+      {
+        "latency_ms": 103.85614799997711,
+        "status": 200,
+        "cache": "miss",
+        "id": "b33f04c9-45f9-40ca-bb57-08634317a6b3",
+        "enforced": true
+      },
+      {
+        "latency_ms": 102.22677799993107,
+        "status": 200,
+        "cache": "miss",
+        "id": "3ecda361-78c3-4fb9-ae24-d8ae53b686d8",
+        "enforced": true
+      },
+      {
+        "latency_ms": 100.79652599961264,
+        "status": 200,
+        "cache": "miss",
+        "id": "1b2766f1-8615-4a08-834b-4c5d533b6315",
+        "enforced": true
+      },
+      {
+        "latency_ms": 100.50867299923993,
+        "status": 200,
+        "cache": "miss",
+        "id": "ffc62ab9-fdb0-476e-a02e-3f6b8edb0216",
+        "enforced": true
+      },
+      {
+        "latency_ms": 99.64018699974986,
+        "status": 200,
+        "cache": "miss",
+        "id": "243e61d4-54a5-4ae2-82da-30f0f4e9b576",
+        "enforced": true
+      },
+      {
+        "latency_ms": 98.66762399997242,
+        "status": 200,
+        "cache": "miss",
+        "id": "e3411438-262c-4877-9675-5c8661870663",
+        "enforced": true
+      },
+      {
+        "latency_ms": 98.23044400036451,
+        "status": 200,
+        "cache": "miss",
+        "id": "454e5f03-4f24-40f3-a903-aa875186febc",
+        "enforced": true
+      },
+      {
+        "latency_ms": 98.04110400000354,
+        "status": 200,
+        "cache": "miss",
+        "id": "f02e64fb-5e51-414c-8b7e-8a75182c0221",
+        "enforced": true
+      },
+      {
+        "latency_ms": 97.88137400028063,
+        "status": 200,
+        "cache": "miss",
+        "id": "ec19ba71-bbae-44a5-8d5e-d952b483a2f2",
+        "enforced": true
+      },
+      {
+        "latency_ms": 38.73599500002456,
+        "status": 200,
+        "cache": "miss",
+        "id": "d463aad2-2156-4668-b44a-65f2bf13ba38",
+        "enforced": true
+      },
+      {
+        "latency_ms": 82.26609800021834,
+        "status": 200,
+        "cache": "miss",
+        "id": "86e6dc02-ed3c-4cd7-9bd0-af4900b8c20c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 75.40422399961244,
+        "status": 200,
+        "cache": "miss",
+        "id": "2691ad03-86de-4db2-9294-bd208f287ff2",
+        "enforced": false
+      },
+      {
+        "latency_ms": 73.55757499954052,
+        "status": 200,
+        "cache": "miss",
+        "id": "13a63b81-a365-460c-bd3c-418b6cd7c9e0",
+        "enforced": false
+      },
+      {
+        "latency_ms": 70.85487299991655,
+        "status": 200,
+        "cache": "miss",
+        "id": "8505b850-0af8-4cfb-aa1c-043237a1e8f9",
+        "enforced": false
+      },
+      {
+        "latency_ms": 73.16474499930337,
+        "status": 200,
+        "cache": "miss",
+        "id": "76643e9c-d17e-4d30-a3c3-e56dfe76de99",
+        "enforced": false
+      },
+      {
+        "latency_ms": 68.94737300081033,
+        "status": 200,
+        "cache": "miss",
+        "id": "2b0879cc-ac2e-4c43-8c79-2992367e12a8",
+        "enforced": false
+      },
+      {
+        "latency_ms": 91.63185599936696,
+        "status": 200,
+        "cache": "miss",
+        "id": "5e115de7-deb1-4f98-9953-ff4d9a95e31f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 68.2885719998012,
+        "status": 200,
+        "cache": "miss",
+        "id": "ac62e7ef-cfa9-49d0-a43b-07e3991c6f21",
+        "enforced": false
+      },
+      {
+        "latency_ms": 67.55530400005227,
+        "status": 200,
+        "cache": "miss",
+        "id": "9ca7e09b-4fb1-4191-9814-6cf46ec4cd84",
+        "enforced": false
+      },
+      {
+        "latency_ms": 54.72860700047022,
+        "status": 200,
+        "cache": "miss",
+        "id": "a80b236e-6b9d-4b02-8058-354a3265b0a3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 89.2482809995272,
+        "status": 200,
+        "cache": "miss",
+        "id": "1751c60c-2992-46ba-8ce5-c4a778289b39",
+        "enforced": false
+      },
+      {
+        "latency_ms": 68.23231899943494,
+        "status": 200,
+        "cache": "miss",
+        "id": "5048022d-b090-4af4-a660-8a351eb5cc5f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 90.90728099999978,
+        "status": 200,
+        "cache": "miss",
+        "id": "e29d4635-6f95-4f2e-9e35-ae0257e8519e",
+        "enforced": true
+      },
+      {
+        "latency_ms": 92.67772600014723,
+        "status": 200,
+        "cache": "miss",
+        "id": "74df2ab5-7b66-4d11-91b0-094bbc51285a",
+        "enforced": true
+      },
+      {
+        "latency_ms": 92.54643999975087,
+        "status": 200,
+        "cache": "miss",
+        "id": "ac012546-21f6-489d-b957-be352ff955c2",
+        "enforced": true
+      },
+      {
+        "latency_ms": 75.47020400033944,
+        "status": 200,
+        "cache": "miss",
+        "id": "1a6ee32e-74b1-4f94-a5d4-b033f2d45350",
+        "enforced": true
+      },
+      {
+        "latency_ms": 76.837880000312,
+        "status": 200,
+        "cache": "miss",
+        "id": "10499fb3-288c-42c6-9ef4-1c9d941e7e9e",
+        "enforced": true
+      },
+      {
+        "latency_ms": 76.11376800014114,
+        "status": 200,
+        "cache": "miss",
+        "id": "a47f5465-7d17-47d1-a2e9-3b9b9183e991",
+        "enforced": true
+      },
+      {
+        "latency_ms": 27.6895009992586,
+        "status": 200,
+        "cache": "miss",
+        "id": "5501018e-d028-4b0c-b644-8f60450c6662",
+        "enforced": false
+      },
+      {
+        "latency_ms": 32.88429600070231,
+        "status": 200,
+        "cache": "miss",
+        "id": "fc6fb693-07a3-4c24-aa82-4c7ed6103bc8",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.316666999780864,
+        "status": 200,
+        "cache": "miss",
+        "id": "36cfea7e-84ec-4ccb-9eeb-eacf0ca4cf03",
+        "enforced": false
+      },
+      {
+        "latency_ms": 41.3018760000341,
+        "status": 200,
+        "cache": "miss",
+        "id": "875d8732-9969-4f61-b030-d3da12eb22b4",
+        "enforced": false
+      },
+      {
+        "latency_ms": 112.90361600003962,
+        "status": 200,
+        "cache": "miss",
+        "id": "3bfba14f-1e88-41b9-a058-d5f2fc6a8ab5",
+        "enforced": false
+      },
+      {
+        "latency_ms": 43.41955300060363,
+        "status": 200,
+        "cache": "miss",
+        "id": "2c2e5d22-19df-4717-9949-7a7776dec8de",
+        "enforced": false
+      },
+      {
+        "latency_ms": 44.19512099957501,
+        "status": 200,
+        "cache": "miss",
+        "id": "39344503-b975-4c50-b54c-e8faad33ae7c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 28.953090999493725,
+        "status": 200,
+        "cache": "miss",
+        "id": "01f3b46d-e0a6-4776-bf7d-5bbdca2586ad",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.47545100041316,
+        "status": 200,
+        "cache": "miss",
+        "id": "0fc731e3-1e61-4036-ac1e-c90a33981861",
+        "enforced": false
+      },
+      {
+        "latency_ms": 40.65344399987225,
+        "status": 200,
+        "cache": "miss",
+        "id": "03ea81ac-bbdc-4059-a7ff-9ef3231e2dd5",
+        "enforced": false
+      },
+      {
+        "latency_ms": 42.53909700037184,
+        "status": 200,
+        "cache": "miss",
+        "id": "5a14ea18-e44e-4744-800a-96815cc28a3f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 42.430665000210865,
+        "status": 200,
+        "cache": "miss",
+        "id": "47201ee4-7962-477f-8021-d45003b54e08",
+        "enforced": false
+      },
+      {
+        "latency_ms": 119.34449299951666,
+        "status": 200,
+        "cache": "miss",
+        "id": "f5657561-ee37-45b8-a1ec-55715310168c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 43.40468999998848,
+        "status": 200,
+        "cache": "miss",
+        "id": "5dcdda31-0c70-4ed3-b34b-8b6f89c5fb22",
+        "enforced": false
+      },
+      {
+        "latency_ms": 48.73439299990423,
+        "status": 200,
+        "cache": "miss",
+        "id": "5a724d78-9544-4122-ae6d-acfbe986a010",
+        "enforced": false
+      },
+      {
+        "latency_ms": 70.75296800030628,
+        "status": 200,
+        "cache": "miss",
+        "id": "f8e038d0-851e-4041-a80a-f41852685e97",
+        "enforced": false
+      },
+      {
+        "latency_ms": 46.857467999871005,
+        "status": 200,
+        "cache": "miss",
+        "id": "bd8eaed0-74e0-4e76-af1e-b4fcbb58e874",
+        "enforced": false
+      },
+      {
+        "latency_ms": 48.48465699978988,
+        "status": 200,
+        "cache": "miss",
+        "id": "1a8c7196-56e6-4547-bc2c-d512cfa569b5",
+        "enforced": false
+      },
+      {
+        "latency_ms": 55.0465840005927,
+        "status": 200,
+        "cache": "miss",
+        "id": "cb747c8a-166a-404e-8841-fe1939dcf107",
+        "enforced": false
+      },
+      {
+        "latency_ms": 75.98260499980825,
+        "status": 200,
+        "cache": "miss",
+        "id": "d41a5266-dc2d-4b38-952a-247edfeef545",
+        "enforced": false
+      },
+      {
+        "latency_ms": 77.69608200032962,
+        "status": 200,
+        "cache": "miss",
+        "id": "f37947b0-fc24-4aae-899d-1c1180d0ddfa",
+        "enforced": false
+      },
+      {
+        "latency_ms": 24.201390999223804,
+        "status": 200,
+        "cache": "miss",
+        "id": "39506bb2-f4d2-4206-982d-9d244e9fade3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 58.4684549994563,
+        "status": 200,
+        "cache": "miss",
+        "id": "7c35a5ab-ef6c-4b46-8975-63e34c18cc5b",
+        "enforced": false
+      },
+      {
+        "latency_ms": 20.773417999407684,
+        "status": 200,
+        "cache": "miss",
+        "id": "6aa83138-86f5-49ae-afd2-68e81724553d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.372569000552176,
+        "status": 200,
+        "cache": "miss",
+        "id": "61ebc35b-906d-49f1-8bcd-c7cc36855283",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.858241000292765,
+        "status": 200,
+        "cache": "miss",
+        "id": "5a85edc5-e5c1-444e-bb1b-53df7c1fcbde",
+        "enforced": false
+      },
+      {
+        "latency_ms": 17.677042999821424,
+        "status": 200,
+        "cache": "miss",
+        "id": "a946234e-a9cc-4441-a41b-3f9ef65c3f40",
+        "enforced": false
+      },
+      {
+        "latency_ms": 20.996688999730395,
+        "status": 200,
+        "cache": "miss",
+        "id": "7385fa13-2cba-44ca-a4a2-3e1d26759ae1",
+        "enforced": false
+      },
+      {
+        "latency_ms": 22.780111000429315,
+        "status": 200,
+        "cache": "miss",
+        "id": "5b0652cc-3678-4799-92ee-4053843eadb1",
+        "enforced": false
+      },
+      {
+        "latency_ms": 26.756317999570456,
+        "status": 200,
+        "cache": "miss",
+        "id": "046d6767-7493-48d4-b86f-50e6d56ce9e2",
+        "enforced": false
+      },
+      {
+        "latency_ms": 12.978691999705916,
+        "status": 200,
+        "cache": "miss",
+        "id": "e7a3e55e-e8f6-4553-8542-50e8f8c117f4",
+        "enforced": false
+      },
+      {
+        "latency_ms": 34.234421999826736,
+        "status": 200,
+        "cache": "miss",
+        "id": "8e262edb-d652-4758-a58b-d1ee20295d48",
+        "enforced": false
+      },
+      {
+        "latency_ms": 25.445780999689305,
+        "status": 200,
+        "cache": "miss",
+        "id": "ab1323a9-a49b-460c-a67d-8e85aadb8e8e",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.80457099956402,
+        "status": 200,
+        "cache": "miss",
+        "id": "8d14a870-ca32-4784-a90d-c516d13b5bc3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 45.45017899999948,
+        "status": 200,
+        "cache": "miss",
+        "id": "50080291-bb88-4460-a687-77dac2754259",
+        "enforced": false
+      },
+      {
+        "latency_ms": 47.177161000035994,
+        "status": 200,
+        "cache": "miss",
+        "id": "0660d460-0453-4806-9f84-1917ba671fc3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 38.82220600007713,
+        "status": 200,
+        "cache": "miss",
+        "id": "49c84c3c-77cc-48df-94ef-f12bd2bee8d3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 51.658510000379465,
+        "status": 200,
+        "cache": "miss",
+        "id": "642b0309-f903-4598-b136-88844e19aada",
+        "enforced": false
+      },
+      {
+        "latency_ms": 41.72387200014782,
+        "status": 200,
+        "cache": "miss",
+        "id": "012d514a-8d34-431b-968a-5dfba4696277",
+        "enforced": false
+      },
+      {
+        "latency_ms": 45.83151299993915,
+        "status": 200,
+        "cache": "miss",
+        "id": "94301eb1-a487-49b5-bd50-80232219f782",
+        "enforced": false
+      },
+      {
+        "latency_ms": 24.08114999980171,
+        "status": 200,
+        "cache": "miss",
+        "id": "115a643f-52d7-4bf1-9ff5-2aff342cf380",
+        "enforced": false
+      },
+      {
+        "latency_ms": 47.12072599977546,
+        "status": 200,
+        "cache": "miss",
+        "id": "926a48c5-2905-4e38-8428-dab812634e3d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 42.449038999620825,
+        "status": 200,
+        "cache": "miss",
+        "id": "b017101b-a99c-47ec-a3ce-8431963aa528",
+        "enforced": false
+      },
+      {
+        "latency_ms": 32.35851200042816,
+        "status": 200,
+        "cache": "miss",
+        "id": "3b4c1d72-c407-487c-af9a-f2d7a26ea76f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 46.657677000439435,
+        "status": 200,
+        "cache": "miss",
+        "id": "6d248802-eb3c-4d17-8013-884fb7b1a6f2",
+        "enforced": false
+      },
+      {
+        "latency_ms": 52.93004600025597,
+        "status": 200,
+        "cache": "miss",
+        "id": "1d80cf59-d377-4719-96b6-5ae855ad6744",
+        "enforced": false
+      },
+      {
+        "latency_ms": 53.451804000360426,
+        "status": 200,
+        "cache": "miss",
+        "id": "0a827378-9653-4d33-9a32-6fe24c9ee5ca",
+        "enforced": false
+      },
+      {
+        "latency_ms": 41.14245600067079,
+        "status": 200,
+        "cache": "miss",
+        "id": "346e89e4-eaca-476d-a0b1-ea38f5be0129",
+        "enforced": false
+      },
+      {
+        "latency_ms": 62.89129000015237,
+        "status": 200,
+        "cache": "miss",
+        "id": "7ed64bfd-e0b2-4f9d-b3c6-47410fe58746",
+        "enforced": false
+      },
+      {
+        "latency_ms": 36.992454000028374,
+        "status": 200,
+        "cache": "miss",
+        "id": "f994a0d5-60e1-49a4-abb5-ce87e4740e7d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 22.68556599938165,
+        "status": 200,
+        "cache": "miss",
+        "id": "624df52f-7836-4013-82ef-2d77df7953ec",
+        "enforced": false
+      },
+      {
+        "latency_ms": 22.282827000708494,
+        "status": 200,
+        "cache": "miss",
+        "id": "2fac169f-4063-419b-b67b-47949e301a87",
+        "enforced": false
+      },
+      {
+        "latency_ms": 55.49340400011715,
+        "status": 200,
+        "cache": "miss",
+        "id": "47b083af-159e-4339-986a-e93b4d174c31",
+        "enforced": false
+      },
+      {
+        "latency_ms": 42.48439599996345,
+        "status": 200,
+        "cache": "miss",
+        "id": "c7b06deb-765c-4c57-8ee0-d783719731a6",
+        "enforced": false
+      },
+      {
+        "latency_ms": 27.958762000707793,
+        "status": 200,
+        "cache": "miss",
+        "id": "8fe1fa64-d576-48bc-8934-1363ca54ea1f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 13.662334000400733,
+        "status": 200,
+        "cache": "miss",
+        "id": "26130eed-9329-456b-871a-e944e3dfa055",
+        "enforced": false
+      },
+      {
+        "latency_ms": 12.119236999751593,
+        "status": 200,
+        "cache": "miss",
+        "id": "ff3ba2af-c19b-449e-a494-fd7b9559324f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 32.147226000233786,
+        "status": 200,
+        "cache": "miss",
+        "id": "de8d12c6-2500-45c8-a386-e0e1db40c669",
+        "enforced": false
+      },
+      {
+        "latency_ms": 22.97514800011413,
+        "status": 200,
+        "cache": "miss",
+        "id": "be39d5c4-299d-4ffa-b273-74781d374cab",
+        "enforced": false
+      },
+      {
+        "latency_ms": 300.4285860006348,
+        "status": 200,
+        "cache": "miss",
+        "id": "220459c4-f5ec-4e9f-8db2-c5d022783348",
+        "enforced": false
+      },
+      {
+        "latency_ms": 296.9928410002467,
+        "status": 200,
+        "cache": "miss",
+        "id": "18db13c8-e22d-4972-9a43-61c93d4fd187",
+        "enforced": false
+      },
+      {
+        "latency_ms": 300.5832050002937,
+        "status": 200,
+        "cache": "miss",
+        "id": "95603e82-bc06-4ac4-be6a-70ac9c3afcc1",
+        "enforced": false
+      },
+      {
+        "latency_ms": 290.4276339995704,
+        "status": 200,
+        "cache": "miss",
+        "id": "8365859e-54e8-4f99-a254-511e4258168c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 312.72910200004844,
+        "status": 200,
+        "cache": "miss",
+        "id": "2fa1324e-7b5c-4f2c-a8aa-8750cec3cdec",
+        "enforced": false
+      },
+      {
+        "latency_ms": 313.86155400014104,
+        "status": 200,
+        "cache": "miss",
+        "id": "4eede1da-135b-45a4-bc96-3836ee69f11a",
+        "enforced": false
+      },
+      {
+        "latency_ms": 332.34115800041764,
+        "status": 200,
+        "cache": "miss",
+        "id": "cdc565e3-238e-4738-9b99-b25cbbadb9ab",
+        "enforced": false
+      },
+      {
+        "latency_ms": 292.3770589995911,
+        "status": 200,
+        "cache": "miss",
+        "id": "5fa97156-2bf1-4236-9cf9-dcf958ef2e7b",
+        "enforced": false
+      },
+      {
+        "latency_ms": 304.18921199998294,
+        "status": 200,
+        "cache": "miss",
+        "id": "5366ac5b-8665-475b-821a-a6721b00ef00",
+        "enforced": false
+      },
+      {
+        "latency_ms": 305.6751659996735,
+        "status": 200,
+        "cache": "miss",
+        "id": "02912746-e3f8-4c81-a418-68c9d3918074",
+        "enforced": false
+      },
+      {
+        "latency_ms": 320.58435599992663,
+        "status": 200,
+        "cache": "miss",
+        "id": "a73d547f-7c42-49ce-a082-bb35e37d428f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 293.90596200028085,
+        "status": 200,
+        "cache": "miss",
+        "id": "a005dd37-4c59-48de-842b-6115c67ef0c8",
+        "enforced": false
+      },
+      {
+        "latency_ms": 308.38930000027176,
+        "status": 200,
+        "cache": "miss",
+        "id": "ca1fef1f-5d84-4866-aa72-e5b38a0cf135",
+        "enforced": false
+      },
+      {
+        "latency_ms": 326.40616900062014,
+        "status": 200,
+        "cache": "miss",
+        "id": "9af24562-40a1-4a34-a001-f8fa7d389bd4",
+        "enforced": false
+      },
+      {
+        "latency_ms": 306.4644159994714,
+        "status": 200,
+        "cache": "miss",
+        "id": "4c59805d-dfb8-4222-9ac4-542c448e1912",
+        "enforced": false
+      },
+      {
+        "latency_ms": 332.0139179995749,
+        "status": 200,
+        "cache": "miss",
+        "id": "10302369-c4a2-4be3-a3d5-3de0b62e8b2b",
+        "enforced": false
+      },
+      {
+        "latency_ms": 329.8561490000793,
+        "status": 200,
+        "cache": "miss",
+        "id": "5f0f011a-4d3f-4ee8-b633-97bca90791d8",
+        "enforced": false
+      },
+      {
+        "latency_ms": 308.8562060002005,
+        "status": 200,
+        "cache": "miss",
+        "id": "316cff95-ea26-44dc-91ca-bae1d4a08487",
+        "enforced": false
+      },
+      {
+        "latency_ms": 377.85558799987484,
+        "status": 200,
+        "cache": "miss",
+        "id": "4719de36-16c4-48a6-98a1-073ee083910e",
+        "enforced": false
+      },
+      {
+        "latency_ms": 26.12970900008804,
+        "status": 200,
+        "cache": "miss",
+        "id": "b3471f47-3fc2-4d60-9e28-605f98729634",
+        "enforced": false
+      },
+      {
+        "latency_ms": 28.940795000380604,
+        "status": 200,
+        "cache": "miss",
+        "id": "2feaf943-7b57-4a7b-a548-b03286ab5573",
+        "enforced": false
+      },
+      {
+        "latency_ms": 28.608386000087194,
+        "status": 200,
+        "cache": "miss",
+        "id": "9248cddd-e32b-40a6-a692-27119a9d0d07",
+        "enforced": false
+      },
+      {
+        "latency_ms": 21.898695999880147,
+        "status": 200,
+        "cache": "miss",
+        "id": "7a7421e8-e4cc-4cdd-92e7-cf38dce8a6c1",
+        "enforced": false
+      },
+      {
+        "latency_ms": 20.9328060000189,
+        "status": 200,
+        "cache": "miss",
+        "id": "e702d97b-b984-4bdc-9c71-c431b4373228",
+        "enforced": false
+      },
+      {
+        "latency_ms": 17.418886000086786,
+        "status": 200,
+        "cache": "miss",
+        "id": "c027eb88-52f6-49b8-b355-688dfaf94abb",
+        "enforced": false
+      },
+      {
+        "latency_ms": 23.669999000048847,
+        "status": 200,
+        "cache": "miss",
+        "id": "60d88d00-e8e4-474f-97c1-cef93daa2fc8",
+        "enforced": false
+      },
+      {
+        "latency_ms": 24.34782999989693,
+        "status": 200,
+        "cache": "miss",
+        "id": "2560e058-1f8a-49a4-aa94-178c7a424d74",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.267472999672464,
+        "status": 200,
+        "cache": "miss",
+        "id": "4540d30d-f228-4aa6-bf9d-cf0929fccd6f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 357.3930560005465,
+        "status": 200,
+        "cache": "miss",
+        "id": "a0ad7ff3-f98f-4a89-939a-a5b4855ccaad",
+        "enforced": false
+      },
+      {
+        "latency_ms": 28.361333000248123,
+        "status": 200,
+        "cache": "miss",
+        "id": "f857ee2b-6ed3-4b81-8786-856f3832ab03",
+        "enforced": false
+      },
+      {
+        "latency_ms": 37.555545000032,
+        "status": 200,
+        "cache": "miss",
+        "id": "e901682d-1d71-4c26-9cf4-bfc0952bb958",
+        "enforced": false
+      },
+      {
+        "latency_ms": 20.94321399999899,
+        "status": 200,
+        "cache": "miss",
+        "id": "048076b2-8e9b-4998-abbe-2704d2abbc73",
+        "enforced": false
+      },
+      {
+        "latency_ms": 21.69549599966558,
+        "status": 200,
+        "cache": "miss",
+        "id": "48f2563c-f87f-466d-afe4-3230f012212e",
+        "enforced": false
+      },
+      {
+        "latency_ms": 27.769463999902655,
+        "status": 200,
+        "cache": "miss",
+        "id": "caf4024c-6c54-4b66-bd94-5eb88d52a17a",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.87909100001707,
+        "status": 200,
+        "cache": "miss",
+        "id": "90ec7baa-7c8d-41ba-919f-a6ecc4327084",
+        "enforced": false
+      },
+      {
+        "latency_ms": 27.697853000063333,
+        "status": 200,
+        "cache": "miss",
+        "id": "a67a5e01-e06a-4dc3-aad8-f2769bc168b3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 41.49115500058542,
+        "status": 200,
+        "cache": "miss",
+        "id": "fbed17d0-0135-48f1-9a62-7206fe0306c6",
+        "enforced": false
+      },
+      {
+        "latency_ms": 48.41557600047963,
+        "status": 200,
+        "cache": "miss",
+        "id": "004302a1-cb30-445a-a94f-7e86aee7137e",
+        "enforced": false
+      },
+      {
+        "latency_ms": 22.128792000330577,
+        "status": 200,
+        "cache": "miss",
+        "id": "da19b5f1-3bf7-4f62-8dbb-45fa2968e450",
+        "enforced": false
+      },
+      {
+        "latency_ms": 21.81299499989109,
+        "status": 200,
+        "cache": "miss",
+        "id": "e7590165-8c64-435f-8c5c-d031af6baa76",
+        "enforced": false
+      },
+      {
+        "latency_ms": 51.34858300061751,
+        "status": 200,
+        "cache": "miss",
+        "id": "508e9db1-d678-418a-bad4-eaa4b00513e5",
+        "enforced": false
+      },
+      {
+        "latency_ms": 12.689570000475214,
+        "status": 200,
+        "cache": "miss",
+        "id": "e12418bb-c12e-4bb3-9299-31f688a74fb7",
+        "enforced": false
+      },
+      {
+        "latency_ms": 29.318103999685263,
+        "status": 200,
+        "cache": "miss",
+        "id": "5fe61b3f-4107-49d7-8d3d-4843bfdc578c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 46.38225999951828,
+        "status": 200,
+        "cache": "miss",
+        "id": "e016a3ff-e29c-4ccd-8622-2f57bff53483",
+        "enforced": false
+      },
+      {
+        "latency_ms": 17.5726620000205,
+        "status": 200,
+        "cache": "miss",
+        "id": "697da723-0458-4549-84a5-0a8a4d2be63f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 50.19602599986683,
+        "status": 200,
+        "cache": "miss",
+        "id": "4c0aa241-026f-4fd6-87a5-1997403fdc66",
+        "enforced": false
+      },
+      {
+        "latency_ms": 47.030013999574294,
+        "status": 200,
+        "cache": "miss",
+        "id": "4a51fcb2-7e68-4e2d-966e-260704b33377",
+        "enforced": false
+      },
+      {
+        "latency_ms": 30.417242999646987,
+        "status": 200,
+        "cache": "miss",
+        "id": "25e6a56d-1c39-4ca3-a5e8-e0a4231ca3e6",
+        "enforced": false
+      },
+      {
+        "latency_ms": 65.5713639998794,
+        "status": 200,
+        "cache": "miss",
+        "id": "227245b9-fd75-4849-8c51-d5f7440640ef",
+        "enforced": false
+      },
+      {
+        "latency_ms": 49.560251999537286,
+        "status": 200,
+        "cache": "miss",
+        "id": "74121116-907c-4c4c-8569-6bb4c38a12fc",
+        "enforced": false
+      },
+      {
+        "latency_ms": 10.19129099950078,
+        "status": 200,
+        "cache": "miss",
+        "id": "421fa0f2-b526-4477-ad5a-8a562eeabc6b",
+        "enforced": false
+      },
+      {
+        "latency_ms": 37.89275799954339,
+        "status": 200,
+        "cache": "miss",
+        "id": "fa2bcbb9-f7f2-4959-bb75-66f2cbee88f9",
+        "enforced": false
+      },
+      {
+        "latency_ms": 8.571160999963467,
+        "status": 200,
+        "cache": "miss",
+        "id": "f4a3cf7e-f7ef-4be5-8857-2856deb89765",
+        "enforced": false
+      },
+      {
+        "latency_ms": 27.798830999927304,
+        "status": 200,
+        "cache": "miss",
+        "id": "b5044e42-05bc-4886-b95d-5456f9430bad",
+        "enforced": false
+      },
+      {
+        "latency_ms": 12.82148700011021,
+        "status": 200,
+        "cache": "miss",
+        "id": "a816d153-8390-4a60-9b15-d51bf46ff603",
+        "enforced": false
+      },
+      {
+        "latency_ms": 24.264611000035075,
+        "status": 200,
+        "cache": "miss",
+        "id": "47cf5625-78bc-42a2-84bf-64b9e0e42514",
+        "enforced": false
+      },
+      {
+        "latency_ms": 14.444994999394112,
+        "status": 200,
+        "cache": "miss",
+        "id": "0841a2e7-bc94-44e9-b979-9e1c0e8ff619",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.308750000287546,
+        "status": 200,
+        "cache": "miss",
+        "id": "46b6e0df-ee5d-401a-bdc1-ab9874e8027c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 53.14704800002801,
+        "status": 200,
+        "cache": "miss",
+        "id": "bec33f97-c4d9-46db-934d-c6416286c8df",
+        "enforced": false
+      },
+      {
+        "latency_ms": 32.37812899988057,
+        "status": 200,
+        "cache": "miss",
+        "id": "8361ab72-9243-4efa-913c-a9bcca345ae0",
+        "enforced": false
+      },
+      {
+        "latency_ms": 30.582477999814728,
+        "status": 200,
+        "cache": "miss",
+        "id": "1638ecf3-f41b-4060-abf2-4746b793e2fd",
+        "enforced": false
+      },
+      {
+        "latency_ms": 23.688702000072226,
+        "status": 200,
+        "cache": "miss",
+        "id": "091b3ebf-84a4-48a7-9817-7ec5572a163f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 11.134993999803555,
+        "status": 200,
+        "cache": "miss",
+        "id": "c6d9bb1a-183f-47a6-9355-17f21a9d48cd",
+        "enforced": false
+      },
+      {
+        "latency_ms": 42.542199000308756,
+        "status": 200,
+        "cache": "miss",
+        "id": "ecb632ab-8c66-4af0-9207-41e9b5f3d898",
+        "enforced": false
+      },
+      {
+        "latency_ms": 48.13793099947361,
+        "status": 200,
+        "cache": "miss",
+        "id": "670a6773-021a-46eb-a175-5234254873a3",
+        "enforced": false
+      },
+      {
+        "latency_ms": 14.485867000075814,
+        "status": 200,
+        "cache": "miss",
+        "id": "feaaad81-d73c-492d-b94a-659e00f50796",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.010173000424402,
+        "status": 200,
+        "cache": "miss",
+        "id": "42fdabbc-8dc6-4ea2-bd36-22109357ceae",
+        "enforced": false
+      },
+      {
+        "latency_ms": 104.87949100024707,
+        "status": 200,
+        "cache": "miss",
+        "id": "3542fa99-e30b-4650-9672-e56ac4affe61",
+        "enforced": false
+      },
+      {
+        "latency_ms": 38.838967000629054,
+        "status": 200,
+        "cache": "miss",
+        "id": "8cdcca2f-3d06-4590-b39d-66696188d1dc",
+        "enforced": false
+      },
+      {
+        "latency_ms": 66.9871210002384,
+        "status": 200,
+        "cache": "miss",
+        "id": "eb7ab8a3-d9c0-4079-b23d-a72a82f18cf7",
+        "enforced": false
+      },
+      {
+        "latency_ms": 99.30457400059822,
+        "status": 200,
+        "cache": "miss",
+        "id": "e4425909-c6b8-4af1-963e-aa01187ce813",
+        "enforced": false
+      },
+      {
+        "latency_ms": 67.08856600016588,
+        "status": 200,
+        "cache": "miss",
+        "id": "76836a4d-5657-4f08-8dc3-e984696f1b5c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 16.44997799940029,
+        "status": 200,
+        "cache": "miss",
+        "id": "3d318849-84e3-411b-8669-cd3efb67be88",
+        "enforced": false
+      },
+      {
+        "latency_ms": 89.76027700009581,
+        "status": 200,
+        "cache": "miss",
+        "id": "e3fd4b89-0c35-4bf6-9107-79799fe17ed2",
+        "enforced": false
+      },
+      {
+        "latency_ms": 76.85968999976467,
+        "status": 200,
+        "cache": "miss",
+        "id": "6890bfec-f104-40a5-abee-00d37239cf9c",
+        "enforced": false
+      },
+      {
+        "latency_ms": 72.88199100003112,
+        "status": 200,
+        "cache": "miss",
+        "id": "1400176c-bcb7-46fa-8738-00590430138a",
+        "enforced": false
+      },
+      {
+        "latency_ms": 21.454900999742677,
+        "status": 200,
+        "cache": "miss",
+        "id": "59ae564c-4f00-47f4-915a-bcf98b76484f",
+        "enforced": false
+      },
+      {
+        "latency_ms": 30.100714999207412,
+        "status": 200,
+        "cache": "miss",
+        "id": "f92ba51d-e3bc-4936-8790-a729a45178ab",
+        "enforced": false
+      },
+      {
+        "latency_ms": 16.910528000153136,
+        "status": 200,
+        "cache": "miss",
+        "id": "d561fa1d-eb38-4373-aea7-e7713bcc5514",
+        "enforced": false
+      },
+      {
+        "latency_ms": 37.7743589997408,
+        "status": 200,
+        "cache": "miss",
+        "id": "89c39fd5-3f27-4ede-aac4-25c2c2957885",
+        "enforced": false
+      },
+      {
+        "latency_ms": 61.209815999973216,
+        "status": 200,
+        "cache": "miss",
+        "id": "7aad8d4c-95ce-433b-a659-e8da2b08c813",
+        "enforced": false
+      },
+      {
+        "latency_ms": 55.28744999992341,
+        "status": 200,
+        "cache": "miss",
+        "id": "b3485bed-b81e-4cc1-aa0a-ef5692d01cab",
+        "enforced": false
+      },
+      {
+        "latency_ms": 28.288626999710687,
+        "status": 200,
+        "cache": "miss",
+        "id": "c9c70a56-ba88-4eb8-a5a1-5bced2788ac5",
+        "enforced": false
+      },
+      {
+        "latency_ms": 41.7177500003163,
+        "status": 200,
+        "cache": "miss",
+        "id": "f95aff98-8c7b-4937-9174-48806c48fbac",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.424465000156488,
+        "status": 200,
+        "cache": "miss",
+        "id": "cd9d71d6-2083-4bf6-a562-b33fd549b74d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 16.186937999918882,
+        "status": 200,
+        "cache": "miss",
+        "id": "679d6054-3e77-4654-8d3f-d9b14d738994",
+        "enforced": false
+      },
+      {
+        "latency_ms": 19.906391999938933,
+        "status": 200,
+        "cache": "miss",
+        "id": "b50f4d62-05ee-421d-8112-f5605a15ca13",
+        "enforced": false
+      },
+      {
+        "latency_ms": 18.467947999852186,
+        "status": 200,
+        "cache": "miss",
+        "id": "c2e0c953-5d5a-435e-93b7-aa078cb7f706",
+        "enforced": false
+      },
+      {
+        "latency_ms": 39.12747899994429,
+        "status": 200,
+        "cache": "miss",
+        "id": "3adab8e5-45cd-469e-aed8-75ab6a746055",
+        "enforced": false
+      },
+      {
+        "latency_ms": 63.63695900017774,
+        "status": 200,
+        "cache": "miss",
+        "id": "a8246fab-d05c-473c-98a6-8b421ecc9683",
+        "enforced": false
+      },
+      {
+        "latency_ms": 26.710251999247703,
+        "status": 200,
+        "cache": "miss",
+        "id": "dc9cf223-ec32-44fe-af20-fd167273a047",
+        "enforced": false
+      },
+      {
+        "latency_ms": 116.01884400079143,
+        "status": 200,
+        "cache": "miss",
+        "id": "4c7e6f8e-ff22-4a9b-b419-c01738d3915d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 26.420737000080408,
+        "status": 200,
+        "cache": "miss",
+        "id": "a3e8f522-47a1-44f4-9362-086132688d5e",
+        "enforced": false
+      },
+      {
+        "latency_ms": 54.53723099981289,
+        "status": 200,
+        "cache": "miss",
+        "id": "2efa9965-88ef-4344-9266-a4f8eff219c7",
+        "enforced": false
+      },
+      {
+        "latency_ms": 34.53958299996884,
+        "status": 200,
+        "cache": "miss",
+        "id": "c6dcff0d-9373-40e4-83b9-6489948cf26b",
+        "enforced": false
+      },
+      {
+        "latency_ms": 26.52857200064318,
+        "status": 200,
+        "cache": "miss",
+        "id": "41c7e198-5722-41d6-a230-f1043e4ec4c0",
+        "enforced": false
+      },
+      {
+        "latency_ms": 55.87196199940081,
+        "status": 200,
+        "cache": "miss",
+        "id": "2a70f4a1-d08e-4ef3-9c85-379400f90c0d",
+        "enforced": false
+      },
+      {
+        "latency_ms": 33.926043000064965,
+        "status": 200,
+        "cache": "miss",
+        "id": "ab9a5f02-efbc-4785-a9e0-08857c3c13b6",
+        "enforced": false
+      }
+    ],
+    "elapsed_seconds": 0.7742649029996755,
+    "mean_ms": 74.1392285100028,
+    "p50_ms": 43.41212150029605,
+    "p95_ms": 308.38930000027176,
+    "throughput_rps": 258.30952588081317,
+    "before": {
+      "metrics": {
+        "commands": {
+          "ping:PING": 2,
+          "script load:SCRIPT LOAD": 8,
+          "acquire:EVALSHA": 2,
+          "initialize:EVALSHA": 1,
+          "outbox_read:EVALSHA": 1,
+          "budget:EVALSHA": 1,
+          "combined:EVALSHA": 6,
+          "cache:GET": 3,
+          "scan:SCAN": 2,
+          "reap:EVALSHA": 1,
+          "cache:SETEX": 3
+        },
+        "total_wait_ms": 75.21200500013947,
+        "recent_requests": [
+          {
+            "request_id": "ed92b62a-3afa-40df-9dcd-ce62437ca320",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 8.876400001099682,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 2.1815210002387175
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.6167180005577393
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 3.0781610003032256
+              }
+            ],
+            "database_queries": 3
+          },
+          {
+            "request_id": "dabd075f-d779-4bba-bb6f-40ee79a6fa34",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 4.3809560002046055,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.00768100037385
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.47113700020418037
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 2.902137999626575
+              }
+            ],
+            "database_queries": 2
+          },
+          {
+            "request_id": "28edf8f5-7cb9-4994-9a76-bdcd7ffc4785",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 3.986937000263424,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.058947999808879
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6242230001589633
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 2.3037660002955818
+              }
+            ],
+            "database_queries": 2
+          }
+        ]
+      },
+      "cpu_seconds": 17.0400648,
+      "loop_lag_ms": [
+        0.0,
+        0.0,
+        0.0,
+        14.842128999807755,
+        0.0,
+        0.26055300008010795,
+        0.2959519999785696,
+        0.02193099975556813,
+        0.04133500009629622,
+        34.499798999822815,
+        0.22697200005495666,
+        0.8954710003672515,
+        0.0,
+        0.24037100069108397,
+        0.29085800018947316,
+        0.23763899956975343,
+        0.21901100011746144,
+        0.22754299992811844,
+        0.20423600039066492,
+        0.24665800014190586,
+        0.15316400025767485,
+        0.0,
+        0.8026569996582109,
+        0.4602310002519514,
+        0.32672699966497,
+        0.0,
+        0.0,
+        0.6451620004008871,
+        0.04823599942028502,
+        1.581122999814397,
+        0.2547389997198477,
+        0.21005500024330082,
+        0.2142080004341549,
+        0.23904600060632197,
+        0.43269300043903036,
+        0.2847049993215476,
+        0.27834999968035823,
+        0.32763000057457226,
+        0.20259999950212637,
+        0.1918460004526421,
+        0.2286769997590452,
+        0.3164360007212961,
+        0.2409370001623754,
+        0.23448700016160706,
+        0.3649060001771429,
+        0.5515579998609608,
+        0.0,
+        0.6438610000623155,
+        0.0,
+        0.8530549996430634,
+        0.0,
+        0.3550990006624486,
+        0.16663999962474896,
+        0.4486840000390655,
+        0.18334900072659344,
+        0.21176099948206661,
+        0.16925699968851382,
+        0.17971600049349923,
+        0.30822400025499497,
+        0.21291100005328167,
+        0.26408400048239833,
+        0.1674939996883038,
+        0.30298200021206845,
+        0.3467959997942669,
+        0.32099799977004273,
+        0.23246600016136632,
+        0.17801200032408793,
+        0.2501979999942703,
+        0.27231900025071787,
+        0.16072000038548118,
+        0.3051290006987981,
+        0.4296080007770795,
+        0.7322619996921274,
+        0.0
+      ],
+      "cache": {
+        "semantic_attempted": 3,
+        "semantic_completed": 3,
+        "writer_redis_errors": 0
+      },
+      "redis_cache": {
+        "startup_errors": 1
+      },
+      "redis_ledger": {
+        "prewarm_errors": 1
+      },
+      "accounting": {
+        "rebuilds": 1,
+        "drift_units": 0
+      },
+      "phase6_trace": [],
+      "semantic_performance": {
+        "stages": {
+          "lookup": {
+            "samples": 3,
+            "p50_ms": 36.9092239998281,
+            "p95_ms": 46.139129999573925,
+            "max_ms": 46.139129999573925,
+            "values_ms": [
+              46.139129999573925,
+              36.9092239998281,
+              31.993489999877056
+            ]
+          },
+          "embed": {
+            "samples": 3,
+            "p50_ms": 18.16732199949911,
+            "p95_ms": 25.50163700016128,
+            "max_ms": 25.50163700016128,
+            "values_ms": [
+              25.50163700016128,
+              16.479871999763418,
+              18.16732199949911
+            ]
+          },
+          "vector": {
+            "samples": 3,
+            "p50_ms": 16.955645999587432,
+            "p95_ms": 19.908381999812264,
+            "max_ms": 19.908381999812264,
+            "values_ms": [
+              16.955645999587432,
+              19.908381999812264,
+              13.160828999389196
+            ]
+          },
+          "queue_wait": {
+            "samples": 3,
+            "p50_ms": 3.2559290002609487,
+            "p95_ms": 3.782724999837228,
+            "max_ms": 3.782724999837228,
+            "values_ms": [
+              3.782724999837228,
+              2.198430999669654,
+              3.2559290002609487
+            ]
+          },
+          "inference": {
+            "samples": 3,
+            "p50_ms": 14.64281700009451,
+            "p95_ms": 21.46016000006057,
+            "max_ms": 21.46016000006057,
+            "values_ms": [
+              21.46016000006057,
+              14.046618000065791,
+              14.64281700009451
+            ]
+          }
+        },
+        "lookup_histogram": {
+          "upper_bounds_ms": [
+            2,
+            5,
+            10,
+            20,
+            40,
+            75,
+            150
+          ],
+          "counts": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            1,
+            0,
+            0
+          ]
+        },
+        "attempted": 3,
+        "completed": 3,
+        "shed": 0,
+        "shed_rate": 0.0,
+        "timed_out": 0,
+        "errored": 0,
+        "store_skipped": 0,
+        "queue_depth": 0,
+        "embedding": {
+          "max_queue_depth": 1,
+          "abandoned_cancelled": 0,
+          "batches": 3,
+          "texts": 3
+        },
+        "guard_state": "closed",
+        "guard_retry_after_ms": 0.0
+      }
+    },
+    "after": {
+      "metrics": {
+        "commands": {
+          "ping:PING": 2,
+          "script load:SCRIPT LOAD": 8,
+          "acquire:EVALSHA": 2,
+          "initialize:EVALSHA": 1,
+          "outbox_read:EVALSHA": 1,
+          "budget:EVALSHA": 1,
+          "combined:EVALSHA": 67,
+          "cache:GET": 203,
+          "scan:SCAN": 2,
+          "reap:EVALSHA": 1,
+          "cache:SETEX": 203
+        },
+        "total_wait_ms": 4279.779307995341,
+        "recent_requests": [
+          {
+            "request_id": "ed92b62a-3afa-40df-9dcd-ce62437ca320",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 8.876400001099682,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 2.1815210002387175
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.6167180005577393
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 3.0781610003032256
+              }
+            ],
+            "database_queries": 3
+          },
+          {
+            "request_id": "dabd075f-d779-4bba-bb6f-40ee79a6fa34",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 4.3809560002046055,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.00768100037385
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.47113700020418037
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 2.902137999626575
+              }
+            ],
+            "database_queries": 2
+          },
+          {
+            "request_id": "28edf8f5-7cb9-4994-9a76-bdcd7ffc4785",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 3.986937000263424,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.058947999808879
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6242230001589633
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 2.3037660002955818
+              }
+            ],
+            "database_queries": 2
+          },
+          {
+            "request_id": "9081e8c2-bb15-47ed-b6eb-65da99f19dad",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 20.04523999949015,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 2.0638340001823963
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.182868999734637
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 10.798536999573116
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3005fb15-bfed-4915-8334-75da8f6ae5f6",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 43.29223699915019,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 5.806389000099443
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 10.669792999578931
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 26.816054999471817
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7aee257b-f49e-477b-a8bb-8e8050330373",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 84.43163499941875,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 14.312459999928251
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.428681999954279
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 62.69049299953622
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "113544f0-5b71-49f7-990f-4afa894cda71",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 83.45803500014881,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 13.558667999859608
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.401566999760689
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 62.497800000528514
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c65e8003-6693-4be3-994a-7eccee682ea6",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 82.05824400010897,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 12.34396400013793
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.367330999841215
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 62.346949000129825
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "d898ce6f-4e15-448a-bbf6-24c351225327",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 81.11601600012364,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 11.576879000131157
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.335029000387294
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 62.204107999605185
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b0a44358-0fc9-4294-bb0f-9ec53fead913",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 80.21837499927642,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 10.87303799977235
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.291097999768681
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 62.05423899973539
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c6cf3b77-c9a0-4ef1-94c1-5a45ecec1d3c",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 79.41641399975197,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 10.289697999724012
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.25527000031434
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 61.871445999713615
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5ba61c6c-7c5b-43ce-b0b0-912b28e0dce1",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 78.58232199941995,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 9.667448999607586
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.218756999463949
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 61.69611600034841
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b33f04c9-45f9-40ca-bb57-08634317a6b3",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 71.38654499976838,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 15.595111000038742
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.143436999991536
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 49.6479969997381
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3ecda361-78c3-4fb9-ae24-d8ae53b686d8",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 66.77459799902863,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 11.218444999940402
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.135535999419517
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 49.42061699966871
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1b2766f1-8615-4a08-834b-4c5d533b6315",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 64.69403299979604,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 9.300040999733028
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.103065000388597
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 49.29092699967441
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ffc62ab9-fdb0-476e-a02e-3f6b8edb0216",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.98831099936797,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.7480689995136345
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.072766999750456
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 49.16747500010388
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "243e61d4-54a5-4ae2-82da-30f0f4e9b576",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.70767999901727,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.659123999270378
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.044734000170138
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 49.00382199957676
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e3411438-262c-4877-9675-5c8661870663",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.5252599991436,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.64513099945907
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.018084999595885
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 48.862044000088645
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "454e5f03-4f24-40f3-a903-aa875186febc",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.37546799982374,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.638063000536931
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.989557999782846
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 48.74784699950396
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f02e64fb-5e51-414c-8b7e-8a75182c0221",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.229163000461995,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.62745099998574
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.962539999927685
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 48.63917200054857
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ec19ba71-bbae-44a5-8d5e-d952b483a2f2",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 61.00296199929289,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 6.618468999477045
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.936570999438118
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 48.44792200037773
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3bee9583-ba8f-4c02-8dc0-4fa0afdbb4e8",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 17.404674000317755,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 10.191106000092987
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.584333999948285
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 4.629234000276483
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ad044e97-3cf8-4a50-8783-61565246d075",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 17.08787899951858,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 9.882342000310018
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.7087889993708814
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 4.49674799983768
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3d449518-16be-48fa-b9a7-4147d534888e",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 14.076720000048226,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.4525930000672815
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6045860000085668
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 12.019540999972378
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7a2ff61d-0e43-450f-8833-4be33ec0b2ec",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 14.051893001123972,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 1.4856160005365382
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7007410004007397
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 11.865536000186694
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b5c1bc59-b348-4ce9-99c0-848369f672e3",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 75.1906190007503,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 3.3138750004582107
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 8.075517000179389
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 63.8012270001127
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5d5afb69-be76-47b9-81f5-53f3ca234e09",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 75.32037300097727,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 3.349012000398943
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 8.330650000061723
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 63.6407110005166
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "d463aad2-2156-4668-b44a-65f2bf13ba38",
+            "status": 200,
+            "completed": true,
+            "command_count": 3,
+            "total_wait_ms": 72.93976099845167,
+            "by_phase": {
+              "before_provider": 2,
+              "after_response": 1
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 8.689542999491096
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 17.13305199973547
+              },
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "after_response",
+                "wait_ms": 47.11716599922511
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "86e6dc02-ed3c-4cd7-9bd0-af4900b8c20c",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 67.48876099936751,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 65.6479749995924
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.8407859997751075
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2691ad03-86de-4db2-9294-bd208f287ff2",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 54.93425100030436,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 53.45511900031852
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4791319999858388
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "13a63b81-a365-460c-bd3c-418b6cd7c9e0",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 53.78817200016783,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 52.30775100062601
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4804209995418205
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8505b850-0af8-4cfb-aa1c-043237a1e8f9",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 53.784634999828995,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 52.30717399990681
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4774609999221866
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "76643e9c-d17e-4d30-a3c3-e56dfe76de99",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 48.80009700082155,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 47.63885500051401
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.1612420003075385
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e29d4635-6f95-4f2e-9e35-ae0257e8519e",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 73.58723000015743,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 70.12134600063291
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.4658839995245216
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "74df2ab5-7b66-4d11-91b0-094bbc51285a",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 52.716234999934386,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 49.357056000189914
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.359178999744472
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ac012546-21f6-489d-b957-be352ff955c2",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 52.225100999748975,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 48.95715599923278
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.2679450005161925
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1a6ee32e-74b1-4f94-a5d4-b033f2d45350",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 30.18885700021201,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 27.344586000253912
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.8442709999580984
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "10499fb3-288c-42c6-9ef4-1c9d941e7e9e",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 30.53290699972422,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 27.757036999901175
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.775869999823044
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a47f5465-7d17-47d1-a2e9-3b9b9183e991",
+            "status": 200,
+            "completed": true,
+            "command_count": 2,
+            "total_wait_ms": 30.57720699962374,
+            "by_phase": {
+              "before_provider": 2
+            },
+            "commands": [
+              {
+                "operation": "combined",
+                "command": "EVALSHA",
+                "phase": "before_provider",
+                "wait_ms": 27.859567999257706
+              },
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.7176390003660345
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2b0879cc-ac2e-4c43-8c79-2992367e12a8",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.8282379996890086,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.8282379996890086
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5e115de7-deb1-4f98-9953-ff4d9a95e31f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.8437689996062545,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.8437689996062545
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ac62e7ef-cfa9-49d0-a43b-07e3991c6f21",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.7900760003612959,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.7900760003612959
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "9ca7e09b-4fb1-4191-9814-6cf46ec4cd84",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.504014000602183,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.504014000602183
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a80b236e-6b9d-4b02-8058-354a3265b0a3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.698984000038763,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.698984000038763
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1751c60c-2992-46ba-8ce5-c4a778289b39",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.9928220001238515,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.9928220001238515
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5048022d-b090-4af4-a660-8a351eb5cc5f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.63807299961627,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.63807299961627
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f8e038d0-851e-4041-a80a-f41852685e97",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.137717999787128,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.137717999787128
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5501018e-d028-4b0c-b644-8f60450c6662",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.5733939999336144,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.5733939999336144
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "fc6fb693-07a3-4c24-aa82-4c7ed6103bc8",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.328083000065817,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.328083000065817
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "36cfea7e-84ec-4ccb-9eeb-eacf0ca4cf03",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 9.236105000127282,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 9.236105000127282
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "875d8732-9969-4f61-b030-d3da12eb22b4",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.56469899979129,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.56469899979129
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3bfba14f-1e88-41b9-a058-d5f2fc6a8ab5",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 17.673461999947904,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 17.673461999947904
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2c2e5d22-19df-4717-9949-7a7776dec8de",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 17.563124999469437,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 17.563124999469437
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "39344503-b975-4c50-b54c-e8faad33ae7c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 17.36974300001748,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 17.36974300001748
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "01f3b46d-e0a6-4776-bf7d-5bbdca2586ad",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 17.300536999755423,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 17.300536999755423
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "0fc731e3-1e61-4036-ac1e-c90a33981861",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 16.259074999652512,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 16.259074999652512
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "03ea81ac-bbdc-4059-a7ff-9ef3231e2dd5",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 16.189680000024964,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 16.189680000024964
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5a14ea18-e44e-4744-800a-96815cc28a3f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 13.936543999989226,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 13.936543999989226
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "47201ee4-7962-477f-8021-d45003b54e08",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 13.072177000140073,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 13.072177000140073
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f5657561-ee37-45b8-a1ec-55715310168c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 13.007908999497886,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 13.007908999497886
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5dcdda31-0c70-4ed3-b34b-8b6f89c5fb22",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 9.306179999839514,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 9.306179999839514
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5a724d78-9544-4122-ae6d-acfbe986a010",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 8.803812000223843,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 8.803812000223843
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "bd8eaed0-74e0-4e76-af1e-b4fcbb58e874",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.980957999185193,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.980957999185193
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1a8c7196-56e6-4547-bc2c-d512cfa569b5",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 10.762044999864884,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 10.762044999864884
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "cb747c8a-166a-404e-8841-fe1939dcf107",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 9.148833999461203,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 9.148833999461203
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "d41a5266-dc2d-4b38-952a-247edfeef545",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 9.100418999878457,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 9.100418999878457
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f37947b0-fc24-4aae-899d-1c1180d0ddfa",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 7.296302000213473,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.296302000213473
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "39506bb2-f4d2-4206-982d-9d244e9fade3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 7.1715650001351605,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.1715650001351605
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7c35a5ab-ef6c-4b46-8975-63e34c18cc5b",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 7.076226999743085,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.076226999743085
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "6aa83138-86f5-49ae-afd2-68e81724553d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.956162999922526,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.956162999922526
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "61ebc35b-906d-49f1-8bcd-c7cc36855283",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.012125999906857,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.012125999906857
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5a85edc5-e5c1-444e-bb1b-53df7c1fcbde",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.382041999633657,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.382041999633657
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a946234e-a9cc-4441-a41b-3f9ef65c3f40",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.0022950002385187,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.0022950002385187
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7385fa13-2cba-44ca-a4a2-3e1d26759ae1",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5260630005068379,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5260630005068379
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5b0652cc-3678-4799-92ee-4053843eadb1",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.21736500022962,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.21736500022962
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "046d6767-7493-48d4-b86f-50e6d56ce9e2",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.2367189994838554,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.2367189994838554
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e7a3e55e-e8f6-4553-8542-50e8f8c117f4",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.400348000264785,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.400348000264785
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8e262edb-d652-4758-a58b-d1ee20295d48",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.021101999365783,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.021101999365783
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ab1323a9-a49b-460c-a67d-8e85aadb8e8e",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.509033000023919,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.509033000023919
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8d14a870-ca32-4784-a90d-c516d13b5bc3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 9.048031000020273,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 9.048031000020273
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "50080291-bb88-4460-a687-77dac2754259",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.467682000016794,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.467682000016794
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "0660d460-0453-4806-9f84-1917ba671fc3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.52264499978628,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.52264499978628
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "49c84c3c-77cc-48df-94ef-f12bd2bee8d3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 8.264633000180766,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 8.264633000180766
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "642b0309-f903-4598-b136-88844e19aada",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.235267000301974,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.235267000301974
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "012d514a-8d34-431b-968a-5dfba4696277",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.795859000500059,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.795859000500059
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "94301eb1-a487-49b5-bd50-80232219f782",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.718942999919818,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.718942999919818
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "115a643f-52d7-4bf1-9ff5-2aff342cf380",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 7.480827999643225,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 7.480827999643225
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "926a48c5-2905-4e38-8428-dab812634e3d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 6.766708000213839,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 6.766708000213839
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b017101b-a99c-47ec-a3ce-8431963aa528",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.056214000433101,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.056214000433101
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "6d248802-eb3c-4d17-8013-884fb7b1a6f2",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.6368010000369395,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.6368010000369395
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3b4c1d72-c407-487c-af9a-f2d7a26ea76f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.6655300004422315,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.6655300004422315
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1d80cf59-d377-4719-96b6-5ae855ad6744",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.817852999622119,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.817852999622119
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "0a827378-9653-4d33-9a32-6fe24c9ee5ca",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.301546000329836,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.301546000329836
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "346e89e4-eaca-476d-a0b1-ea38f5be0129",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.7085219999207766,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.7085219999207766
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7ed64bfd-e0b2-4f9d-b3c6-47410fe58746",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.1711409999625175,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.1711409999625175
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f994a0d5-60e1-49a4-abb5-ce87e4740e7d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.46718600060557947,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.46718600060557947
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "624df52f-7836-4013-82ef-2d77df7953ec",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.1321609999868087,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.1321609999868087
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2fac169f-4063-419b-b67b-47949e301a87",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.3240160003770143,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.3240160003770143
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c7b06deb-765c-4c57-8ee0-d783719731a6",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.4106150001680362,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4106150001680362
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "47b083af-159e-4339-986a-e93b4d174c31",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.967864000107511,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.967864000107511
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "26130eed-9329-456b-871a-e944e3dfa055",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.4063850003367406,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4063850003367406
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8fe1fa64-d576-48bc-8934-1363ca54ea1f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.8776849999776459,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.8776849999776459
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ff3ba2af-c19b-449e-a494-fd7b9559324f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.2684999999473803,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.2684999999473803
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "de8d12c6-2500-45c8-a386-e0e1db40c669",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7358720004049246,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7358720004049246
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "be39d5c4-299d-4ffa-b273-74781d374cab",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.029969999966852,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.029969999966852
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "220459c4-f5ec-4e9f-8db2-c5d022783348",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 276.47236899974814,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 276.47236899974814
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "18db13c8-e22d-4972-9a43-61c93d4fd187",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 274.3089699997654,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 274.3089699997654
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "95603e82-bc06-4ac4-be6a-70ac9c3afcc1",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 273.8544570001977,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 273.8544570001977
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a0ad7ff3-f98f-4a89-939a-a5b4855ccaad",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.761436999819125,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.761436999819125
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8365859e-54e8-4f99-a254-511e4258168c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.640637999931641,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.640637999931641
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2fa1324e-7b5c-4f2c-a8aa-8750cec3cdec",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.584773999544268,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.584773999544268
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4eede1da-135b-45a4-bc96-3836ee69f11a",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.502207000063208,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.502207000063208
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "cdc565e3-238e-4738-9b99-b25cbbadb9ab",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.421667000518937,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.421667000518937
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5fa97156-2bf1-4236-9cf9-dcf958ef2e7b",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.218143000092823,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.218143000092823
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5366ac5b-8665-475b-821a-a6721b00ef00",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.123363999700814,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.123363999700814
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "02912746-e3f8-4c81-a418-68c9d3918074",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.071334000604111,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.071334000604111
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a73d547f-7c42-49ce-a082-bb35e37d428f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.005564999919443,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.005564999919443
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a005dd37-4c59-48de-842b-6115c67ef0c8",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.943536000610038,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.943536000610038
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ca1fef1f-5d84-4866-aa72-e5b38a0cf135",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.878687000200443,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.878687000200443
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "9af24562-40a1-4a34-a001-f8fa7d389bd4",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.821368999728293,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.821368999728293
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4c59805d-dfb8-4222-9ac4-542c448e1912",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.790949000380351,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.790949000380351
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "10302369-c4a2-4be3-a3d5-3de0b62e8b2b",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.735536000225693,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.735536000225693
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5f0f011a-4d3f-4ee8-b633-97bca90791d8",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.833079000491125,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.833079000491125
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "316cff95-ea26-44dc-91ca-bae1d4a08487",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.791704999661306,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.791704999661306
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4719de36-16c4-48a6-98a1-073ee083910e",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.743464000057429,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.743464000057429
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b3471f47-3fc2-4d60-9e28-605f98729634",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 11.707203000696609,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 11.707203000696609
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2feaf943-7b57-4a7b-a548-b03286ab5573",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 15.34395399994537,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 15.34395399994537
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "9248cddd-e32b-40a6-a692-27119a9d0d07",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 15.36002400007419,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 15.36002400007419
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7a7421e8-e4cc-4cdd-92e7-cf38dce8a6c1",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.101838999806205,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.101838999806205
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e702d97b-b984-4bdc-9c71-c431b4373228",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.085434000036912,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.085434000036912
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c027eb88-52f6-49b8-b355-688dfaf94abb",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5506750003405614,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5506750003405614
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "60d88d00-e8e4-474f-97c1-cef93daa2fc8",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7152119997044792,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7152119997044792
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2560e058-1f8a-49a4-aa94-178c7a424d74",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.5160670000113896,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.5160670000113896
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4540d30d-f228-4aa6-bf9d-cf0929fccd6f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.2219979998917552,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.2219979998917552
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f857ee2b-6ed3-4b81-8786-856f3832ab03",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.670024000006379,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.670024000006379
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e901682d-1d71-4c26-9cf4-bfc0952bb958",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.101312999409856,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.101312999409856
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "048076b2-8e9b-4998-abbe-2704d2abbc73",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.9232569995656377,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.9232569995656377
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "48f2563c-f87f-466d-afe4-3230f012212e",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.3397420000037528,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.3397420000037528
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "caf4024c-6c54-4b66-bd94-5eb88d52a17a",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.8826809998936369,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.8826809998936369
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "90ec7baa-7c8d-41ba-919f-a6ecc4327084",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5154629998287419,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5154629998287419
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a67a5e01-e06a-4dc3-aad8-f2769bc168b3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.6876629995531403,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6876629995531403
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "fbed17d0-0135-48f1-9a62-7206fe0306c6",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.74929999957385,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.74929999957385
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "004302a1-cb30-445a-a94f-7e86aee7137e",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.914061000410584,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.914061000410584
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "da19b5f1-3bf7-4f62-8dbb-45fa2968e450",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.157330999987607,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.157330999987607
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e7590165-8c64-435f-8c5c-d031af6baa76",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.5085810004602536,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.5085810004602536
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "508e9db1-d678-418a-bad4-eaa4b00513e5",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.6638230001481134,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.6638230001481134
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e12418bb-c12e-4bb3-9299-31f688a74fb7",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.240064999270544,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.240064999270544
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "697da723-0458-4549-84a5-0a8a4d2be63f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.7174310000409605,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.7174310000409605
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "5fe61b3f-4107-49d7-8d3d-4843bfdc578c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.3583539994215243,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.3583539994215243
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e016a3ff-e29c-4ccd-8622-2f57bff53483",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.3031680000494816,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.3031680000494816
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4c0aa241-026f-4fd6-87a5-1997403fdc66",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.4250490001140861,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.4250490001140861
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4a51fcb2-7e68-4e2d-966e-260704b33377",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.2815910002027522,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.2815910002027522
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "25e6a56d-1c39-4ca3-a5e8-e0a4231ca3e6",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.2496939996490255,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.2496939996490255
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "227245b9-fd75-4849-8c51-d5f7440640ef",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5566390000240062,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5566390000240062
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "74121116-907c-4c4c-8569-6bb4c38a12fc",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5499589997270959,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5499589997270959
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "421fa0f2-b526-4477-ad5a-8a562eeabc6b",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.35383799968258245,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.35383799968258245
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "fa2bcbb9-f7f2-4959-bb75-66f2cbee88f9",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.40926500059867976,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.40926500059867976
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f4a3cf7e-f7ef-4be5-8857-2856deb89765",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.6980970001677633,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6980970001677633
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b5044e42-05bc-4886-b95d-5456f9430bad",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.4346069992825505,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4346069992825505
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a816d153-8390-4a60-9b15-d51bf46ff603",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.8235520001326222,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.8235520001326222
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "47cf5625-78bc-42a2-84bf-64b9e0e42514",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.8144999992509838,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.8144999992509838
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "0841a2e7-bc94-44e9-b979-9e1c0e8ff619",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.3334419998282101,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.3334419998282101
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "46b6e0df-ee5d-401a-bdc1-ab9874e8027c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.3366129994901712,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.3366129994901712
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "bec33f97-c4d9-46db-934d-c6416286c8df",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.5748560006395564,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.5748560006395564
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8361ab72-9243-4efa-913c-a9bcca345ae0",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.335593000476365,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.335593000476365
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1638ecf3-f41b-4060-abf2-4746b793e2fd",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.355306999765162,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.355306999765162
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "091b3ebf-84a4-48a7-9817-7ec5572a163f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.6649079991329927,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.6649079991329927
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c6d9bb1a-183f-47a6-9355-17f21a9d48cd",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.848635999725957,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.848635999725957
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ecb632ab-8c66-4af0-9207-41e9b5f3d898",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.3758540000926587,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.3758540000926587
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "feaaad81-d73c-492d-b94a-659e00f50796",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.954592999230954,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.954592999230954
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "670a6773-021a-46eb-a175-5234254873a3",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.3799700000163284,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.3799700000163284
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "42fdabbc-8dc6-4ea2-bd36-22109357ceae",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.4440730001297197,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.4440730001297197
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3542fa99-e30b-4650-9672-e56ac4affe61",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.271043000087957,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.271043000087957
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "8cdcca2f-3d06-4590-b39d-66696188d1dc",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.18472799922165,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.18472799922165
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "eb7ab8a3-d9c0-4079-b23d-a72a82f18cf7",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 5.012343999624136,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 5.012343999624136
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e4425909-c6b8-4af1-963e-aa01187ce813",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.6437740000110352,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.6437740000110352
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "76836a4d-5657-4f08-8dc3-e984696f1b5c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.581424000003608,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.581424000003608
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3d318849-84e3-411b-8669-cd3efb67be88",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.610796999761078,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.610796999761078
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "e3fd4b89-0c35-4bf6-9107-79799fe17ed2",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 4.163065000284405,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 4.163065000284405
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "6890bfec-f104-40a5-abee-00d37239cf9c",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.8235050003786455,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.8235050003786455
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "1400176c-bcb7-46fa-8738-00590430138a",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.087872999960382,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.087872999960382
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "59ae564c-4f00-47f4-915a-bcf98b76484f",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.6667409998044604,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6667409998044604
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f92ba51d-e3bc-4936-8790-a729a45178ab",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.3277409996371716,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.3277409996371716
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "d561fa1d-eb38-4373-aea7-e7713bcc5514",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.35104400012642145,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.35104400012642145
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "89c39fd5-3f27-4ede-aac4-25c2c2957885",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7665869998163544,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7665869998163544
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "7aad8d4c-95ce-433b-a659-e8da2b08c813",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.9487529996476951,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.9487529996476951
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b3485bed-b81e-4cc1-aa0a-ef5692d01cab",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.9008859997265972,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.9008859997265972
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c9c70a56-ba88-4eb8-a5a1-5bced2788ac5",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.5821040005903342,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.5821040005903342
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "f95aff98-8c7b-4937-9174-48806c48fbac",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.1340409992044442,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.1340409992044442
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "cd9d71d6-2083-4bf6-a562-b33fd549b74d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7836889999452978,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7836889999452978
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "679d6054-3e77-4654-8d3f-d9b14d738994",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.611077000030491,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.611077000030491
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "b50f4d62-05ee-421d-8112-f5605a15ca13",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7053589997667586,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7053589997667586
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c2e0c953-5d5a-435e-93b7-aa078cb7f706",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.1235609999857843,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.1235609999857843
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "3adab8e5-45cd-469e-aed8-75ab6a746055",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.4207210004096851,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.4207210004096851
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a8246fab-d05c-473c-98a6-8b421ecc9683",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.7589220003865194,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.7589220003865194
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "dc9cf223-ec32-44fe-af20-fd167273a047",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.3191360003474983,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.3191360003474983
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "4c7e6f8e-ff22-4a9b-b419-c01738d3915d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.8986450002339552,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.8986450002339552
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "a3e8f522-47a1-44f4-9362-086132688d5e",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 0.6036280001353589,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 0.6036280001353589
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2efa9965-88ef-4344-9266-a4f8eff219c7",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 3.724737000084133,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 3.724737000084133
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "c6dcff0d-9373-40e4-83b9-6489948cf26b",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 2.594044000034046,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 2.594044000034046
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "41c7e198-5722-41d6-a230-f1043e4ec4c0",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.9125549997625058,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.9125549997625058
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "2a70f4a1-d08e-4ef3-9c85-379400f90c0d",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.0637010000209557,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.0637010000209557
+              }
+            ],
+            "database_queries": 0
+          },
+          {
+            "request_id": "ab9a5f02-efbc-4785-a9e0-08857c3c13b6",
+            "status": 200,
+            "completed": true,
+            "command_count": 1,
+            "total_wait_ms": 1.0003229999711039,
+            "by_phase": {
+              "before_provider": 1
+            },
+            "commands": [
+              {
+                "operation": "cache",
+                "command": "GET",
+                "phase": "before_provider",
+                "wait_ms": 1.0003229999711039
+              }
+            ],
+            "database_queries": 0
+          }
+        ]
+      },
+      "cpu_seconds": 18.002268497,
+      "loop_lag_ms": [
+        0.0,
+        0.0,
+        0.0,
+        14.842128999807755,
+        0.0,
+        0.26055300008010795,
+        0.2959519999785696,
+        0.02193099975556813,
+        0.04133500009629622,
+        34.499798999822815,
+        0.22697200005495666,
+        0.8954710003672515,
+        0.0,
+        0.24037100069108397,
+        0.29085800018947316,
+        0.23763899956975343,
+        0.21901100011746144,
+        0.22754299992811844,
+        0.20423600039066492,
+        0.24665800014190586,
+        0.15316400025767485,
+        0.0,
+        0.8026569996582109,
+        0.4602310002519514,
+        0.32672699966497,
+        0.0,
+        0.0,
+        0.6451620004008871,
+        0.04823599942028502,
+        1.581122999814397,
+        0.2547389997198477,
+        0.21005500024330082,
+        0.2142080004341549,
+        0.23904600060632197,
+        0.43269300043903036,
+        0.2847049993215476,
+        0.27834999968035823,
+        0.32763000057457226,
+        0.20259999950212637,
+        0.1918460004526421,
+        0.2286769997590452,
+        0.3164360007212961,
+        0.2409370001623754,
+        0.23448700016160706,
+        0.3649060001771429,
+        0.5515579998609608,
+        0.0,
+        0.6438610000623155,
+        0.0,
+        0.8530549996430634,
+        0.0,
+        0.3550990006624486,
+        0.16663999962474896,
+        0.4486840000390655,
+        0.18334900072659344,
+        0.21176099948206661,
+        0.16925699968851382,
+        0.17971600049349923,
+        0.30822400025499497,
+        0.21291100005328167,
+        0.26408400048239833,
+        0.1674939996883038,
+        0.30298200021206845,
+        0.3467959997942669,
+        0.32099799977004273,
+        0.23246600016136632,
+        0.17801200032408793,
+        0.2501979999942703,
+        0.27231900025071787,
+        0.16072000038548118,
+        0.3051290006987981,
+        0.4296080007770795,
+        0.7322619996921274,
+        0.0,
+        1.2053620005099217,
+        0.0,
+        2.813704000109283,
+        0.4497320007794767,
+        2.703084999884595,
+        4.921914000296965,
+        0.0,
+        2.9301550005038735,
+        2.155376999544387,
+        0.0,
+        0.1834110000709186,
+        16.443538000421537,
+        2.8659479996713344,
+        0.1394359999176229,
+        1.0081880002326213,
+        5.683122000154981,
+        0.4440400000385123,
+        1.0379120005745788,
+        2.9202490006719017,
+        0.41565699961211044,
+        0.0,
+        1.575513000025239,
+        0.44790700052544685,
+        0.0,
+        0.0,
+        0.0,
+        273.06168299968704,
+        1.6052749999653313,
+        0.6537329993443561,
+        0.12933499987411756,
+        0.0,
+        0.498548999748891,
+        0.0,
+        0.9583590001420814,
+        0.0,
+        0.0,
+        0.0,
+        0.16934200015384682,
+        0.11725300031685017,
+        0.0,
+        0.9090240002842618,
+        0.04797200039320139,
+        0.0,
+        0.027076000369561162,
+        0.6267940000179804,
+        0.0,
+        0.23408499986544462,
+        0.1658220000899744,
+        0.1411400000870342,
+        0.0802119995933024,
+        0.10785499966004843,
+        4.127589999588963,
+        0.23485899986553682
+      ],
+      "cache": {
+        "semantic_attempted": 200,
+        "semantic_completed": 3,
+        "writer_redis_errors": 0,
+        "semantic_shed": 177,
+        "semantic_store_skipped": 200,
+        "lookup_timeouts": 23,
+        "semantic_timed_out": 20,
+        "semantic_guard_skips": 171
+      },
+      "redis_cache": {
+        "startup_errors": 1
+      },
+      "redis_ledger": {
+        "prewarm_errors": 1,
+        "errors": 24,
+        "guard_skipped": 170
+      },
+      "accounting": {
+        "rebuilds": 1,
+        "drift_units": 0,
+        "skipped_rate_accounting": 169,
+        "skipped_budget_accounting": 169,
+        "reconcile_failed": 25
+      },
+      "phase6_trace": [],
+      "semantic_performance": {
+        "stages": {
+          "lookup": {
+            "samples": 200,
+            "p50_ms": 3.033383000001777,
+            "p95_ms": 48.080720999678306,
+            "max_ms": 51.056966000032844,
+            "values_ms": [
+              46.139129999573925,
+              36.9092239998281,
+              31.993489999877056,
+              2.6228230008200626,
+              2.735179999945103,
+              0.6396009994205087,
+              0.7200290001492249,
+              51.056966000032844,
+              50.93616700014536,
+              8.235481000156142,
+              8.359782000297855,
+              50.47169200042845,
+              50.5174950003493,
+              50.590971000019636,
+              50.618309999663325,
+              50.62487999930454,
+              50.635458000215294,
+              50.644820000343316,
+              47.893566000311694,
+              47.96092900051008,
+              47.98407700036478,
+              48.00271700059966,
+              48.02168999958667,
+              48.037434999969264,
+              48.05120199944213,
+              48.06564200043795,
+              48.080720999678306,
+              17.149837000033585,
+              1.8592249998619081,
+              1.4887449997331714,
+              1.4873659993099864,
+              1.4850970001134556,
+              1.16791300024488,
+              1.8448050004735705,
+              1.853454999945825,
+              1.797857999918051,
+              1.5114349998839316,
+              3.713188999427075,
+              3.0059770006118924,
+              2.6472159997865674,
+              3.493806000733457,
+              3.3752800000002026,
+              3.2798780002849526,
+              2.8585609998117434,
+              2.7909589998671436,
+              2.729630999965593,
+              1.590371000020241,
+              2.343246999771509,
+              9.260060000087833,
+              11.584410000068601,
+              17.69109799988655,
+              17.57508399987273,
+              17.378820999510936,
+              17.311491000327806,
+              16.267709999738145,
+              16.196671999750833,
+              13.945595999757643,
+              13.080173999696854,
+              13.015823000387172,
+              9.316125000623288,
+              8.812117000161379,
+              46.33103099968139,
+              12.000434000583482,
+              10.77485899986641,
+              9.15843499933544,
+              9.10916599968914,
+              7.306155000151193,
+              7.181097000284353,
+              7.085332999849925,
+              11.974035000093863,
+              4.030858999612974,
+              4.398152000248956,
+              2.012261000345461,
+              0.5410949997894932,
+              1.2296729992158362,
+              2.250245999675826,
+              2.411418000519916,
+              3.033383000001777,
+              2.5176440003633616,
+              9.061785000085365,
+              5.478618000779534,
+              11.536195999724441,
+              8.276859999568842,
+              11.252424000304018,
+              5.807256000480265,
+              5.7269480003014905,
+              7.492083999750321,
+              6.7767029995593475,
+              5.063706999862916,
+              5.674446000739408,
+              5.644799000037892,
+              4.825628000617144,
+              3.3098020003308193,
+              2.7251080000496586,
+              2.1812549994137953,
+              0.48113600041688187,
+              1.1439360005169874,
+              0.33843500023067463,
+              1.4261599999372265,
+              1.981518999855325,
+              1.4236119995985064,
+              0.8877179998307838,
+              0.2817289996528416,
+              0.7491019996450632,
+              2.043208999566559,
+              5.650207999678969,
+              5.594724999355094,
+              5.5102599999372615,
+              5.429253000329481,
+              5.227005000051577,
+              5.1311719998921035,
+              5.079346000457008,
+              5.012732999603031,
+              4.950441999426403,
+              4.885868999735976,
+              4.8283060004905565,
+              4.799016000106349,
+              4.742609000459197,
+              4.840462999709416,
+              4.798842999662156,
+              4.749589999846648,
+              11.73120299972652,
+              15.36072500039154,
+              15.370171000540722,
+              2.112273000420828,
+              2.102372000081232,
+              0.577028999941831,
+              0.7272840002769954,
+              1.5288949998648604,
+              1.2308770001254743,
+              45.85795999992115,
+              4.684890000135056,
+              4.110363000108919,
+              2.935203999186342,
+              2.3503559996242984,
+              0.8989520001705387,
+              0.532834000296134,
+              0.7049569994705962,
+              1.7613070003790199,
+              2.9261769996082876,
+              4.173788000116474,
+              3.52080799984833,
+              2.6742719992398634,
+              5.250080000223534,
+              3.728652000063448,
+              1.367021000078239,
+              1.3103809997119242,
+              0.43709399960789597,
+              0.2938919997177436,
+              0.26213500041194493,
+              0.5710259993065847,
+              0.5635400002574897,
+              0.3665589993033791,
+              0.42124699939449783,
+              0.7122349998098798,
+              1.4484590001302422,
+              1.8348450003031758,
+              0.8269399995697313,
+              0.3459649997239467,
+              0.34960299944941653,
+              0.5942309999227291,
+              1.347580000583548,
+              3.367274000083853,
+              2.674120999472507,
+              2.861584000129369,
+              2.3833400000512484,
+              2.967469999930472,
+              1.3908399996580556,
+              1.458104999983334,
+              1.291812000090431,
+              5.198035999455897,
+              5.024242000217782,
+              3.655655000329716,
+              3.5891879997507203,
+              2.6196369999524904,
+              4.174527999566635,
+              2.839374999894062,
+              1.09580200023629,
+              0.6821810002293205,
+              0.3497699999570614,
+              0.3630210003393586,
+              0.7782860002407688,
+              0.9595920000720071,
+              0.9126109998760512,
+              1.5946140001688036,
+              1.144150000072841,
+              0.7947120002427255,
+              0.6207590004123631,
+              0.7162540005083429,
+              1.1347660001774784,
+              0.4334189998189686,
+              0.7721599995420547,
+              1.3307439994605375,
+              0.9073539995370083,
+              0.6247479996090988,
+              3.7396890002128202,
+              2.6035269993371912,
+              1.9206470005883602,
+              1.0713639994719415,
+              1.0073510002257535
+            ]
+          },
+          "embed": {
+            "samples": 29,
+            "p50_ms": 41.86906500035548,
+            "p95_ms": 43.417218000286084,
+            "max_ms": 43.805770999824745,
+            "values_ms": [
+              25.50163700016128,
+              16.479871999763418,
+              18.16732199949911,
+              0.010611000107019208,
+              0.008154000170179643,
+              0.012389000403345563,
+              0.006631000360357575,
+              43.805770999824745,
+              40.23708299973805,
+              0.01745000008668285,
+              0.007995000487426296,
+              43.02528599964717,
+              43.10621100012213,
+              43.21348499979649,
+              43.27470699990954,
+              43.3260629997676,
+              43.372870999519364,
+              43.417218000286084,
+              41.722619000211125,
+              41.81256699939695,
+              41.86906500035548,
+              41.920044999642414,
+              41.967158999796084,
+              42.010431000562676,
+              42.053639000187104,
+              42.09509599968442,
+              42.13555800015456,
+              41.16185500060965,
+              40.07204500067019
+            ]
+          },
+          "vector": {
+            "samples": 3,
+            "p50_ms": 16.955645999587432,
+            "p95_ms": 19.908381999812264,
+            "max_ms": 19.908381999812264,
+            "values_ms": [
+              16.955645999587432,
+              19.908381999812264,
+              13.160828999389196
+            ]
+          },
+          "queue_wait": {
+            "samples": 15,
+            "p50_ms": 23.873954999544367,
+            "p95_ms": 29.659701000127825,
+            "max_ms": 29.659701000127825,
+            "values_ms": [
+              3.782724999837228,
+              2.198430999669654,
+              3.2559290002609487,
+              5.915097000070091,
+              4.511242999797105,
+              3.741790999811201,
+              29.659701000127825,
+              29.640595000273606,
+              29.622709000250325,
+              29.609985999741184,
+              29.597822999676282,
+              29.5861539998441,
+              29.57287000026554,
+              23.873954999544367,
+              6.036600999323127
+            ]
+          },
+          "inference": {
+            "samples": 8,
+            "p50_ms": 56.17664600049466,
+            "p95_ms": 224.11846700015303,
+            "max_ms": 224.11846700015303,
+            "values_ms": [
+              21.46016000006057,
+              14.046618000065791,
+              14.64281700009451,
+              34.02569299942115,
+              72.10714699976961,
+              56.17664600049466,
+              224.11846700015303,
+              61.36217099992791
+            ]
+          }
+        },
+        "lookup_histogram": {
+          "upper_bounds_ms": [
+            2,
+            5,
+            10,
+            20,
+            40,
+            75,
+            150
+          ],
+          "counts": [
+            72,
+            55,
+            31,
+            19,
+            2,
+            21,
+            0,
+            0
+          ]
+        },
+        "attempted": 200,
+        "completed": 3,
+        "shed": 177,
+        "shed_rate": 0.885,
+        "timed_out": 20,
+        "errored": 0,
+        "store_skipped": 200,
+        "queue_depth": 0,
+        "embedding": {
+          "max_queue_depth": 16,
+          "abandoned_cancelled": 8,
+          "batches": 8,
+          "texts": 15,
+          "abandoned_running": 11,
+          "abandoned_worker_ms": 290
+        },
+        "guard_state": "open",
+        "guard_retry_after_ms": 172.3285569996733
+      }
+    },
+    "cpu_ms_per_request": 4.811018484999998,
+    "redis_calls_per_request": 1.305,
+    "db_queries_per_request": 0,
+    "fail_open_events": 169,
+    "cache_redis_errors": 0,
+    "cache_counts": {
+      "null": 0,
+      "skip": 0,
+      "miss": 200,
+      "hit-exact": 0,
+      "hit-semantic": 0
+    },
+    "client_errors": 0
+  },
+  "finished_at": "2026-12-09T14:40:44.966211+00:00"
+}

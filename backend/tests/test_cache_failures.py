@@ -323,3 +323,18 @@ async def test_shutdown_drains_inflight_cache_write(cache: Any) -> None:
     async with cache.sessions() as session:
         saved = await session.get(CacheEntry, entry.id)
         assert saved is not None and saved.source_request_id == entry.source_request_id
+
+
+async def test_writer_coalesces_duplicate_keys_and_drops_expired_rows(cache: Any) -> None:
+    item = state(cache)
+    first = record(cache).model_copy(update={"mode": "exact"})
+    latest = first.model_copy(update={"id": uuid4()})
+    expired = first.model_copy(update={"request_hash": "expired", "expires": time.time() - 1})
+    with patch.object(cache.redis, "command", new=AsyncMock(return_value=True)) as command:
+        await cache._persist([("store", item, row) for row in (first, latest, expired)])
+    command.assert_awaited_once()
+    awaited = command.await_args
+    assert awaited is not None
+    args = awaited.args
+    assert args[:2] == ("SETEX", cache.redis_key(first.request_hash))
+    assert decode(args[3], cache.settings.cache_max_entry_bytes).id == latest.id

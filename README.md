@@ -1984,3 +1984,41 @@ on 200 texts per batch size. Mean cosine fidelity was 0.9426–0.9432 and minima
 0.9069–0.9146. This export failed both fidelity gates, so Phase 6.1 retains Torch.
 See [CPU trials](backend/benchmark-phase61-cpu.json), [baseline trace](backend/benchmark-phase61-before.json),
 [shedding probe](backend/benchmark-phase61-shed.json), and [ONNX fidelity samples](backend/benchmark-phase61-onnx.json).
+
+### Effects measured during implementation
+
+These C20 probes used separate runs with real embeddings, 200 unique prompts,
+and a zero-delay mock provider. They show the direction and magnitude of changes
+on this host. The paired comparison below controls for variation between builds.
+
+| Configuration | HTTP mean ms | p95 ms | Requests/s | Semantic completed / shed / timed out |
+| --- | ---: | ---: | ---: | ---: |
+| Phase 6 baseline | 225.48 | 510.88 | 83.97 | 5 / 0 / 195 |
+| Admission shedding and stage budgets | 86.95 | 369.95 | 221.43 | 0 / 197 / 1 |
+| Guard and store priority, batching off | 96.69 | 341.45 | 191.26 | 3 / 191 / 6 |
+
+The guard skipped 184 lookups and the writer skipped all 200 missing semantic
+vectors in the guard probe. This suppressed background inference under overload.
+The unpaired guard probe had a higher mean and a lower p95 than the admission-only
+probe. [Guard probe raw data](backend/benchmark-phase61-guard.json)
+
+The real-model short-text capacity run used 200 texts for each concurrency. The
+single-call workers and batch workers each used two workers with Torch intra-op
+and inter-op set to one. The Phase 6 reference used one worker and nine inter-op
+threads. The concurrency-one batch result includes the collection window.
+
+| Configuration | Concurrency | p50 ms | p95 ms | Texts/s |
+| --- | ---: | ---: | ---: | ---: |
+| Phase 6 | 1 | 14.40 | 22.59 | 64.08 |
+| Phase 6 | 5 | 77.86 | 105.17 | 62.08 |
+| Phase 6 | 20 | 281.90 | 356.54 | 67.48 |
+| CPU-sized workers, single calls | 1 | 12.49 | 19.13 | 72.72 |
+| CPU-sized workers, single calls | 5 | 52.68 | 68.89 | 91.65 |
+| CPU-sized workers, single calls | 20 | 220.23 | 258.11 | 89.33 |
+| CPU-sized workers, micro-batches | 1 | 16.05 | 26.20 | 57.77 |
+| CPU-sized workers, micro-batches | 5 | 28.41 | 42.07 | 163.18 |
+| CPU-sized workers, micro-batches | 20 | 49.71 | 105.12 | 321.41 |
+
+Raw capacity samples are available for [Phase 6](backend/benchmark-phase61-capacity-baseline.json),
+[CPU-sized single calls](backend/benchmark-phase61-capacity-threads.json), and
+[CPU-sized batches](backend/benchmark-phase61-capacity-batch.json).

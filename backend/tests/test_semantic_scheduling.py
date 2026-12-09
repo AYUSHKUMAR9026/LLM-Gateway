@@ -4,7 +4,7 @@ from threading import Event
 import pytest
 
 from app.core.config import Settings
-from app.services.embedding_queue import EmbeddingQueue
+from app.services.embedding_queue import EmbedderBusy, EmbeddingQueue
 from app.services.semantic_guard import SemanticGuard
 
 
@@ -88,6 +88,10 @@ async def test_lookup_priority_and_timed_out_jobs_never_execute() -> None:
     initial = asyncio.create_task(queue.submit("running"))
     try:
         await asyncio.wait_for(entered.wait(), 2)
+        running = next(iter(queue.running))
+        queue.running[running] = (loop.time() - 0.05, 1)
+        with pytest.raises(EmbedderBusy):
+            queue.admit(40)
         ended = loop.time() + 0.03
         flood = [asyncio.create_task(queue.submit(str(i), deadline=ended)) for i in range(25)]
         outcomes = await asyncio.gather(*flood, return_exceptions=True)

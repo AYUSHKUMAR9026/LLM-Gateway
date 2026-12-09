@@ -63,7 +63,10 @@ class EmbeddingQueue:
         available_ms = 0.0
         if len(self.running) >= self.workers:
             oldest = min(start for start, _ in self.running.values())
-            available_ms = max(0.0, self.service_ms - (now - oldest) * 1000)
+            elapsed_ms = (now - oldest) * 1000
+            if elapsed_ms >= max(self.service_ms, budget_ms / 2):
+                raise EmbedderBusy
+            available_ms = max(0.0, self.service_ms - elapsed_ms)
         waves = 1 + len(self.lookups) // (self.batch_max * self.workers)
         if available_ms + self.service_ms * waves + self.batch_window * 1000 > budget_ms:
             raise EmbedderBusy

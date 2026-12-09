@@ -287,7 +287,7 @@ async def main(args: argparse.Namespace) -> None:
             config.mock_latency_ms = delay
             if args.phase61:
                 config.cache_embedder = args.embedder if mode == "semantic" else "fake"
-            values = config.model_dump(mode="json")
+            values = config.model_dump(mode="json", exclude_none=True)
             for name in (
                 "database_url",
                 "redis_url",
@@ -379,6 +379,8 @@ async def main(args: argparse.Namespace) -> None:
                     ("disabled", 20, "off"),
                     ("exact", 20, "exact"),
                 ):
+                    if args.case and case not in args.case:
+                        continue
                     if case == "exact" and args.exact_baseline is None:
                         continue
                     baseline = args.exact_baseline.resolve() if case == "exact" else args.baseline
@@ -419,6 +421,8 @@ async def main(args: argparse.Namespace) -> None:
                         "differences_ms": differences,
                     }
                 raw["mixed"] = []
+                if args.case and "mixed" not in args.case:
+                    return
                 for delay in (500, 1500):
                     for mode in ("off", "exact", "semantic"):
                         result = await run(ROOT, mode, "mixed", delay)
@@ -490,6 +494,9 @@ if __name__ == "__main__":
     parser.add_argument("--probe", action="store_true")
     parser.add_argument("--concurrency", type=int, default=20)
     parser.add_argument("--phase61", action="store_true")
+    parser.add_argument(
+        "--case", action="append", choices=["miss-c5", "miss-c20", "disabled", "exact", "mixed"]
+    )
     parser.add_argument("--exact-baseline", type=Path)
     parser.add_argument("--hits-only", action="store_true")
     parser.add_argument("--embedder", choices=["fake", "sentence-transformers"], default="fake")

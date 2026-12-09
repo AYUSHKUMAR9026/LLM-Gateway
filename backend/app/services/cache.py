@@ -527,18 +527,26 @@ class CacheService:
                         await repository.touch(tenant, identity, count)
             except Exception:
                 self.counters["writer_db_errors"] += 1
-        for operation, result, record in batch:
-            if operation == "store" or (result.read_through and result.policy.store):
-                ttl = math.ceil(record.expires - time.time())
-                if ttl > 0:
-                    blob = await asyncio.to_thread(encode, record)
-                    if (
-                        await self.redis.command(
-                            "SETEX", self.redis_key(record.request_hash), ttl, blob
-                        )
-                        is None
-                    ):
-                        self.counters["writer_redis_errors"] += 1
+        writes = {
+            record.request_hash: record
+            for operation, result, record in batch
+            if operation == "store" or (result.read_through and result.policy.store)
+        }
+        if writes:
+            await self._write_exact(list(writes.values()))
+
+    async def _write_exact(self, records: list[CacheRecord]) -> None:
+        blobs = await asyncio.to_thread(lambda: [encode(record) for record in records])
+        commands = []
+        now = time.time()
+        for record, blob in zip(records, blobs, strict=True):
+            ttl = math.ceil(record.expires - now)
+            if ttl > 0:
+                commands.append(
+                    self.redis.command("SETEX", self.redis_key(record.request_hash), ttl, blob)
+                )
+        outcomes = await asyncio.gather(*commands)
+        self.counters["writer_redis_errors"] += sum(outcome is None for outcome in outcomes)
 
     async def _write_loop(self) -> None:
         while True:
