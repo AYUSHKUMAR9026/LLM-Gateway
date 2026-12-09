@@ -2022,3 +2022,110 @@ threads. The concurrency-one batch result includes the collection window.
 Raw capacity samples are available for [Phase 6](backend/benchmark-phase61-capacity-baseline.json),
 [CPU-sized single calls](backend/benchmark-phase61-capacity-threads.json), and
 [CPU-sized batches](backend/benchmark-phase61-capacity-batch.json).
+
+The first paired HTTP session measured +46.76 ms mean C20 overhead. Two of those
+trials spent an average of 14–21 ms on cache Redis GETs, and several in-flight
+model batches finished hundreds of milliseconds after dispatch. The subsequent
+writer change coalesces duplicate cache keys, compresses once per writer batch,
+and gives the existing Redis pipeline a group of writes. Admission also sheds
+when every worker slot is occupied and the oldest batch is overdue. The follow-up C20 probe measured
+74.14 ms mean, 308.39 ms p95, and 8.45 ms mean for the Redis GET. This unpaired probe
+had zero client errors. [First paired session](backend/benchmark-phase61-http-first.json)
+[Writer probe](backend/benchmark-phase61-writer-probe.json)
+
+### Reproduce Phase 6.1 benchmarks
+
+Use the Topology A development services and the same baked-model container
+described above. Archive Phase 5.1 into `/tmp/p51` and the checked-out Phase 6.1
+source into `/tmp/p6`. The exact-hit comparison uses the Phase 6 runtime as its
+reference. These commands work in bash and PowerShell.
+
+```sh
+git archive --format=tar --output=phase6-reference.tar bce34f1 backend
+docker cp phase6-reference.tar gateway-cache-bench:/tmp/phase6-reference.tar
+docker exec gateway-cache-bench sh -c 'mkdir -p /tmp/p60 && tar -xf /tmp/phase6-reference.tar -C /tmp/p60'
+docker exec --workdir /tmp/p6/backend --env TEST_DATABASE_URL=postgresql+asyncpg://gateway:gateway-dev-password@postgres:5432/gateway_test gateway-cache-bench python -m scripts.benchmark_phase6 --phase61 --topology A --baseline /tmp/p51/backend --exact-baseline /tmp/p60/backend --embedder sentence-transformers --output /tmp/phase61-http.json
+docker cp gateway-cache-bench:/tmp/phase61-http.json backend/benchmark-phase61-http-local.json
+```
+
+Repeat with `--probe --concurrency 1` in place of `--phase61` to capture unloaded
+HTTP lookup timings. Use `scripts.benchmark_semantic_capacity` to measure direct
+model throughput. On Phase 6.1, set `CACHE_EMBED_BATCH_MAX=1` and
+`CACHE_EMBED_BATCH_WINDOW_MS=0` for the CPU-sized single-call comparison.
+
+### Final Topology A results
+
+The final session measured runtime commit `d8f0e9b`. Each pair used 200 requests,
+the stated concurrency, alternating run order and the default timeouts. Table
+entries are averages across five trials per build. The difference interval is a
+paired Student t interval over the five trial means. Cache-off and exact-only
+trials use the fake embedder at startup because those paths make no embedding calls.
+
+| Workload | Reference | Reference mean / p50 / p95 ms | Phase 6.1 mean / p50 / p95 ms | Reference / Phase 6.1 req/s | Mean delta ms and 95% interval |
+| --- | --- | ---: | ---: | ---: | --- |
+| C5 unique misses | Phase 5.1 | 9.02 / 8.27 / 14.92 | 18.93 / 14.87 / 46.32 | 529.88 / 270.37 | +9.92 [4.26, 15.57] |
+| C20 unique misses | Phase 5.1 | 51.12 / 41.16 / 116.00 | 77.28 / 47.34 / 321.71 | 369.24 / 250.27 | +26.16 [18.11, 34.22] |
+| C20 cache off | Phase 5.1 | 45.90 / 37.58 / 106.15 | 45.22 / 39.26 / 101.60 | 408.36 / 415.55 | −0.68 [−6.78, 5.41] |
+| C20 exact hits | Phase 6 | 52.40 / 44.36 / 117.76 | 50.49 / 42.03 / 113.04 | 359.58 / 375.76 | −1.91 [−10.72, 6.91] |
+
+| Workload | Semantic attempts | Completed | Shed | Timed out |
+| --- | ---: | ---: | ---: | ---: |
+| C5 unique misses | 1,000 | 8 (0.8%) | 946 (94.6%) | 46 (4.6%) |
+| C20 unique misses | 992 | 0 (0%) | 957 (96.5%) | 35 (3.5%) |
+
+Eight C20 cache lookups timed out before entering the semantic stage. Measured C20
+semantic lookup time averaged 8.61 ms, including Redis for those requests. The cache
+GET itself averaged 8.66 ms across all 1,000 requests. These are overlapping measures.
+The end-to-end difference was +26.16 ms, above the 10 ms target. Long in-flight inference
+and scheduling stalls remained visible under load. No C20 attempt reached the vector query,
+so pgvector execution did not contribute to that workload's overhead.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup reaching the semantic stage | 32.37 / 44.76 / 57.15 | 5.69 / 21.90 / 285.96 |
+| Embedding stage | 25.03 / 39.13 / 41.83 | 19.71 / 48.77 / 283.22 |
+| Executor queue wait | 3.35 / 4.08 / 9.00 | 2.93 / 7.17 / 19.28 |
+| Inference worker wall time | 21.46 / 35.49 / 67.20 | 145.78 / 534.97 / 534.97 |
+| Vector query including pool acquisition | 5.19 / 17.75 / 32.65 | No samples |
+
+| Lookup duration bin | C1 count | C20 count |
+| --- | ---: | ---: |
+| ≤2 ms | 0 | 179 |
+| (2, 5] ms | 0 | 279 |
+| (5, 10] ms | 0 | 318 |
+| (10, 20] ms | 0 | 160 |
+| (20, 40] ms | 160 | 16 |
+| (40, 75] ms | 40 | 37 |
+| (75, 150] ms | 0 | 1 |
+| >150 ms | 0 | 2 |
+
+A 10 ms scheduling margin was used to assess the 150 ms deadline. The two
+C20 outliers exceeded that margin. The embedding timer itself took up to 283.22 ms
+to return during an event-loop scheduling stall. C20 loop lag was 4.13 ms at p95,
+with a 278.89 ms maximum. Async deadlines need a runnable event loop to fire.
+C20 queue depth peaked at 14 against the 64-job bound. The snapshot recorded six
+abandoned jobs cancelled before execute and 29 abandoned jobs finishing in flight,
+with about 2.84 worker-seconds counted after caller abandonment.
+
+#### Real model and mock provider delay
+
+Each mode used 200 requests at concurrency 20. The workload was 100 exact repeats,
+50 paraphrase requests drawn from 20 hand-built pairs, and 50 unique prompts.
+Cache entries were seeded at zero mock delay before measuring. Shed percentages
+use requests that entered the semantic stage as the denominator. Prices are the
+mock model's USD 1 per million input tokens and USD 2 per million output tokens.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 521.33 / 509.14 / 602.15 | 37.76 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 268.60 / 276.58 / 539.51 | 73.04 | 100 / 0 | — | 0.00250000 |
+| 500 ms | Semantic | 284.40 / 297.98 / 582.73 | 68.57 | 100 / 0 | 86.0% | 0.00250000 |
+| 1,500 ms | Off | 1,516.72 / 1,507.30 / 1,566.64 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.35 / 789.28 / 1,559.17 | 25.72 | 100 / 0 | — | 0.00250000 |
+| 1,500 ms | Semantic | 814.99 / 915.05 / 1,836.72 | 24.24 | 100 / 0 | 85.71% | 0.00250000 |
+
+All 9,200 timed requests in the paired and mixed workloads returned successfully.
+The mixed workloads show the benefit of exact hits. Semantic mode added no hits in
+these small workloads at the unchanged threshold, with shedding on most eligible
+lookups. These results apply to the measured workload and host. [Paired and mixed
+raw samples](backend/benchmark-phase61-http.json) and [C1 raw samples](backend/benchmark-phase61-c1.json)

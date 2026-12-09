@@ -4,7 +4,7 @@ import zlib
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any, cast
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 from uuid import uuid4
 
 import pytest
@@ -19,7 +19,7 @@ from app.db.session import Database
 from app.registry.models import ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedResponse
 from app.services.cache import CacheRecord, CacheService, decode, encode
-from app.services.embeddings import SentenceTransformerEmbedder
+from app.services.embeddings import EmbeddingLRU, SentenceTransformerEmbedder
 from app.services.redis_metrics import RedisMetrics
 
 
@@ -338,3 +338,43 @@ async def test_writer_coalesces_duplicate_keys_and_drops_expired_rows(cache: Any
     args = awaited.args
     assert args[:2] == ("SETEX", cache.redis_key(first.request_hash))
     assert decode(args[3], cache.settings.cache_max_entry_bytes).id == latest.id
+
+
+async def test_real_scheduler_selection_with_fake_inference(cache: Any) -> None:
+    worker = SentenceTransformerEmbedder(cache.settings)
+    worker.scheduler.encode = lambda texts: [[1.0] + [0.0] * 383 for _ in texts]
+    cache.raw_embedder = worker
+    cache.embedder = EmbeddingLRU(worker, 4)
+    cache.settings.cache_semantic_max_wait_ms = 100
+
+    def fresh(content: str) -> Any:
+        request = ChatRequest(**{**BODY, "messages": [{"role": "user", "content": content}]})
+        return cache.eligible(request, cache.test_context, True, "")
+
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch.object(cache, "_read_semantic", new=AsyncMock(return_value=None)),
+    ):
+        completed = await cache.lookup(fresh("lookup"))
+        assert completed.embedding is not None
+        background = fresh("store")
+        await cache._store_embedding(background)
+        assert background.embedding is not None
+        stats = cache.performance()
+        assert stats["completed"] == 1 and stats["embedding"]["texts"] == 2
+
+        with patch.object(type(worker), "pending", new_callable=PropertyMock, return_value=1):
+            queued = fresh("store while busy")
+            await cache._store_embedding(queued)
+            assert queued.embedding is None
+
+        expired = fresh("previously timed out")
+        expired.reason = "lookup_timeout"
+        await cache._store_embedding(expired)
+        assert expired.embedding is None
+
+        worker.scheduler.service_ms = 200
+        busy = await cache.lookup(fresh("lookup while slow"))
+        assert busy.reason == "embedder_busy"
+        await cache._store_embedding(busy)
+        assert busy.embedding is None

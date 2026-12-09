@@ -151,3 +151,26 @@ async def test_failed_batch_and_closed_queue() -> None:
             await queue.submit("closed")
     finally:
         await queue.close()
+
+
+async def test_dispatched_job_cancelled_before_executor_start() -> None:
+    def encode(texts: list[str]) -> list[list[float]]:
+        raise AssertionError(f"Unexpected embedding {texts}")
+
+    queue = EmbeddingQueue(
+        encode, workers=1, queue_size=2, batch_max=2, batch_window_ms=500, initial_service_ms=1
+    )
+    try:
+        request = asyncio.create_task(queue.submit("abandoned"))
+        await asyncio.sleep(0)
+        assert queue.wakeup is not None
+        queue.wakeup.cancel()
+        queue._dispatch()
+        request.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await request
+        await queue.close()
+        assert queue.counters["abandoned_cancelled"] == 1
+        assert queue.counters["batches"] == 0
+    finally:
+        await queue.close()
