@@ -36,7 +36,17 @@ class CacheRepository:
             {
                 "ef": str(settings.cache_hnsw_ef_search),
                 "max_scan": str(settings.cache_hnsw_max_scan_tuples),
-                "deadline": str(max(1, int(settings.cache_lookup_timeout_ms))),
+                "deadline": str(
+                    max(
+                        1,
+                        int(
+                            min(
+                                settings.cache_lookup_timeout_ms,
+                                settings.cache_semantic_vector_timeout_ms,
+                            )
+                        ),
+                    )
+                ),
             },
         )
         distance = CacheEntry.embedding.op("OPERATOR(public.<=>)", return_type=Float)(vector)

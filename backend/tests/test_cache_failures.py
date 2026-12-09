@@ -76,7 +76,7 @@ def record(cache: Any) -> CacheRecord:
     [
         (TimeoutError(), "lookup_timeouts", "lookup_timeout"),
         (RuntimeError(), "lookup_errors", "lookup_error"),
-        (asyncio.QueueFull(), "embedder_queue_full", "embedder_queue_full"),
+        (asyncio.QueueFull(), "embedder_queue_full", "embedder_busy"),
     ],
 )
 async def test_lookup_failures(cache: Any, error: Exception, counter: str, reason: str) -> None:

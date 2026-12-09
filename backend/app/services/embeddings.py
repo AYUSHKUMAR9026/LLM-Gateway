@@ -6,7 +6,7 @@ import importlib
 import math
 import re
 import time
-from collections import OrderedDict, deque
+from collections import Counter, OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Protocol
 
@@ -19,6 +19,10 @@ class Embedder(Protocol):
     model_name: str
 
     async def embed(self, text: str) -> list[float]: ...
+
+
+class EmbedderBusy(Exception):
+    """The pending work is unlikely to fit in this lookup's budget."""
 
 
 def normalized(vector: list[float]) -> list[float]:
@@ -51,6 +55,15 @@ class SentenceTransformerEmbedder:
         self.model: Any = None
         self.pending = 0
         self.latencies: deque[float] = deque(maxlen=1000)
+        self.queue_wait_ms: deque[float] = deque(maxlen=1000)
+        self.inference_ms: deque[float] = deque(maxlen=1000)
+        self.counters: Counter[str] = Counter()
+        self.service_ms = settings.cache_semantic_max_wait_ms / 3
+
+    def admit(self, budget_ms: float) -> None:
+        waves = 1 + self.pending // self.settings.cache_embedding_workers
+        if self.service_ms * waves > budget_ms:
+            raise EmbedderBusy
 
     def _load(self) -> None:
         torch = importlib.import_module("torch")
@@ -84,11 +97,31 @@ class SentenceTransformerEmbedder:
             raise asyncio.QueueFull
         self.pending += 1
         started = time.perf_counter()
-        submitted = self.executor.submit(self._encode, text)
+        worker_started: float | None = None
+        worker_ended: float | None = None
+        abandoned: float | None = None
+
+        def run() -> list[float]:
+            nonlocal worker_started, worker_ended
+            worker_started = time.perf_counter()
+            try:
+                return self._encode(text)
+            finally:
+                worker_ended = time.perf_counter()
+
+        submitted = self.executor.submit(run)
         future = asyncio.wrap_future(submitted)
 
         def completed(task: asyncio.Future[list[float]]) -> None:
             self.pending -= 1
+            if worker_started is not None and worker_ended is not None:
+                service_ms = (worker_ended - worker_started) * 1000
+                self.queue_wait_ms.append((worker_started - started) * 1000)
+                self.inference_ms.append(service_ms)
+                self.service_ms = 0.8 * self.service_ms + 0.2 * service_ms
+                if abandoned is not None and worker_ended > abandoned:
+                    self.counters["abandoned_running"] += 1
+                    self.counters["abandoned_worker_ms"] += round((worker_ended - abandoned) * 1000)
             if not task.cancelled():
                 self.latencies.append((time.perf_counter() - started) * 1000)
                 task.exception()  # A timed-out caller does not orphan an eventual worker error.
@@ -99,7 +132,9 @@ class SentenceTransformerEmbedder:
         except asyncio.CancelledError:
             # Deadlined jobs still waiting for a worker no longer need CPU time.
             # A running job keeps its slot until the worker actually finishes.
-            submitted.cancel()
+            abandoned = time.perf_counter()
+            if submitted.cancel():
+                self.counters["abandoned_cancelled"] += 1
             raise
 
     async def close(self) -> None:
@@ -111,6 +146,9 @@ class EmbeddingLRU:
         self.embedder, self.capacity = embedder, capacity
         self.model_name = embedder.model_name
         self.values: OrderedDict[str, tuple[float, ...]] = OrderedDict()
+
+    def contains(self, text: str) -> bool:
+        return text in self.values
 
     async def embed(self, text: str) -> list[float]:
         if text in self.values:

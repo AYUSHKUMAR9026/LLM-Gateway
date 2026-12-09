@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     cache_default_ttl_seconds: int = Field(default=86400, ge=1, le=31536000)
     cache_similarity_threshold: float = Field(default=0.95, ge=0.5, le=1)
     cache_lookup_timeout_ms: float = Field(default=150, gt=0)
+    cache_semantic_max_wait_ms: float = Field(default=40, gt=0)
+    cache_semantic_vector_timeout_ms: float = Field(default=35, gt=0)
     cache_writer_queue_size: int = Field(default=10000, gt=0)
     cache_writer_batch_size: int = Field(default=50, gt=0)
     cache_shutdown_timeout: float = Field(default=10, gt=0)

@@ -5,7 +5,7 @@ import logging
 import math
 import time
 import zlib
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -26,6 +26,7 @@ from app.services.cache_redis import CacheRedis
 from app.services.cost import calculate_cost
 from app.services.embeddings import (
     Embedder,
+    EmbedderBusy,
     EmbeddingLRU,
     FakeEmbedder,
     SentenceTransformerEmbedder,
@@ -168,6 +169,10 @@ class CacheService:
         self.embedder = EmbeddingLRU(self.raw_embedder, settings.cache_embedding_lru_size)
         self.guard = guard or NoOpMatchGuard()
         self.counters: Counter[str] = Counter()
+        self.semantic_times: dict[str, deque[float]] = {
+            name: deque(maxlen=1024) for name in ("lookup", "embed", "vector")
+        }
+        self.vector_tasks: set[asyncio.Task[tuple[CacheRecord, float, bool] | None]] = set()
         self.queue: asyncio.Queue[tuple[str, CacheResult, CacheRecord]] = asyncio.Queue(
             settings.cache_writer_queue_size
         )
@@ -249,11 +254,84 @@ class CacheService:
             and (not exact or entry.request_hash == result.key)
         )
 
+    async def _read_semantic(self, result: CacheResult) -> tuple[CacheRecord, float, bool] | None:
+        assert result.embedding is not None
+        async with self.lookup_database.sessions.begin() as session:
+            match = await CacheRepository(session).nearest(
+                result.context.tenant_id,
+                result.policy.scope_key,
+                result.request.model,
+                result.fingerprint,
+                self.embedder.model_name,
+                result.embedding,
+                self.settings,
+            )
+            if match is None:
+                return None
+            row, similarity = match
+            entry = CacheRecord.from_row(row)
+            threshold = float(
+                result.context.similarity_threshold
+                or Decimal(str(self.settings.cache_similarity_threshold))
+            )
+            exact = entry.request_hash == result.key
+            if (
+                self.matches(entry, result, exact=False)
+                and (exact or similarity >= threshold)
+                and await self.guard.allows(result.request, entry, similarity)
+            ):
+                return entry, similarity, exact
+        return None
+
+    async def _lookup_semantic(self, result: CacheResult, deadline: float) -> None:
+        loop = asyncio.get_running_loop()
+        text = result.request.messages[-1].text
+        began = loop.time()
+        embed_budget = min(self.settings.cache_semantic_max_wait_ms / 1000, deadline - began)
+        try:
+            if isinstance(self.raw_embedder, SentenceTransformerEmbedder) and not (
+                self.embedder.contains(text)
+            ):
+                self.raw_embedder.admit(embed_budget * 1000)
+            async with asyncio.timeout(embed_budget):
+                result.embedding = await self.embedder.embed(text)
+        finally:
+            self.semantic_times["embed"].append((loop.time() - began) * 1000)
+
+        began = loop.time()
+        vector_budget = min(self.settings.cache_semantic_vector_timeout_ms / 1000, deadline - began)
+        if vector_budget <= 0 or len(self.vector_tasks) >= self.settings.cache_db_pool_size:
+            raise TimeoutError
+        task = asyncio.create_task(self._read_semantic(result), name="semantic-vector-query")
+        self.vector_tasks.add(task)
+
+        def completed(done: asyncio.Task[tuple[CacheRecord, float, bool] | None]) -> None:
+            self.vector_tasks.discard(done)
+            if not done.cancelled():
+                done.exception()
+
+        task.add_done_callback(completed)
+        try:
+            async with asyncio.timeout(vector_budget):
+                accepted = await asyncio.shield(task)
+        finally:
+            # A cancelled database transaction cleans up on its own bounded task.
+            if not task.done():
+                task.cancel()
+            self.semantic_times["vector"].append((loop.time() - began) * 1000)
+        if accepted is not None:
+            result.entry, result.similarity, result.read_through = accepted
+            result.status = "hit_exact" if result.read_through else "hit_semantic"
+            result.reason = None
+
     async def lookup(self, result: CacheResult) -> CacheResult:
         if not result.policy.lookup:
             return result
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        deadline = started + self.settings.cache_lookup_timeout_ms / 1000
         try:
-            async with asyncio.timeout(self.settings.cache_lookup_timeout_ms / 1000):
+            async with asyncio.timeout_at(deadline):
                 blob = await self.redis.command("GET", self.redis_key(result.key))
                 if blob is not None:
                     entry = await asyncio.to_thread(
@@ -266,48 +344,29 @@ class CacheService:
                         return result
                 if result.policy.semantic:
                     result.embedding_attempted = True
-                    result.embedding = await self.embedder.embed(result.request.messages[-1].text)
-                    async with self.lookup_database.sessions.begin() as session:
-                        match = await CacheRepository(session).nearest(
-                            result.context.tenant_id,
-                            result.policy.scope_key,
-                            result.request.model,
-                            result.fingerprint,
-                            self.embedder.model_name,
-                            result.embedding,
-                            self.settings,
-                        )
-                        if match:
-                            row, similarity = match
-                            entry = CacheRecord.from_row(row)
-                            threshold = float(
-                                result.context.similarity_threshold
-                                or Decimal(str(self.settings.cache_similarity_threshold))
-                            )
-                            exact = entry.request_hash == result.key
-                            if (
-                                self.matches(entry, result, exact=False)
-                                and (exact or similarity >= threshold)
-                                and await self.guard.allows(result.request, entry, similarity)
-                            ):
-                                accepted = (entry, similarity, exact)
-                            else:
-                                accepted = None
-                        else:
-                            accepted = None
-                    if accepted is not None:
-                        result.entry, result.similarity, result.read_through = accepted
-                        result.status = "hit_exact" if result.read_through else "hit_semantic"
-                        result.reason = None
+                    self.counters["semantic_attempted"] += 1
+                    await self._lookup_semantic(result, deadline)
+                    self.counters["semantic_completed"] += 1
         except TimeoutError:
             self.counters["lookup_timeouts"] += 1
             result.reason = "lookup_timeout"
+            if result.embedding_attempted:
+                self.counters["semantic_timed_out"] += 1
+        except EmbedderBusy:
+            self.counters["semantic_shed"] += 1
+            result.reason = "embedder_busy"
         except asyncio.QueueFull:
             self.counters["embedder_queue_full"] += 1
-            result.reason = "embedder_queue_full"
+            self.counters["semantic_shed"] += 1
+            result.reason = "embedder_busy"
         except Exception:
             self.counters["lookup_errors"] += 1
             result.reason = "lookup_error"
+            if result.embedding_attempted:
+                self.counters["semantic_errored"] += 1
+        finally:
+            if result.embedding_attempted:
+                self.semantic_times["lookup"].append((loop.time() - started) * 1000)
         return result
 
     def enqueue(self, operation: str, result: CacheResult, record: CacheRecord) -> None:
@@ -368,19 +427,27 @@ class CacheService:
         )
         self.enqueue("store", result, record)
 
+    async def _store_embedding(self, result: CacheResult) -> None:
+        text = result.request.messages[-1].text
+        await asyncio.sleep(0)
+        if (
+            isinstance(self.raw_embedder, SentenceTransformerEmbedder)
+            and self.raw_embedder.pending
+            and not self.embedder.contains(text)
+        ):
+            return
+        try:
+            async with asyncio.timeout(self.settings.cache_semantic_max_wait_ms / 1000):
+                result.embedding = await self.embedder.embed(text)
+        except Exception:
+            self.counters["store_embedding_errors"] += 1
+
     async def _persist(self, batch: list[tuple[str, CacheResult, CacheRecord]]) -> None:
         records: list[dict[str, Any]] = []
         for operation, result, record in batch:
             if operation == "store" and record.mode == "semantic" and result.policy.semantic:
-                if not result.embedding_attempted:
-                    result.embedding_attempted = True
-                    try:
-                        async with asyncio.timeout(self.settings.cache_lookup_timeout_ms / 1000):
-                            result.embedding = await self.embedder.embed(
-                                result.request.messages[-1].text
-                            )
-                    except Exception:
-                        self.counters["store_embedding_errors"] += 1
+                if result.embedding is None:
+                    await self._store_embedding(result)
                 if result.embedding is not None:
                     records.append(
                         {
@@ -406,6 +473,8 @@ class CacheService:
                             "source_request_id": record.source_request_id,
                         }
                     )
+                else:
+                    self.counters["semantic_store_skipped"] += 1
         if records or any(op == "hit" and record.mode == "semantic" for op, _, record in batch):
             try:
                 async with self.sessions.begin() as session:
@@ -464,6 +533,30 @@ class CacheService:
     async def flush(self) -> None:
         await self.queue.join()
 
+    def performance(self, *, raw: bool = False) -> dict[str, Any]:
+        stages = dict(self.semantic_times)
+        embedder = self.raw_embedder
+        if isinstance(embedder, SentenceTransformerEmbedder):
+            stages["queue_wait"] = embedder.queue_wait_ms
+            stages["inference"] = embedder.inference_ms
+        results: dict[str, Any] = {}
+        for stage, samples in stages.items():
+            values = sorted(samples)
+            size = len(values)
+            results[stage] = {
+                "samples": size,
+                "p50_ms": values[size // 2] if size else None,
+                "p95_ms": values[min(size - 1, int(size * 0.95))] if size else None,
+                "max_ms": values[-1] if size else None,
+            }
+            if raw:
+                results[stage]["values_ms"] = list(samples)
+        return {
+            "stages": results,
+            "queue_depth": getattr(embedder, "pending", 0),
+            "embedding": dict(getattr(embedder, "counters", {})),
+        }
+
     async def statistics(
         self, tenant: UUID | None, model: str | None, start: datetime | None, end: datetime | None
     ) -> dict[str, Any]:
@@ -515,6 +608,7 @@ class CacheService:
                 "embedder_latency_p95_ms": values[min(len(values) - 1, int(len(values) * 0.95))]
                 if values
                 else None,
+                "semantic": self.performance(),
             },
         }
 
@@ -529,5 +623,7 @@ class CacheService:
         await asyncio.gather(*(t for t in (self.writer, self.cleaner) if t), return_exceptions=True)
         if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
             await self.raw_embedder.close()
+        if self.vector_tasks:
+            await asyncio.gather(*self.vector_tasks, return_exceptions=True)
         await self.redis.close()
         await self.lookup_database.close()
