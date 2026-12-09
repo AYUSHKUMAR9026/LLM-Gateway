@@ -14,7 +14,7 @@ from test_cache_http import BODY
 
 from app.core.auth import AuthContext
 from app.core.config import Settings
-from app.db.models import Tenant
+from app.db.models import CacheEntry, Tenant
 from app.db.session import Database
 from app.registry.models import ModelRegistry
 from app.schemas.chat import ChatRequest, NormalizedResponse
@@ -270,3 +270,29 @@ async def test_lookup_pool_warm_failure_can_recover(cache: Any) -> None:
     assert cache.counters["lookup_pool_warm_errors"] == 1
     await cache.warm_lookup_pool()
     assert cache._warmed
+
+
+async def test_shutdown_drains_inflight_cache_write(cache: Any) -> None:
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    persist = cache._persist
+
+    async def paused_write(batch: list[Any]) -> None:
+        entered.set()
+        await release.wait()
+        await persist(batch)
+
+    entry = record(cache)
+    with patch.object(cache, "_persist", side_effect=paused_write):
+        cache.enqueue("store", state(cache), entry)
+        await asyncio.wait_for(entered.wait(), 5)
+        shutdown = asyncio.create_task(cache.close())
+        try:
+            await asyncio.sleep(0)
+            assert not shutdown.done()
+        finally:
+            release.set()
+            await asyncio.wait_for(shutdown, 5)
+    async with cache.sessions() as session:
+        saved = await session.get(CacheEntry, entry.id)
+        assert saved is not None and saved.source_request_id == entry.source_request_id
