@@ -155,8 +155,9 @@ async def scaling(config: Settings, checkpoint: Path | None = None) -> list[dict
             before = time.perf_counter()
             async with database.sessions.begin() as session:
                 for tenant in tenants:
-                    await session.execute(
-                        text("""
+                    for first in range(previous // 10 + 1, total // 10 + 1, 250):
+                        await session.execute(
+                            text("""
                         INSERT INTO cache_entries (id,tenant_id,scope_key,model_alias,
                             context_fingerprint,request_hash,embedding_model,embedding_dimension,
                             embedding,response,prompt_tokens,completion_tokens,original_cost,
@@ -167,10 +168,15 @@ async def scaling(config: Settings, checkpoint: Path | None = None) -> list[dict
                             ARRAY(SELECT sin(g.i*j.i*.017)+cos(g.i+j.i*.041)
                                 FROM generate_series(1,384) j(i))::public.vector(384),
                             '{}'::jsonb,1,1,0,'mock','echo',now()+interval '1 day',100,
-                            CAST(:tenant AS uuid) FROM generate_series(:first,:last) g(i)
+                            CAST(:tenant AS uuid) FROM generate_series(
+                                CAST(:first AS integer),CAST(:last AS integer)) g(i)
                     """),
-                        {"tenant": str(tenant), "first": previous // 10 + 1, "last": total // 10},
-                    )
+                            {
+                                "tenant": str(tenant),
+                                "first": first,
+                                "last": min(first + 249, total // 10),
+                            },
+                        )
             inserted = time.perf_counter() - before
             latencies, exact_latencies, matches, errors = [], [], 0, []
             async with database.sessions.begin() as session:

@@ -33,7 +33,15 @@ flowchart LR
     API --> Auth[Tenant-key authentication]
     Auth --> Gateway[Gateway service + accounting]
     YAML[Validated model registry] --> Gateway
-    Gateway --> Selector[BalancedSelector: deployments then fallback models]
+    Gateway --> Admission[RPM / TPM / budget admission]
+    Admission --> LedgerRedis[(Accounting Redis: no eviction)]
+    Admission --> Cache[CacheService: policy and lookup]
+    Cache --> CacheRedis[(Separate disposable cache Redis)]
+    Cache --> Repo
+    Cache --> CacheQueue[Bounded cache writer]
+    CacheQueue --> Repo
+    Cache -->|hit| Gateway
+    Cache -->|miss or disabled| Selector[BalancedSelector: deployments then fallback models]
     Selector --> Executor[Executor: deadline + retry policy]
     Executor --> Providers[OpenAI / Groq / Gemini / Mock]
     Providers --> Pool[Shared async httpx pool]
@@ -1717,6 +1725,27 @@ not guarantee that natural paraphrases hit. For streaming add `stream: true` and
 For a light development image, bash: `WITH_SEMANTIC=false CACHE_EMBEDDER=fake docker compose up --build -d --wait`.
 PowerShell: `$env:WITH_SEMANTIC='false'; $env:CACHE_EMBEDDER='fake'; docker compose up --build -d --wait`.
 Fake embeddings establish deterministic functionality, not semantic quality.
+
+### Known semantic risks
+
+The deterministic smoke workload is deliberately small and is not calibration. With the baked
+MiniLM model and threshold 0.95, the initial qualification found 1/20 paraphrase hits and 6/20
+near-miss false hits. The latter are incorrect reuse decisions despite very high similarity:
+
+| Stored prompt | Different prompt that falsely hits | Similarity |
+| --- | --- | ---: |
+| Alice paid Bob. | Bob paid Alice. | 0.99313 |
+| Translate English to Spanish. | Translate Spanish to English. | 0.99183 |
+| Is the drug safe during pregnancy? | Is the drug unsafe during pregnancy? | 0.97333 |
+| The budget is 1000 dollars. | The budget is 10000 dollars. | 0.98976 |
+| Copy the file from A to B. | Copy the file from B to A. | 0.98845 |
+| Use version 1.2. | Use version 2.1. | 0.98605 |
+
+Tenant/context isolation does not establish semantic equivalence. `MatchGuard` intentionally
+accepts all matches in Phase 6. Default-off caching and explicit tenant opt-in are required;
+exact mode avoids semantic false matches. Phase 7 owns threshold calibration, risky-match
+rejection, time-sensitive prompts and invalidation. No PII scrubbing or content encryption at
+rest is added here. Redis eviction and TTL are disposable cache behavior, not invalidation tools.
 
 Use an administrator token to update an existing tenant:
 
