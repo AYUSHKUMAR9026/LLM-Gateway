@@ -44,6 +44,27 @@ uv run --directory backend --frozen pytest
 These changes require new same-session HTTP measurements before claiming any
 completion-rate or overhead target. Phase 6.1 measurements below remain historical.
 
+### Synthetic safety dataset
+
+`backend/eval/semantic_pairs.jsonl` contains 800 original synthetic English pairs:
+240 positives, 480 hard negatives (40 in each of 12 categories), and 80 unrelated
+negatives. Support, general knowledge, coding and business paraphrases each
+contribute 60 positives. Labels are the boolean `should_hit` field. Templates are
+grouped before splitting; the same paraphrase wording across domains shares a
+group. Train/dev/test contain 400/160/240 pairs (50/20/30 percent). Positive to
+negative balance is 30/70 percent in each split. Calibration's loader only accepts
+train and dev. Integrity tests may inspect all labels and identifiers without
+evaluating held-out predictions. Test predictions must be produced separately once
+the selection is frozen. This small synthetic corpus cannot establish production
+safety, and repeated slot substitutions are correlated samples.
+
+Regeneration and integrity checks (bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen python scripts/generate_semantic_pairs.py
+uv run --directory backend --frozen pytest tests/test_semantic_dataset.py --no-cov
+```
+
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
