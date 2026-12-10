@@ -2234,3 +2234,90 @@ at least one core of capacity left after inference. Size across the whole contai
 when running multiple API processes. Qualify capacity at the expected concurrency
 with the production prompt lengths, and use the stage histograms, shed rates, and
 deadline overruns to decide whether a deployment has enough headroom.
+
+### Model startup and the long C20 stall
+
+A CPython GC callback recorded a generation-2 collection lasting **317.67 ms**
+during a 200-request C20 cold-miss burst. Peak loop lag was 316.06 ms and the
+longest lookup took 325.01 ms. A timer scheduled for 40 or 150 ms could only
+resume after that pause. The real-model loader now performs one full collection
+after warmup, before readiness. In the next diagnostic burst, the longest GC
+pause was 1.25 ms, peak loop lag was 16.67 ms and the longest lookup took
+72.49 ms. HTTP mean fell from 89.15 to 68.96 ms in these unpaired probes.
+This incurs startup work once per model load. Automatic GC remains enabled for
+the lifetime of the process. Set `P61_TRACE_GC=1` on the benchmark driver to
+record GC generation and duration alongside request and stage timings.
+[Before collection](backend/benchmark-phase61-gc-before.json.gz) ·
+[After collection](backend/benchmark-phase61-gc-warm.json.gz)
+
+A separate five-pair C20 control with serial tokenization and the original GC
+behavior measured +24.51 ms versus Phase 5.1 (95% interval −16.87 to +65.90).
+It still had a lookup longer than 290 ms. The deployed tokenizer settings retain
+their model defaults. [Tokenizer control](backend/benchmark-phase61-tokenizer-control.json.gz)
+
+### Final Topology A qualification
+
+The final HTTP session used revision `0dbc3e5`, the same 18-logical-CPU Docker
+guest, two Torch workers, one intra-op and one inter-op thread, and the default
+deadlines. PostgreSQL ran in a fresh pgvector container on the Compose network.
+Each comparison used five alternating pairs of 200 requests per build.
+Latency columns give the average of each build's trial mean, median and p95.
+The last column uses a paired Student t interval on the five trial means.
+
+| Workload | Reference mean / p50 / p95 ms | Final mean / p50 / p95 ms | Reference / final req/s | Mean difference ms (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| C5 misses vs Phase 5.1 | 10.54 / 9.12 / 17.18 | 16.34 / 13.40 / 38.74 | 476.44 / 306.88 | +5.80 [−0.49, 12.08] |
+| C20 misses vs Phase 5.1 | 52.81 / 43.74 / 117.59 | 53.14 / 46.16 / 101.67 | 357.88 / 355.06 | +0.33 [−6.62, 7.28] |
+| C20 cache off vs Phase 5.1 | 52.17 / 44.71 / 121.59 | 52.35 / 43.11 / 127.50 | 357.98 / 357.36 | +0.18 [−10.60, 10.97] |
+| C20 exact hits vs Phase 6 | 63.43 / 51.17 / 147.79 | 57.92 / 48.46 / 125.82 | 295.87 / 330.66 | −5.50 [−22.11, 11.10] |
+
+At C5, 6 of 1,000 semantic lookups completed, 951 were shed and 43 timed out.
+At C20, 0 of 1,000 completed, 954 were shed and 46 timed out. The modest C5
+overhead came mainly from shedding, contrary to the expectation that most C5
+lookups would complete. All 1,000 exact requests hit Redis on each build.
+
+The C20 queue peaked at 13 of 64 jobs. Three abandoned jobs were removed before
+inference, and 41 jobs already running when abandoned consumed 1.33 worker-seconds
+after abandonment. The mean C20 lookup took 7.98 ms, including the exact Redis
+GET (6.02 ms mean). The accounting Redis command averaged 10.43 ms against
+4.94 ms in the reference. These concurrent and overlapping stage measurements
+should not be added to the end-to-end paired difference.
+[Final HTTP samples](backend/benchmark-phase61-final-http.json.gz)
+
+Each mixed run used 200 requests at C20, with 100 exact repeats, 50 paraphrases
+from 20 hand-built pairs and 50 unique prompts. Entries were seeded at zero delay.
+Shed percentages use semantic attempts as their denominator. Costs use the mock
+model's rates of $1 per million input tokens and $2 per million output tokens.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 520.41 / 509.39 / 581.28 | 37.71 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 274.07 / 322.44 / 549.32 | 70.37 | 100 / 0 | — | 0.002500 |
+| 500 ms | Semantic | 280.33 / 303.51 / 570.79 | 69.66 | 100 / 0 | 95% | 0.002500 |
+| 1,500 ms | Off | 1,521.56 / 1,510.54 / 1,561.99 | 13.06 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 777.26 / 817.83 / 1,555.93 | 25.39 | 100 / 0 | — | 0.002500 |
+| 1,500 ms | Semantic | 788.01 / 794.10 / 1,595.14 | 25.07 | 100 / 0 | 80% | 0.002500 |
+
+Exact hits accounted for all observed savings. These data support using exact-only
+caching for this host and workload. The narrow paraphrase corpus, unchanged match
+threshold and heavy shedding limit any inference about production semantic hit rates.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup including exact GET | 30.21 / 41.66 / 53.92 | 5.14 / 21.79 / 68.62 |
+| Admission, queue and embedding | 24.53 / 40.00 / 41.62 | 39.94 / 46.40 / 57.33 |
+| Queue wait for jobs that started | 3.31 / 4.15 / 6.78 | 3.09 / 32.60 / 32.64 |
+| Worker inference, including abandoned work | 20.92 / 38.72 / 101.70 | 99.79 / 162.36 / 169.29 |
+| Vector query including pool acquisition | 4.70 / 14.31 / 21.29 | 36.01 / 36.01 / 36.01 (one call) |
+
+| Lookup duration | ≤2 ms | (2, 5] | (5, 10] | (10, 20] | (20, 40] | (40, 75] | (75, 150] | >150 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1, 200 requests | 26 | 0 | 0 | 0 | 153 | 21 | 0 | 0 |
+| C20, 1,000 requests | 120 | 369 | 277 | 182 | 7 | 45 | 0 | 0 |
+
+At C1, 162 of 200 lookups completed, 26 were shed and 12 timed out.
+The maximum across all 2,400 measured semantic-eligible misses (C1, C5,
+C20 and mixed) was **73.09 ms**, within the 150 ms overall deadline and
+10 ms scheduling margin. All 9,400 timed HTTP requests succeeded.
+This measures the tested bursts. OS starvation or a later GC pause can still
+delay a fallback. [Unloaded C1 samples](backend/benchmark-phase61-final-c1.json.gz)
