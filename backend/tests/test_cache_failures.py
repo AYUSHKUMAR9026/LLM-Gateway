@@ -10,10 +10,14 @@ from uuid import uuid4
 import pytest
 from redis.exceptions import ConnectionError
 from sqlalchemy import select
+from starlette.requests import Request
+from starlette.types import Message
 from test_cache_http import BODY
 
+from app.api.chat import until_disconnect
 from app.core.auth import AuthContext
 from app.core.config import Settings
+from app.core.errors import GatewayError
 from app.db.models import CacheEntry, Tenant
 from app.db.session import Database
 from app.registry.models import ModelRegistry
@@ -99,7 +103,7 @@ async def test_lookup_deadline_and_threshold(cache: Any) -> None:
     cache.settings.cache_lookup_timeout_ms = 5
     with (
         patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
-        patch.object(cache.embedder, "embed", side_effect=slow_embed),
+        patch.object(cache.raw_embedder, "embed", side_effect=slow_embed),
     ):
         assert (await cache.lookup(state(cache))).reason == "lookup_timeout"
     cache.settings.cache_lookup_timeout_ms = 150
@@ -319,6 +323,42 @@ async def test_embedding_result_after_deadline_is_discarded(cache: Any) -> None:
         assert result.reason == "lookup_timeout"
         assert result.embedding is None and not cache.embedder.values
         query.assert_not_awaited()
+
+
+async def test_disconnect_cancels_queued_semantic_lookup(cache: Any) -> None:
+    worker = SentenceTransformerEmbedder(cache.settings)
+    worker.scheduler.batch_window = 1
+    cache.settings.cache_semantic_max_wait_ms = 2000
+    cache.settings.cache_lookup_timeout_ms = 3000
+    cache.raw_embedder = worker
+    cache.embedder = EmbeddingLRU(worker, 4)
+    queued = asyncio.Event()
+    incoming: asyncio.Queue[Message] = asyncio.Queue()
+    request = Request({"type": "http"}, receive=incoming.get)
+    schedule = worker.scheduler._schedule
+
+    def notify() -> None:
+        schedule()
+        if worker.scheduler.queued:
+            queued.set()
+
+    with (
+        patch.object(worker.scheduler, "_schedule", side_effect=notify),
+        patch.object(worker.scheduler, "encode") as encode,
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+    ):
+        operation = asyncio.create_task(until_disconnect(request, cache.lookup(state(cache))))
+        try:
+            await asyncio.wait_for(queued.wait(), 1)
+            await incoming.put({"type": "http.disconnect"})
+            with pytest.raises(GatewayError, match="Client disconnected"):
+                await operation
+            assert worker.pending == 0
+            assert worker.scheduler.counters["abandoned_cancelled"] == 1
+            encode.assert_not_called()
+        finally:
+            operation.cancel()
+            await asyncio.gather(operation, return_exceptions=True)
 
 
 async def test_shutdown_drains_inflight_cache_write(cache: Any) -> None:
