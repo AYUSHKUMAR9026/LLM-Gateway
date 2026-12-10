@@ -17,7 +17,7 @@ one available CPU, honors cgroup/affinity and intra-op threads, and caps at 32.
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
-| `CACHE_SEMANTIC_MAX_WAIT_MS` | 90 | Embedding stage ceiling |
+| `CACHE_SEMANTIC_MAX_WAIT_MS` | 120 | Embedding stage ceiling, bounded by overall remaining time |
 | `CACHE_SEMANTIC_VECTOR_TIMEOUT_MS` | 50 | Vector stage ceiling |
 | `CACHE_LOOKUP_TIMEOUT_MS` | 150 | Unchanged overall lookup deadline |
 | `CACHE_EMBEDDING_ESTIMATOR_WINDOW` | 9 | Median window of measured per-text times |
@@ -25,6 +25,7 @@ one available CPU, honors cgroup/affinity and intra-op threads, and caps at 32.
 | `CACHE_EMBEDDING_OUTLIER_FACTOR` | 3 | Maximum upward estimator multiplier |
 | `CACHE_EMBEDDING_INITIAL_SERVICE_MS` | 10 | Initial per-text service estimate |
 | `CACHE_SEMANTIC_GUARD_BACKOFF_FACTOR` | 1 | Cooldown multiplier; 2 restores exponential backoff |
+| `CACHE_SEMANTIC_GUARD_COUNT_TIMEOUTS` | false | Whether capacity/deadline expiry also trips the infrastructure breaker |
 
 `GET /admin/cache/stats` includes process-lifetime guard open-time fraction,
 measured per-text samples, the estimated per-text EWMA, and predicted-deadline
@@ -64,6 +65,63 @@ Regeneration and integrity checks (bash and PowerShell):
 uv run --directory backend --frozen python scripts/generate_semantic_pairs.py
 uv run --directory backend --frozen pytest tests/test_semantic_dataset.py --no-cov
 ```
+
+### English semantic match checks
+
+```mermaid
+flowchart LR
+    E[Existing eligibility and exact lookup] --> L[Latin-script heuristic]
+    L --> Q[Admission and embedding]
+    Q --> V[Tenant-filtered nearest candidate]
+    V --> C[Similarity at least candidate threshold]
+    C --> G[Numbers → entities → order → polarity → qualifiers → task → code → overlap]
+    G --> A[Similarity at least accept threshold]
+    A --> O[Optional bounded verifier]
+    O --> D{Tenant mode}
+    D --> H[Semantic: serve accepted hit]
+    D --> S[Shadow: record outcome and call provider]
+```
+
+Checks run only above the candidate threshold, short-circuit at the first failure,
+and load `app/services/data/match_guards_v1.json` at startup. Exact hits retain
+their existing behavior. Migration `0006` adds nullable source user text to semantic
+entries: matching requires the source prompt even when request-body logging is off.
+Legacy semantic entries without source text miss safely; exact reads still work.
+
+| Check | Conservative matching rule |
+| --- | --- |
+| Numeric | Normalized multisets of digit/word/ordinal quantities, currencies, percentages, units, ranges, dates, times and versions |
+| Entity | Multisets of capitalized names, acronyms, quoted strings, URLs, emails, paths and code identifiers; identifiers retain case |
+| Order/role | Ordered entity lists when comparison, direction or sequence cues occur, including transfer verbs |
+| Polarity | Negation counts with nearby scope tokens, plus unchanged antonym lexicon tokens |
+| Qualifier | Matching normalized audience/scope sets, including qualifier synonyms |
+| Task | Matching intent classes and question types |
+| Code | Matching fenced, inline or code-like spans after token/whitespace normalization; string contents retain whitespace |
+| Overlap | Content-token Jaccard overlap at least 0.15 by default |
+
+`CACHE_MATCH_GUARD_DISABLED` accepts a JSON array of check names, and
+`CACHE_MATCH_GUARD_PROFILE` selects `strict` (all checks) or `numeric_only`.
+Use strict for the calibrated policy; disabling checks changes its safety properties.
+`CACHE_MATCH_GUARD_OVERLAP` configures the overlap floor. Rejections persist as
+`guard_rejected:guard_numeric` (and corresponding check codes) in
+`request_logs.cache_skip_reason`, in aggregate skip statistics and process counters.
+`unsupported_language` skips semantic embedding; exact caching remains available.
+
+The language heuristic checks Latin script, not actual language understanding.
+These checks are English-oriented. Romanized non-English text, including Hinglish,
+can pass the heuristic and is a known limitation. Alias extraction, negation scope
+and task detection are heuristic; matching is not a guarantee of answer correctness.
+
+The optional cross-encoder implements cancellable, bounded admission and always
+misses when busy, failed or over budget. It runs only after similarity and all
+checks pass. Models are installed through the optional `semantic` extra; default
+CI neither imports Torch nor downloads models. Runtime requires local weights.
+The dev evaluation compares Apache-2.0 candidates
+[TinyBERT L2](https://huggingface.co/cross-encoder/ms-marco-TinyBERT-L2-v2) and
+[MiniLM L2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L2-v2).
+These are relevance models, so their scores are not equivalence probabilities.
+Both remain disabled by default: dev guards already rejected every hard negative,
+while either verifier lost paraphrase recall.
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
