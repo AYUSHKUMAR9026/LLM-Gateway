@@ -26,6 +26,10 @@ class AuthContext:
     budget_enforcement: str = "soft"
     budget_warn_thresholds: tuple[int, ...] = (80, 95)
     resolved_limits: tuple[int, ...] | None = None
+    cache_mode: str = "off"
+    cache_scope: str = "tenant"
+    cache_ttl_seconds: int | None = None
+    similarity_threshold: Decimal | None = None
 
 
 async def authenticate(request: Request) -> AuthContext:

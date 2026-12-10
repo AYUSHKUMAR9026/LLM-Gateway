@@ -1,10 +1,29 @@
-# LLM Gateway - Phase 5
+# LLM Gateway - Phase 6.1
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.
 Redis enforces rate limits and tracks monthly budget reservations. A dedicated executor provides bounded retries, deadlines, and
-deployment balancing, passive health tracking and circuit breakers. Routing policy and response caching remain deferred.
+deployment balancing, passive health tracking and circuit breakers. Phase 6 adds opt-in tenant-scoped exact and semantic caching;
+routing and Phase 7 safety/calibration/invalidation remain deferred.
+
+## Phase 6 implementation notes
+
+Caching defaults off. Admission precedes lookup, so RPM protects embedding work and a hard budget
+block rejects before a cached response can be served. Cache hits retain original client-visible usage
+but release TPM/budget reservations with zero tenant usage/cost. Writes are queued after delivery.
+Canonical SHA-256 keys are versioned, tenant/scope/alias-specific and include all messages and
+output-affecting generation parameters; transport flags and unknown parameters are excluded.
+Semantic lookup is restricted to system-prefix plus one user message, with identical prior context
+and generation settings. Multi-turn prompts use exact matching only: embeddings of a final message
+alone cannot represent the full conversational meaning safely.
+
+Requests require an explicit low temperature, text-only messages, and no tools, audio, logprobs or
+multiple choices. `X-Gateway-Cache-Control` supports `no-cache`, `no-store`, and `bypass`; unknown
+values warn and are ignored. Internal eligibility input is private and never serialized upstream.
+Only nonempty, successful, complete `stop` responses within the entry-size bound may be stored.
+The local pgvector image provides 0.8.7 (verified); iterative filtered HNSW search needs >=0.8.0.
+See the Phase 6 qualification section for measured results and raw samples.
 
 ## Architecture
 
@@ -14,7 +33,15 @@ flowchart LR
     API --> Auth[Tenant-key authentication]
     Auth --> Gateway[Gateway service + accounting]
     YAML[Validated model registry] --> Gateway
-    Gateway --> Selector[BalancedSelector: deployments then fallback models]
+    Gateway --> Admission[RPM / TPM / budget admission]
+    Admission --> LedgerRedis[(Accounting Redis: no eviction)]
+    Admission --> Cache[CacheService: policy and lookup]
+    Cache --> CacheRedis[(Separate disposable cache Redis)]
+    Cache --> Repo
+    Cache --> CacheQueue[Bounded cache writer]
+    CacheQueue --> Repo
+    Cache -->|hit| Gateway
+    Cache -->|miss or disabled| Selector[BalancedSelector: deployments then fallback models]
     Selector --> Executor[Executor: deadline + retry policy]
     Executor --> Providers[OpenAI / Groq / Gemini / Mock]
     Providers --> Pool[Shared async httpx pool]
@@ -63,7 +90,7 @@ there is no endpoint to recover it. Old seed keys remain valid until revoked or 
 
 Migrations never run automatically, in dev or production. Run the explicit command above before
 seeding or using the API. The initial migration installs `vector` and creates the tables/indexes;
-embeddings and vector operations are not implemented. Migration privileges must permit extension
+Phase 6 adds vector-backed caching through migration `0005`. Migration privileges must permit extension
 creation. The API image runs as a non-root OS user; database privileges are independently configured.
 
 For local execution, start PostgreSQL, migrate with `uv run --directory backend alembic upgrade head`,
@@ -166,7 +193,7 @@ erDiagram
         numeric latency_ms
         numeric time_to_first_token_ms
         boolean stream
-        text cache_status "reserved, always null"
+        text cache_status "hit_exact / hit_semantic / miss / bypass / skipped"
         timestamptz created_at
         jsonb request_body "opt-in only"
         jsonb response_body "opt-in only"
@@ -634,9 +661,9 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 1. Foundation and unified gateway - complete.
 2. Multi-tenancy, API keys, request logging and cost tracking - complete.
 3. Retries, timeouts and fallback - complete.
-4. Load balancing and circuit breaker - implemented here.
-5. Rate limiting and budgets.
-6. Exact and semantic caching.
+4. Load balancing and circuit breaker - complete.
+5. Rate limiting and budgets (including Phase 5.1 performance work) - complete.
+6. Exact and semantic caching - implemented; qualification results below.
 7. Cache safety and invalidation.
 8. Model routing.
 9. Evaluation and quality-checked cascading.
@@ -646,11 +673,9 @@ uv run --directory backend --frozen python -m scripts.benchmark_executor --phase
 
 ## Deferred to later phases
 
-Rate limits/budgets; response caches,
-embeddings, cache invalidation; model routing policy; evaluations/cascades; metrics/tracing and
+Cache safety/calibration/invalidation; model routing policy; evaluations/cascades; metrics/tracing and
 Prometheus/Grafana; dashboard; broad benchmarking/production hardening; monthly log partitioning,
-retention automation, and durable logging. Redis is unused. The small auth lookup cache and narrow
-logging benchmark are explicit Phase 2 requirements, not implementations of later roadmap phases.
+retention automation, and durable logging. Phase-specific benchmarks verify the implemented phases.
 
 ## Phase 4 deployment health design
 
@@ -1072,7 +1097,7 @@ false during fail-open outages, so its zero placeholder spend must not be interp
 
 ### Deferred to later phases
 
-Caching (6), cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
+Cache safety (7), routing (8), evaluation/cascading (9), observability (10), dashboard (11),
 and benchmarking features (12) are deferred. Phase 5 validation benchmarks are included only as
 verification. Circuit breaker state remains per-process. Auth invalidation is best-effort pub/sub
 with TTL fallback. Usage persistence, token estimates, crash accounting, and Redis AOF durability
@@ -1515,3 +1540,809 @@ Use the same A command with `--happy-only --requests 1000 --concurrency 50` and 
 output filename for its second scenario. The outage runner deliberately kills/restarts this
 development Redis service. The reporter expects all four final filenames, retains failed trials,
 and does not convert invalid enforcement measurements into a passing performance reference.
+
+
+## Phase 6: opt-in exact and semantic caching
+
+Tenant caches default to `off`. Enable `exact` for disposable Redis responses or `semantic`
+for Redis plus tenant-filtered pgvector retrieval. Cached content is privacy-sensitive: opting
+in stores prompts indirectly as embeddings and stores response content until TTL/eviction.
+The no-op `MatchGuard` is the Phase 7 extension point; 0.95 is an uncalibrated placeholder.
+
+```mermaid
+flowchart LR
+  Auth[Authenticate] --> Admission[RPM / TPM / budget admission]
+  Admission --> Policy[Eligibility and tenant scope]
+  Policy --> Exact[One cache Redis GET]
+  Exact -->|miss, single turn semantic| Vector[Bounded CPU embedding + pgvector query]
+  Exact -->|hit| Deliver[Deliver JSON or SSE]
+  Vector -->|hit| Deliver
+  Vector -->|miss / timeout / error| Execute[Existing retry / fallback executor]
+  Policy -->|off / skip / bypass| Execute
+  Execute --> Deliver
+  Deliver --> Settle[Existing zero-cost hit settlement]
+  Deliver --> Queue[Bounded background cache writer]
+```
+
+Admission is unchanged and always precedes cache lookup. A hit consumes RPM, returns the
+original client-visible usage, and settles actual tokens/cost to zero, releasing TPM and budget
+reservations. A hard budget block happens before lookup and can therefore reject a cache hit.
+Normal requests settle after delivery; streams settle at stream end/cancellation as before.
+The writer only receives normally delivered, successful, complete responses. Cancellation,
+provider errors, partial streams and truncated completions never create reusable entries.
+
+Cache keys are `v1:<tenant UUID>:<SHA-256>` of sorted canonical UTF-8 JSON: tenant, scope,
+requested model alias, every message role/content, temperature, top_p, max_tokens, stop, seed,
+response_format and both penalties. Stream options and unknown fields are excluded. `user`
+only matters under user scope; missing users are skipped in that scope. The context fingerprint
+removes only the last user message. Semantic retrieval is limited to system messages followed
+by exactly one user message. Multi-turn requests use exact caching only: changing prior turns
+would alter the meaning of a semantically similar final question. Original upstream model and
+deployment remain entry metadata; aliases never share keys.
+
+Eligible requests require explicit temperature <= `CACHE_MAX_TEMPERATURE` and text-only input.
+Skip reasons include `cache_disabled`, `model_cache_disabled`, `tools_present`, `tool_results`,
+`non_text_content`, `multiple_choices`, `logprobs`, `audio`, `temperature_missing`,
+`temperature_too_high`, `scope_requires_user`, `input_too_long`, and
+`uncanonicalizable_request`. User scope uses the caller-provided OpenAI `user` identifier
+within its authenticated tenant. Applications that serve several users should supply that
+identifier from their own authenticated user context. Responses must contain
+one nonempty text choice finishing with `stop`, no tool calls and fit the size limit;
+`response_tools`, `response_finish_reason`, `response_empty`, `response_too_large`,
+`response_error`, and `response_incomplete` explain rejected stores. Cache-control: `no-cache`
+skips lookup but allows storage, `no-store` allows
+lookup but prevents storage/read-through, and `bypass` skips both. Unknown values warn and
+are ignored. Hit headers are `hit-exact` / `hit-semantic`, age and optional similarity; misses,
+bypasses and skips are labeled too. Cached SSE has a new ID/time, configurable content chunks,
+a stop chunk, optional original usage chunk and `[DONE]`, without artificial delay.
+
+`redis-cache` is a physically separate Redis instance with allkeys-lru and a configurable
+memory cap, no AOF/RDB. The accounting Redis must never evict ledger keys. Compressed JSON
+holds response and metadata; expiry is checked in both Redis TTL and payload. Exact hits add
+one GET before delivery and no database query. Semantic misses add one embedding and two application SQL
+statements (transaction-local HNSW/deadline settings, then top-1 query), plus the existing
+SQLAlchemy pool's `SELECT 1` pre-ping on a reused connection, never another Redis
+read. Disabled caching adds zero cache I/O. Admission/settlement retain their existing one-call
+budgets. Background writes and semantic hit touches are outside these request-path counts.
+
+Semantic rows use JSONB for the response: PostgreSQL TOAST compresses large values and JSONB
+keeps migrations/inspection straightforward. Redis uses zlib separately. `cache_entries` has a
+unique tenant/scope/request-hash constraint, HNSW cosine index, context and expiry indexes,
+embedding model+dimension metadata and original cost/usage/producer/source-request metadata.
+The pinned Compose pgvector image provides 0.8.7 (>=0.8.0). Queries enable iterative HNSW
+`strict_order`, ef_search=200 and max_scan_tuples=100000 to reduce post-filter losses. ANN is
+still approximate and bounded by lookup time/scan budget; it can miss entries. It cannot relax
+any tenant, scope, alias, context, model-space or expiry predicate.
+
+The optional `semantic` dependency group uses CPU-only torch. Docker builds bake MiniLM
+weights; runtime is offline and loads local files only. One startup-loaded model runs in a
+dedicated bounded thread pool with torch intra-op threads limited to one, normalized vectors,
+a small in-process LRU and one embedding reused for lookup/store. A lookup timeout cancels
+inference that is still queued. Inference already running retains its worker slot until it
+returns. CI uses the deterministic
+hash fake (not a model-quality substitute); the manual Real CPU embedder workflow installs the
+optional group and checks real paraphrases. The writer batches upserts, records queue drops,
+flushes on shutdown and fails open on storage errors. Cleanup deletes expired/least-recently
+used semantic rows in small SKIP LOCKED batches; the per-tenant maximum is enforced eventually.
+
+| Failure | Request behavior | Diagnostic |
+| --- | --- | --- |
+| Cache Redis unavailable / >25 ms | Miss; local cooldown guard skips later commands | cache Redis errors / guard_skipped |
+| Embedding or vector query >150 ms | Miss and provider execution | lookup_timeouts |
+| Embedding queue full | Miss and provider execution | embedder_queue_full |
+| Vector query / corrupt value / guard error | Miss and provider execution | lookup_errors |
+| Writer queue full | Response delivered; entry dropped | queue_drops |
+| Background DB/Redis failure | Response delivered; cache write dropped | writer_db_errors / writer_redis_errors |
+| Shutdown flush exceeds budget | Remaining cache work dropped | shutdown_drops |
+
+Unlike accounting reconciliation, cache writes are best effort and need no durable retry: a
+lost entry only causes a later provider call. Request logs keep cache status, reason, entry ID,
+similarity and saved tokens/cost; cached usage and tenant cost in those logs are zero.
+`PATCH /admin/tenants/{id}/cache` accepts mode, scope, ttl and threshold (null TTL/threshold
+restore defaults), evicts auth snapshots locally and via existing pub/sub. `GET /admin/cache/stats`
+supports tenant_id/model/from/to/group_by=day|model|tenant, aggregates savings and skip reasons,
+reports storage metadata plus process-local queue/error/embedding diagnostics. Exact-only
+inventory scans are admin-only, may be incomplete during failures/concurrent expiry, and return
+no content. `GET /admin/usage` includes cache_hit_rate and saved_cost.
+
+Deferred to later phases: calibrated thresholds, risky-match
+rules, time-sensitivity detection, invalidation tooling, routing, evaluation and observability.
+No cache-content listing or invalidation API is introduced here.
+
+### Cache configuration
+
+All settings are environment variables; durations are seconds unless the name ends in `_MS`.
+Tenant `cache_mode` overrides `CACHE_DEFAULT_MODE` at creation, scope defaults to `tenant`,
+and nullable tenant TTL/threshold use the environment defaults. Existing tenants stay off.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `CACHE_DEFAULT_MODE` | `off` | New tenant default: off, exact, semantic |
+| `CACHE_REDIS_URL` | `redis://127.0.0.1:56380/0` | Disposable response cache, separate from ledger Redis |
+| `CACHE_REDIS_PREFIX` | `cache` | Namespace for versioned exact keys |
+| `CACHE_COMMAND_TIMEOUT` | `0.025` | Cache Redis command/connect deadline |
+| `CACHE_ERROR_THRESHOLD` | `3` | Failures before local guard opens |
+| `CACHE_COOLDOWN_SECONDS` | `1` | Local guard cooldown |
+| `CACHE_MAX_TEMPERATURE` | `0.2` | Explicit temperature ceiling |
+| `CACHE_MAX_ENTRY_BYTES` | `262144` | Maximum serialized response bytes; bounded stream accumulation |
+| `CACHE_DEFAULT_TTL_SECONDS` | `86400` | Entry lifetime, tenant-overridable (1–31536000) |
+| `CACHE_SIMILARITY_THRESHOLD` | `0.95` | Uncalibrated threshold, tenant-overridable (0.5–1) |
+| `CACHE_LOOKUP_TIMEOUT_MS` | `150` | Total Redis/embedding/vector lookup deadline |
+| `CACHE_WRITER_QUEUE_SIZE` | `10000` | Pending cache operations, drop when full |
+| `CACHE_WRITER_BATCH_SIZE` | `50` | Maximum operations per writer batch |
+| `CACHE_SHUTDOWN_TIMEOUT` | `10` | Maximum shutdown flush wait |
+| `CACHE_CLEANUP_INTERVAL` | `60` | Cleanup cadence |
+| `CACHE_CLEANUP_BATCH_SIZE` | `500` | Maximum expired and excess rows per cleanup pass each |
+| `CACHE_MAX_ENTRIES_PER_TENANT` | `10000` | Eventual semantic-row LRU cap; Redis uses memory eviction |
+| `CACHE_HNSW_EF_SEARCH` | `200` | HNSW candidate breadth |
+| `CACHE_HNSW_MAX_SCAN_TUPLES` | `100000` | Iterative scan work bound |
+| `CACHE_DB_POOL_SIZE` | `20` | Separate semantic lookup pool; writer uses existing DB pool |
+| `CACHE_EMBEDDER` | `sentence-transformers` | CPU MiniLM, or deterministic `fake` for tests/dev |
+| `CACHE_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Embedding-space identity stored with rows |
+| `CACHE_MODEL_PATH` | `/opt/models/all-MiniLM-L6-v2` | Baked local model directory; no runtime download |
+| `CACHE_EMBEDDING_WORKERS` | auto | Dedicated CPU workers. See Phase 6.1 CPU sizing |
+| `CACHE_EMBEDDING_QUEUE_SIZE` | `64` | Pending embedding bound in addition to running workers |
+| `CACHE_EMBEDDING_LRU_SIZE` | `1024` | Recent text/vector entries; 0 disables |
+| `CACHE_EMBEDDING_MAX_CHARACTERS` | `8192` | Maximum characters per input message |
+| `CACHE_STREAM_CHUNK_CHARACTERS` | `64` | Cached SSE content chunk size |
+| `CACHE_REDIS_MAXMEMORY` | `256mb` | Compose cache Redis memory cap |
+| `CACHE_REDIS_PORT` | `56380` | Compose host port, loopback only |
+| `WITH_SEMANTIC` | `true` | Docker build argument; false excludes torch and model weights |
+
+The semantic pool is warmed at startup when semantic tenants exist and when admin enables
+semantic mode. Warming happens outside chat requests, avoids connection setup inside the 150 ms
+lookup budget, and adds up to `CACHE_DB_POOL_SIZE` database connections per process. Reserve
+PostgreSQL connection capacity accordingly. Embedding model changes require matching baked
+weights and a distinct model name; the database dimension is fixed at 384 in this phase.
+
+### Enable the demo cache
+
+These Docker commands work in bash and PowerShell:
+
+```sh
+docker compose up --build --detach --wait
+docker compose exec -T api alembic upgrade head
+docker compose exec -T api python -m app.cli seed --semantic-cache
+```
+
+Use the returned key. Bash:
+
+```bash
+export GATEWAY_TENANT_KEY='<returned key>'
+curl http://localhost:8000/v1/chat/completions \
+  -H "Authorization: Bearer $GATEWAY_TENANT_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"mock-echo","messages":[{"role":"user","content":"hello world"}],"temperature":0.1}'
+```
+
+PowerShell:
+
+```powershell
+$env:GATEWAY_TENANT_KEY = '<returned key>'
+$headers = @{ Authorization = "Bearer $env:GATEWAY_TENANT_KEY" }
+$body = @{ model = 'mock-echo'; messages = @(@{ role = 'user'; content = 'hello world' }); temperature = 0.1 } | ConvertTo-Json -Depth 5
+Invoke-WebRequest http://localhost:8000/v1/chat/completions -Method Post -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Repeat after the background write finishes for `X-Gateway-Cache: hit-exact`. With semantic mode,
+changing the final message to a sufficiently similar prompt can yield `hit-semantic`; 0.95 does
+not guarantee that natural paraphrases hit. For streaming add `stream: true` and optionally
+`stream_options: {include_usage: true}`. A model entry can declare `cache: false` in `models.yaml`.
+
+For a light development image, bash: `WITH_SEMANTIC=false CACHE_EMBEDDER=fake docker compose up --build -d --wait`.
+PowerShell: `$env:WITH_SEMANTIC='false'; $env:CACHE_EMBEDDER='fake'; docker compose up --build -d --wait`.
+Fake embeddings establish deterministic functionality, not semantic quality.
+
+### Known semantic risks
+
+The deterministic smoke workload is deliberately small and is not calibration. With the baked
+MiniLM model and threshold 0.95, the initial qualification found 1/20 paraphrase hits and 6/20
+near-miss false hits. The latter are incorrect reuse decisions despite very high similarity:
+
+| Stored prompt | Different prompt that falsely hits | Similarity |
+| --- | --- | ---: |
+| Alice paid Bob. | Bob paid Alice. | 0.99313 |
+| Translate English to Spanish. | Translate Spanish to English. | 0.99183 |
+| Is the drug safe during pregnancy? | Is the drug unsafe during pregnancy? | 0.97333 |
+| The budget is 1000 dollars. | The budget is 10000 dollars. | 0.98976 |
+| Copy the file from A to B. | Copy the file from B to A. | 0.98845 |
+| Use version 1.2. | Use version 2.1. | 0.98605 |
+
+Tenant/context isolation does not establish semantic equivalence. `MatchGuard` intentionally
+accepts all matches in Phase 6. Default-off caching and explicit tenant opt-in are required;
+exact mode avoids semantic false matches. Phase 7 owns threshold calibration, risky-match
+rejection, time-sensitive prompts and invalidation. No PII scrubbing or content encryption at
+rest is added here. Redis eviction and TTL are disposable cache behavior, not invalidation tools.
+
+Use an administrator token to update an existing tenant:
+
+```bash
+curl -X PATCH "http://localhost:8000/admin/tenants/$TENANT_ID/cache" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"mode":"semantic","scope":"user","ttl":86400,"threshold":0.95}'
+```
+
+```powershell
+$adminHeaders = @{ Authorization = "Bearer $env:ADMIN_TOKEN" }
+$cacheSettings = @{ mode = 'semantic'; scope = 'user'; ttl = 86400; threshold = 0.95 } | ConvertTo-Json
+Invoke-RestMethod "http://localhost:8000/admin/tenants/$env:TENANT_ID/cache" -Method Patch -Headers $adminHeaders -ContentType 'application/json' -Body $cacheSettings
+Invoke-RestMethod 'http://localhost:8000/admin/cache/stats?group_by=model' -Headers $adminHeaders
+```
+
+### Phase 6 qualification
+
+Topology A runs the HTTP load generator and gateway on Linux inside Docker Desktop, with
+PostgreSQL and the two Redis instances on the Compose network. The HTTP runs use local MiniLM
+CPU inference, a 25 ms Redis socket deadline, and a 150 ms cache lookup budget. Warm auth
+removes authentication queries from the measured request path. Logical Redis command counts
+include admission and settlement. Redis can pipeline commands from several requests in one
+physical round trip. A request with a healthy ledger uses one admission command, at most one
+cache GET, and one settlement command after delivery. Background cache writes and touches
+have separate lifetimes. SQL counts cover statements the application issues and exclude
+transaction protocol and driver pool pre-pings.
+
+#### Paired HTTP overhead
+
+The run paired Phase 5.1 (`90976cc`) with Phase 6 (`8a747cf`) at 200 requests and concurrency
+20, with five alternating pairs per mode and a zero-delay mock provider. The table averages the
+five trial summaries. Redis and SQL counts are per request. The interval uses a paired
+Student t estimate over the five trial mean differences.
+
+| Workload | Build | Mean (ms) | p50 (ms) | p95 (ms) | Requests/s | Redis | SQL |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cache off | Phase 5.1 | 47.68 | 40.42 | 105.40 | 393.61 | 2 | 0 |
+| Cache off | Phase 6 | 45.03 | 37.68 | 96.02 | 418.87 | 2 | 0 |
+| Unique prompts | Phase 5.1 | 62.17 | 51.13 | 145.53 | 323.33 | 2 | 0 |
+| Unique prompts | Phase 6 semantic misses | 197.72 | 172.06 | 433.89 | 96.03 | 3 | 0.168 |
+
+Cache-off mean difference (Phase 6 minus Phase 5.1) was **−2.65 ms** with a 95% interval
+of **[−8.46, +3.16] ms**. The run detected no increase and allows a small overhead. Five
+pairs on this host are insufficient to establish a tighter equivalence margin. Semantic
+miss overhead was **+135.55 ms** with a 95% interval of **[+116.00, +155.10] ms**.
+951 of 1,000 enabled misses reached the lookup deadline under the cold embedding load.
+The low average SQL count reflects requests timing out before reaching the vector query.
+The cache timed out and handed those requests to the provider. There were zero client
+errors or admission fail-open events in the paired trials.
+
+#### Cache hit latency
+
+Each row is a 200-request run at concurrency 20. The semantic run uses a whitespace
+variant with identical tokenization, a warmed embedding LRU, and `no-store` to keep
+the lookup on the vector path. The exact and semantic rows include any timeout-driven
+misses. The 50 ms value is the configured mock provider delay per request.
+
+| Mock delay | Workload | Hits / 200 | Mean (ms) | p50 (ms) | p95 (ms) | Requests/s | SQL/request |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 ms | Unique misses | 0 | 193.02 | 167.26 | 443.64 | 98.58 | 0.17 |
+| 0 ms | Exact | 196 | 90.93 | 47.36 | 424.48 | 211.75 | 0 |
+| 0 ms | Semantic | 198 | 117.52 | 88.54 | 413.95 | 164.60 | 1.99 |
+| 50 ms | Unique misses | 0 | 251.10 | 224.08 | 483.42 | 76.50 | 0.23 |
+| 50 ms | Exact | 197 | 77.38 | 47.75 | 327.13 | 247.25 | 0 |
+| 50 ms | Semantic | 195 | 130.29 | 91.37 | 504.15 | 149.95 | 1.96 |
+
+Every request in these trials used two logical Redis commands before delivery (admission
+and cache GET) and one for settlement. Exact and semantic hits reduced mean latency at both
+provider delays. Tail measurements varied on this host, and semantic p95 at 50 ms exceeded
+miss p95. All 5,200 timed HTTP requests across the paired and hit trials returned successfully.
+See [benchmark-phase6-http-final-compose.json](backend/benchmark-phase6-http-final-compose.json)
+for raw samples, command phases, SQL counts, timeout counters and event-loop lag.
+
+#### CPU embedding, vector scaling, and smoke workload
+
+The model run used CPU torch 2.10.0 and Sentence Transformers 5.7.0. Each worker setting
+processed 200 distinct prompts at concurrency 20, with no embedding LRU. CPU percentages
+are relative to one core. The 18-logical-CPU host used eight threads for the largest pool.
+The event-loop probe measured overshoot of a 5 ms timer while inference ran in the pool.
+
+| Workers | Embed p50 / p95 (ms) | Embeddings/s | CPU, one core | Event-loop lag p50 / p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 242.04 / 264.75 | 81.98 | 102.7% | 0.31 / 1.70 |
+| 4 | 395.14 / 753.68 | 41.95 | 164.7% | 0.50 / 1.76 |
+| 8 | 925.35 / 1155.06 | 21.39 | 162.8% | 0.92 / 3.23 |
+
+Embedding latency includes time in the worker queue. The default one-worker configuration
+had the highest throughput in this session. At concurrency 20, even that configuration can
+exceed the lookup budget for new text. Inference stays off the event loop, and CPU contention
+can still affect scheduling.
+
+| Entries across 10 tenants | HNSW p50 / p95 (ms) | Brute-force p50 / p95 (ms) | Top-1 recall |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 3.08 / 6.52 | 1.69 / 2.64 | 30/30 |
+| 10,000 | 3.25 / 4.25 | 3.61 / 5.29 | 29/30 |
+| 100,000 | 6.27 / 15.87 | 65.10 / 129.88 | 29/30 |
+
+The scaling harness forces HNSW and compares 30 top-1 queries at each scale with a brute-force
+oracle. The integration test also exercises filtered HNSW for a five-row tenant with 9,500
+closer distractors from 19 other tenants and compares the result with the exact oracle. The
+smoke workload scored 1/20 paraphrase hits and 6/20 near-miss false hits at 0.95. The six
+individual failures are listed in Known semantic risks above. Embedding samples, raw similarity
+scores, and scaling timings are saved in [benchmark-phase6-quality-compose.json](backend/benchmark-phase6-quality-compose.json).
+
+#### Reproduce Topology A
+
+Run against the development services with a dedicated `gateway_test` database. The following
+commands work in bash and PowerShell. Run `createdb` once. The two Git archives feed the paired
+runner the exact Phase 5.1 source and the checked-out Phase 6 commit. The baked image supplies
+the same Python environment, model weights, and CPU runtime to the worker processes.
+
+```sh
+docker compose up --detach --wait postgres redis redis-cache
+docker compose exec -T postgres createdb -U gateway gateway_test
+docker compose build --build-arg WITH_SEMANTIC=true api
+docker compose run --detach --no-deps --name gateway-cache-bench --entrypoint sleep api infinity
+git archive --format=tar --output=phase51-source.tar 90976cc backend
+git archive --format=tar --output=phase6-source.tar HEAD backend
+docker cp phase51-source.tar gateway-cache-bench:/tmp/phase51-source.tar
+docker cp phase6-source.tar gateway-cache-bench:/tmp/phase6-source.tar
+docker exec gateway-cache-bench sh -c 'mkdir -p /tmp/p51 /tmp/p6 && tar -xf /tmp/phase51-source.tar -C /tmp/p51 && tar -xf /tmp/phase6-source.tar -C /tmp/p6'
+docker exec --workdir /tmp/p6/backend --env TEST_DATABASE_URL=postgresql+asyncpg://gateway:gateway-dev-password@postgres:5432/gateway_test gateway-cache-bench python -m scripts.benchmark_phase6 --topology A --baseline /tmp/p51/backend --embedder sentence-transformers --output /tmp/http.json
+docker cp gateway-cache-bench:/tmp/http.json backend/benchmark-phase6-http-local.json
+docker exec --workdir /tmp/p6/backend --env CACHE_QUALITY_OUTPUT=/tmp/quality.json gateway-cache-bench python -m scripts.benchmark_cache_quality
+docker cp gateway-cache-bench:/tmp/quality.json backend/benchmark-phase6-quality-local.json
+```
+
+To label the raw HTTP output with its source commit, set `P6_REVISION` to `git rev-parse HEAD`
+and pass `--env P6_REVISION` to the HTTP `docker exec` command. For bash use
+`export P6_REVISION="$(git rev-parse HEAD)"`. For PowerShell use
+`$env:P6_REVISION = git rev-parse HEAD`.
+
+## Phase 6.1 semantic lookup performance
+
+Redis exact lookup still runs first. After a Redis miss, semantic admission estimates
+the remaining service time of the running batch, outstanding work and time for a forward
+pass. A lookup that cannot fit the embedding budget continues to the provider immediately
+with `embedder_busy` recorded on the miss. Each accepted lookup has separate embedding
+and vector timers under the existing overall deadline. The vector budget includes pool
+acquisition and the transaction. When it expires, cancellation cleanup runs on its own
+bounded task. The gateway checks the absolute stage deadline before caching an embedding
+or accepting a semantic match. An OS scheduling or event-loop stall can still delay
+the provider fallback.
+
+Lookup embeddings take priority over store embeddings. The writer reuses a completed
+lookup vector. An idle, closed embedder can compute a missing store vector at low priority.
+Expired lookups with unfinished inference skip semantic storage, and their responses
+can still populate Redis. The queue removes cancelled work before inference and discards
+results from abandoned in-flight jobs. Dedicated inference threads keep the CPU work
+off the event loop. Micro-batches preserve input order and dispatch at the earliest of
+the window, the batch size limit, and the latest estimated start for any pending deadline.
+The embedding LRU folds whitespace and case for ASCII inputs to uncased MiniLM. Exact
+keys, semantic fingerprints, and request text retain their original representation.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Closed: Successful lookup resets failure streak
+    Closed --> Open: Consecutive sheds, timeouts or errors reach threshold
+    Open --> Open: Skip semantic lookups during cooldown
+    Open --> HalfOpen: Cooldown expires and a lookup takes a probe slot
+    HalfOpen --> Closed: All probes succeed and reset cooldown
+    HalfOpen --> Open: A probe fails and doubles cooldown up to cap
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CACHE_SEMANTIC_MAX_WAIT_MS` | 40 | Queue wait plus inference budget |
+| `CACHE_SEMANTIC_VECTOR_TIMEOUT_MS` | 35 | Pool acquisition and vector-query budget |
+| `CACHE_SEMANTIC_GUARD_FAILURES` | 8 | Consecutive degradation events required to open the guard |
+| `CACHE_SEMANTIC_GUARD_WINDOW_MS` | 1,000 | Window for the consecutive event count |
+| `CACHE_SEMANTIC_GUARD_COOLDOWN_MS` | 100 | First cooldown |
+| `CACHE_SEMANTIC_GUARD_MAX_MS` | 1,600 | Cooldown ceiling |
+| `CACHE_SEMANTIC_GUARD_PROBES` | 1 | Half-open probe allowance |
+| `CACHE_EMBEDDING_INTRAOP_THREADS` | 1 | Torch intra-op threads |
+| `CACHE_EMBEDDING_INTEROP_THREADS` | 1 | Torch inter-op threads per process |
+| `CACHE_EMBED_BATCH_WINDOW_MS` | 3 | Maximum scheduled collection window |
+| `CACHE_EMBED_BATCH_MAX` | 8 | Maximum texts per forward pass |
+
+The API takes the lower of CPU affinity and the cgroup v2 CPU quota. Automatic sizing
+reserves capacity for the API and caps embedding workers at two. A one-core container
+shares that core. For multiple API processes, each process has its own model, queue,
+guard and worker budget. Start with one intra-op and one inter-op thread. Size workers
+across processes against the container's effective cores and validate against the
+expected prompt lengths and arrival rate.
+
+`GET /admin/cache/stats` reports process-local attempts, completions, sheds, timeouts,
+errors, skipped stores, queue depth, abandoned work, a lookup-duration histogram, and
+stage percentiles. Request logs retain `embedder_busy`, `embedder_guard_open`, and
+`lookup_timeout` on the applicable misses.
+
+The lookup histogram covers semantic-eligible requests that miss Redis, including
+requests that expire or fail during the Redis read. Its timer starts before Redis.
+The attempted counter starts at semantic admission. Exact results must pass the
+overall deadline check after the Redis read and after match validation. The
+historical histograms below counted only requests that reached semantic admission.
+
+### Baseline diagnosis
+
+The Docker Desktop Linux guest exposed 18 CPUs in its affinity mask and cpuset, with
+`cpu.max = max 100000` and zero cgroup throttling. The WSL2 guest reported about 7.47 GiB
+of memory. The API container set no tighter CPU or memory limit. Phase 6 used one embedding
+worker, one Torch intra-op thread, and nine inter-op threads with Torch 2.10.0+cpu.
+
+| Phase 6 C20 diagnostic stage | Samples | p50 ms | p95 ms | Max ms |
+| --- | ---: | ---: | ---: | ---: |
+| Full cache lookup | 200 | 151.36 | 451.42 | 465.13 |
+| Executor wait for jobs that started | 33 | 121.18 | 138.38 | 139.80 |
+| Inference for jobs that started | 33 | 49.48 | 128.82 | 379.42 |
+| Vector stage including pool acquisition | 10 | 23.34 | 32.16 | 36.14 |
+
+195 lookups timed out. The executor cancelled 167 queued jobs before they started. Zero
+jobs started after their lookup ended. Another 21 jobs finished after their caller stopped
+waiting, consuming 1.59 worker-seconds after the caller ended. The unbounded wait at admission,
+slow work under load, and timer scheduling jitter explain the long miss path.
+
+The unloaded CPU matrix covers one, two and four Torch threads, MiniLM's default
+256 tokens and the proposed 128-token cap, and batch sizes 1, 4, 8 and 16. Each configuration
+has 15 forward-pass samples. Larger mixed-length batches pad short texts to the longest
+text in the batch. The token cap changes embedding vectors for long inputs, so the
+gateway retains the model's original limit.
+
+Each cell shows per-text milliseconds and texts per second. The batch-one input
+is shorter than the mixed-length inputs in the larger batches.
+
+| Torch intra-op threads | Token cap | Batch 1 | Batch 4 | Batch 8 | Batch 16 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 256 | 17.07 / 58.59 | 66.18 / 15.11 | 70.93 / 14.10 | 97.25 / 10.28 |
+| 1 | 128 | 14.72 / 67.94 | 44.04 / 22.71 | 41.57 / 24.05 | 44.27 / 22.59 |
+| 2 | 256 | 12.03 / 83.10 | 45.79 / 21.84 | 47.18 / 21.20 | 60.16 / 16.62 |
+| 2 | 128 | 11.44 / 87.39 | 33.22 / 30.10 | 35.49 / 28.18 | 33.43 / 29.92 |
+| 4 | 256 | 14.42 / 69.36 | 41.37 / 24.17 | 46.09 / 21.70 | 65.87 / 15.18 |
+| 4 | 128 | 21.95 / 45.55 | 37.54 / 26.64 | 32.87 / 30.42 | 28.29 / 35.35 |
+
+The evaluated dynamic-int8 ONNX export gave 1.76–2.51× throughput across four batches
+on 200 texts per batch size. Mean cosine fidelity was 0.9426–0.9432 and minima were
+0.9069–0.9146. This export failed both fidelity gates, so Phase 6.1 retains Torch.
+See [CPU trials](backend/benchmark-phase61-cpu.json), [baseline trace](backend/benchmark-phase61-before.json),
+[shedding probe](backend/benchmark-phase61-shed.json), and [ONNX fidelity samples](backend/benchmark-phase61-onnx.json).
+
+### Effects measured during implementation
+
+These C20 probes used separate runs with real embeddings, 200 unique prompts,
+and a zero-delay mock provider. They show the direction and magnitude of changes
+on this host. The paired comparison below controls for variation between builds.
+
+| Configuration | HTTP mean ms | p95 ms | Requests/s | Semantic completed / shed / timed out |
+| --- | ---: | ---: | ---: | ---: |
+| Phase 6 baseline | 225.48 | 510.88 | 83.97 | 5 / 0 / 195 |
+| Admission shedding and stage budgets | 86.95 | 369.95 | 221.43 | 0 / 197 / 1 |
+| Guard and store priority, batching off | 96.69 | 341.45 | 191.26 | 3 / 191 / 6 |
+
+The guard skipped 184 lookups and the writer skipped all 200 missing semantic
+vectors in the guard probe. This suppressed background inference under overload.
+The unpaired guard probe had a higher mean and a lower p95 than the admission-only
+probe. [Guard probe raw data](backend/benchmark-phase61-guard.json)
+
+The real-model short-text capacity run used 200 texts for each concurrency. The
+single-call workers and batch workers each used two workers with Torch intra-op
+and inter-op set to one. The Phase 6 reference used one worker and nine inter-op
+threads. The concurrency-one batch result includes the collection window.
+
+| Configuration | Concurrency | p50 ms | p95 ms | Texts/s |
+| --- | ---: | ---: | ---: | ---: |
+| Phase 6 | 1 | 14.40 | 22.59 | 64.08 |
+| Phase 6 | 5 | 77.86 | 105.17 | 62.08 |
+| Phase 6 | 20 | 281.90 | 356.54 | 67.48 |
+| CPU-sized workers, single calls | 1 | 12.49 | 19.13 | 72.72 |
+| CPU-sized workers, single calls | 5 | 52.68 | 68.89 | 91.65 |
+| CPU-sized workers, single calls | 20 | 220.23 | 258.11 | 89.33 |
+| CPU-sized workers, micro-batches | 1 | 16.05 | 26.20 | 57.77 |
+| CPU-sized workers, micro-batches | 5 | 28.41 | 42.07 | 163.18 |
+| CPU-sized workers, micro-batches | 20 | 49.71 | 105.12 | 321.41 |
+
+Raw capacity samples are available for [Phase 6](backend/benchmark-phase61-capacity-baseline.json),
+[CPU-sized single calls](backend/benchmark-phase61-capacity-threads.json), and
+[CPU-sized batches](backend/benchmark-phase61-capacity-batch.json).
+
+The first paired HTTP session measured +46.76 ms mean C20 overhead. Two of those
+trials spent an average of 14–21 ms on cache Redis GETs, and several in-flight
+model batches finished hundreds of milliseconds after dispatch. The subsequent
+writer change coalesces duplicate cache keys, compresses once per writer batch,
+and gives the existing Redis pipeline a group of writes. Admission also sheds
+when every worker slot is occupied and the oldest batch is overdue. The follow-up C20 probe measured
+74.14 ms mean, 308.39 ms p95, and 8.45 ms mean for the Redis GET. This unpaired probe
+had zero client errors. [First paired session](backend/benchmark-phase61-http-first.json)
+[Writer probe](backend/benchmark-phase61-writer-probe.json)
+
+### Reproduce Phase 6.1 benchmarks
+
+Use the Topology A development services and the same baked-model container
+described above. Archive Phase 5.1 into `/tmp/p51` and the checked-out Phase 6.1
+source into `/tmp/p6`. The exact-hit comparison uses the Phase 6 runtime as its
+reference. These commands work in bash and PowerShell.
+
+```sh
+git archive --format=tar --output=phase6-reference.tar bce34f1 backend
+docker cp phase6-reference.tar gateway-cache-bench:/tmp/phase6-reference.tar
+docker exec gateway-cache-bench sh -c 'mkdir -p /tmp/p60 && tar -xf /tmp/phase6-reference.tar -C /tmp/p60'
+docker exec --workdir /tmp/p6/backend --env TEST_DATABASE_URL=postgresql+asyncpg://gateway:gateway-dev-password@postgres:5432/gateway_test gateway-cache-bench python -m scripts.benchmark_phase6 --phase61 --topology A --baseline /tmp/p51/backend --exact-baseline /tmp/p60/backend --embedder sentence-transformers --output /tmp/phase61-http.json
+docker cp gateway-cache-bench:/tmp/phase61-http.json backend/benchmark-phase61-http-local.json
+```
+
+Repeat with `--probe --concurrency 1` in place of `--phase61` to capture unloaded
+HTTP lookup timings. Use `scripts.benchmark_semantic_capacity` to measure direct
+model throughput. On Phase 6.1, set `CACHE_EMBED_BATCH_MAX=1` and
+`CACHE_EMBED_BATCH_WINDOW_MS=0` for the CPU-sized single-call comparison.
+
+### Initial Topology A results
+
+The final session measured runtime commit `d8f0e9b`. Each pair used 200 requests,
+the stated concurrency, alternating run order and the default timeouts. Table
+entries are averages across five trials per build. The difference interval is a
+paired Student t interval over the five trial means. Cache-off and exact-only
+trials use the fake embedder at startup because those paths make no embedding calls.
+
+| Workload | Reference | Reference mean / p50 / p95 ms | Phase 6.1 mean / p50 / p95 ms | Reference / Phase 6.1 req/s | Mean delta ms and 95% interval |
+| --- | --- | ---: | ---: | ---: | --- |
+| C5 unique misses | Phase 5.1 | 9.02 / 8.27 / 14.92 | 18.93 / 14.87 / 46.32 | 529.88 / 270.37 | +9.92 [4.26, 15.57] |
+| C20 unique misses | Phase 5.1 | 51.12 / 41.16 / 116.00 | 77.28 / 47.34 / 321.71 | 369.24 / 250.27 | +26.16 [18.11, 34.22] |
+| C20 cache off | Phase 5.1 | 45.90 / 37.58 / 106.15 | 45.22 / 39.26 / 101.60 | 408.36 / 415.55 | −0.68 [−6.78, 5.41] |
+| C20 exact hits | Phase 6 | 52.40 / 44.36 / 117.76 | 50.49 / 42.03 / 113.04 | 359.58 / 375.76 | −1.91 [−10.72, 6.91] |
+
+| Workload | Semantic attempts | Completed | Shed | Timed out |
+| --- | ---: | ---: | ---: | ---: |
+| C5 unique misses | 1,000 | 8 (0.8%) | 946 (94.6%) | 46 (4.6%) |
+| C20 unique misses | 992 | 0 (0%) | 957 (96.5%) | 35 (3.5%) |
+
+Eight C20 cache lookups timed out before entering the semantic stage. Measured C20
+semantic lookup time averaged 8.61 ms, including Redis for those requests. The cache
+GET itself averaged 8.66 ms across all 1,000 requests. These are overlapping measures.
+The end-to-end difference was +26.16 ms, above the 10 ms target. Long in-flight inference
+and scheduling stalls remained visible under load. No C20 attempt reached the vector query,
+so pgvector execution did not contribute to that workload's overhead.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup reaching the semantic stage | 32.37 / 44.76 / 57.15 | 5.69 / 21.90 / 285.96 |
+| Embedding stage | 25.03 / 39.13 / 41.83 | 19.71 / 48.77 / 283.22 |
+| Executor queue wait | 3.35 / 4.08 / 9.00 | 2.93 / 7.17 / 19.28 |
+| Inference worker wall time | 21.46 / 35.49 / 67.20 | 145.78 / 534.97 / 534.97 |
+| Vector query including pool acquisition | 5.19 / 17.75 / 32.65 | No samples |
+
+| Lookup duration bin | C1 count | C20 count |
+| --- | ---: | ---: |
+| ≤2 ms | 0 | 179 |
+| (2, 5] ms | 0 | 279 |
+| (5, 10] ms | 0 | 318 |
+| (10, 20] ms | 0 | 160 |
+| (20, 40] ms | 160 | 16 |
+| (40, 75] ms | 40 | 37 |
+| (75, 150] ms | 0 | 1 |
+| >150 ms | 0 | 2 |
+
+A 10 ms scheduling margin was used to assess the 150 ms deadline. The two
+C20 outliers exceeded that margin. The embedding timer itself took up to 283.22 ms
+to return during an event-loop scheduling stall. C20 loop lag was 4.13 ms at p95,
+with a 278.89 ms maximum. Async deadlines need a runnable event loop to fire.
+C20 queue depth peaked at 14 against the 64-job bound. The snapshot recorded six
+abandoned jobs cancelled before execute and 29 abandoned jobs finishing in flight,
+with about 2.84 worker-seconds counted after caller abandonment.
+
+#### Real model and mock provider delay
+
+Each mode used 200 requests at concurrency 20. The workload was 100 exact repeats,
+50 paraphrase requests drawn from 20 hand-built pairs, and 50 unique prompts.
+Cache entries were seeded at zero mock delay before measuring. Shed percentages
+use requests that entered the semantic stage as the denominator. Prices are the
+mock model's USD 1 per million input tokens and USD 2 per million output tokens.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 521.33 / 509.14 / 602.15 | 37.76 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 268.60 / 276.58 / 539.51 | 73.04 | 100 / 0 | — | 0.00250000 |
+| 500 ms | Semantic | 284.40 / 297.98 / 582.73 | 68.57 | 100 / 0 | 86.0% | 0.00250000 |
+| 1,500 ms | Off | 1,516.72 / 1,507.30 / 1,566.64 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.35 / 789.28 / 1,559.17 | 25.72 | 100 / 0 | — | 0.00250000 |
+| 1,500 ms | Semantic | 814.99 / 915.05 / 1,836.72 | 24.24 | 100 / 0 | 85.71% | 0.00250000 |
+
+All 9,200 timed requests in the paired and mixed workloads returned successfully.
+The mixed workloads show the benefit of exact hits. Semantic mode added no hits in
+these small workloads at the unchanged threshold, with shedding on most eligible
+lookups. These results apply to the measured workload and host. [Paired and mixed
+raw samples](backend/benchmark-phase61-http.json) and [C1 raw samples](backend/benchmark-phase61-c1.json)
+
+### Deadline follow-up on Topology A
+
+The follow-up used runtime commit `a4318f1`, Docker Desktop 4.77.0, and WSL2 kernel
+6.6.87.2. The Intel Core Ultra 5 125H host exposed all 18 logical CPUs to Docker.
+The container had `cpu.max = max 100000`, the effective cpuset `0-17`, and no cgroup
+memory limit. The Docker guest had 7.47 GiB total memory. MiniLM used Torch with one
+intra-op and one inter-op thread and two embedding workers. Both worker threads
+reported `(1, 1)` before and after a forward pass.
+
+Each row below covers five alternating pairs of 200 requests per build. The last
+column is the paired mean difference and its 95% Student t interval.
+
+| Workload | Reference | Reference mean / p50 / p95 ms | Follow-up mean / p50 / p95 ms | Reference / follow-up req/s | Mean delta ms and 95% interval |
+| --- | --- | ---: | ---: | ---: | --- |
+| C5 unique misses | Phase 5.1 | 17.77 / 16.56 / 26.93 | 29.02 / 23.57 / 52.77 | 300.36 / 174.99 | +11.24 [−2.99, 25.48] |
+| C20 unique misses | Phase 5.1 | 61.18 / 51.50 / 130.25 | 105.37 / 70.14 / 382.52 | 318.16 / 193.36 | +44.18 [8.36, 80.00] |
+| C20 cache off | Phase 5.1 | 49.62 / 42.99 / 109.11 | 48.92 / 41.06 / 110.95 | 379.57 / 387.69 | −0.70 [−8.28, 6.87] |
+| C20 exact hits | Phase 6 | 47.93 / 40.51 / 100.20 | 50.52 / 42.86 / 108.91 | 395.44 / 375.45 | +2.60 [−5.51, 10.71] |
+
+| Unique misses | Semantic attempts | Completed | Shed | Timed out |
+| --- | ---: | ---: | ---: | ---: |
+| C1 | 200 | 194 (97.0%) | 0 (0%) | 6 (3.0%) |
+| C5 | 1,000 | 2 (0.2%) | 957 (95.7%) | 41 (4.1%) |
+| C20 | 990 | 0 (0%) | 946 (95.6%) | 44 (4.4%) |
+
+Ten C20 lookups timed out before reaching the semantic stage. The semantic-stage
+lookup timer, which includes the preceding exact Redis GET for attempts that reached
+the stage, averaged 9.24 ms. The GET averaged 10.73 ms across all 1,000 requests.
+The pre-provider accounting Redis command rose from 4.05 to 26.46 ms mean, and total
+API process CPU rose from 2.52 to 6.25 ms per request. These timings overlap other
+work. One vector call started, ran for 37.58 ms including pool acquisition, and timed
+out. Inference and scheduling contention were visible across the rest of the
+request path. The C20 mean exceeded the 10 ms overhead target.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup reaching the semantic stage | 30.97 / 42.67 / 47.66 | 5.85 / 33.42 / 305.41 |
+| Embedding stage | 23.68 / 35.64 / 40.95 | 40.79 / 43.70 / 303.58 |
+| Executor queue wait | 3.28 / 4.08 / 10.60 | 2.48 / 24.38 / 24.41 |
+| Inference worker wall time | 20.29 / 31.63 / 52.81 | 161.88 / 735.69 / 735.69 |
+| Vector query including pool acquisition | 5.28 / 12.90 / 26.12 | 37.58 / 37.58 / 37.58 (one sample) |
+
+| Lookup duration bin | C1 count | C20 count |
+| --- | ---: | ---: |
+| ≤2 ms | 0 | 166 |
+| (2, 5] ms | 0 | 279 |
+| (5, 10] ms | 0 | 257 |
+| (10, 20] ms | 0 | 207 |
+| (20, 40] ms | 176 | 37 |
+| (40, 75] ms | 24 | 42 |
+| (75, 150] ms | 0 | 1 |
+| >150 ms | 0 | 1 |
+
+The C20 outlier exceeded the 10 ms scheduling margin. The C20 loop-lag p95 was
+7.55 ms, with a 386.76 ms maximum. The queue peaked at 14 of 64 pending jobs.
+Seven abandoned jobs were dropped before inference and 36 finished in flight,
+accounting for 3.44 worker-seconds after caller abandonment.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 519.38 / 513.64 / 554.00 | 37.97 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 273.46 / 291.88 / 545.66 | 71.35 | 100 / 0 | — | 0.00250000 |
+| 500 ms | Semantic | 319.86 / 492.38 / 939.13 | 60.86 | 100 / 0 | 87.0% | 0.00250000 |
+| 1,500 ms | Off | 1,518.84 / 1,515.80 / 1,538.69 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.74 / 787.18 / 1,545.80 | 25.71 | 100 / 0 | — | 0.00250000 |
+| 1,500 ms | Semantic | 840.39 / 1,508.49 / 1,951.51 | 20.67 | 97 / 0 | 84.5% | 0.00242500 |
+
+Each mixed run had 200 C20 requests, including 50 paraphrases drawn from 20 hand-built
+pairs. Use the results for the observed latency and cost on this workload. The small
+sample and heavy shedding preclude estimating a broader semantic hit rate. All 9,400
+requests in the paired, mixed, and C1 follow-up trials returned HTTP 200.
+[Paired and mixed raw samples](backend/benchmark-phase61-deadline-http.json) ·
+[C1 raw samples](backend/benchmark-phase61-deadline-c1.json)
+
+Separate C20 controls measured 233.46 ms mean with the standard Torch batch limit
+and 223.71 ms with single calls. The fake-embedder control returned 60 accounting
+Redis-related 503s before cache lookup. These probes used 200 requests each,
+with no alternating reference trials. The results give no basis for attributing the
+host's latency variation to Torch alone. [Diagnostic raw samples](backend/benchmark-phase61-diagnostic-controls.json)
+
+An experimental admission estimate scaled its EWMA by the number of texts in each
+batch. In five alternating pairs of C20 requests with semantic caching enabled in
+both builds, peak queue depth fell from 18 to 3 and timed-out lookups fell from 56 to
+29 per 1,000 requests. HTTP mean moved from 89.90 to 86.83 ms and p95 from 340.43 to
+346.02 ms. The paired delta was −3.06 ms with a 95% interval of [−21.32, 15.19]. The
+candidate had three lookups beyond the scheduling margin, compared with zero in its
+reference runs. Phase 6.1 keeps the existing admission estimate.
+[Batch-cost experiment raw samples](backend/benchmark-phase61-batch-cost-paired.json)
+
+For this measured host and C20 traffic, exact-only is the recommended production mode.
+For semantic deployments, start at one Torch intra-op and inter-op thread per process.
+Use one embedding worker on a two-core container, and test up to two once the API has
+at least one core of capacity left after inference. Size across the whole container
+when running multiple API processes. Qualify capacity at the expected concurrency
+with the production prompt lengths, and use the stage histograms, shed rates, and
+deadline overruns to decide whether a deployment has enough headroom.
+
+### Model startup and the long C20 stall
+
+A CPython GC callback recorded a generation-2 collection lasting **317.67 ms**
+during a 200-request C20 cold-miss burst. Peak loop lag was 316.06 ms and the
+longest lookup took 325.01 ms. A timer scheduled for 40 or 150 ms could only
+resume after that pause. The real-model loader now performs one full collection
+after warmup, before readiness. In the next diagnostic burst, the longest GC
+pause was 1.25 ms, peak loop lag was 16.67 ms and the longest lookup took
+72.49 ms. HTTP mean fell from 89.15 to 68.96 ms in these unpaired probes.
+This incurs startup work once per model load. Automatic GC remains enabled for
+the lifetime of the process. Set `P61_TRACE_GC=1` on the benchmark driver to
+record GC generation and duration alongside request and stage timings.
+[Before collection](backend/benchmark-phase61-gc-before.json.gz) ·
+[After collection](backend/benchmark-phase61-gc-warm.json.gz)
+
+A separate five-pair C20 control with serial tokenization and the original GC
+behavior measured +24.51 ms versus Phase 5.1 (95% interval −16.87 to +65.90).
+It still had a lookup longer than 290 ms. The deployed tokenizer settings retain
+their model defaults. [Tokenizer control](backend/benchmark-phase61-tokenizer-control.json.gz)
+
+### Final Topology A qualification
+
+The final HTTP session used revision `0dbc3e5`, the same 18-logical-CPU Docker
+guest, two Torch workers, one intra-op and one inter-op thread, and the default
+deadlines. PostgreSQL ran in a fresh pgvector container on the Compose network.
+Each comparison used five alternating pairs of 200 requests per build.
+Latency columns give the average of each build's trial mean, median and p95.
+The last column uses a paired Student t interval on the five trial means.
+
+| Workload | Reference mean / p50 / p95 ms | Final mean / p50 / p95 ms | Reference / final req/s | Mean difference ms (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| C5 misses vs Phase 5.1 | 10.54 / 9.12 / 17.18 | 16.34 / 13.40 / 38.74 | 476.44 / 306.88 | +5.80 [−0.49, 12.08] |
+| C20 misses vs Phase 5.1 | 52.81 / 43.74 / 117.59 | 53.14 / 46.16 / 101.67 | 357.88 / 355.06 | +0.33 [−6.62, 7.28] |
+| C20 cache off vs Phase 5.1 | 52.17 / 44.71 / 121.59 | 52.35 / 43.11 / 127.50 | 357.98 / 357.36 | +0.18 [−10.60, 10.97] |
+| C20 exact hits vs Phase 6 | 63.43 / 51.17 / 147.79 | 57.92 / 48.46 / 125.82 | 295.87 / 330.66 | −5.50 [−22.11, 11.10] |
+
+At C5, 6 of 1,000 semantic lookups completed, 951 were shed and 43 timed out.
+At C20, 0 of 1,000 completed, 954 were shed and 46 timed out. The modest C5
+overhead came mainly from shedding, contrary to the expectation that most C5
+lookups would complete. All 1,000 exact requests hit Redis on each build.
+
+The C20 queue peaked at 13 of 64 jobs. Three abandoned jobs were removed before
+inference, and 41 jobs already running when abandoned consumed 1.33 worker-seconds
+after abandonment. The mean C20 lookup took 7.98 ms, including the exact Redis
+GET (6.02 ms mean). The accounting Redis command averaged 10.43 ms against
+4.94 ms in the reference. These concurrent and overlapping stage measurements
+should not be added to the end-to-end paired difference.
+[Final HTTP samples](backend/benchmark-phase61-final-http.json.gz)
+
+Each mixed run used 200 requests at C20, with 100 exact repeats, 50 paraphrases
+from 20 hand-built pairs and 50 unique prompts. Entries were seeded at zero delay.
+Shed percentages use semantic attempts as their denominator. Costs use the mock
+model's rates of $1 per million input tokens and $2 per million output tokens.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 520.41 / 509.39 / 581.28 | 37.71 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 274.07 / 322.44 / 549.32 | 70.37 | 100 / 0 | — | 0.002500 |
+| 500 ms | Semantic | 280.33 / 303.51 / 570.79 | 69.66 | 100 / 0 | 95% | 0.002500 |
+| 1,500 ms | Off | 1,521.56 / 1,510.54 / 1,561.99 | 13.06 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 777.26 / 817.83 / 1,555.93 | 25.39 | 100 / 0 | — | 0.002500 |
+| 1,500 ms | Semantic | 788.01 / 794.10 / 1,595.14 | 25.07 | 100 / 0 | 80% | 0.002500 |
+
+Exact hits accounted for all observed savings. These data support using exact-only
+caching for this host and workload. The narrow paraphrase corpus, unchanged match
+threshold and heavy shedding limit any inference about production semantic hit rates.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup including exact GET | 30.21 / 41.66 / 53.92 | 5.14 / 21.79 / 68.62 |
+| Admission, queue and embedding | 24.53 / 40.00 / 41.62 | 39.94 / 46.40 / 57.33 |
+| Queue wait for jobs that started | 3.31 / 4.15 / 6.78 | 3.09 / 32.60 / 32.64 |
+| Worker inference, including abandoned work | 20.92 / 38.72 / 101.70 | 99.79 / 162.36 / 169.29 |
+| Vector query including pool acquisition | 4.70 / 14.31 / 21.29 | 36.01 / 36.01 / 36.01 (one call) |
+
+| Lookup duration | ≤2 ms | (2, 5] | (5, 10] | (10, 20] | (20, 40] | (40, 75] | (75, 150] | >150 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1, 200 requests | 26 | 0 | 0 | 0 | 153 | 21 | 0 | 0 |
+| C20, 1,000 requests | 120 | 369 | 277 | 182 | 7 | 45 | 0 | 0 |
+
+At C1, 162 of 200 lookups completed, 26 were shed and 12 timed out.
+The maximum across all 2,400 measured semantic-eligible misses (C1, C5,
+C20 and mixed) was **73.09 ms**, within the 150 ms overall deadline and
+10 ms scheduling margin. All 9,400 timed HTTP requests succeeded.
+This measures the tested bursts. OS starvation or a later GC pause can still
+delay a fallback. [Unloaded C1 samples](backend/benchmark-phase61-final-c1.json.gz)
+
+#### Paired real-embedder capacity
+
+Each cell reports p50 ms / p95 ms / texts per second. Five trials per
+configuration used 200 short texts at each concurrency, alternating configuration
+order between trials. These direct calls measure model capacity without admission
+shedding. C1 mean service latency, including dispatch, was 15.90 ms for Phase 6,
+14.76 ms for CPU-sized single calls and 18.63 ms with the batch window enabled.
+
+| Configuration | C1 | C5 | C20 |
+| --- | ---: | ---: | ---: |
+| Phase 6, one worker | 14.28 / 26.74 / 63.08 | 72.56 / 105.49 / 65.75 | 322.16 / 403.04 / 62.56 |
+| Two CPU-sized workers, single calls | 13.43 / 24.21 / 67.64 | 59.33 / 85.66 / 81.12 | 245.66 / 293.25 / 80.18 |
+| Two workers, batches up to eight | 17.43 / 29.07 / 53.79 | 31.76 / 46.37 / 151.23 | 56.00 / 98.72 / 319.54 |
+
+At C20 the CPU-sized single calls gained 17.62 texts/s [5.94, 29.29] against
+Phase 6. Batching added 239.36 texts/s [158.53, 320.20] against single calls.
+At C1 the batch window added 4.00 ms to median latency. To repeat the comparison
+in the baked-model container, use the Phase 6 reference backend directory:
+
+```sh
+python -m scripts.benchmark_semantic_capacity --baseline /tmp/p60/backend --output /tmp/capacity-paired.json
+```
+
+[All 9,000 individual embedding timings](backend/benchmark-phase61-capacity-paired.json)

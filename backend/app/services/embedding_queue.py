@@ -1,0 +1,205 @@
+"""Deadline-aware CPU embedding dispatch, with lookup work ahead of storage."""
+
+import asyncio
+import time
+from collections import Counter, deque
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+
+
+class EmbedderBusy(Exception):
+    """The pending work is unlikely to fit in this lookup's budget."""
+
+
+@dataclass(eq=False)
+class EmbeddingJob:
+    text: str
+    result: asyncio.Future[list[float]]
+    queued_at: float
+    queued_perf: float
+    deadline: float | None
+    abandoned_at: float | None = None
+
+
+class EmbeddingQueue:
+    def __init__(
+        self,
+        encode: Callable[[list[str]], list[list[float]]],
+        *,
+        workers: int,
+        queue_size: int,
+        batch_max: int,
+        batch_window_ms: float,
+        initial_service_ms: float,
+    ) -> None:
+        self.encode = encode
+        self.workers = workers
+        self.queue_size = queue_size
+        self.batch_max = batch_max
+        self.batch_window = batch_window_ms / 1000
+        self.executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="embedding-cpu")
+        self.lookups: deque[EmbeddingJob] = deque()
+        self.stores: deque[EmbeddingJob] = deque()
+        self.running: dict[asyncio.Task[None], tuple[float, int]] = {}
+        self.wakeup: asyncio.TimerHandle | None = None
+        self.closed = False
+        self.service_ms = initial_service_ms
+        self.counters: Counter[str] = Counter()
+        self.latencies: deque[float] = deque(maxlen=1000)
+        self.queue_wait_ms: deque[float] = deque(maxlen=1000)
+        self.inference_ms: deque[float] = deque(maxlen=1000)
+
+    @property
+    def queued(self) -> int:
+        return len(self.lookups) + len(self.stores)
+
+    @property
+    def pending(self) -> int:
+        return self.queued + sum(size for _, size in self.running.values())
+
+    def admit(self, budget_ms: float) -> None:
+        now = asyncio.get_running_loop().time()
+        available_ms = 0.0
+        if len(self.running) >= self.workers:
+            oldest = min(start for start, _ in self.running.values())
+            elapsed_ms = (now - oldest) * 1000
+            if elapsed_ms >= max(self.service_ms, budget_ms / 2):
+                raise EmbedderBusy
+            available_ms = max(0.0, self.service_ms - elapsed_ms)
+        waves = 1 + len(self.lookups) // (self.batch_max * self.workers)
+        if available_ms + self.service_ms * waves + self.batch_window * 1000 > budget_ms:
+            raise EmbedderBusy
+
+    async def submit(
+        self,
+        text: str,
+        *,
+        deadline: float | None = None,
+        background: bool = False,
+    ) -> list[float]:
+        if self.closed:
+            raise RuntimeError("Embedding queue closed")
+        if self.queued >= self.queue_size:
+            raise asyncio.QueueFull
+        loop = asyncio.get_running_loop()
+        job = EmbeddingJob(text, loop.create_future(), loop.time(), time.perf_counter(), deadline)
+        queue = self.stores if background else self.lookups
+        queue.append(job)
+        self.counters["max_queue_depth"] = max(self.counters["max_queue_depth"], self.queued)
+        self._schedule()
+        try:
+            async with asyncio.timeout_at(deadline):
+                return await job.result
+        except (asyncio.CancelledError, TimeoutError):
+            job.abandoned_at = time.perf_counter()
+            if job in queue:
+                queue.remove(job)
+                self.counters["abandoned_cancelled"] += 1
+                self._schedule()
+            raise
+
+    def _schedule(self) -> None:
+        if self.wakeup is not None:
+            self.wakeup.cancel()
+            self.wakeup = None
+        queue = self.lookups or self.stores
+        if self.closed or not queue or len(self.running) >= self.workers:
+            return
+        now = asyncio.get_running_loop().time()
+        due = now if len(queue) >= self.batch_max else queue[0].queued_at + self.batch_window
+        for job in queue:
+            if job.deadline is not None:
+                due = min(due, job.deadline - self.service_ms / 1000)
+        self.wakeup = asyncio.get_running_loop().call_at(due, self._dispatch)
+
+    def _dispatch(self) -> None:
+        self.wakeup = None
+        queue = self.lookups or self.stores
+        now = asyncio.get_running_loop().time()
+        batch: list[EmbeddingJob] = []
+        while queue and len(batch) < self.batch_max:
+            job = queue.popleft()
+            if job.result.done():
+                self.counters["abandoned_cancelled"] += 1
+            elif job.deadline is not None and now >= job.deadline:
+                job.result.set_exception(TimeoutError())
+                self.counters["abandoned_cancelled"] += 1
+            else:
+                batch.append(job)
+        if batch:
+            task = asyncio.create_task(self._run(batch), name="embedding-batch")
+            self.running[task] = (now, len(batch))
+            task.add_done_callback(self._finished)
+        self._schedule()
+
+    async def _run(self, batch: list[EmbeddingJob]) -> None:
+        loop = asyncio.get_running_loop()
+        captured: list[float] = []
+        active: list[EmbeddingJob] = []
+
+        def forward() -> list[list[float]]:
+            now = time.perf_counter()
+            active.extend(
+                job
+                for job in batch
+                if not job.result.done()
+                and (job.deadline is None or now - job.queued_perf < job.deadline - job.queued_at)
+            )
+            if not active:
+                return []
+            captured.append(now)
+            try:
+                return self.encode([job.text for job in active])
+            finally:
+                captured.append(time.perf_counter())
+
+        try:
+            vectors = await loop.run_in_executor(self.executor, forward)
+            if len(vectors) != len(active):
+                raise ValueError("Unexpected number of embeddings in batch")
+        except Exception as error:
+            for job in batch:
+                if not job.result.done():
+                    job.result.set_exception(error)
+        else:
+            for job, vector in zip(active, vectors, strict=True):
+                if not job.result.done():
+                    job.result.set_result(vector)
+        finally:
+            self.counters["abandoned_cancelled"] += len(batch) - len(active)
+            for job in batch:
+                if job not in active and not job.result.done():
+                    job.result.set_exception(TimeoutError())
+            if len(captured) == 2:
+                began, ended = captured
+                duration = (ended - began) * 1000
+                self.service_ms = 0.8 * self.service_ms + 0.2 * duration
+                self.inference_ms.append(duration)
+                self.counters["batches"] += 1
+                self.counters["texts"] += len(active)
+                for job in active:
+                    self.queue_wait_ms.append((began - job.queued_perf) * 1000)
+                    self.latencies.append((ended - job.queued_perf) * 1000)
+                    if job.abandoned_at is not None and ended > job.abandoned_at:
+                        self.counters["abandoned_running"] += 1
+                        wasted = ended - max(began, job.abandoned_at)
+                        self.counters["abandoned_worker_ms"] += round(wasted * 1000 / len(active))
+
+    def _finished(self, task: asyncio.Task[None]) -> None:
+        self.running.pop(task)
+        if not task.cancelled():
+            task.exception()
+        self._schedule()
+
+    async def close(self) -> None:
+        self.closed = True
+        self._schedule()
+        for queue in (self.lookups, self.stores):
+            while queue:
+                result = queue.popleft().result
+                if not result.done():
+                    result.set_exception(RuntimeError("Embedding queue closed"))
+        if self.running:
+            await asyncio.gather(*self.running, return_exceptions=True)
+        await asyncio.to_thread(self.executor.shutdown, wait=True, cancel_futures=True)

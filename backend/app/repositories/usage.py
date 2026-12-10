@@ -77,6 +77,10 @@ class UsageRepository:
             func.sum(RequestLog.completion_tokens).label("completion_tokens"),
             func.sum(RequestLog.total_tokens).label("total_tokens"),
             func.sum(RequestLog.cost).label("total_cost"),
+            func.avg(
+                case((RequestLog.cache_status.in_(("hit_exact", "hit_semantic")), 1.0), else_=0.0)
+            ).label("cache_hit_rate"),
+            func.coalesce(func.sum(RequestLog.saved_cost), 0).label("saved_cost"),
             func.avg(case((RequestLog.fallback_used, 1.0), else_=0.0)).label("fallback_rate"),
             func.avg(RequestLog.attempts).label("avg_attempts"),
             func.avg(RequestLog.latency_ms).label("avg_latency_ms"),

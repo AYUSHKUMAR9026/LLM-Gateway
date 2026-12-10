@@ -24,7 +24,7 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_usage(request: ChatRequest, output: str) -> Usage:
-    prompt = sum(estimate_tokens(m.content) + 4 for m in request.messages) + 2
+    prompt = sum(estimate_tokens(m.text) + 4 for m in request.messages) + 2
     completion = estimate_tokens(output)
     return Usage(
         prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion

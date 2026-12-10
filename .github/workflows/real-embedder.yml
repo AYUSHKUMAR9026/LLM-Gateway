@@ -1,0 +1,35 @@
+name: Real CPU embedder
+on:
+  workflow_dispatch:
+    inputs:
+      onnx_fidelity:
+        description: Also run the optional CPU ONNX fidelity comparison
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  real-embedder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+      - run: uv sync --directory backend --frozen --extra semantic --python 3.12
+      - if: inputs.onnx_fidelity
+        run: uv pip install --python backend/.venv/bin/python onnx==1.23.2 onnxruntime==1.32.0
+      - run: |
+          sudo mkdir -p /opt/models
+          sudo chown "$USER" /opt/models
+          uv run --directory backend --frozen --extra semantic python scripts/bake_embedding.py
+          docker compose up -d --wait postgres redis redis-cache
+          docker compose exec -T postgres createdb -U gateway gateway_test
+      - run: uv run --directory backend --frozen --extra semantic pytest -m real_embedder --no-cov
+        env:
+          RUN_REAL_EMBEDDER: "1"
+          RUN_ONNX_FIDELITY: ${{ inputs.onnx_fidelity && '1' || '0' }}
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+      - if: always()
+        run: docker compose down

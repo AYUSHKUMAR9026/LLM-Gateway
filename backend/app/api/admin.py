@@ -17,6 +17,7 @@ from app.schemas.admin import (
     KeyCreated,
     KeyView,
     Page,
+    TenantCachePatch,
     TenantCreate,
     TenantPatch,
     TenantView,
@@ -41,7 +42,10 @@ def service(request: Request) -> AdminService:
 
 @router.post("/tenants", status_code=201)
 async def create_tenant(data: TenantCreate, request: Request) -> TenantView:
-    return await service(request).create_tenant(data)
+    result = await service(request).create_tenant(data)
+    if result.cache_mode == "semantic":
+        await request.app.state.cache.warm_lookup_pool()
+    return result
 
 
 @router.get("/tenants")
@@ -69,6 +73,14 @@ async def update_tenant(tenant_id: UUID, data: TenantPatch, request: Request) ->
 @router.post("/tenants/{tenant_id}/keys", status_code=201)
 async def create_key(tenant_id: UUID, data: KeyCreate, request: Request) -> KeyCreated:
     return await service(request).create_key(tenant_id, data)
+
+
+@router.patch("/tenants/{tenant_id}/cache")
+async def update_cache(tenant_id: UUID, data: TenantCachePatch, request: Request) -> TenantView:
+    result = await service(request).update_cache(tenant_id, data)
+    if result.cache_mode == "semantic":
+        await request.app.state.cache.warm_lookup_pool()
+    return result
 
 
 @router.get("/tenants/{tenant_id}/keys")

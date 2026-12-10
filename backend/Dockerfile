@@ -8,9 +8,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_CACHE_DIR=/tmp/uv-cache \
     PATH="/app/.venv/bin:$PATH"
 WORKDIR /app
+ARG WITH_SEMANTIC=true
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project \
+RUN if [ "$WITH_SEMANTIC" = "true" ]; then uv sync --frozen --no-dev --no-install-project --extra semantic; else uv sync --frozen --no-dev --no-install-project; fi \
     && useradd --uid 10001 --create-home gateway
+COPY scripts/bake_embedding.py ./scripts/bake_embedding.py
+RUN if [ "$WITH_SEMANTIC" = "true" ]; then python scripts/bake_embedding.py; fi
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 COPY app ./app
 COPY models.yaml ./models.yaml
 COPY alembic.ini ./alembic.ini
