@@ -89,6 +89,8 @@ async def test_lookup_priority_and_timed_out_jobs_never_execute() -> None:
     try:
         await asyncio.wait_for(entered.wait(), 2)
         running = next(iter(queue.running))
+        queue.running[running] = (loop.time(), 1)
+        queue.admit(40)
         queue.running[running] = (loop.time() - 0.05, 1)
         with pytest.raises(EmbedderBusy):
             queue.admit(40)
@@ -126,6 +128,37 @@ async def test_expired_job_is_removed_before_batch_window() -> None:
             await queue.submit("expired", deadline=asyncio.get_running_loop().time())
         assert queue.queued == 0
     finally:
+        await queue.close()
+
+
+@pytest.mark.parametrize("expire_at", ["dispatch", "worker"])
+async def test_expired_job_never_enters_inference(expire_at: str) -> None:
+    def encode(texts: list[str]) -> list[list[float]]:
+        raise AssertionError(f"Unexpected embedding {texts}")
+
+    queue = EmbeddingQueue(
+        encode, workers=1, queue_size=1, batch_max=2, batch_window_ms=500, initial_service_ms=1
+    )
+    loop = asyncio.get_running_loop()
+    pending = asyncio.create_task(queue.submit("expired", deadline=loop.time() + 5))
+    try:
+        await asyncio.sleep(0)
+        job = queue.lookups[0]
+        if expire_at == "dispatch":
+            job.deadline = loop.time()
+        else:
+            # The worker checks elapsed monotonic time again after dispatch.
+            job.queued_perf -= 10
+        assert queue.wakeup is not None
+        queue.wakeup.cancel()
+        queue._dispatch()
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(pending, 1)
+        assert queue.counters["abandoned_cancelled"] == 1
+        assert queue.counters["batches"] == 0
+    finally:
+        pending.cancel()
+        await asyncio.gather(pending, return_exceptions=True)
         await queue.close()
 
 

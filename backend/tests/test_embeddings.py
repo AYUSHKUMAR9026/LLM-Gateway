@@ -18,14 +18,15 @@ from app.services.embeddings import (
 )
 
 
-def test_cgroup_capacity_caps_affinity() -> None:
+@pytest.mark.parametrize(("quota", "cpus"), [("250000 100000", 2), ("unavailable", 8)])
+def test_cgroup_capacity_caps_affinity(quota: str, cpus: int) -> None:
     with (
         patch(
             "app.services.embeddings.os.sched_getaffinity", return_value=set(range(8)), create=True
         ),
-        patch.object(Path, "read_text", return_value="250000 100000"),
+        patch.object(Path, "read_text", return_value=quota),
     ):
-        assert available_cpus() == 2
+        assert available_cpus() == cpus
 
 
 async def test_embedding_wait_estimate_rejects_over_budget(settings: Settings) -> None:
@@ -105,6 +106,8 @@ async def test_workers_load_bounds_and_loop(settings: Settings) -> None:
     )
     with pytest.raises(RuntimeError):
         embedder._encode("before startup")
+    with pytest.raises(RuntimeError, match="Embedding model unavailable"):
+        embedder._encode_many(["before", "startup"])
     with patch("app.services.embeddings.importlib.import_module", side_effect=[Torch, Module]):
         await embedder.start()
     one = asyncio.create_task(embedder.embed("one"))

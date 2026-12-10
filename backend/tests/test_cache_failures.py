@@ -288,6 +288,7 @@ async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any)
             await release.wait()
 
     cache.settings.cache_semantic_vector_timeout_ms = 10
+    cache.settings.cache_db_pool_size = 1
     with (
         patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
         patch.object(cache, "_read_semantic", side_effect=slow_query),
@@ -299,30 +300,67 @@ async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any)
             assert len(cache.vector_tasks) == 1
             assert cache.counters["semantic_timed_out"] == 1
             assert cache.performance()["stages"]["vector"]["samples"] == 1
+            # The cancelling query still owns the only vector slot.
+            result = await cache.lookup(state(cache))
+            assert result.reason == "lookup_timeout"
+            assert cache.counters["semantic_timed_out"] == 2
+            assert len(cache.performance(raw=True)["stages"]["vector"]["values_ms"]) == 1
         finally:
             release.set()
 
 
-async def test_embedding_result_after_deadline_is_discarded(cache: Any) -> None:
+@pytest.mark.parametrize("stage", ["redis", "inference", "lru", "vector"])
+async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: str) -> None:
     loop = asyncio.get_running_loop()
     clock = loop.time
+    shield = asyncio.shield
     offset = 0.0
 
-    async def late_embedding(text: str) -> list[float]:
+    async def redis(*args: Any) -> None:
+        nonlocal offset
+        if stage == "redis":
+            offset = 1.0
+
+    async def embed(text: str, **kwargs: Any) -> list[float]:
         nonlocal offset
         offset = 1.0
         return [1.0] + [0.0] * 383
 
+    async def finish_vector(task: asyncio.Task[Any]) -> Any:
+        nonlocal offset
+        value = await shield(task)
+        offset = 1.0
+        return value
+
+    accepted = (record(cache), 0.99, False)
     with (
         patch.object(loop, "time", side_effect=lambda: clock() + offset),
-        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
-        patch.object(cache.raw_embedder, "embed", side_effect=late_embedding),
-        patch.object(cache, "_read_semantic", new=AsyncMock()) as query,
+        patch.object(cache.redis, "command", side_effect=redis),
+        patch.object(cache, "_read_semantic", new=AsyncMock(return_value=accepted)) as query,
     ):
-        result = await cache.lookup(state(cache))
-        assert result.reason == "lookup_timeout"
-        assert result.embedding is None and not cache.embedder.values
-        query.assert_not_awaited()
+        if stage == "vector":
+            with patch("app.services.cache.asyncio.shield", side_effect=finish_vector):
+                result = await cache.lookup(state(cache))
+            query.assert_awaited_once()
+            assert result.embedding is not None
+        else:
+            target = cache.embedder if stage == "lru" else cache.raw_embedder
+            with patch.object(target, "embed", side_effect=embed) as embedding:
+                result = await cache.lookup(state(cache))
+            if stage == "redis":
+                embedding.assert_not_awaited()
+            else:
+                embedding.assert_awaited_once()
+            assert result.embedding is None and not cache.embedder.values
+            query.assert_not_awaited()
+        assert result.reason == "lookup_timeout" and not result.hit
+
+
+async def test_store_only_policy_skips_cache_lookup(cache: Any) -> None:
+    result = cache.eligible(ChatRequest(**BODY), cache.test_context, True, "no-cache")
+    with patch.object(cache.redis, "command", new=AsyncMock()) as redis:
+        assert await cache.lookup(result) is result
+    redis.assert_not_awaited()
 
 
 async def test_disconnect_cancels_queued_semantic_lookup(cache: Any) -> None:
