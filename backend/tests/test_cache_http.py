@@ -33,6 +33,15 @@ BODY: dict[str, Any] = {
 }
 
 
+@pytest.fixture
+def cache_hit_io_budget(settings: Settings) -> None:
+    # Hit and read-through behavior use real Redis and PostgreSQL. Deadline tests
+    # exercise the smaller stage budgets independently of CI runner timing.
+    settings.cache_command_timeout = 0.150
+    settings.cache_lookup_timeout_ms = 500
+    settings.cache_semantic_vector_timeout_ms = 300
+
+
 def enable(client: TestClient, mode: str = "semantic", **extra: Any) -> str:
     headers = {
         "Authorization": "Bearer "
@@ -67,6 +76,7 @@ def evict_exact(client: TestClient, tenant: str, body: dict[str, Any], scope: st
     client.portal.call(evict)
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> None:
     from decimal import Decimal
 
@@ -140,12 +150,8 @@ def test_disabled_and_controls(client: TestClient, auth: dict[str, str]) -> None
     assert no_store_hit.headers["X-Gateway-Cache"] == "hit-exact"
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_stream_semantic_hit(client: TestClient, auth: dict[str, str]) -> None:
-    # The streamed-hit assertions exercise real PostgreSQL on shared CI runners.
-    # The smaller production stage budgets are covered in test_cache_failures.
-    cache: CacheService = cast(Starlette, client.app).state.cache
-    cache.settings.cache_lookup_timeout_ms = 500
-    cache.settings.cache_semantic_vector_timeout_ms = 300
     enable(client)
     seeded = client.post("/v1/chat/completions", headers=auth, json=BODY)
     assert seeded.status_code == 200, seeded.text
@@ -279,6 +285,7 @@ def test_different_context_misses(
     assert response.headers["X-Gateway-Cache"] == "miss", response.text
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_user_scope_and_readthrough(client: TestClient, auth: dict[str, str]) -> None:
     tenant = enable(client, scope="user")
     assert (
@@ -294,7 +301,7 @@ def test_user_scope_and_readthrough(client: TestClient, auth: dict[str, str]) ->
     other = client.post("/v1/chat/completions", headers=auth, json={**body, "user": "bob"})
     assert other.headers["X-Gateway-Cache"] == "miss"
     exact = client.post("/v1/chat/completions", headers=auth, json=body)
-    assert exact.headers["X-Gateway-Cache"] == "hit-exact"
+    assert exact.headers["X-Gateway-Cache"] == "hit-exact", exact.headers
     assert "X-Gateway-Cache-Similarity" in exact.headers
     flush(client)
     assert (
