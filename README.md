@@ -2321,3 +2321,28 @@ C20 and mixed) was **73.09 ms**, within the 150 ms overall deadline and
 10 ms scheduling margin. All 9,400 timed HTTP requests succeeded.
 This measures the tested bursts. OS starvation or a later GC pause can still
 delay a fallback. [Unloaded C1 samples](backend/benchmark-phase61-final-c1.json.gz)
+
+#### Paired real-embedder capacity
+
+Each cell reports p50 ms / p95 ms / texts per second. Five trials per
+configuration used 200 short texts at each concurrency, alternating configuration
+order between trials. These direct calls measure model capacity without admission
+shedding. C1 mean service latency, including dispatch, was 15.90 ms for Phase 6,
+14.76 ms for CPU-sized single calls and 18.63 ms with the batch window enabled.
+
+| Configuration | C1 | C5 | C20 |
+| --- | ---: | ---: | ---: |
+| Phase 6, one worker | 14.28 / 26.74 / 63.08 | 72.56 / 105.49 / 65.75 | 322.16 / 403.04 / 62.56 |
+| Two CPU-sized workers, single calls | 13.43 / 24.21 / 67.64 | 59.33 / 85.66 / 81.12 | 245.66 / 293.25 / 80.18 |
+| Two workers, batches up to eight | 17.43 / 29.07 / 53.79 | 31.76 / 46.37 / 151.23 | 56.00 / 98.72 / 319.54 |
+
+At C20 the CPU-sized single calls gained 17.62 texts/s [5.94, 29.29] against
+Phase 6. Batching added 239.36 texts/s [158.53, 320.20] against single calls.
+At C1 the batch window added 4.00 ms to median latency. To repeat the comparison
+in the baked-model container, use the Phase 6 reference backend directory:
+
+```sh
+python -m scripts.benchmark_semantic_capacity --baseline /tmp/p60/backend --output /tmp/capacity-paired.json
+```
+
+[All 9,000 individual embedding timings](backend/benchmark-phase61-capacity-paired.json)
