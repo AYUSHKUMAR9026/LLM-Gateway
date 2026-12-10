@@ -1,4 +1,48 @@
-# LLM Gateway - Phase 6.1
+# LLM Gateway - Phase 7A (in progress)
+
+## Phase 7A scheduling changes
+
+The Phase 6.1 admission estimator measured an entire batch as one text. An 80 ms
+eight-text batch therefore contributed 80 ms instead of 10 ms. Admission shedding
+also counted as a semantic circuit failure, amplifying conservative estimates into
+long open intervals. The automatic CPU calculation was capped at two workers.
+
+Scheduling now tracks milliseconds per text using a configurable median window
+and clipped EWMA. Admission predicts worker availability and queued batch sizes;
+the batch window overlaps running work. Cancelled/expired queued work is excluded.
+Admission rejection releases probe slots without poisoning the circuit. Default
+recovery probes use a fixed 100 ms cooldown. Successful sequential probes release
+their slots, including when multiple successes are required. Worker sizing reserves
+one available CPU, honors cgroup/affinity and intra-op threads, and caps at 32.
+
+| Setting | Default | Meaning |
+| --- | ---: | --- |
+| `CACHE_SEMANTIC_MAX_WAIT_MS` | 90 | Embedding stage ceiling |
+| `CACHE_SEMANTIC_VECTOR_TIMEOUT_MS` | 50 | Vector stage ceiling |
+| `CACHE_LOOKUP_TIMEOUT_MS` | 150 | Unchanged overall lookup deadline |
+| `CACHE_EMBEDDING_ESTIMATOR_WINDOW` | 9 | Median window of measured per-text times |
+| `CACHE_EMBEDDING_ESTIMATOR_ALPHA` | 0.5 | EWMA update weight |
+| `CACHE_EMBEDDING_OUTLIER_FACTOR` | 3 | Maximum upward estimator multiplier |
+| `CACHE_EMBEDDING_INITIAL_SERVICE_MS` | 10 | Initial per-text service estimate |
+| `CACHE_SEMANTIC_GUARD_BACKOFF_FACTOR` | 1 | Cooldown multiplier; 2 restores exponential backoff |
+
+`GET /admin/cache/stats` includes process-lifetime guard open-time fraction,
+measured per-text samples, the estimated per-text EWMA, and predicted-deadline
+shed counts. These are process-local diagnostics, not persisted aggregates.
+The overall deadline still includes Redis and both stages, with the existing
+10 ms scheduling margin; Python cancellation cannot prevent OS scheduling pauses.
+
+Validation commands (bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+```
+
+These changes require new same-session HTTP measurements before claiming any
+completion-rate or overhead target. Phase 6.1 measurements below remain historical.
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous

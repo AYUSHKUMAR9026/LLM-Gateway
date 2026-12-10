@@ -615,7 +615,8 @@ def test_embedder_overload_leaves_exact_hits_and_admission_intact(
             assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
         hit = client.post("/v1/chat/completions", headers=headers, json=BODY)
         assert hit.status_code == 200 and hit.headers["X-Gateway-Cache"] == "hit-exact"
-        assert embed.await_count == 1
+        assert embed.await_count == 2
+        assert app.state.cache.semantic_guard.state == "closed"
     flush(client)
 
     async def skip_reasons() -> set[str | None]:
@@ -623,7 +624,8 @@ def test_embedder_overload_leaves_exact_hits_and_admission_intact(
             return set(await session.scalars(select(RequestLog.cache_skip_reason)))
 
     assert client.portal is not None
-    assert {"embedder_busy", "embedder_guard_open"} <= client.portal.call(skip_reasons)
+    assert "embedder_busy" in client.portal.call(skip_reasons)
+    assert "embedder_guard_open" not in client.portal.call(skip_reasons)
 
 
 def test_unavailable_cache_redis_http(

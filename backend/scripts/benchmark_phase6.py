@@ -302,6 +302,10 @@ async def main(args: argparse.Namespace) -> None:
             if args.phase61:
                 config.cache_embedder = args.embedder if mode == "semantic" else "fake"
             values = config.model_dump(mode="json", exclude_none=True)
+            if args.probe and source != ROOT:
+                # Preserve the reference revision's own stage defaults.
+                for setting in ("cache_semantic_max_wait_ms", "cache_semantic_vector_timeout_ms"):
+                    values.pop(setting, None)
             for name in (
                 "database_url",
                 "redis_url",
@@ -335,7 +339,8 @@ async def main(args: argparse.Namespace) -> None:
                             await client.post("/_benchmark/drain")
                         await client.post("/_benchmark/mock-delay", params={"milliseconds": delay})
                 before = (await client.post("/_benchmark/drain")).json()
-                result = await load(client, key.key, 200, kind, concurrency, prompts)
+                count = args.probe_count if args.probe else 200
+                result = await load(client, key.key, count, kind, concurrency, prompts)
                 after = (await client.post("/_benchmark/drain")).json()
                 wanted = {s["id"] for s in result["samples"]}
                 rows = [r for r in after["metrics"]["recent_requests"] if r["request_id"] in wanted]
@@ -343,7 +348,9 @@ async def main(args: argparse.Namespace) -> None:
                     {
                         "before": before,
                         "after": after,
-                        "cpu_ms_per_request": (after["cpu_seconds"] - before["cpu_seconds"]) * 5,
+                        "cpu_ms_per_request": (after["cpu_seconds"] - before["cpu_seconds"])
+                        * 1000
+                        / count,
                         "redis_calls_per_request": statistics.mean(
                             r["command_count"] for r in rows
                         ),
@@ -384,7 +391,9 @@ async def main(args: argparse.Namespace) -> None:
 
                 tenant.monthly_budget = Decimal("100000")
             if args.probe:
-                raw["probe"] = await run(ROOT, "semantic", "miss", 0, args.concurrency)
+                raw["probe"] = await run(
+                    args.source.resolve(), "semantic", "miss", 0, args.concurrency
+                )
                 return
             if args.phase61:
                 for case, concurrency, mode in (
@@ -506,6 +515,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--probe-count", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=20)
     parser.add_argument("--phase61", action="store_true")
     parser.add_argument(

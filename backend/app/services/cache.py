@@ -384,11 +384,11 @@ class CacheService:
             if result.embedding_attempted:
                 self.counters["semantic_timed_out"] += 1
         except EmbedderBusy:
-            outcome = False
+            outcome = None
             self.counters["semantic_shed"] += 1
             result.reason = "embedder_busy"
         except asyncio.QueueFull:
-            outcome = False
+            outcome = None
             self.counters["embedder_queue_full"] += 1
             self.counters["semantic_shed"] += 1
             result.reason = "embedder_busy"
@@ -627,6 +627,13 @@ class CacheService:
             if isinstance(embedder, SentenceTransformerEmbedder)
             else {},
             "guard_state": self.semantic_guard.state,
+            "guard_open_time_fraction": self.semantic_guard.open_fraction(),
+            "embedding_service_ewma_ms_per_text": embedder.scheduler.service_ms
+            if isinstance(embedder, SentenceTransformerEmbedder)
+            else None,
+            "embedding_measured_ms_per_text": list(embedder.scheduler.per_text_ms)
+            if isinstance(embedder, SentenceTransformerEmbedder)
+            else [],
             "guard_retry_after_ms": max(
                 0.0, self.semantic_guard.reopen_at - self.semantic_guard.clock()
             )

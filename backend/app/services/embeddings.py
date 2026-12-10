@@ -60,7 +60,7 @@ class SentenceTransformerEmbedder:
         self.settings = settings
         self.model_name = settings.cache_embedding_model
         self.workers = settings.cache_embedding_workers or min(
-            2, max(1, (available_cpus() - 1) // settings.cache_embedding_intraop_threads)
+            32, max(1, (available_cpus() - 1) // settings.cache_embedding_intraop_threads)
         )
         self.scheduler = EmbeddingQueue(
             self._encode_many,
@@ -68,7 +68,10 @@ class SentenceTransformerEmbedder:
             queue_size=settings.cache_embedding_queue_size,
             batch_max=settings.cache_embed_batch_max,
             batch_window_ms=settings.cache_embed_batch_window_ms,
-            initial_service_ms=settings.cache_semantic_max_wait_ms / 3,
+            initial_service_ms=settings.cache_embedding_initial_service_ms,
+            estimator_window=settings.cache_embedding_estimator_window,
+            estimator_alpha=settings.cache_embedding_estimator_alpha,
+            outlier_factor=settings.cache_embedding_outlier_factor,
         )
         self.model: Any = None
 

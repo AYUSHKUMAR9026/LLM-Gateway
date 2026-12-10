@@ -1,6 +1,7 @@
 """Deadline-aware CPU embedding dispatch, with lookup work ahead of storage."""
 
 import asyncio
+import statistics
 import time
 from collections import Counter, deque
 from collections.abc import Callable
@@ -32,6 +33,10 @@ class EmbeddingQueue:
         batch_max: int,
         batch_window_ms: float,
         initial_service_ms: float,
+        estimator_window: int = 9,
+        estimator_alpha: float = 0.5,
+        outlier_factor: float = 3.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.encode = encode
         self.workers = workers
@@ -45,6 +50,10 @@ class EmbeddingQueue:
         self.wakeup: asyncio.TimerHandle | None = None
         self.closed = False
         self.service_ms = initial_service_ms
+        self.clock = clock
+        self.estimator_alpha = estimator_alpha
+        self.outlier_factor = outlier_factor
+        self.per_text_ms: deque[float] = deque(maxlen=estimator_window)
         self.counters: Counter[str] = Counter()
         self.latencies: deque[float] = deque(maxlen=1000)
         self.queue_wait_ms: deque[float] = deque(maxlen=1000)
@@ -59,17 +68,40 @@ class EmbeddingQueue:
         return self.queued + sum(size for _, size in self.running.values())
 
     def admit(self, budget_ms: float) -> None:
-        now = asyncio.get_running_loop().time()
-        available_ms = 0.0
-        if len(self.running) >= self.workers:
-            oldest = min(start for start, _ in self.running.values())
-            elapsed_ms = (now - oldest) * 1000
-            if elapsed_ms >= max(self.service_ms, budget_ms / 2):
-                raise EmbedderBusy
-            available_ms = max(0.0, self.service_ms - elapsed_ms)
-        waves = 1 + len(self.lookups) // (self.batch_max * self.workers)
-        if available_ms + self.service_ms * waves + self.batch_window * 1000 > budget_ms:
+        now = self.clock()
+        ready = [0.0] * (self.workers - len(self.running))
+        for start, size in self.running.values():
+            elapsed = (now - start) * 1000
+            predicted = self.service_ms * size
+            if elapsed >= max(predicted * self.outlier_factor, budget_ms):
+                ready.append(budget_ms)
+            else:
+                ready.append(max(0.0, predicted - elapsed))
+        jobs = [
+            job
+            for job in self.lookups
+            if not job.result.done() and (job.deadline is None or job.deadline > now)
+        ]
+        pending = len(jobs) + 1
+        for offset in range(0, pending, self.batch_max):
+            worker = min(range(self.workers), key=ready.__getitem__)
+            size = min(self.batch_max, pending - offset)
+            # The batching window elapses while workers run, not after every wave.
+            window = max(
+                0.0, self.batch_window * 1000 - ((now - jobs[0].queued_at) * 1000 if jobs else 0.0)
+            )
+            ready[worker] = max(ready[worker], window) + self.service_ms * size
+        if ready[worker] > budget_ms:
+            self.counters["shed_predicted_deadline"] += 1
             raise EmbedderBusy
+
+    def observe(self, duration_ms: float, size: int) -> None:
+        """Estimate milliseconds per text; a single pause cannot poison admission."""
+        sample = duration_ms / size
+        self.per_text_ms.append(sample)
+        median = statistics.median(self.per_text_ms)
+        clipped = min(median, max(0.01, self.service_ms) * self.outlier_factor)
+        self.service_ms += self.estimator_alpha * (clipped - self.service_ms)
 
     async def submit(
         self,
@@ -129,7 +161,7 @@ class EmbeddingQueue:
                 batch.append(job)
         if batch:
             task = asyncio.create_task(self._run(batch), name="embedding-batch")
-            self.running[task] = (now, len(batch))
+            self.running[task] = (self.clock(), len(batch))
             task.add_done_callback(self._finished)
         self._schedule()
 
@@ -174,7 +206,7 @@ class EmbeddingQueue:
             if len(captured) == 2:
                 began, ended = captured
                 duration = (ended - began) * 1000
-                self.service_ms = 0.8 * self.service_ms + 0.2 * duration
+                self.observe(duration, len(active))
                 self.inference_ms.append(duration)
                 self.counters["batches"] += 1
                 self.counters["texts"] += len(active)

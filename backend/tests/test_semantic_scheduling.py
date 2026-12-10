@@ -8,6 +8,65 @@ from app.services.embedding_queue import EmbedderBusy, EmbeddingQueue
 from app.services.semantic_guard import SemanticGuard
 
 
+async def test_per_text_estimator_resists_pause_and_recovers() -> None:
+    queue = EmbeddingQueue(
+        lambda texts: [[1.0] for _ in texts],
+        workers=1,
+        queue_size=64,
+        batch_max=8,
+        batch_window_ms=3,
+        initial_service_ms=10,
+    )
+    try:
+        for _ in range(9):
+            queue.observe(80, 8)
+        assert queue.service_ms == 10
+        queue.observe(8000, 8)
+        assert queue.service_ms == 10
+        queue.admit(40)
+        for _ in range(9):
+            queue.observe(16, 8)
+        assert queue.service_ms < 3
+        assert queue.per_text_ms[-1] == 2
+    finally:
+        await queue.close()
+
+
+def test_default_guard_recovers_with_frequent_probes_and_open_fraction() -> None:
+    clock = [0.0]
+    guard = SemanticGuard(Settings(cache_semantic_guard_failures=1), lambda: clock[0])
+    for _ in range(8):
+        ticket = guard.acquire()
+        assert ticket is not None
+        guard.record(ticket, False)
+        assert guard.acquire() is None
+        clock[0] += 0.101
+    assert guard.cooldown == 0.1
+    assert guard.open_fraction() == pytest.approx(1)
+    ticket = guard.acquire()
+    assert ticket is not None
+    guard.record(ticket, True)
+    clock[0] += 0.101
+    assert guard.open_fraction() == pytest.approx(8 / 9)
+
+
+def test_sequential_half_open_probes_release_slots() -> None:
+    clock = [0.0]
+    guard = SemanticGuard(
+        Settings(cache_semantic_guard_failures=1, cache_semantic_guard_probes=2),
+        lambda: clock[0],
+    )
+    ticket = guard.acquire()
+    assert ticket is not None
+    guard.record(ticket, False)
+    clock[0] = 1
+    for _ in range(2):
+        ticket = guard.acquire()
+        assert ticket is not None
+        guard.record(ticket, True)
+    assert guard.state == "closed"
+
+
 def test_guard_window_backoff_and_recovery() -> None:
     time = [0.0]
     settings = Settings(
@@ -16,6 +75,7 @@ def test_guard_window_backoff_and_recovery() -> None:
         cache_semantic_guard_cooldown_ms=50,
         cache_semantic_guard_max_ms=100,
         cache_semantic_guard_probes=2,
+        cache_semantic_guard_backoff_factor=2,
     )
     guard = SemanticGuard(settings, lambda: time[0])
     ticket = guard.acquire()

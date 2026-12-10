@@ -23,11 +23,23 @@ class SemanticGuard:
         self.reopen_at = 0.0
         self.probes = 0
         self.successes = 0
+        self.started_at = self.clock()
+        self.opened_at = self.started_at
+        self.open_seconds = 0.0
+
+    def open_fraction(self) -> float:
+        now = self.clock()
+        elapsed = now - self.started_at
+        opened = self.open_seconds
+        if self.state == "open":
+            opened += now - self.opened_at
+        return min(1.0, opened / elapsed) if elapsed > 0 else 0.0
 
     def acquire(self) -> int | None:
         if self.state == "open":
             if self.clock() < self.reopen_at:
                 return None
+            self.open_seconds += self.clock() - self.opened_at
             self.state = "half_open"
         if self.state == "half_open":
             if self.probes >= self.settings.cache_semantic_guard_probes:
@@ -44,6 +56,7 @@ class SemanticGuard:
             return
         if self.state == "half_open":
             if successful:
+                self.probes -= 1
                 self.successes += 1
                 if self.successes == self.settings.cache_semantic_guard_probes:
                     self.state = "closed"
@@ -67,8 +80,12 @@ class SemanticGuard:
             self._open()
 
     def _open(self) -> None:
+        self.opened_at = self.clock()
         self.state = "open"
         self.epoch += 1
         self.reopen_at = self.clock() + self.cooldown
-        self.cooldown = min(self.cooldown * 2, self.settings.cache_semantic_guard_max_ms / 1000)
+        self.cooldown = min(
+            self.cooldown * self.settings.cache_semantic_guard_backoff_factor,
+            self.settings.cache_semantic_guard_max_ms / 1000,
+        )
         self.probes = self.successes = 0
