@@ -49,6 +49,10 @@ def test_cache_migration_round_trip(settings: Settings) -> None:
 
 async def test_filtered_ann_recall_and_cleanup(settings: Settings) -> None:
     db = Database(settings)
+    # Recall assertions need enough time for the 9,500 closer distractors on shared CI.
+    lookup_settings = settings.model_copy(
+        update={"cache_lookup_timeout_ms": 1000, "cache_semantic_vector_timeout_ms": 1000}
+    )
     ids = [uuid4() for _ in range(20)]
     try:
         async with db.sessions.begin() as session:
@@ -99,7 +103,7 @@ async def test_filtered_ann_recall_and_cleanup(settings: Settings) -> None:
             )
             assert "ix_cache_embedding" in str(plan.all())
             found = await CacheRepository(session).nearest(
-                ids[-1], "", "ann", "ctx", "synthetic", probe, settings
+                ids[-1], "", "ann", "ctx", "synthetic", probe, lookup_settings
             )
             assert found is not None and found[0].tenant_id == ids[-1]
             assert found[1] < 0.5
