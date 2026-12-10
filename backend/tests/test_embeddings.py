@@ -34,6 +34,7 @@ async def test_embedding_wait_estimate_rejects_over_budget(settings: Settings) -
     try:
         embedder.scheduler.service_ms = 39
         embedder.admit(45)
+        embedder.admit(40)  # One idle recovery probe is permitted, then bounded.
         with pytest.raises(EmbedderBusy):
             embedder.admit(40)
     finally:

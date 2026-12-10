@@ -72,6 +72,7 @@ class SentenceTransformerEmbedder:
             estimator_window=settings.cache_embedding_estimator_window,
             estimator_alpha=settings.cache_embedding_estimator_alpha,
             outlier_factor=settings.cache_embedding_outlier_factor,
+            probe_interval_ms=settings.cache_embedding_probe_interval_ms,
         )
         self.model: Any = None
 

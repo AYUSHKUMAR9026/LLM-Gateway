@@ -238,5 +238,7 @@ if __name__ == "__main__":
     output = ROOT / "eval" / "semantic_pairs.jsonl"
     output.parent.mkdir(exist_ok=True)
     output.write_text(
-        "".join(json.dumps(row, sort_keys=True) + "\n" for row in generate()), encoding="utf-8"
+        "".join(json.dumps(row, sort_keys=True) + "\n" for row in generate()),
+        encoding="utf-8",
+        newline="\n",
     )

@@ -364,3 +364,24 @@ def test_guard_profiles_and_invalid_toggles() -> None:
     assert GuardPipeline(profile="numeric_only").evaluate("Alice", "Bob") is None
     with pytest.raises(ValueError, match="Unknown disabled"):
         GuardPipeline(disabled=("missing",))
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        ("version v1.2", "version v2.1"),
+        ("Use variable x", "Use variable y"),
+        ("Call function parse", "Call function render"),
+        ("Use parameter UserID", "Use parameter userID"),
+    ],
+)
+def test_entity_identifier_cues(left: str, right: str) -> None:
+    assert not GuardPipeline().check("entity", left, right)
+
+
+def test_large_number_words_and_unlisted_units() -> None:
+    guard = GuardPipeline()
+    assert guard.check("numeric", "two million widgets", "2000000 widgets")
+    assert not guard.check("numeric", "one million widgets", "one widget")
+    assert not guard.check("numeric", "5 widgets", "5 gadgets")
+    assert not guard.check("numeric", "-5 dollars", "5 dollars")

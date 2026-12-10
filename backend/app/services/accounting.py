@@ -245,6 +245,9 @@ class RequestAccounting:
                 "stream": self.request.stream,
                 "cache_status": self.cache.status if self.cache else "skipped",
                 "cache_similarity": self.cache.similarity if self.cache else None,
+                "shadow_outcome": self.cache.shadow_outcome if self.cache else None,
+                "shadow_entry_id": self.cache.shadow_entry_id if self.cache else None,
+                "shadow_saved_cost": self.cache.shadow_saved_cost if self.cache else None,
                 "cache_entry_id": self.cache.entry.id if self.cache and self.cache.entry else None,
                 "cache_skip_reason": (self.cache.reason if self.cache else "request_not_executed")
                 if not hit

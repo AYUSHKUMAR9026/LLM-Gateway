@@ -77,8 +77,28 @@ async def statistics(
     counts = (
         (await session.execute(entries.where(CacheEntry.expires_at > func.now()))).mappings().one()
     )
+    shadow_rows = (
+        await session.execute(
+            select(
+                RequestLog.shadow_outcome,
+                func.count(),
+                func.coalesce(func.sum(RequestLog.shadow_saved_cost), 0),
+            )
+            .where(*conditions, RequestLog.shadow_outcome.is_not(None))
+            .group_by(RequestLog.shadow_outcome)
+        )
+    ).all()
+    shadow_total = sum(row[1] for row in shadow_rows)
+    shadow_hits = sum(row[1] for row in shadow_rows if row[0] == "would_hit")
     return {
         "data": data,
         "skips_by_reason": {str(row[0]): row[1] for row in reasons},
         "semantic_storage": dict(counts),
+        "shadow": {
+            "outcomes": {str(row[0]): row[1] for row in shadow_rows},
+            "evaluated": shadow_total,
+            "would_hits": shadow_hits,
+            "would_hit_rate": shadow_hits / shadow_total if shadow_total else 0,
+            "estimated_saved_cost": sum(row[2] for row in shadow_rows),
+        },
     }

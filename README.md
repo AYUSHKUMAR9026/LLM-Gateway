@@ -123,6 +123,97 @@ These are relevance models, so their scores are not equivalence probabilities.
 Both remain disabled by default: dev guards already rejected every hard negative,
 while either verifier lost paraphrase recall.
 
+### Calibration and shadow operation
+
+`python -m app.eval.calibrate` reads train/dev only. It caches similarities with
+dataset-subset, model, library and weight hashes; stale cache identities fail clearly.
+Train reports include each check's rejection precision, negative recall, ordered
+pipeline contributions, ablations and timing. Dev sweeps thresholds from 0.80 to
+1.00 in 0.005 steps, selecting maximum recall subject to a configurable observed
+hard-negative false-hit rate (default 1%). Ties choose the higher threshold.
+The candidate threshold is 0.80 and the current dev-selected accept threshold is
+0.82. These are point estimates on synthetic data, not guarantees or certified
+upper confidence bounds. Full distributions and sweeps are in
+`backend/eval/reports/calibration-dev.json`.
+
+| Dev configuration at accept threshold 0.82 | Paraphrases hit / total | Hard negatives hit / total |
+| --- | ---: | ---: |
+| A: threshold only | 44 / 48 | 51 / 96 |
+| B: threshold plus guards | 44 / 48 | 0 / 96 |
+| C: guards plus MiniLM L2 verifier | 43 / 48 | 0 / 96 |
+
+TinyBERT L2 retained 25/48 paraphrases with zero hard-negative hits. Neither model
+improved on B's zero observed false hits, so the default disables verification.
+The optional verifier is a relevance model rather than an equivalence classifier;
+its zero score cutoff is experimental and must not be interpreted as a probability.
+
+The separate `python -m app.eval.finalize` entry point evaluates held-out test data
+with the frozen dev selection. It validates dataset, lexicon, weights and library
+identity; reserves an exclusive `.started` marker; and refuses to overwrite a report.
+It does not expose threshold tuning arguments. Wilson intervals assume independent
+pairs; template-related correlation means these intervals can be optimistic.
+
+Commands below work in bash and PowerShell. Real-model commands require the
+`semantic` extra and local readable weights. To run in the baked-model container:
+
+```sh
+docker compose run --rm --volume ./backend/eval:/app/eval api python -m app.eval.calibrate
+# Final held-out report: run once, after freezing the selection.
+docker compose run --rm --volume ./backend/eval:/app/eval api python -m app.eval.finalize
+```
+
+Manual verifier preparation and two-model calibration use
+`scripts/download_verifiers.py` and `scripts/run_phase7_calibration.py`, with the
+`/models` directory mounted persistently. Runtime never downloads weights, and
+disabled verifier weights are not added to the normal API image. The manual
+workflow reproduces dev embeddings and verifier scores; default CI remains ML-free.
+`scripts/package_calibration.py` packages the dev selection under `app/services/data`.
+Startup warns on configured embedding-model or lexicon-version mismatches.
+
+Recommended first deployment: set the tenant to `semantic_shadow`. This performs
+the semantic lookup and checks, then calls the provider for every request, including
+exact repeats. It preserves normal billing and does not release reservations as a
+cache hit. It records `shadow_outcome`, `cache_similarity`, `shadow_entry_id` and
+`shadow_saved_cost`; the last field estimates hypothetical savings using the source
+response's original cost. It is not actual savings and excludes local CPU cost.
+Migration `0007` adds these fields and the new tenant mode. Its downgrade changes
+shadow tenants to `off` before restoring the older mode constraint.
+
+Bash:
+
+```bash
+curl -X PATCH "$BASE/admin/tenants/$TENANT_ID/cache" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  --data '{"mode":"semantic_shadow"}'
+curl "$BASE/admin/cache/calibration" -H "Authorization: Bearer $ADMIN_TOKEN"
+curl "$BASE/admin/cache/stats" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+PowerShell:
+
+```powershell
+$adminHeaders = @{ Authorization = "Bearer $env:ADMIN_TOKEN" }
+Invoke-RestMethod "$env:BASE/admin/tenants/$env:TENANT_ID/cache" -Method Patch `
+  -Headers $adminHeaders -ContentType 'application/json' -Body '{"mode":"semantic_shadow"}'
+Invoke-RestMethod "$env:BASE/admin/cache/calibration" -Headers $adminHeaders
+Invoke-RestMethod "$env:BASE/admin/cache/stats" -Headers $adminHeaders
+```
+
+Outcomes are `would_hit`, `no_candidate`, or `would_reject:<reason>`; shedding and
+verification failures remain misses and are visible in logs and statistics.
+Stats include filtered persisted shadow outcomes, would-hit rate and projected cost,
+per-check rejection counters, verifier outcomes, admission shed reasons and guard
+open-time fraction. A tenant threshold below the calibrated floor requires
+`"force":true`; the response's `Warning` header and structured
+`tenant_cache_threshold_forced` event record the exception.
+
+Deferred to later phases: freshness/invalidation APIs and generations, TTL changes,
+time-sensitive prompt detection (7B), routing (8), evaluation/cascading (9), expanded
+observability (10), dashboard (11), and broader benchmarking (12). PII scrubbing,
+multilingual matching, multi-turn semantic matching and LLM-as-judge verification
+are not included. The nearest candidate can be rejected even if another entry would
+have passed; conservative false misses are preferable to unsafe reuse.
+
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous
 request accounting. Provider traffic uses httpx directly; the OpenAI SDK is a dev/example dependency.

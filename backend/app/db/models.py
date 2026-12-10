@@ -32,7 +32,9 @@ class Tenant(Base):
     __tablename__ = "tenants"
     __table_args__ = (
         CheckConstraint("status IN ('active','suspended')", name="tenant_status"),
-        CheckConstraint("cache_mode IN ('off','exact','semantic')", name="tenant_cache_mode"),
+        CheckConstraint(
+            "cache_mode IN ('off','exact','semantic','semantic_shadow')", name="tenant_cache_mode"
+        ),
         CheckConstraint("cache_scope IN ('tenant','user')", name="tenant_cache_scope"),
         CheckConstraint("cache_ttl_seconds BETWEEN 1 AND 31536000", name="tenant_cache_ttl"),
         CheckConstraint("similarity_threshold BETWEEN 0.5 AND 1.0", name="tenant_cache_threshold"),
@@ -137,6 +139,9 @@ class RequestLog(Base):
     cache_similarity: Mapped[Decimal | None] = mapped_column(Numeric(10, 8))
     cache_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cache_skip_reason: Mapped[str | None] = mapped_column(Text)
+    shadow_outcome: Mapped[str | None] = mapped_column(Text)
+    shadow_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    shadow_saved_cost: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
     saved_cost: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
     saved_tokens: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -184,6 +189,7 @@ class CacheEntry(Base):
     model_alias: Mapped[str] = mapped_column(Text)
     context_fingerprint: Mapped[str] = mapped_column(Text)
     request_hash: Mapped[str] = mapped_column(Text)
+    source_text: Mapped[str | None] = mapped_column(Text)
     embedding_model: Mapped[str] = mapped_column(Text)
     embedding_dimension: Mapped[int] = mapped_column(Integer, default=384, server_default="384")
     embedding: Mapped[list[float]] = mapped_column(Vector384())

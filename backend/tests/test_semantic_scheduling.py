@@ -8,6 +8,36 @@ from app.services.embedding_queue import EmbedderBusy, EmbeddingQueue
 from app.services.semantic_guard import SemanticGuard
 
 
+async def test_admission_recovers_from_poisoned_estimate_without_oversubscribing() -> None:
+    now = [0.0]
+    queue = EmbeddingQueue(
+        lambda texts: [[1.0] for _ in texts],
+        workers=1,
+        queue_size=8,
+        batch_max=8,
+        batch_window_ms=3,
+        initial_service_ms=500,
+        clock=lambda: now[0],
+        probe_interval_ms=25,
+    )
+    try:
+        queue.admit(40)
+        with pytest.raises(EmbedderBusy):
+            queue.admit(40)
+        now[0] = 0.024
+        with pytest.raises(EmbedderBusy):
+            queue.admit(40)
+        now[0] = 0.025
+        queue.admit(40)
+        assert queue.counters["admission_recovery_probes"] == 2
+        for _ in range(9):
+            queue.observe(10, 1)
+        queue.admit(40)
+        assert queue.service_ms < 12
+    finally:
+        await queue.close()
+
+
 async def test_per_text_estimator_resists_pause_and_recovers() -> None:
     queue = EmbeddingQueue(
         lambda texts: [[1.0] for _ in texts],
@@ -23,6 +53,11 @@ async def test_per_text_estimator_resists_pause_and_recovers() -> None:
         assert queue.service_ms == 10
         queue.observe(8000, 8)
         assert queue.service_ms == 10
+        for _ in range(20):
+            queue.observe(500, 1, completed=False)
+        assert queue.service_ms == 10
+        assert queue.per_text_ms[-1] == 500
+        assert queue.counters["estimator_abandoned_batches_ignored"] == 20
         queue.admit(40)
         for _ in range(9):
             queue.observe(16, 8)

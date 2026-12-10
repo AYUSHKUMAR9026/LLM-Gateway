@@ -12,7 +12,7 @@ LEXICON_PATH = Path(__file__).with_name("data") / "match_guards_v1.json"
 WORDS = re.compile(r"[A-Za-z]+(?:n't)?|\d+|[^\s\w]", re.IGNORECASE)
 NUMBER = re.compile(r"(?<!\w)[+-]?(?:v?\d+(?:[.:/-]\d+)*(?:st|nd|rd|th)?%?)\b%?", re.I)
 IDENTIFIER = re.compile(
-    r"https?://[^\s]+|[\w.+-]+@[\w.-]+\.[A-Za-z]+|"
+    r"\b[vV]\d+(?:\.\d+)+\b|https?://[^\s]+|[\w.+-]+@[\w.-]+\.[A-Za-z]+|"
     r"(?:[A-Za-z]:)?[/\\][\w./\\-]+|\b\w+_\w+\b|"
     r"\b[a-z]+[A-Z]\w*\b|\b[A-Z][A-Za-z0-9]*\b|"
     r'"[^"\n]+"|\'[^\'\n]+\''
@@ -39,10 +39,15 @@ class GuardPipeline:
         if set(self.disabled) - set(self.names):
             raise ValueError("Unknown disabled guard")
         self.minimum_overlap = overlap
-        number_words = "|".join(self.lexicon["numbers"])
+        self.named_identifier = re.compile(
+            r"\b(?:"
+            + "|".join(re.escape(cue) for cue in self.lexicon["identifier_cues"])
+            + r")\s+([A-Za-z_]\w*)",
+            re.I,
+        )
+        number_words = "|".join((*self.lexicon["numbers"], *self.lexicon["scales"]))
         self.number_phrase = re.compile(
-            rf"\b(?:{number_words}|hundred|thousand)(?:[ -]+(?:and[ -]+)?"
-            rf"(?:{number_words}|hundred|thousand))*\b",
+            rf"\b(?:{number_words})(?:[ -]+(?:and[ -]+)?(?:{number_words}))*\b",
             re.I,
         )
 
@@ -56,10 +61,11 @@ class GuardPipeline:
             suffix = " seconds"
         total = partial = 0
         for word in words:
-            if word == "hundred":
-                partial = max(1, partial) * 100
-            elif word == "thousand":
-                total += max(1, partial) * 1000
+            scale = self.lexicon["scales"].get(word)
+            if scale == 100:
+                partial = max(1, partial) * scale
+            elif scale is not None:
+                total += max(1, partial) * scale
                 partial = 0
             elif word != "and":
                 partial += self.lexicon["numbers"][word]
@@ -90,6 +96,13 @@ class GuardPipeline:
                 pass
             after = re.match(r"\s*([A-Za-z]+)", text[match.end() :])
             unit = units.get(after[1].lower(), "") if after else ""
+            if after and not unit:
+                token = after[1].lower()
+                grammar = set(
+                    self.lexicon["stopwords"] + self.lexicon["order"] + self.lexicon["negation"]
+                )
+                if token not in grammar:
+                    unit = "word:" + token
             found[raw + (":" + unit if unit else "")] += 1
         # Units and named dates also matter without explicit numeric quantities.
         for token in self.tokens(text):
@@ -101,14 +114,18 @@ class GuardPipeline:
 
     def entities(self, text: str) -> list[str]:
         ignored = set(self.lexicon["initial_words"])
-        capitalized = [
-            m[0].rstrip(".,?!")
+        terms = {
+            (m.start(), m[0].rstrip(".,?!"))
             for m in IDENTIFIER.finditer(text)
             if m[0].lower() not in ignored or m[0] == "A"
-        ]
-        return capitalized + [
-            token for token in self.tokens(text) if token in self.lexicon["entity_tokens"]
-        ]
+        }
+        terms.update((m.start(1), m[1]) for m in self.named_identifier.finditer(text))
+        terms.update(
+            (m.start(), m[0])
+            for m in re.finditer(r"\b[A-Za-z]+\b", text)
+            if m[0].lower() in self.lexicon["entity_tokens"]
+        )
+        return [term for _, term in sorted(terms)]
 
     def polarity(self, text: str) -> tuple[list[tuple[str, ...]], Counter[str]]:
         tokens = self.tokens(text)

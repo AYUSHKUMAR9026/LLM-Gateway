@@ -1,5 +1,7 @@
 {
   "version": "english-v1",
+  "scales": {"hundred": 100, "thousand": 1000, "million": 1000000, "billion": 1000000000},
+  "identifier_cues": ["variable", "function", "method", "parameter", "argument", "field", "column", "identifier"],
   "currency": {"$": "dollars", "€": "euros", "£": "sterling"},
   "entity_tokens": ["cats", "dogs", "requests", "httpx", "pandas"],
   "profiles": {"strict": [], "numeric_only": ["entity", "order", "polarity", "qualifier", "task", "code", "overlap"]},

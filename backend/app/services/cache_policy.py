@@ -109,7 +109,7 @@ def policy(
         reason = "input_too_long"
     scope_key = request.user or "" if scope == "user" else ""
     semantic = (
-        mode == "semantic"
+        mode in ("semantic", "semantic_shadow")
         and request.messages[-1].role == "user"
         and all(m.role == "system" for m in request.messages[:-1])
     )

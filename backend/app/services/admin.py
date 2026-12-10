@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +20,7 @@ from app.schemas.admin import (
     TenantView,
 )
 from app.services.auth import Authenticator
+from app.services.calibration import CALIBRATION
 from app.services.invalidation import AuthInvalidation
 
 
@@ -88,6 +90,18 @@ class AdminService:
         return result
 
     async def update_cache(self, tenant_id: UUID, data: TenantCachePatch) -> TenantView:
+        if data.threshold is not None and float(data.threshold) < CALIBRATION["accept_threshold"]:
+            if not data.force:
+                raise GatewayError(
+                    400,
+                    f"threshold must be at least {CALIBRATION['accept_threshold']}; "
+                    "pass force=true to accept the false-hit risk.",
+                    "below_calibrated_threshold",
+                )
+            logging.getLogger("gateway").warning(
+                "tenant_cache_threshold_forced",
+                extra={"tenant_id": str(tenant_id), "threshold": str(data.threshold)},
+            )
         mapping = {
             "mode": "cache_mode",
             "scope": "cache_scope",
@@ -100,7 +114,11 @@ class AdminService:
             if tenant is None:
                 raise missing()
             await repo.update(
-                tenant, {mapping[k]: v for k, v in data.model_dump(exclude_unset=True).items()}
+                tenant,
+                {
+                    mapping[k]: v
+                    for k, v in data.model_dump(exclude_unset=True, exclude={"force"}).items()
+                },
             )
             result = TenantView.model_validate(tenant)
         if self.authenticator:

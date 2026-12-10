@@ -37,6 +37,7 @@ class EmbeddingQueue:
         estimator_alpha: float = 0.5,
         outlier_factor: float = 3.0,
         clock: Callable[[], float] = time.monotonic,
+        probe_interval_ms: float = 25,
     ) -> None:
         self.encode = encode
         self.workers = workers
@@ -51,13 +52,17 @@ class EmbeddingQueue:
         self.closed = False
         self.service_ms = initial_service_ms
         self.clock = clock
+        self.probe_interval = probe_interval_ms / 1000
+        self.last_probe = float("-inf")
         self.estimator_alpha = estimator_alpha
         self.outlier_factor = outlier_factor
         self.per_text_ms: deque[float] = deque(maxlen=estimator_window)
+        self.service_samples: deque[float] = deque(maxlen=estimator_window)
         self.counters: Counter[str] = Counter()
         self.latencies: deque[float] = deque(maxlen=1000)
         self.queue_wait_ms: deque[float] = deque(maxlen=1000)
         self.inference_ms: deque[float] = deque(maxlen=1000)
+        self.inference_cpu_ms: deque[float] = deque(maxlen=1000)
 
     @property
     def queued(self) -> int:
@@ -92,14 +97,22 @@ class EmbeddingQueue:
             )
             ready[worker] = max(ready[worker], window) + self.service_ms * size
         if ready[worker] > budget_ms:
+            if not self.pending and now - self.last_probe >= self.probe_interval:
+                self.last_probe = now
+                self.counters["admission_recovery_probes"] += 1
+                return
             self.counters["shed_predicted_deadline"] += 1
             raise EmbedderBusy
 
-    def observe(self, duration_ms: float, size: int) -> None:
+    def observe(self, duration_ms: float, size: int, *, completed: bool = True) -> None:
         """Estimate milliseconds per text; a single pause cannot poison admission."""
         sample = duration_ms / size
         self.per_text_ms.append(sample)
-        median = statistics.median(self.per_text_ms)
+        if not completed:
+            self.counters["estimator_abandoned_batches_ignored"] += 1
+            return
+        self.service_samples.append(sample)
+        median = statistics.median(self.service_samples)
         clipped = min(median, max(0.01, self.service_ms) * self.outlier_factor)
         self.service_ms += self.estimator_alpha * (clipped - self.service_ms)
 
@@ -168,6 +181,7 @@ class EmbeddingQueue:
     async def _run(self, batch: list[EmbeddingJob]) -> None:
         loop = asyncio.get_running_loop()
         captured: list[float] = []
+        cpu: list[float] = []
         active: list[EmbeddingJob] = []
 
         def forward() -> list[list[float]]:
@@ -181,9 +195,11 @@ class EmbeddingQueue:
             if not active:
                 return []
             captured.append(now)
+            cpu.append(time.thread_time())
             try:
                 return self.encode([job.text for job in active])
             finally:
+                cpu.append(time.thread_time())
                 captured.append(time.perf_counter())
 
         try:
@@ -206,8 +222,11 @@ class EmbeddingQueue:
             if len(captured) == 2:
                 began, ended = captured
                 duration = (ended - began) * 1000
-                self.observe(duration, len(active))
+                self.observe(
+                    duration, len(active), completed=any(job.abandoned_at is None for job in active)
+                )
                 self.inference_ms.append(duration)
+                self.inference_cpu_ms.append((cpu[1] - cpu[0]) * 1000)
                 self.counters["batches"] += 1
                 self.counters["texts"] += len(active)
                 for job in active:

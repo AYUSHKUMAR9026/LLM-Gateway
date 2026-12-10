@@ -30,6 +30,7 @@ async def test_verifier_lifecycle_scores_errors_and_admission() -> None:
         deadline = asyncio.get_running_loop().time() + 1
         assert await verifier.score("left", "right", deadline=deadline) == 0.9
         verifier.scheduler.service_ms = 10000
+        verifier.scheduler.last_probe = verifier.scheduler.clock()
         with pytest.raises(EmbedderBusy):
             await verifier.score("left", "right", deadline=deadline)
         verifier.scheduler.service_ms = 1

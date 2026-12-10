@@ -32,13 +32,17 @@ jobs:
               "redis_connection", "redis_metrics", "accounting", "auth", "invalidation",
               "budget_admin", "cache", "cache_policy", "cache_redis", "embeddings",
               "embedding_queue", "semantic_guard",
+              "match_guards", "verifier", "calibration",
           )
           cache_files = (
               "app/api/cache_admin.py", "app/db/vector.py",
               "app/repositories/cache.py", "app/repositories/cache_stats.py",
           )
           service_files = tuple(f"app/services/{name}.py" for name in services)
-          for filename in service_files + cache_files:
+          evaluation_files = tuple(f"app/eval/{name}.py" for name in (
+              "dataset", "metrics", "model_metadata", "calibrate", "finalize",
+          ))
+          for filename in service_files + cache_files + evaluation_files:
               summary = data["files"][filename]["summary"]
               assert summary["percent_covered"] >= 90, (filename, summary)
           PY
