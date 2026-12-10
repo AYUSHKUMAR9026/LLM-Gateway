@@ -1893,7 +1893,9 @@ pass. A lookup that cannot fit the embedding budget continues to the provider im
 with `embedder_busy` recorded on the miss. Each accepted lookup has separate embedding
 and vector timers under the existing overall deadline. The vector budget includes pool
 acquisition and the transaction. When it expires, cancellation cleanup runs on its own
-bounded task. An OS scheduling or event-loop stall can delay timer delivery.
+bounded task. The gateway checks the absolute stage deadline before caching an embedding
+or accepting a semantic match. An OS scheduling or event-loop stall can still delay
+the provider fallback.
 
 Lookup embeddings take priority over store embeddings. The writer reuses a completed
 lookup vector. An idle, closed embedder can compute a missing store vector at low priority.
@@ -2053,7 +2055,7 @@ HTTP lookup timings. Use `scripts.benchmark_semantic_capacity` to measure direct
 model throughput. On Phase 6.1, set `CACHE_EMBED_BATCH_MAX=1` and
 `CACHE_EMBED_BATCH_WINDOW_MS=0` for the CPU-sized single-call comparison.
 
-### Final Topology A results
+### Initial Topology A results
 
 The final session measured runtime commit `d8f0e9b`. Each pair used 200 requests,
 the stated concurrency, alternating run order and the default timeouts. Table
@@ -2129,3 +2131,100 @@ The mixed workloads show the benefit of exact hits. Semantic mode added no hits 
 these small workloads at the unchanged threshold, with shedding on most eligible
 lookups. These results apply to the measured workload and host. [Paired and mixed
 raw samples](backend/benchmark-phase61-http.json) and [C1 raw samples](backend/benchmark-phase61-c1.json)
+
+### Deadline follow-up on Topology A
+
+The follow-up used runtime commit `a4318f1`, Docker Desktop 4.77.0, and WSL2 kernel
+6.6.87.2. The Intel Core Ultra 5 125H host exposed all 18 logical CPUs to Docker.
+The container had `cpu.max = max 100000`, the effective cpuset `0-17`, and no cgroup
+memory limit. The Docker guest had 7.47 GiB total memory. MiniLM used Torch with one
+intra-op and one inter-op thread and two embedding workers. Both worker threads
+reported `(1, 1)` before and after a forward pass.
+
+Each row below covers five alternating pairs of 200 requests per build. The last
+column is the paired mean difference and its 95% Student t interval.
+
+| Workload | Reference | Reference mean / p50 / p95 ms | Follow-up mean / p50 / p95 ms | Reference / follow-up req/s | Mean delta ms and 95% interval |
+| --- | --- | ---: | ---: | ---: | --- |
+| C5 unique misses | Phase 5.1 | 17.77 / 16.56 / 26.93 | 29.02 / 23.57 / 52.77 | 300.36 / 174.99 | +11.24 [−2.99, 25.48] |
+| C20 unique misses | Phase 5.1 | 61.18 / 51.50 / 130.25 | 105.37 / 70.14 / 382.52 | 318.16 / 193.36 | +44.18 [8.36, 80.00] |
+| C20 cache off | Phase 5.1 | 49.62 / 42.99 / 109.11 | 48.92 / 41.06 / 110.95 | 379.57 / 387.69 | −0.70 [−8.28, 6.87] |
+| C20 exact hits | Phase 6 | 47.93 / 40.51 / 100.20 | 50.52 / 42.86 / 108.91 | 395.44 / 375.45 | +2.60 [−5.51, 10.71] |
+
+| Unique misses | Semantic attempts | Completed | Shed | Timed out |
+| --- | ---: | ---: | ---: | ---: |
+| C1 | 200 | 194 (97.0%) | 0 (0%) | 6 (3.0%) |
+| C5 | 1,000 | 2 (0.2%) | 957 (95.7%) | 41 (4.1%) |
+| C20 | 990 | 0 (0%) | 946 (95.6%) | 44 (4.4%) |
+
+Ten C20 lookups timed out before reaching the semantic stage. The semantic-stage
+lookup timer, which includes the preceding exact Redis GET for attempts that reached
+the stage, averaged 9.24 ms. The GET averaged 10.73 ms across all 1,000 requests.
+The pre-provider accounting Redis command rose from 4.05 to 26.46 ms mean, and total
+API process CPU rose from 2.52 to 6.25 ms per request. These timings overlap other
+work. One vector call started, ran for 37.58 ms including pool acquisition, and timed
+out. Inference and scheduling contention were visible across the rest of the
+request path. The C20 mean exceeded the 10 ms overhead target.
+
+| Stage | C1 p50 / p95 / max ms | C20 p50 / p95 / max ms |
+| --- | ---: | ---: |
+| Lookup reaching the semantic stage | 30.97 / 42.67 / 47.66 | 5.85 / 33.42 / 305.41 |
+| Embedding stage | 23.68 / 35.64 / 40.95 | 40.79 / 43.70 / 303.58 |
+| Executor queue wait | 3.28 / 4.08 / 10.60 | 2.48 / 24.38 / 24.41 |
+| Inference worker wall time | 20.29 / 31.63 / 52.81 | 161.88 / 735.69 / 735.69 |
+| Vector query including pool acquisition | 5.28 / 12.90 / 26.12 | 37.58 / 37.58 / 37.58 (one sample) |
+
+| Lookup duration bin | C1 count | C20 count |
+| --- | ---: | ---: |
+| ≤2 ms | 0 | 166 |
+| (2, 5] ms | 0 | 279 |
+| (5, 10] ms | 0 | 257 |
+| (10, 20] ms | 0 | 207 |
+| (20, 40] ms | 176 | 37 |
+| (40, 75] ms | 24 | 42 |
+| (75, 150] ms | 0 | 1 |
+| >150 ms | 0 | 1 |
+
+The C20 outlier exceeded the 10 ms scheduling margin. The C20 loop-lag p95 was
+7.55 ms, with a 386.76 ms maximum. The queue peaked at 14 of 64 pending jobs.
+Seven abandoned jobs were dropped before inference and 36 finished in flight,
+accounting for 3.44 worker-seconds after caller abandonment.
+
+| Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 ms | Off | 519.38 / 513.64 / 554.00 | 37.97 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 273.46 / 291.88 / 545.66 | 71.35 | 100 / 0 | — | 0.00250000 |
+| 500 ms | Semantic | 319.86 / 492.38 / 939.13 | 60.86 | 100 / 0 | 87.0% | 0.00250000 |
+| 1,500 ms | Off | 1,518.84 / 1,515.80 / 1,538.69 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.74 / 787.18 / 1,545.80 | 25.71 | 100 / 0 | — | 0.00250000 |
+| 1,500 ms | Semantic | 840.39 / 1,508.49 / 1,951.51 | 20.67 | 97 / 0 | 84.5% | 0.00242500 |
+
+Each mixed run had 200 C20 requests, including 50 paraphrases drawn from 20 hand-built
+pairs. Use the results for the observed latency and cost on this workload. The small
+sample and heavy shedding preclude estimating a broader semantic hit rate. All 9,400
+requests in the paired, mixed, and C1 follow-up trials returned HTTP 200.
+[Paired and mixed raw samples](backend/benchmark-phase61-deadline-http.json) ·
+[C1 raw samples](backend/benchmark-phase61-deadline-c1.json)
+
+Separate C20 controls measured 233.46 ms mean with the standard Torch batch limit
+and 223.71 ms with single calls. The fake-embedder control returned 60 accounting
+Redis-related 503s before cache lookup. These probes used 200 requests each,
+with no alternating reference trials. The results give no basis for attributing the
+host's latency variation to Torch alone. [Diagnostic raw samples](backend/benchmark-phase61-diagnostic-controls.json)
+
+An experimental admission estimate scaled its EWMA by the number of texts in each
+batch. In five alternating pairs of C20 requests with semantic caching enabled in
+both builds, peak queue depth fell from 18 to 3 and timed-out lookups fell from 56 to
+29 per 1,000 requests. HTTP mean moved from 89.90 to 86.83 ms and p95 from 340.43 to
+346.02 ms. The paired delta was −3.06 ms with a 95% interval of [−21.32, 15.19]. The
+candidate had three lookups beyond the scheduling margin, compared with zero in its
+reference runs. Phase 6.1 keeps the existing admission estimate.
+[Batch-cost experiment raw samples](backend/benchmark-phase61-batch-cost-paired.json)
+
+For this measured host and C20 traffic, exact-only is the recommended production mode.
+For semantic deployments, start at one Torch intra-op and inter-op thread per process.
+Use one embedding worker on a two-core container, and test up to two once the API has
+at least one core of capacity left after inference. Size across the whole container
+when running multiple API processes. Qualify capacity at the expected concurrency
+with the production prompt lengths, and use the stage histograms, shed rates, and
+deadline overruns to decide whether a deployment has enough headroom.
