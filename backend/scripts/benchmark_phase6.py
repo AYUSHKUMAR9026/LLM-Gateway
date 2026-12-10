@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gc
 import json
 import os
 import platform
@@ -43,6 +44,18 @@ def serve(args: argparse.Namespace) -> None:
     app = create_app(config)
     original = app.router.lifespan_context
     lag: list[float] = []
+    collections_ms: list[tuple[int, float]] = []
+    gc_start = 0.0
+
+    def observe_collection(phase: str, info: dict[str, int]) -> None:
+        nonlocal gc_start
+        if phase == "start":
+            gc_start = time.perf_counter()
+        else:
+            collections_ms.append((info["generation"], (time.perf_counter() - gc_start) * 1000))
+
+    if os.getenv("P61_TRACE_GC"):
+        gc.callbacks.append(observe_collection)
 
     @asynccontextmanager
     async def lifespan(application: Any) -> Any:
@@ -90,6 +103,7 @@ def serve(args: argparse.Namespace) -> None:
             "metrics": snapshot,
             "cpu_seconds": time.process_time(),
             "loop_lag_ms": lag[-2000:],
+            "gc_ms": list(collections_ms),
             "cache": dict(cache.counters) if cache else {},
             "redis_cache": dict(cache.redis.counters) if cache else {},
             "redis_ledger": dict(app.state.redis.counters),

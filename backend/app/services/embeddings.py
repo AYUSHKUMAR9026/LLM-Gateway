@@ -1,6 +1,7 @@
 """Bounded CPU embedding workers. Optional ML imports happen on a worker, never the loop."""
 
 import asyncio
+import gc
 import hashlib
 import importlib
 import math
@@ -91,6 +92,8 @@ class SentenceTransformerEmbedder:
             trust_remote_code=False,
         )
         self._encode("warmup")
+        # Collect the model loader's temporary object graph before accepting traffic.
+        gc.collect()
 
     def _encode(self, text: str) -> list[float]:
         if self.model is None:
