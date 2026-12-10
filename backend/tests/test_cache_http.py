@@ -592,6 +592,7 @@ def test_cache_failure_http(client: TestClient, auth: dict[str, str]) -> None:
         assert response.status_code == 200
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_embedder_overload_leaves_exact_hits_and_admission_intact(
     client: TestClient, auth: dict[str, str]
 ) -> None:
