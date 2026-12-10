@@ -309,17 +309,26 @@ async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any)
             release.set()
 
 
-@pytest.mark.parametrize("stage", ["redis", "inference", "lru", "vector"])
+@pytest.mark.parametrize(
+    "stage", ["redis", "redis_hit", "exact_guard", "inference", "lru", "vector"]
+)
 async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: str) -> None:
     loop = asyncio.get_running_loop()
     clock = loop.time
     shield = asyncio.shield
     offset = 0.0
 
-    async def redis(*args: Any) -> None:
+    async def redis(*args: Any) -> bytes | None:
         nonlocal offset
-        if stage == "redis":
+        if stage in {"redis", "redis_hit"}:
             offset = 1.0
+        return exact_blob if stage in {"redis_hit", "exact_guard"} else None
+
+    async def allows(*args: Any) -> bool:
+        nonlocal offset
+        if stage == "exact_guard":
+            offset = 1.0
+        return True
 
     async def embed(text: str, **kwargs: Any) -> list[float]:
         nonlocal offset
@@ -333,9 +342,11 @@ async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: s
         return value
 
     accepted = (record(cache), 0.99, False)
+    exact_blob = encode(accepted[0])
     with (
         patch.object(loop, "time", side_effect=lambda: clock() + offset),
         patch.object(cache.redis, "command", side_effect=redis),
+        patch.object(cache.guard, "allows", side_effect=allows),
         patch.object(cache, "_read_semantic", new=AsyncMock(return_value=accepted)) as query,
     ):
         if stage == "vector":
@@ -347,13 +358,14 @@ async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: s
             target = cache.embedder if stage == "lru" else cache.raw_embedder
             with patch.object(target, "embed", side_effect=embed) as embedding:
                 result = await cache.lookup(state(cache))
-            if stage == "redis":
+            if stage in {"redis", "redis_hit", "exact_guard"}:
                 embedding.assert_not_awaited()
             else:
                 embedding.assert_awaited_once()
             assert result.embedding is None and not cache.embedder.values
             query.assert_not_awaited()
         assert result.reason == "lookup_timeout" and not result.hit
+        assert sum(cache.performance()["lookup_histogram"]["counts"]) == 1
 
 
 async def test_store_only_policy_skips_cache_lookup(cache: Any) -> None:

@@ -352,6 +352,8 @@ class CacheService:
         try:
             async with asyncio.timeout_at(deadline):
                 blob = await self.redis.command("GET", self.redis_key(result.key))
+                if loop.time() >= deadline:
+                    raise TimeoutError
                 if blob is not None:
                     entry = await asyncio.to_thread(
                         decode, blob, self.settings.cache_max_entry_bytes
@@ -359,6 +361,8 @@ class CacheService:
                     if self.matches(entry, result, exact=True) and await self.guard.allows(
                         result.request, entry, 1
                     ):
+                        if loop.time() >= deadline:
+                            raise TimeoutError
                         result.entry, result.status, result.reason = entry, "hit_exact", None
                         return result
                 if result.policy.semantic:
@@ -397,7 +401,7 @@ class CacheService:
         finally:
             if ticket is not None:
                 self.semantic_guard.record(ticket, outcome)
-            if result.embedding_attempted:
+            if result.policy.semantic and (result.embedding_attempted or result.entry is None):
                 self.semantic_times["lookup"].append((time.perf_counter() - sample_start) * 1000)
         return result
 

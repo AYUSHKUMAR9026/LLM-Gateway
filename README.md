@@ -1944,6 +1944,12 @@ errors, skipped stores, queue depth, abandoned work, a lookup-duration histogram
 stage percentiles. Request logs retain `embedder_busy`, `embedder_guard_open`, and
 `lookup_timeout` on the applicable misses.
 
+The lookup histogram covers semantic-eligible requests that miss Redis, including
+requests that expire or fail during the Redis read. Its timer starts before Redis.
+The attempted counter starts at semantic admission. Exact results must pass the
+overall deadline check after the Redis read and after match validation. The
+historical histograms below counted only requests that reached semantic admission.
+
 ### Baseline diagnosis
 
 The Docker Desktop Linux guest exposed 18 CPUs in its affinity mask and cpuset, with
