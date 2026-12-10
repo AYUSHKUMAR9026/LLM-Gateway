@@ -310,7 +310,7 @@ async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any)
 
 
 @pytest.mark.parametrize(
-    "stage", ["redis", "redis_hit", "exact_guard", "inference", "lru", "vector"]
+    "stage", ["redis", "redis_hit", "exact_guard", "admission", "inference", "lru", "vector"]
 )
 async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: str) -> None:
     loop = asyncio.get_running_loop()
@@ -330,6 +330,15 @@ async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: s
             offset = 1.0
         return True
 
+    acquire = cache.semantic_guard.acquire
+
+    def admit() -> int | None:
+        nonlocal offset
+        ticket: int | None = acquire()
+        if stage == "admission":
+            offset = 1.0
+        return ticket
+
     async def embed(text: str, **kwargs: Any) -> list[float]:
         nonlocal offset
         offset = 1.0
@@ -347,6 +356,7 @@ async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: s
         patch.object(loop, "time", side_effect=lambda: clock() + offset),
         patch.object(cache.redis, "command", side_effect=redis),
         patch.object(cache.guard, "allows", side_effect=allows),
+        patch.object(cache.semantic_guard, "acquire", side_effect=admit),
         patch.object(cache, "_read_semantic", new=AsyncMock(return_value=accepted)) as query,
     ):
         if stage == "vector":
@@ -358,7 +368,7 @@ async def test_result_delivered_after_deadline_is_discarded(cache: Any, stage: s
             target = cache.embedder if stage == "lru" else cache.raw_embedder
             with patch.object(target, "embed", side_effect=embed) as embedding:
                 result = await cache.lookup(state(cache))
-            if stage in {"redis", "redis_hit", "exact_guard"}:
+            if stage in {"redis", "redis_hit", "exact_guard", "admission"}:
                 embedding.assert_not_awaited()
             else:
                 embedding.assert_awaited_once()
