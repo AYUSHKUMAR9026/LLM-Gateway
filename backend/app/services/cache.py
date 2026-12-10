@@ -291,28 +291,30 @@ class CacheService:
         text = result.request.messages[-1].text
         began = loop.time()
         sample_start = time.perf_counter()
-        embed_budget = min(self.settings.cache_semantic_max_wait_ms / 1000, deadline - began)
+        embed_deadline = min(deadline, began + self.settings.cache_semantic_max_wait_ms / 1000)
         try:
+            if began >= embed_deadline:
+                raise TimeoutError
             if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
                 idle_probe = self.semantic_guard.state == "half_open" and not (
                     self.raw_embedder.pending
                 )
                 if not idle_probe and not self.embedder.contains(text):
-                    self.raw_embedder.admit(embed_budget * 1000)
-            async with asyncio.timeout(embed_budget):
-                if isinstance(self.raw_embedder, SentenceTransformerEmbedder):
-                    result.embedding = await self.embedder.embed(
-                        text, deadline=began + embed_budget
-                    )
-                else:
-                    result.embedding = await self.embedder.embed(text)
+                    self.raw_embedder.admit((embed_deadline - began) * 1000)
+            async with asyncio.timeout_at(embed_deadline):
+                embedding = await self.embedder.embed(text, deadline=embed_deadline)
+                if loop.time() >= embed_deadline:
+                    raise TimeoutError
+                result.embedding = embedding
         finally:
             self.semantic_times["embed"].append((time.perf_counter() - sample_start) * 1000)
 
         began = loop.time()
         sample_start = time.perf_counter()
-        vector_budget = min(self.settings.cache_semantic_vector_timeout_ms / 1000, deadline - began)
-        if vector_budget <= 0 or len(self.vector_tasks) >= self.settings.cache_db_pool_size:
+        vector_deadline = min(
+            deadline, began + self.settings.cache_semantic_vector_timeout_ms / 1000
+        )
+        if vector_deadline <= began or len(self.vector_tasks) >= self.settings.cache_db_pool_size:
             raise TimeoutError
         task = asyncio.create_task(self._read_semantic(result), name="semantic-vector-query")
         self.vector_tasks.add(task)
@@ -324,8 +326,10 @@ class CacheService:
 
         task.add_done_callback(completed)
         try:
-            async with asyncio.timeout(vector_budget):
+            async with asyncio.timeout_at(vector_deadline):
                 accepted = await asyncio.shield(task)
+                if loop.time() >= vector_deadline:
+                    raise TimeoutError
         finally:
             # A cancelled database transaction cleans up on its own bounded task.
             if not task.done():

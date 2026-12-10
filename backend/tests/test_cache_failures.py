@@ -299,6 +299,28 @@ async def test_vector_subdeadline_does_not_wait_for_database_cleanup(cache: Any)
             release.set()
 
 
+async def test_embedding_result_after_deadline_is_discarded(cache: Any) -> None:
+    loop = asyncio.get_running_loop()
+    clock = loop.time
+    offset = 0.0
+
+    async def late_embedding(text: str) -> list[float]:
+        nonlocal offset
+        offset = 1.0
+        return [1.0] + [0.0] * 383
+
+    with (
+        patch.object(loop, "time", side_effect=lambda: clock() + offset),
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch.object(cache.raw_embedder, "embed", side_effect=late_embedding),
+        patch.object(cache, "_read_semantic", new=AsyncMock()) as query,
+    ):
+        result = await cache.lookup(state(cache))
+        assert result.reason == "lookup_timeout"
+        assert result.embedding is None and not cache.embedder.values
+        query.assert_not_awaited()
+
+
 async def test_shutdown_drains_inflight_cache_write(cache: Any) -> None:
     entered = asyncio.Event()
     release = asyncio.Event()

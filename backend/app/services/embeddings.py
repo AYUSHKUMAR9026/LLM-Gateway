@@ -152,6 +152,8 @@ class EmbeddingLRU:
         else:
             embedded = await self.embedder.embed(text)
         result = normalized(embedded)
+        if deadline is not None and asyncio.get_running_loop().time() >= deadline:
+            raise TimeoutError
         if self.capacity:
             self.values[key] = tuple(result)
             self.values.move_to_end(key)
