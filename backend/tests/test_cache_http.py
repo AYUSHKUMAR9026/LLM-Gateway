@@ -141,15 +141,21 @@ def test_disabled_and_controls(client: TestClient, auth: dict[str, str]) -> None
 
 
 def test_stream_semantic_hit(client: TestClient, auth: dict[str, str]) -> None:
+    # The streamed-hit assertions exercise real PostgreSQL on shared CI runners.
+    # The smaller production stage budgets are covered in test_cache_failures.
+    cache: CacheService = cast(Starlette, client.app).state.cache
+    cache.settings.cache_lookup_timeout_ms = 500
+    cache.settings.cache_semantic_vector_timeout_ms = 300
     enable(client)
-    client.post("/v1/chat/completions", headers=auth, json=BODY)
+    seeded = client.post("/v1/chat/completions", headers=auth, json=BODY)
+    assert seeded.status_code == 200, seeded.text
     flush(client)
     response = client.post(
         "/v1/chat/completions",
         headers=auth,
         json={**BODY, "stream": True, "messages": [{"role": "user", "content": "world hello"}]},
     )
-    assert response.headers["X-Gateway-Cache"] == "hit-semantic"
+    assert response.headers["X-Gateway-Cache"] == "hit-semantic", response.headers
     assert response.text.endswith("data: [DONE]\n\n")
     assert '"usage":{' not in response.text
 
