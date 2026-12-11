@@ -18,6 +18,14 @@ def normalize(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
+def reject_constant(value: str) -> None:
+    raise ValueError("Non-JSON numeric constant: " + value)
+
+
+def parse_json(text: str) -> Any:
+    return json.loads(text, parse_constant=reject_constant)
+
+
 def verify(text: str, spec: dict[str, Any]) -> Verification:
     kind = spec["type"]
     strength: Literal["strong", "weak"] = "weak" if kind in ("regex", "constraints") else "strong"
@@ -38,10 +46,12 @@ def verify(text: str, spec: dict[str, Any]) -> Verification:
             match = re.fullmatch(r"\s*(?:answer\s*:\s*)?\(?([A-D])\)?[.\s]*", text, re.I)
             passed = match is not None and match[1].upper() == spec["expected"]
         elif kind == "json":
-            data = json.loads(text)
+            data = parse_json(text)
             expected = spec.get("fields", {})
             passed = isinstance(data, dict) and all(
-                key in data and data[key] == value for key, value in expected.items()
+                key in data
+                and json.dumps(data[key], sort_keys=True) == json.dumps(value, sort_keys=True)
+                for key, value in expected.items()
             )
             if spec.get("exact_fields"):
                 passed = passed and set(data) == set(expected)
@@ -53,7 +63,7 @@ def verify(text: str, spec: dict[str, Any]) -> Verification:
                 and len(words) <= spec.get("max_words", 100000)
             )
             if "count" in spec:
-                items = json.loads(text)
+                items = parse_json(text)
                 passed = (
                     passed
                     and isinstance(items, list)
@@ -85,7 +95,7 @@ def verify(text: str, spec: dict[str, Any]) -> Verification:
                 Draft202012Validator.check_schema(schema)
             except SchemaError:
                 return Verification(False, "invalid_schema", "weak")
-            passed = Draft202012Validator(schema).is_valid(json.loads(text))
+            passed = Draft202012Validator(schema).is_valid(parse_json(text))
         else:
             return Verification(False, "unknown_verifier", "weak")
     except (ValueError, TypeError, KeyError, OverflowError):

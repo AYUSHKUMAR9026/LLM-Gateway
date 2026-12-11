@@ -104,7 +104,7 @@ def test_admin_simulation_validation_stats(client: TestClient, auth: dict[str, s
     set_routing(client, mode="shadow")
     assert send(client, auth, "mock-echo").status_code == 200
     logs(client)
-    stats = client.get("/admin/routing/stats", headers=admin_headers(client))
+    stats = client.get("/admin/routing/stats?tenant_id=" + identity, headers=admin_headers(client))
     assert stats.status_code == 200, stats.text
     assert stats.json()["shadow_samples"] == 1
 

@@ -8,7 +8,7 @@ from typing import Any
 
 from app.core.auth import AuthContext
 from app.eval.collect_routing_data import read_jsonl
-from app.eval.routing_dataset import Prompt, load, subset
+from app.eval.routing_dataset import Prompt, dataset_hash, load, subset
 from app.eval.routing_metrics import metrics, observations
 from app.registry.models import ModelRegistry
 from app.routing.features import CONFIG
@@ -148,9 +148,19 @@ def main() -> None:
     report.update(
         split=args.split,
         artifact_metadata=artifact.model_dump(exclude={"models"}),
+        corpus_hash=dataset_hash(records),
         limitations="Synthetic English verifiable tasks only; no general quality claims; "
         "free-tier costs are notional. Real evaluation pending unless these are real outputs.",
     )
+    if args.split == "test":
+        # Append results only; frozen weights, calibration and operating points stay fixed.
+        for policy in artifact.thresholds:
+            measured = report["metrics"]["ml_" + policy]
+            for key in ("pass_rate", "relative_pass_rate", "relative_cost", "n"):
+                if measured[key] is not None:
+                    artifact.test_metrics[policy + "_" + key] = float(measured[key])
+        args.artifact.write_text(artifact.model_dump_json(indent=2), encoding="utf-8")
+        report["artifact_metadata"] = artifact.model_dump(exclude={"models"})
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     lines = [

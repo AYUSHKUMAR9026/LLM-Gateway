@@ -165,8 +165,12 @@ def test_evaluation_cli_loco_and_single_use_test(
     with patch.object(sys, "argv", argv + ["--leave-one-category-out"]):
         evaluate_routing.main()
     assert len(categories) == 8 and out.with_suffix(".md").exists()
+    frozen = MLArtifact.model_validate_json(weights.read_text())
     with patch.object(sys, "argv", argv + ["--split", "test"]):
         evaluate_routing.main()
+    evaluated = MLArtifact.model_validate_json(weights.read_text())
+    assert evaluated.models == frozen.models and evaluated.thresholds == frozen.thresholds
+    assert evaluated.test_metrics
     assert receipt.exists()
     assert not any("threshold_" in k for k in json.loads(out.read_text())["metrics"])
     with patch.object(sys, "argv", argv + ["--split", "test"]), pytest.raises(FileExistsError):
@@ -211,6 +215,19 @@ async def test_collection_errors_caps_and_tail(tmp_path: Path, statuses: list[in
         assert not await Collector(
             client, registry(), {}, out, key="", max_calls=0, daily_cap=0, rpm=1, tpm=1000
         ).reserve_call()
+        stopped = Collector(
+            client,
+            registry(),
+            {"small": "small"},
+            tmp_path / "stopped.jsonl",
+            key="",
+            max_calls=0,
+            daily_cap=0,
+            rpm=1,
+            tpm=1000,
+        )
+        await stopped.collect_item(stopped.pending(build()[:1])[0])
+        assert not stopped.out.exists()
         collector.today = "yesterday"
         await collector.run(build()[:1])
         assert collector.calls <= 2

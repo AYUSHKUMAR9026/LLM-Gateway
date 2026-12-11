@@ -259,6 +259,11 @@ def test_json_schema_verifier() -> None:
     )
 
 
+def test_json_verifier_rejects_non_json_numbers_and_bool_fields() -> None:
+    assert not verify('{"value":true}', {"type": "json", "fields": {"value": 1}}).passed
+    assert not verify('{"value":NaN}', {"type": "json", "fields": {"value": 1}}).passed
+
+
 def test_router_latency_budget() -> None:
     import time
 

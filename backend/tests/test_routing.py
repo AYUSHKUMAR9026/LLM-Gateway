@@ -135,3 +135,13 @@ def test_capability_filter_does_not_downgrade() -> None:
     models.models[0] = models.models[0].model_copy(update={"name": "auto"})
     with pytest.raises(ValueError, match="reserved"):
         ModelRegistry.model_validate(models.model_dump())
+
+
+def test_two_configured_tiers_map_to_available_ceiling() -> None:
+    models = registry()
+    models.models.pop()
+    decision = Router(models).decide(
+        chat("solve algorithm step by step", max_tokens=4096), context(), "quality"
+    )
+    assert decision.routed_tier == "medium"
+    assert "available_tier_ceiling" in decision.reason_codes
