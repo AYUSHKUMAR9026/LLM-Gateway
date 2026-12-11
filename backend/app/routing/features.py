@@ -82,4 +82,14 @@ def sparse_features(features: Features) -> dict[int, float]:
 
 
 def feature_signature() -> str:
-    return hashlib.sha256(json.dumps(CONFIG.model_dump(), sort_keys=True).encode()).hexdigest()
+    config = CONFIG.model_dump(
+        include={
+            "feature_version",
+            "hashing_dimension",
+            "lexicons",
+            "long_context_tokens",
+            "long_output_tokens",
+            "max_feature_characters",
+        }
+    )
+    return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()

@@ -1,0 +1,24 @@
+{"prompt_id": "42-arithmetic-0000", "tier": "small", "model": "small", "http_status": 200, "text": "43", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0000", "tier": "medium", "model": "medium", "http_status": 200, "text": "43", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0000", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "43", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0020", "tier": "small", "model": "small", "http_status": 200, "text": "wrong", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0020", "tier": "medium", "model": "medium", "http_status": 200, "text": "4089079", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0020", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "4089079", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0040", "tier": "small", "model": "small", "http_status": 200, "text": "wrong", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0040", "tier": "medium", "model": "medium", "http_status": 200, "text": "wrong", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0040", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "22203723", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0060", "tier": "small", "model": "small", "http_status": 200, "text": "2030", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0060", "tier": "medium", "model": "medium", "http_status": 200, "text": "2030", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-arithmetic-0060", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "2030", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-classification-0000", "tier": "small", "model": "small", "http_status": 200, "text": "negative", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-classification-0000", "tier": "medium", "model": "medium", "http_status": 200, "text": "negative", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-classification-0000", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "negative", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-extraction-0000", "tier": "small", "model": "small", "http_status": 200, "text": "{\"field_0\": 5, \"field_1\": 5, \"field_2\": 2}", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-extraction-0000", "tier": "medium", "model": "medium", "http_status": 200, "text": "{\"field_0\": 5, \"field_1\": 5, \"field_2\": 2}", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-extraction-0000", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "{\"field_0\": 5, \"field_1\": 5, \"field_2\": 2}", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-logic-0000", "tier": "small", "model": "small", "http_status": 200, "text": "{\"order\": [\"Ada\", \"Di\", \"Cy\"]}", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-logic-0000", "tier": "medium", "model": "medium", "http_status": 200, "text": "{\"order\": [\"Ada\", \"Di\", \"Cy\"]}", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-logic-0000", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "{\"order\": [\"Ada\", \"Di\", \"Cy\"]}", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-snippet-0000", "tier": "small", "model": "small", "http_status": 200, "text": "52", "notional_cost": "1", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-snippet-0000", "tier": "medium", "model": "medium", "http_status": 200, "text": "52", "notional_cost": "2", "provenance": "synthetic fixture; no model calls"}
+{"prompt_id": "42-snippet-0000", "tier": "powerful", "model": "powerful", "http_status": 200, "text": "52", "notional_cost": "3", "provenance": "synthetic fixture; no model calls"}

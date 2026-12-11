@@ -153,6 +153,7 @@ async def stats(request: Request, tenant_id: UUID | None = None) -> dict[str, An
     agreement = shadow_total = 0
     models = request.app.state.gateway.models.models
     by_alias = {m.name: m for m in models}
+    by_alias.update({f"{d.provider}/{d.upstream_model}": m for m in models for d in m.routes()})
     for tier, policy, engine, codes, shadow, requested, count in rows:
         tiers[tier] += count
         policies[policy] += count

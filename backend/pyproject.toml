@@ -52,6 +52,7 @@ ignore_missing_imports = true
 
 [tool.coverage.run]
 concurrency = ["thread", "greenlet"]
+relative_files = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

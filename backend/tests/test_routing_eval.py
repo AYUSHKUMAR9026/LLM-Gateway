@@ -218,3 +218,19 @@ def test_labels_metrics_and_ml_validation(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         MLArtifact.load(path, {"small"})
     assert sigmoid(-1000) == 0 and sigmoid(1000) == 1
+
+
+@pytest.mark.parametrize("change", ["threshold", "dimension", "order", "version"])
+def test_artifact_rejects_invalid_metadata(tmp_path: Path, change: str) -> None:
+    model = artifact()
+    if change == "threshold":
+        model.thresholds["balanced"] = 1.1
+    elif change == "dimension":
+        model.models["small"].weights[-1] = 1
+    elif change == "order":
+        model.tiers.reverse()
+    else:
+        model = model.model_copy(update={"feature_version": "incompatible"})
+    path = tmp_path / "bad.json"
+    path.write_text(model.model_dump_json())
+    assert Router(registry(), path).artifact is None

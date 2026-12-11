@@ -47,7 +47,9 @@ class Router:
         self.artifact: MLArtifact | None = None
         path = artifact_path or Path(__file__).parent / "data" / "ml_artifact.json"
         try:
-            self.artifact = MLArtifact.load(path, {m.tier for m in registry.models if m.routing})
+            self.artifact = MLArtifact.load(
+                path, {m.tier for m in registry.models if m.routing and m.enabled}
+            )
         except (OSError, ValueError, KeyError, TypeError):
             logging.getLogger("gateway").warning("routing_ml_unavailable_using_rules")
 

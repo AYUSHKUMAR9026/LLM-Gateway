@@ -222,12 +222,26 @@ class Collector:
                         completion_tokens=usage["completion_tokens"],
                         model_used=response.headers.get("X-Gateway-Model", body.get("model")),
                     )
+                    deployment_id = response.headers.get("X-Gateway-Deployment")
+                    actual = next(
+                        (
+                            m.target(d)
+                            for m in self.registry.models
+                            for d in m.routes()
+                            if d.id == deployment_id
+                        ),
+                        entry,
+                    )
+                    row["resolved_model"] = actual.name
+                    row["resolved_tier"] = actual.tier
+                    row["deployment_id"] = deployment_id
+                    row["fallback_used"] = response.headers.get("X-Gateway-Fallback-Used") == "true"
                     row["notional_cost"] = str(
                         calculate_cost(
                             row["prompt_tokens"],
                             row["completion_tokens"],
-                            entry.input_price_per_1m,
-                            entry.output_price_per_1m,
+                            actual.input_price_per_1m,
+                            actual.output_price_per_1m,
                         )
                     )
                     row["verification"] = asdict(verify(row["text"], record.verifier))

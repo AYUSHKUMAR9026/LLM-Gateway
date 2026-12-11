@@ -1,0 +1,41 @@
+{
+  "router_version": "bootstrap-v2",
+  "feature_version": "features-v1",
+  "feature_signature": "e558aeb613583451121ed36d61545d1778359f2d56ea1bb37a3a582cdf08c158",
+  "hashing_dimension": 2048,
+  "tiers": [
+    "small",
+    "medium",
+    "powerful"
+  ],
+  "models": {
+    "small": {
+      "weights": {},
+      "intercept": -36.0,
+      "calibration_slope": 1.0,
+      "calibration_intercept": 0.0
+    },
+    "medium": {
+      "weights": {},
+      "intercept": -36.0,
+      "calibration_slope": 1.0,
+      "calibration_intercept": 0.0
+    },
+    "powerful": {
+      "weights": {},
+      "intercept": 36.0,
+      "calibration_slope": 1.0,
+      "calibration_intercept": 0.0
+    }
+  },
+  "thresholds": {
+    "cost": 0.95,
+    "balanced": 0.98,
+    "quality": 0.995
+  },
+  "dataset_hash": "PENDING_REAL_OUTPUTS",
+  "trained_at": "2026-12-11",
+  "provenance": "Untrained conservative bootstrap; no real quality or cost metrics. Always selects highest tier. Replace with developer-trained artifact.",
+  "dev_metrics": {},
+  "test_metrics": {}
+}

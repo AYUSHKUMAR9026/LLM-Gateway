@@ -24,6 +24,12 @@ jobs:
       - run: make lint typecheck test
         env:
           PYTEST_ADDOPTS: "-o faulthandler_timeout=60"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: routing-runtime-coverage
+          path: backend/.coverage
+          include-hidden-files: true
       - name: Require 90 percent coverage for execution, accounting, and cache modules
         working-directory: backend
         run: |
@@ -47,17 +53,56 @@ jobs:
           evaluation_files = tuple(f"app/eval/{name}.py" for name in (
               "dataset", "metrics", "model_metadata", "calibrate", "finalize",
               "freshness_dataset", "freshness_finalize",
+              "build_routing_corpus", "collect_routing_data", "routing_dataset",
+              "routing_metrics", "evaluate_routing", "verifiers",
           ))
+          cache_files += ("app/api/routing_admin.py",)
+          service_files += tuple(f"app/routing/{name}.py" for name in ("features", "router", "ml"))
           for filename in service_files + cache_files + evaluation_files:
               summary = data["files"][filename]["summary"]
               assert summary["percent_covered"] >= 90, (filename, summary)
           # The recorded overall baseline uses Python 3.12; asynchronous line
           # coverage differs across runtimes. Per-module gates apply to all jobs.
-          if "${{ matrix.python }}" == "3.12":
-              assert data["totals"]["percent_covered"] >= 99.9808, data["totals"]
+          # The combined job also measures offline sklearn fitting without
+          # installing scientific packages into this runtime matrix.
           PY
       - if: always()
         run: docker compose down
+  routing-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+      - run: uv sync --directory backend --frozen --python 3.12 --group eval
+      - run: |
+          docker compose up --detach --wait postgres
+          docker compose exec -T postgres createdb -U gateway gateway_test
+      - run: uv run --directory backend --frozen --group eval pytest tests/test_routing_training.py --cov-fail-under=0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routing-offline-coverage
+          path: backend/.coverage
+          include-hidden-files: true
+      - if: always()
+        run: docker compose down
+  coverage:
+    needs: [backend, routing-offline]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: routing-*-coverage
+          path: backend/coverage-parts
+      - run: |
+          uv run --directory backend --frozen coverage combine coverage-parts/routing-runtime-coverage coverage-parts/routing-offline-coverage
+          uv run --directory backend --frozen coverage json
+          uv run --directory backend --frozen coverage report --fail-under=99.9808
   compose:
     env:
       WITH_SEMANTIC: "false"

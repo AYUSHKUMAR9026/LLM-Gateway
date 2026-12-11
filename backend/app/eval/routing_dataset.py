@@ -78,7 +78,9 @@ def labels(
     completed = {
         (row["prompt_id"], row["tier"]): row
         for row in outputs
-        if row.get("http_status") == 200 and row["prompt_id"] in by_id
+        if row.get("http_status") == 200
+        and row["prompt_id"] in by_id
+        and row.get("resolved_tier", row["tier"]) == row["tier"]
     }
     result: dict[str, str] = {}
     for record in records:

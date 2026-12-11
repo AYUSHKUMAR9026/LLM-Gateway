@@ -62,7 +62,14 @@ async def invalidate(
     alias = data.model or (data.request.model if data.request else None)
     if alias is not None:
         registry = request.app.state.gateway.models
-        if data.request is not None:
+        if alias == "auto":
+            from app.routing.features import CONFIG as ROUTING_CONFIG
+
+            # Invalidation operates on the virtual namespace without making a route.
+            model = registry.models[0].model_copy(
+                update={"name": "auto", "cache_version": ROUTING_CONFIG.policy_version}
+            )
+        elif data.request is not None:
             try:
                 model, _ = request.app.state.gateway.resolve(data.request, None)
             except GatewayError:
@@ -73,7 +80,14 @@ async def invalidate(
             actor_type == "tenant_key"
             and tenant is not None
             and tenant.allowed_models is not None
-            and model.name not in tenant.allowed_models
+            and (
+                model.name not in tenant.allowed_models
+                if alias != "auto"
+                else not any(
+                    m.routing and m.enabled and m.name in tenant.allowed_models
+                    for m in registry.models
+                )
+            )
         ):
             raise GatewayError(400, "Invalid cache model alias.", "invalid_model")
     if data.scope != "request":

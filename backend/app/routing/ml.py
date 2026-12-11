@@ -5,7 +5,17 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.routing.features import CONFIG, Features, Policy, Tier, feature_signature, sparse_features
+from app.routing.features import (
+    CONFIG,
+    TIERS,
+    Features,
+    Policy,
+    Tier,
+    extract,
+    feature_signature,
+    sparse_features,
+)
+from app.schemas.chat import ChatRequest, Message
 
 
 def sigmoid(value: float) -> float:
@@ -52,6 +62,17 @@ class MLArtifact(BaseModel):
             raise ValueError("Incompatible routing artifact")
         if any(not 0 <= t <= 1 for t in artifact.thresholds.values()):
             raise ValueError("Invalid policy probability")
+        dimension = CONFIG.hashing_dimension + len(
+            extract(
+                ChatRequest(model="auto", messages=[Message(role="user", content="")])
+            ).engineered
+        )
+        if artifact.tiers != [t for t in TIERS if t in tiers] or not artifact.tiers:
+            raise ValueError("Artifact tiers must be ordered and unique")
+        if any(
+            i < 0 or i >= dimension for model in artifact.models.values() for i in model.weights
+        ):
+            raise ValueError("Artifact weight index exceeds feature dimensions")
         return artifact
 
     def predict(self, features: Features) -> dict[Tier, float]:

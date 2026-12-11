@@ -13,3 +13,5 @@ backend/.benchmark-phase3/
 backend/eval/data/routing/
 backend/eval/reports/routing/raw/
 backend/eval/reports/routing/*-test-receipt.json
+backend/eval/reports/routing-current.zip
+backend/eval/reports/routing-baseline.zip

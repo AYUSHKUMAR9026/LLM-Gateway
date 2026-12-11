@@ -274,7 +274,23 @@ class RequestAccounting:
     def route_fields(self) -> dict[str, Any]:
         route = self.route
         if route is None:
-            return {}
+            # Core executemany binds the first row's columns for the whole batch.
+            # Keep explicit/off/error and routed rows identical in shape.
+            return dict.fromkeys(
+                (
+                    "routed_tier",
+                    "routed_model",
+                    "route_policy",
+                    "route_engine",
+                    "router_version",
+                    "route_confidence",
+                    "route_reasons",
+                    "route_overridden_by",
+                    "route_latency_us",
+                    "route_mode",
+                    "shadow_tier",
+                )
+            )
         return {
             "routed_tier": route.routed_tier,
             "routed_model": route.routed_model,

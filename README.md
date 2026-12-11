@@ -7,6 +7,13 @@ The shared extractor supplies engineered features and stable hashed word unigram
 and bigrams to offline training and pure-Python sparse logistic inference.
 Real-output collection, real training and real evaluation remain pending the developer run.
 
+See [the routing runbook](docs/routing-runbook.md) for exact bash and PowerShell
+commands, corpus adapter, collection estimates, evaluation protocol, rollout,
+API examples and deferred work. The committed ML artifact is an untrained
+conservative bootstrap, with empty quality metrics; it is not evidence of real
+model performance. Compatible three-tier ML configurations choose powerful until
+a developer-trained artifact is installed. Incompatible artifacts use rules.
+
 ```mermaid
 flowchart LR
     A[Authenticate] --> R[Route auto / compute shadow]

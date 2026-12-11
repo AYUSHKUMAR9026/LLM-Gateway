@@ -26,7 +26,12 @@ def observations(
     grid: dict[str, dict[str, dict[str, Any]]] = {}
     for row in rows:
         identity, tier = row["prompt_id"], row["tier"]
-        if identity in by_id and tier in tiers and row.get("http_status") == 200:
+        if (
+            identity in by_id
+            and tier in tiers
+            and row.get("http_status") == 200
+            and row.get("resolved_tier", tier) == tier
+        ):
             grid.setdefault(identity, {})[tier] = {
                 "pass": verify(row["text"], by_id[identity].verifier).passed,
                 "cost": float(row["notional_cost"]),

@@ -39,7 +39,7 @@ def test_sklearn_parity_and_calibration(tmp_path: Path) -> None:
 
     model = artifact().model_copy(update={"models": {"small": exported}})
     for i, record in enumerate(records):
-        probability = model.predict(extract(chat(record.messages[0].text)))["small"]
+        probability = model.predict(extract(chat(record.messages[0].text, max_tokens=256)))["small"]
         # Parity includes the dev-style logistic calibration transform.
         baseline = calibrated.predict_proba(trained.decision_function(x[i : i + 1]).reshape(-1, 1))[
             0, 1
@@ -74,3 +74,8 @@ def test_fit_determinism_evaluation_loco_and_test_isolation(tmp_path: Path) -> N
     path = tmp_path / "artifact.json"
     path.write_text(a.model_dump_json())
     assert MLArtifact.load(path, set(TIERS)).dataset_hash == a.dataset_hash
+    with pytest.raises(ValueError, match="complete train and dev"):
+        fit([], [], rows, list(TIERS))
+    failed = [{**row, "text": "wrong"} for row in rows]
+    conservative = fit(train, dev, failed, list(TIERS))
+    assert set(conservative.thresholds.values()) == {1.0}

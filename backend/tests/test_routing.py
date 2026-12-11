@@ -111,3 +111,27 @@ def test_sparse_features() -> None:
     assert sparse_features(features) == sparse_features(features)
     assert len(sparse_features(features)) < CONFIG.hashing_dimension
     assert Router(registry(), Path("missing.json")).artifact is None
+
+
+def test_fail_safe_timeout_and_ml_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    router = Router(registry())
+    router.artifact = None
+    assert (
+        "ml_fallback_rules"
+        in router.decide(chat("hi"), replace(context(), routing_engine="ml")).reason_codes
+    )
+    clock = iter([0, 30_000_000, 31_000_000])
+    monkeypatch.setattr("app.routing.router.time.perf_counter_ns", lambda: next(clock))
+    assert router.decide(chat("hello"), context()).reason_codes == ["fallback_default"]
+
+
+def test_capability_filter_does_not_downgrade() -> None:
+    models = registry()
+    models.models[-1] = models.models[-1].model_copy(update={"context_window": 10})
+    with pytest.raises(GatewayError, match="at or above"):
+        Router(models).decide(
+            chat("solve algorithm step by step", max_tokens=4096), context(), "quality"
+        )
+    models.models[0] = models.models[0].model_copy(update={"name": "auto"})
+    with pytest.raises(ValueError, match="reserved"):
+        ModelRegistry.model_validate(models.model_dump())
