@@ -103,6 +103,9 @@ class AdminService:
                 extra={"tenant_id": str(tenant_id), "threshold": str(data.threshold)},
             )
         mapping = {
+            "freshness_policy": "freshness_policy",
+            "cache_max_ttl_seconds": "cache_max_ttl_seconds",
+            "allow_self_service_invalidation": "allow_self_service_invalidation",
             "mode": "cache_mode",
             "scope": "cache_scope",
             "ttl": "cache_ttl_seconds",

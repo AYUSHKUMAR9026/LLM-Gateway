@@ -2637,3 +2637,27 @@ python -m scripts.benchmark_semantic_capacity --baseline /tmp/p60/backend --outp
 ```
 
 [All 9,000 individual embedding timings](backend/benchmark-phase61-capacity-paired.json)
+
+## Phase 7B implementation progress
+
+Migration `0008` adds durable cache generations, invalidation audit records, entry
+freshness metadata, and tenant freshness/self-service controls. Existing semantic
+rows receive generation zero, empty tags, and cache version `1`. Model aliases
+accept `cache_version` (default `"1"`) and optional `cache_ttl_seconds`. Bump
+`cache_version` whenever an alias is pointed at a different upstream model or its
+behavior changes. Tenant cache PATCH accepts `freshness_policy` (`standard`,
+`strict`, or unsafe `off`), nullable `cache_max_ttl_seconds` (1–31536000), and
+`allow_self_service_invalidation` (default true). Settings use the existing auth
+context eviction and cross-instance auth invalidation mechanism.
+
+Migration and validation commands work in bash and PowerShell:
+
+```sh
+uv run --directory backend --frozen alembic upgrade head
+uv run --directory backend --frozen alembic downgrade 0007
+uv run --directory backend --frozen alembic upgrade head
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+```

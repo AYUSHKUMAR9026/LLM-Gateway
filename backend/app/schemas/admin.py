@@ -41,12 +41,18 @@ class TenantView(BaseModel):
     cache_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
     cache_scope: Literal["tenant", "user"] = "tenant"
     cache_ttl_seconds: int | None = None
+    freshness_policy: Literal["strict", "standard", "off"] = "standard"
+    cache_max_ttl_seconds: int | None = None
+    allow_self_service_invalidation: bool = True
     similarity_threshold: Decimal | None = None
 
 
 class TenantCachePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["off", "exact", "semantic", "semantic_shadow"] | None = None
+    freshness_policy: Literal["strict", "standard", "off"] | None = None
+    cache_max_ttl_seconds: int | None = Field(default=None, ge=1, le=31536000)
+    allow_self_service_invalidation: bool | None = None
     force: bool = False
     scope: Literal["tenant", "user"] | None = None
     ttl: int | None = Field(default=None, ge=1, le=31536000)
@@ -54,8 +60,13 @@ class TenantCachePatch(BaseModel):
 
     @model_validator(mode="after")
     def nonnull(self) -> "TenantCachePatch":
-        if any(f in self.model_fields_set and getattr(self, f) is None for f in ("mode", "scope")):
-            raise ValueError("mode and scope cannot be null")
+        if any(
+            f in self.model_fields_set and getattr(self, f) is None
+            for f in ("mode", "scope", "freshness_policy", "allow_self_service_invalidation")
+        ):
+            raise ValueError(
+                "mode, scope, freshness_policy and allow_self_service_invalidation cannot be null"
+            )
         return self
 
 

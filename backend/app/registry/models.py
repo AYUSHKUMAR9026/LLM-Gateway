@@ -59,6 +59,8 @@ class ModelEntry(BaseModel):
     context_window: int = Field(gt=0)
     enabled: bool
     cache: bool = True
+    cache_version: str = Field(default="1", min_length=1, max_length=128)
+    cache_ttl_seconds: int | None = Field(default=None, ge=1, le=31536000)
     fallbacks: list[str] = Field(default_factory=list)
     deployments: list[Deployment] | None = Field(default=None, min_length=1)
     balancing: Literal[

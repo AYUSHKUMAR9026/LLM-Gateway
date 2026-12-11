@@ -38,6 +38,12 @@ class Tenant(Base):
         CheckConstraint("cache_scope IN ('tenant','user')", name="tenant_cache_scope"),
         CheckConstraint("cache_ttl_seconds BETWEEN 1 AND 31536000", name="tenant_cache_ttl"),
         CheckConstraint("similarity_threshold BETWEEN 0.5 AND 1.0", name="tenant_cache_threshold"),
+        CheckConstraint(
+            "freshness_policy IN ('strict','standard','off')", name="tenant_freshness_policy"
+        ),
+        CheckConstraint(
+            "cache_max_ttl_seconds BETWEEN 1 AND 31536000", name="tenant_cache_max_ttl"
+        ),
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(200))
@@ -47,6 +53,13 @@ class Tenant(Base):
     cache_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
     cache_scope: Mapped[str] = mapped_column(Text, default="tenant", server_default="tenant")
     cache_ttl_seconds: Mapped[int | None] = mapped_column(Integer)
+    freshness_policy: Mapped[str] = mapped_column(
+        Text, default="standard", server_default="standard"
+    )
+    cache_max_ttl_seconds: Mapped[int | None] = mapped_column(Integer)
+    allow_self_service_invalidation: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true"
+    )
     similarity_threshold: Mapped[Decimal | None] = mapped_column(Numeric(8, 6))
     rpm_limit: Mapped[int | None] = mapped_column(BigInteger)
     tpm_limit: Mapped[int | None] = mapped_column(BigInteger)
@@ -177,6 +190,15 @@ class CacheEntry(Base):
         Index("ix_cache_context", "tenant_id", "model_alias", "context_fingerprint"),
         Index("ix_cache_expiry", "expires_at"),
         Index(
+            "ix_cache_generations",
+            "tenant_id",
+            "model_alias",
+            "generation_global",
+            "generation_tenant",
+            "generation_model",
+            "cache_version",
+        ),
+        Index(
             "ix_cache_embedding",
             "embedding",
             postgresql_using="hnsw",
@@ -190,6 +212,17 @@ class CacheEntry(Base):
     context_fingerprint: Mapped[str] = mapped_column(Text)
     request_hash: Mapped[str] = mapped_column(Text)
     source_text: Mapped[str | None] = mapped_column(Text)
+    generation_global: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    generation_tenant: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    generation_model: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    generation_tags: Mapped[dict[str, int]] = mapped_column(
+        JSONB, default=dict, server_default="{}"
+    )
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    cache_version: Mapped[str] = mapped_column(Text, default="1", server_default="1")
+    freshness_class: Mapped[str] = mapped_column(Text, default="stable", server_default="stable")
+    lexicon_version: Mapped[str] = mapped_column(Text, default="legacy", server_default="legacy")
+    ttl_seconds_used: Mapped[int | None] = mapped_column(Integer)
     embedding_model: Mapped[str] = mapped_column(Text)
     embedding_dimension: Mapped[int] = mapped_column(Integer, default=384, server_default="384")
     embedding: Mapped[list[float]] = mapped_column(Vector384())
@@ -206,3 +239,47 @@ class CacheEntry(Base):
     last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     size_bytes: Mapped[int] = mapped_column(Integer)
     source_request_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+
+
+class CacheGeneration(Base):
+    __tablename__ = "cache_generations"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "scope_type",
+            "scope_value",
+            name="uq_cache_generation",
+            postgresql_nulls_not_distinct=True,
+        ),
+        CheckConstraint("scope_type IN ('global','tenant','model','tag')", name="generation_scope"),
+        CheckConstraint("(scope_type = 'global') = (tenant_id IS NULL)", name="generation_tenant"),
+        CheckConstraint("generation >= 0", name="generation_nonnegative"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE")
+    )
+    scope_type: Mapped[str] = mapped_column(Text)
+    scope_value: Mapped[str] = mapped_column(Text, default="", server_default="")
+    generation: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CacheInvalidation(Base):
+    __tablename__ = "cache_invalidations"
+    __table_args__ = (
+        CheckConstraint("actor_type IN ('admin','tenant_key')", name="invalidation_actor"),
+        Index("ix_invalidations_tenant_created", "tenant_id", "created_at", "id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    actor_type: Mapped[str] = mapped_column(Text)
+    actor_id: Mapped[str] = mapped_column(Text)
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    scope: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(Text)
+    generation_before: Mapped[int | None] = mapped_column(Integer)
+    generation_after: Mapped[int | None] = mapped_column(Integer)
+    entries_removed: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    request_id: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

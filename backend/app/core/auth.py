@@ -29,6 +29,9 @@ class AuthContext:
     cache_mode: str = "off"
     cache_scope: str = "tenant"
     cache_ttl_seconds: int | None = None
+    freshness_policy: str = "standard"
+    cache_max_ttl_seconds: int | None = None
+    allow_self_service_invalidation: bool = True
     similarity_threshold: Decimal | None = None
 
 
