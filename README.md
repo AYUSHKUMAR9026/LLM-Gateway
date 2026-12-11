@@ -7,6 +7,39 @@ The shared extractor supplies engineered features and stable hashed word unigram
 and bigrams to offline training and pure-Python sparse logistic inference.
 Real-output collection, real training and real evaluation remain pending the developer run.
 
+```mermaid
+flowchart LR
+    A[Authenticate] --> R[Route auto / compute shadow]
+    R --> B[Admission: selected alias and fallback prices]
+    B --> C[Cache: auto plus routing policy version]
+    C --> E[Existing selector, deployments, retries and fallbacks]
+```
+
+Routing defaults to `off`. Admins use `PATCH /admin/tenants/{id}/routing` with
+`mode` (`off|shadow|on`), `policy` (`cost|balanced|quality`), `default_tier`
+(`small|medium|powerful`) and `engine` (`rules|ml`). `on` offers `auto` in
+`/v1/models`; explicit model requests retain their behavior. Shadow mode logs
+only decision metadata and suppresses body logging. `GET /admin/routing/config`,
+`GET /admin/routing/stats` (last 30 days, optional `tenant_id`) and
+`POST /admin/routing/simulate` are ADMIN_TOKEN protected. Simulation accepts
+`{tenant_id,messages,params,policy}` and makes no provider calls or content logs.
+
+`X-Gateway-Route-Policy` and `X-Gateway-Route-Tier` override defaults when valid
+and allowed. Ignored hints return `X-Gateway-Route-Hint: ignored`. Routed responses
+include `X-Gateway-Route-Tier`, `X-Gateway-Route-Model`, `X-Gateway-Route-Reason`
+and `X-Gateway-Router-Version`. Model capabilities `supports_tools` and
+`supports_json_mode` default false; `routing` defaults true and `route_priority`
+defaults zero (lower first, then alias). Context, tools and JSON requirements
+filter candidates before scoring. Missing capabilities produce HTTP 400.
+
+`auto` uses its alias and `routing-policy-v1` for cache identity, independently
+of the selected model. Repeat requests can reuse an older answer after a new
+route decision until TTL expiry, invalidation or a policy-version bump. Bump the
+version when changing routing rules, prices, model mappings or ML artifacts if
+old answers should stop hitting. Admission still uses the newly routed model's
+candidate chain before lookup. The response route headers describe that decision,
+which may differ from the model that produced an existing cached answer.
+
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
 English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
 tests with 99.9827% coverage; final focused checks pass. Final-build exact-hit paired overhead is +13.70 ms, with a wide

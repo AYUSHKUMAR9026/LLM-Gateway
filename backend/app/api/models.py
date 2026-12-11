@@ -17,5 +17,11 @@ async def list_models(request: Request) -> dict[str, Any]:
             {"id": model.name, "object": "model", "created": 0, "owned_by": model.provider}
             for model in gateway.models.models
             if model.enabled and model_allowed(request.state.auth_context, model.name)
-        ],
+        ]
+        + (
+            [{"id": "auto", "object": "model", "created": 0, "owned_by": "gateway"}]
+            if request.state.auth_context.routing_mode == "on"
+            and gateway.router.models(request.state.auth_context)
+            else []
+        ),
     }

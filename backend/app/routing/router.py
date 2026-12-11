@@ -141,11 +141,20 @@ class Router:
                 reasons.append("hint_tier")
             else:
                 reasons.append("hint_ignored_tier")
+        # Map to the configured ceiling before capability promotion. A failed higher
+        # tier's capabilities must never cause a downgrade to a smaller model.
+        ceiling = max(TIERS.index(m.tier) for m in models)
+        if TIERS.index(tier) > ceiling:
+            tier = TIERS[ceiling]
+            reasons.append("available_tier_ceiling")
         selected = next((m for m in eligible if TIERS.index(m.tier) >= TIERS.index(tier)), None)
         if selected is None:
-            # A tenant with only lower tiers maps to its highest configured tier.
-            selected = eligible[-1]
-            reasons.append("available_tier_ceiling")
+            raise GatewayError(
+                400,
+                "No allowed model at or above the chosen tier satisfies "
+                "context_window, supports_tools and supports_json_mode requirements.",
+                "routing_capability_missing",
+            )
         elif selected.tier != tier:
             reasons.append("tier_promoted")
         return RouteDecision(

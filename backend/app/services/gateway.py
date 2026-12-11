@@ -15,6 +15,8 @@ from app.providers.base import LLMProvider
 from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
 from app.registry.models import ModelEntry, ModelRegistry
+from app.routing.features import CONFIG as ROUTING_CONFIG
+from app.routing.router import Router
 from app.schemas.chat import (
     ChatRequest,
     ChunkChoice,
@@ -49,6 +51,7 @@ class Gateway:
         executor: Executor | None = None,
     ) -> None:
         self.models = models
+        self.router = Router(models)
         self.providers = providers
         self.limits: LimitService | None = None
         self.cache: CacheService | None = None
@@ -95,8 +98,30 @@ class Gateway:
         accounting: RequestAccounting | None = None,
     ) -> tuple[ModelEntry, str | None]:
         suffix = None
+        name = chat.model
+        if name == "auto":
+            if context is None or context.routing_mode != "on":
+                raise GatewayError(
+                    404, "Routing is not enabled for this tenant.", "model_not_found"
+                )
+            decision = self.router.decide(
+                chat,
+                context,
+                accounting.route_policy_hint if accounting else "",
+                accounting.route_tier_hint if accounting else "",
+            )
+            name = decision.routed_model
+            if accounting is not None:
+                accounting.route = decision
+        elif context is not None and context.routing_mode == "shadow" and accounting is not None:
+            try:
+                accounting.route = self.router.decide(
+                    chat, context, accounting.route_policy_hint, accounting.route_tier_hint
+                )
+            except GatewayError:
+                self.router.failures += 1
         try:
-            model = self._model(chat.model)
+            model = self._model(name)
         except KeyError as exc:
             name, separator, suffix = chat.model.rpartition(":")
             if not separator or not valid_script(suffix):
@@ -155,7 +180,8 @@ class Gateway:
     ) -> GenerationSnapshot | None:
         if self.cache is None or context is None or accounting is None:
             return None
-        return self.cache.capture_generation(chat, context, model.name, accounting.cache_tags)
+        alias = "auto" if chat.model == "auto" else model.name
+        return self.cache.capture_generation(chat, context, alias, accounting.cache_tags)
 
     async def _cached(
         self,
@@ -175,10 +201,12 @@ class Gateway:
             model.cache,
             accounting.cache_control,
             tags_header=accounting.cache_tags,
-            cache_version=model.cache_version,
+            cache_version=ROUTING_CONFIG.policy_version
+            if chat.model == "auto"
+            else model.cache_version,
             model_ttl=model.cache_ttl_seconds,
             request_ttl=accounting.cache_ttl,
-            generation_alias=model.name,
+            generation_alias="auto" if chat.model == "auto" else model.name,
             generation_snapshot=generation_snapshot,
         )
         accounting.cache = result

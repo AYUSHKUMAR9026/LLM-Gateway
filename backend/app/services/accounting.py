@@ -11,6 +11,7 @@ from app.core.auth import AuthContext
 from app.core.errors import GatewayError
 from app.providers.errors import ProviderError
 from app.registry.models import ModelEntry
+from app.routing.router import RouteDecision
 from app.schemas.chat import (
     AssistantMessage,
     ChatRequest,
@@ -66,6 +67,9 @@ class RequestAccounting:
         self.cache_bytes = 0
         self.cache_finish: FinishReason | None = None
         self.cache_unsafe = False
+        self.route: RouteDecision | None = None
+        self.route_policy_hint = ""
+        self.route_tier_hint = ""
 
     def delivered(self, delivered: bool) -> None:
         if self.cache is None or self.cache_service is None:
@@ -211,7 +215,7 @@ class RequestAccounting:
         model = self.model
         input_price = model.input_price_per_1m if model else Decimal(0)
         output_price = model.output_price_per_1m if model else Decimal(0)
-        bodies = self.writer.settings.log_request_bodies
+        bodies = self.writer.settings.log_request_bodies and self.context.routing_mode != "shadow"
         if bodies and self.request.stream:
             self.response_body = {"chunks": self.chunks}
         self.writer.submit(
@@ -225,6 +229,7 @@ class RequestAccounting:
                 "tenant_id": self.context.tenant_id,
                 "api_key_id": self.context.api_key_id,
                 "requested_model": self.request.model,
+                **self.route_fields(),
                 "resolved_model": model.name if model else None,
                 "provider": "cache" if hit else (model.provider if model else None),
                 "upstream_model": model.upstream_model if model else None,
@@ -265,3 +270,21 @@ class RequestAccounting:
                 "response_body": self.response_body if bodies else None,
             }
         )
+
+    def route_fields(self) -> dict[str, Any]:
+        route = self.route
+        if route is None:
+            return {}
+        return {
+            "routed_tier": route.routed_tier,
+            "routed_model": route.routed_model,
+            "route_policy": route.policy,
+            "route_engine": route.engine,
+            "router_version": route.router_version,
+            "route_confidence": route.confidence,
+            "route_reasons": route.reason_codes,
+            "route_overridden_by": route.overridden_by,
+            "route_latency_us": route.latency_us,
+            "route_mode": self.context.routing_mode,
+            "shadow_tier": route.routed_tier if self.context.routing_mode == "shadow" else None,
+        }

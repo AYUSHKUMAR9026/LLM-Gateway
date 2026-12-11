@@ -118,6 +118,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
     accounting.cache_control = request.headers.get("X-Gateway-Cache-Control", "")
     accounting.cache_tags = request.headers.get("X-Gateway-Cache-Tags", "")
     accounting.cache_ttl = request.headers.get("X-Gateway-Cache-TTL", "")
+    accounting.route_policy_hint = request.headers.get("X-Gateway-Route-Policy", "")
+    accounting.route_tier_hint = request.headers.get("X-Gateway-Route-Tier", "")
     report = ExecutionReport(
         budget_seconds=(
             request.app.state.settings.request_deadline_seconds
@@ -137,6 +139,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
             ),
         )
         headers = report.headers()
+        if body.model == "auto" and accounting.route is not None:
+            headers.update(accounting.route.headers())
         if accounting.admission is not None:
             headers.update(accounting.admission.headers)
         if accounting.cache is not None:
@@ -172,6 +176,8 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
 
     response = GatewayStreamingResponse(events(), chunks, accounting)
     response.headers.update(report.headers())
+    if body.model == "auto" and accounting.route is not None:
+        response.headers.update(accounting.route.headers())
     if accounting.admission is not None:
         response.headers.update(accounting.admission.headers)
     if accounting.cache is not None:

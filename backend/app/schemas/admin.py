@@ -45,6 +45,10 @@ class TenantView(BaseModel):
     cache_max_ttl_seconds: int | None = None
     allow_self_service_invalidation: bool = True
     similarity_threshold: Decimal | None = None
+    routing_mode: Literal["off", "shadow", "on"] = "off"
+    routing_policy: Literal["cost", "balanced", "quality"] = "balanced"
+    routing_default_tier: Literal["small", "medium", "powerful"] = "powerful"
+    routing_engine: Literal["rules", "ml"] = "rules"
 
 
 class TenantCachePatch(BaseModel):

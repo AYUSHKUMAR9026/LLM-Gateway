@@ -31,6 +31,15 @@ class Base(DeclarativeBase):
 class Tenant(Base):
     __tablename__ = "tenants"
     __table_args__ = (
+        CheckConstraint("routing_mode IN ('off','shadow','on')", name="tenant_routing_mode"),
+        CheckConstraint(
+            "routing_policy IN ('cost','balanced','quality')", name="tenant_routing_policy"
+        ),
+        CheckConstraint(
+            "routing_default_tier IN ('small','medium','powerful')",
+            name="tenant_routing_default_tier",
+        ),
+        CheckConstraint("routing_engine IN ('rules','ml')", name="tenant_routing_engine"),
         CheckConstraint("status IN ('active','suspended')", name="tenant_status"),
         CheckConstraint(
             "cache_mode IN ('off','exact','semantic','semantic_shadow')", name="tenant_cache_mode"
@@ -50,6 +59,12 @@ class Tenant(Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     allowed_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    routing_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
+    routing_policy: Mapped[str] = mapped_column(Text, default="balanced", server_default="balanced")
+    routing_default_tier: Mapped[str] = mapped_column(
+        Text, default="powerful", server_default="powerful"
+    )
+    routing_engine: Mapped[str] = mapped_column(Text, default="rules", server_default="rules")
     cache_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
     cache_scope: Mapped[str] = mapped_column(Text, default="tenant", server_default="tenant")
     cache_ttl_seconds: Mapped[int | None] = mapped_column(Integer)
@@ -131,6 +146,17 @@ class RequestLog(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     fallback_used: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     requested_model: Mapped[str] = mapped_column(Text)
+    routed_tier: Mapped[str | None] = mapped_column(Text)
+    routed_model: Mapped[str | None] = mapped_column(Text)
+    route_policy: Mapped[str | None] = mapped_column(Text)
+    route_engine: Mapped[str | None] = mapped_column(Text)
+    router_version: Mapped[str | None] = mapped_column(Text)
+    route_confidence: Mapped[float | None] = mapped_column(Numeric(18, 8))
+    route_reasons: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    route_overridden_by: Mapped[str | None] = mapped_column(Text)
+    route_latency_us: Mapped[int | None] = mapped_column(BigInteger)
+    route_mode: Mapped[str | None] = mapped_column(Text)
+    shadow_tier: Mapped[str | None] = mapped_column(Text)
     resolved_model: Mapped[str | None] = mapped_column(Text)
     provider: Mapped[str | None] = mapped_column(Text)
     deployment_id: Mapped[str | None] = mapped_column(Text)
