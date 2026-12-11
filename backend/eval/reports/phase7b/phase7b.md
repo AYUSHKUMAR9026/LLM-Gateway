@@ -1,4 +1,6 @@
-# Phase 7B cache lifecycle qualification
+# Phase 7B cache lifecycle qualification ? partial
+
+**Final-build qualification is incomplete.** The complete measurements below precede the final correction moving generation capture before admission. Latest focused checks pass; the latest hosted matrix is still running.
 
 Application benchmark revision: `6b3a0d460d055b4da447cc70a3af2738f026007d`; Phase 7A baseline: `040360b`.
 Session: 2026-12-11T13:08:47.031107+00:00 to 2026-12-11T13:23:13.730907+00:00 (Topology A).
@@ -84,14 +86,16 @@ Online counterfactual hit impact remains null to avoid extra Redis probes; this 
 | --- | --- |
 | 1. Scopes, race and propagation | Functional tests pass; generation-confirmed propagation samples complete: True. |
 | 2. Isolation, auth, audit, self-service limiter | Pass: tenant-local scopes, rejected attempts logged without payloads. |
-| 3. Hot-path I/O and overhead | No added cache/metadata calls; paired trial validity: True. See intervals above; noisy intervals limit any claim of a tight upper bound on mean overhead. |
+| 3. Hot-path I/O and overhead | No additional metadata round trips by design and tests; recorded pre-final paired trials are valid, but final-build timing is not requalified. See intervals above; noisy intervals limit any claim of a tight upper bound on mean overhead. |
 | 4. Freshness and TTL | Pass functional checks and held-out point target; small synthetic set limits accuracy claims. |
 | 5. Model cache version | Pass: affected alias changes for all tenants, unrelated aliases retain hits. |
 | 6. Migrations and cleanup | Pass: upgrade/downgrade/upgrade, legacy semantic candidates, bounded stale cleanup and SKIP LOCKED. |
-| 7. Regression and CI | Local 1132 pass / 5 manual skips, coverage 99.9827%; Ruff/format/strict mypy pass. Hosted: unverified: push pending; gh auth status reports no authenticated GitHub hosts. |
+| 7. Regression and CI | Last complete local suite: 1133 pass / 5 manual skips (before final ordering correction); final focused checks pass, coverage 99.9827%; Ruff/format/strict mypy pass. The latest hosted rerun is pending: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. Earlier hosted failures and the interrupted local retry are retained in the evidence directory. |
 | 8. Documentation | README includes model/consistency diagram, API examples in both shells, tags, freshness/TTL, configuration, evaluation and limitations. |
 
 ## Review points
+
+- Final acceptance is partial: final CI matrix completion and final-build paired timing remain outstanding. No final-build benchmark numbers are fabricated.
 
 - Request deletion can race with a concurrent store; use a generation bump for an invalidation barrier.
 - Background generation state expires on failed refresh; requests then use the provider instead of serving unboundedly stale generations.

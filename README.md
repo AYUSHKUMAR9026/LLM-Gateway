@@ -1,10 +1,10 @@
 # LLM Gateway - Phase 7B cache lifecycle
 
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
-English freshness rules and bounded TTL policy. Local validation passes 1,132
-tests with 99.9827% coverage. Exact-hit paired overhead is +2.54 ms, with a wide
+English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
+tests with 99.9827% coverage; final focused checks pass. Exact-hit paired overhead is +2.54 ms, with a wide
 95% interval [-12.70, 17.79] ms; a tight overhead bound is not established.
-Hosted CI remains unverified. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
+Final qualification is partial: the latest hosted rerun and final-build paired timing remain pending. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
 and [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
 semantic quality limitations below remain unchanged.
 
@@ -2698,13 +2698,19 @@ Invalid input is ignored with `X-Gateway-Cache-Warning: invalid_cache_tags` and 
 process counter. Different tag sets never match. Bumping one source tag invalidates
 entries containing that tag without affecting other tenants.
 
-Local Ruff, formatting, strict mypy and the full suite pass (1,132 tests, five
-manual skips, 99.9827% coverage; every new module has 100% statement coverage).
+Local Ruff, formatting and strict mypy pass. The last complete local suite passed
+1,133 tests with five manual skips and 99.9827% coverage. The final pre-admission
+snapshot correction passed the focused generation, invalidation and streaming checks;
+its complete local rerun was interrupted to expedite after a test-only timing miss.
+That streaming conformance test passes with its dedicated I/O fixture. The latest
+hosted matrix is rerunning; final acceptance is not claimed complete.
 The [qualification report](backend/eval/reports/phase7b/phase7b.md) records each
 acceptance criterion, confidence intervals and limitations. The final benchmark
 session has 30 valid latency trials and 600 generation-confirmed propagation
 trials. [Raw JSON](backend/eval/reports/phase7b/benchmark.json) includes individual
-observations. Hosted CI is unverified until a push/authentication check succeeds.
+observations. The branch is pushed. Latest CI: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. The measurements below
+use revision `6b3a0d4`, before the final admission-ordering correction; they are
+retained as evidence and are not relabeled as final-build qualification.
 
 | Workload | Paired mean overhead ms | 95% interval ms |
 | --- | ---: | --- |

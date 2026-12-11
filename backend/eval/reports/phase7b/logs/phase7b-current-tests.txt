@@ -1,0 +1,88 @@
+........................................................................ [  6%]
+..........................................................F............. [ 12%]
+........................................................................ [ 18%]
+....................sss................................................. [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 82%]
+........................................................................ [ 88%]
+.................................ss..................................... [ 94%]
+..................................................
+=================================== FAILURES ===================================
+_____________________________ test_streaming_cache _____________________________
+
+client = <starlette.testclient.TestClient object at 0x7223a9fbd430>
+auth = {'Authorization': 'Bearer lgw_testkey1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}
+
+    def test_streaming_cache(client: TestClient, auth: dict[str, str]) -> None:
+        enable(client)
+        request = {**BODY, "stream": True, "stream_options": {"include_usage": True}}
+        first = client.post("/v1/chat/completions", headers=auth, json=request)
+        assert first.status_code == 200, first.text
+        flush(client)
+        second = client.post("/v1/chat/completions", headers=auth, json=request)
+>       assert second.headers["X-Gateway-Cache"] == "hit-exact", second.text
+E       AssertionError: data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{"role":"assistant"}}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{"content":"Mock "}}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{"content":"response: "}}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{"content":"hello "}}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{"content":"world"}}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+E         
+E         data: {"id":"chatcmpl-mock-3e41932b45e6db8c83bcb9cb","object":"chat.completion.chunk","created":1796997807,"model":"mock-echo","choices":[],"usage":{"prompt_tokens":2,"completion_tokens":4,"total_tokens":6}}
+E         
+E         data: [DONE]
+E         
+E         
+E       assert 'miss' == 'hit-exact'
+E         
+E         - hit-exact
+E         + miss
+
+tests/test_cache_http.py:127: AssertionError
+----------------------------- Captured stderr call -----------------------------
+{"timestamp": "2026-12-11T14:03:26.577275+00:00", "level": "INFO", "event": "request_complete", "request_id": "ceaed7c8151a405099620b450fdf2abb", "method": "GET", "status": 200, "duration_ms": 80.62}
+{"timestamp": "2026-12-11T14:03:26.578902+00:00", "level": "WARNING", "event": "budget_maintenance_failed"}
+{"timestamp": "2026-12-11T14:03:26.902903+00:00", "level": "INFO", "event": "request_complete", "request_id": "c6d491e1eb9e4a289e4afbba28e57640", "method": "PATCH", "status": 200, "duration_ms": 319.75}
+{"timestamp": "2026-12-11T14:03:27.018453+00:00", "level": "INFO", "event": "request_complete", "request_id": "c4a504e00d064aa991d9a13975414b89", "method": "POST", "status": 200, "duration_ms": 110.72}
+{"timestamp": "2026-12-11T14:03:27.397793+00:00", "level": "INFO", "event": "request_complete", "request_id": "ad0e589e5c394bfb866ff3d6c4424ba9", "method": "POST", "status": 200, "duration_ms": 332.95}
+------------------------------ Captured log call -------------------------------
+INFO     gateway:request_id.py:62 request_complete
+WARNING  gateway:limits.py:594 budget_maintenance_failed
+INFO     gateway:request_id.py:62 request_complete
+INFO     gateway:request_id.py:62 request_complete
+INFO     gateway:request_id.py:62 request_complete
+=============================== warnings summary ===============================
+../../app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_cache_generations_schema.py: 6 warnings
+tests/test_cache_storage.py: 4 warnings
+  /app/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+tests/test_cache_http.py::test_default_semantic_mode_and_cli_opt_in
+  <frozen runpy>:128: RuntimeWarning: 'app.cli' found in sys.modules after import of package 'app', but prior to execution of 'app.cli'; this may result in unpredictable behaviour
+
+tests/test_freshness_finalize.py::test_finalize_cli
+  <frozen runpy>:128: RuntimeWarning: 'app.eval.freshness_finalize' found in sys.modules after import of package 'app.eval', but prior to execution of 'app.eval.freshness_finalize'; this may result in unpredictable behaviour
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_cache_http.py::test_streaming_cache - AssertionError: data:...
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/usr/local/lib/python3.12/asyncio/runners.py:123: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+1 failed, 1124 passed, 5 skipped, 13 warnings in 405.63s (0:06:45)

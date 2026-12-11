@@ -1,0 +1,684 @@
+﻿2026-12-11T13:29:46.1404844Z Current runner version: '2.338.2'
+2026-12-11T13:29:46.1423287Z ##[group]Runner Image Provisioner
+2026-12-11T13:29:46.1424004Z Hosted Compute Agent
+2026-12-11T13:29:46.1424517Z Version: 20261111.635
+2026-12-11T13:29:46.1425075Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T13:29:46.1425683Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T13:29:46.1426261Z Worker ID: {2825a361-e314-4dd3-8220-2f08a34c3a12}
+2026-12-11T13:29:46.1426834Z Region: westus3
+2026-12-11T13:29:46.1427367Z Cloud: Azure
+2026-12-11T13:29:46.1427887Z ##[endgroup]
+2026-12-11T13:29:46.1429339Z ##[group]Operating System
+2026-12-11T13:29:46.1430398Z Ubuntu
+2026-12-11T13:29:46.1430899Z 26.04.1
+2026-12-11T13:29:46.1431353Z LTS
+2026-12-11T13:29:46.1431881Z ##[endgroup]
+2026-12-11T13:29:46.1432386Z ##[group]Runner Image
+2026-12-11T13:29:46.1432931Z Image: ubuntu-26.04
+2026-12-11T13:29:46.1433485Z Version: 20261129.15.1
+2026-12-11T13:29:46.1434599Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T13:29:46.1435935Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T13:29:46.1436800Z ##[endgroup]
+2026-12-11T13:29:46.1437858Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T13:29:46.1440132Z Contents: read
+2026-12-11T13:29:46.1440668Z Metadata: read
+2026-12-11T13:29:46.1441134Z ##[endgroup]
+2026-12-11T13:29:46.1443088Z Secret source: Actions
+2026-12-11T13:29:46.1443915Z Cache mode: write
+2026-12-11T13:29:46.1444589Z Prepare workflow directory
+2026-12-11T13:29:46.2331172Z Prepare all required actions
+2026-12-11T13:29:46.2388562Z Getting action download info
+2026-12-11T13:29:46.6227713Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T13:29:46.7008300Z Download action repository 'astral-sh/setup-uv@v6' (SHA:d0cc045d04ccac9d8b7881df0226f9e82c39688e)
+2026-12-11T13:29:47.6728157Z Complete job name: backend (3.11)
+2026-12-11T13:29:47.9561276Z ##[group]Run actions/checkout@v4
+2026-12-11T13:29:47.9562519Z with:
+2026-12-11T13:29:47.9563305Z   repository: AYUSHKUMAR9026/LLM-Gateway
+2026-12-11T13:29:47.9571044Z   token: ***
+2026-12-11T13:29:47.9571827Z   ssh-strict: true
+2026-12-11T13:29:47.9572622Z   ssh-user: git
+2026-12-11T13:29:47.9573428Z   persist-credentials: true
+2026-12-11T13:29:47.9574322Z   clean: true
+2026-12-11T13:29:47.9575133Z   sparse-checkout-cone-mode: true
+2026-12-11T13:29:47.9576074Z   fetch-depth: 1
+2026-12-11T13:29:47.9576847Z   fetch-tags: false
+2026-12-11T13:29:47.9577647Z   show-progress: true
+2026-12-11T13:29:47.9578469Z   lfs: false
+2026-12-11T13:29:47.9579202Z   submodules: false
+2026-12-11T13:29:47.9580120Z   set-safe-directory: true
+2026-12-11T13:29:47.9581038Z   allow-unsafe-pr-checkout: false
+2026-12-11T13:29:47.9582143Z ##[endgroup]
+2026-12-11T13:29:48.2360505Z Syncing repository: AYUSHKUMAR9026/LLM-Gateway
+2026-12-11T13:29:48.2364075Z ##[group]Getting Git version info
+2026-12-11T13:29:48.2365937Z Working directory is '/home/runner/work/LLM-Gateway/LLM-Gateway'
+2026-12-11T13:29:48.2368409Z [command]/usr/bin/git version
+2026-12-11T13:29:48.2400853Z git version 2.56.1
+2026-12-11T13:29:48.2416172Z ##[endgroup]
+2026-12-11T13:29:48.2441514Z Temporarily overriding HOME='/home/runner/work/_temp/789ec07d-eb82-4a21-8e02-ea7fccbc9b6e' before making global git config changes
+2026-12-11T13:29:48.2445500Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T13:29:48.2449026Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/LLM-Gateway/LLM-Gateway
+2026-12-11T13:29:48.2511289Z Deleting the contents of '/home/runner/work/LLM-Gateway/LLM-Gateway'
+2026-12-11T13:29:48.2513871Z ##[group]Initializing the repository
+2026-12-11T13:29:48.2517152Z [command]/usr/bin/git init /home/runner/work/LLM-Gateway/LLM-Gateway
+2026-12-11T13:29:48.2634361Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T13:29:48.2636658Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T13:29:48.2639037Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T13:29:48.2640886Z hint: call:
+2026-12-11T13:29:48.2641747Z hint:
+2026-12-11T13:29:48.2642856Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T13:29:48.2644138Z hint:
+2026-12-11T13:29:48.2645413Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T13:29:48.2647829Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T13:29:48.2649466Z hint:
+2026-12-11T13:29:48.2650491Z hint: 	git branch -m <name>
+2026-12-11T13:29:48.2651526Z hint:
+2026-12-11T13:29:48.2652947Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T13:29:48.2655312Z Initialized empty Git repository in /home/runner/work/LLM-Gateway/LLM-Gateway/.git/
+2026-12-11T13:29:48.2659076Z [command]/usr/bin/git remote add origin https://github.com/AYUSHKUMAR9026/LLM-Gateway
+2026-12-11T13:29:48.2688215Z ##[endgroup]
+2026-12-11T13:29:48.2690344Z ##[group]Disabling automatic garbage collection
+2026-12-11T13:29:48.2691977Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T13:29:48.2753549Z ##[endgroup]
+2026-12-11T13:29:48.2755401Z ##[group]Setting up auth
+2026-12-11T13:29:48.2756668Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:29:48.2760669Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:29:48.3158831Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:29:48.3183163Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:29:48.3376931Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:29:48.3405693Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:29:48.3594487Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T13:29:48.3624042Z ##[endgroup]
+2026-12-11T13:29:48.3625314Z ##[group]Fetching the repository
+2026-12-11T13:29:48.3633035Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +bead6bf426e56429dcd0fad6c9d4afbbad2c889e:refs/remotes/origin/phase7b-cache-freshness
+2026-12-11T13:29:54.1311859Z From https://github.com/AYUSHKUMAR9026/LLM-Gateway
+2026-12-11T13:29:54.1313683Z  * [new ref]         bead6bf426e56429dcd0fad6c9d4afbbad2c889e -> origin/phase7b-cache-freshness
+2026-12-11T13:29:54.1316356Z ##[endgroup]
+2026-12-11T13:29:54.1317114Z ##[group]Determining the checkout info
+2026-12-11T13:29:54.1318196Z ##[endgroup]
+2026-12-11T13:29:54.1323540Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T13:29:54.1369791Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T13:29:54.1397172Z ##[group]Checking out the ref
+2026-12-11T13:29:54.1401514Z [command]/usr/bin/git checkout --progress --force -B phase7b-cache-freshness refs/remotes/origin/phase7b-cache-freshness
+2026-12-11T13:29:54.5229429Z Switched to a new branch 'phase7b-cache-freshness'
+2026-12-11T13:29:54.5232329Z branch 'phase7b-cache-freshness' set up to track 'origin/phase7b-cache-freshness'.
+2026-12-11T13:29:54.5303192Z ##[endgroup]
+2026-12-11T13:29:54.5306931Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T13:29:54.5328824Z bead6bf426e56429dcd0fad6c9d4afbbad2c889e
+2026-12-11T13:29:54.7854107Z ##[group]Run astral-sh/setup-uv@v6
+2026-12-11T13:29:54.7854434Z with:
+2026-12-11T13:29:54.7854657Z   version: 0.12.19
+2026-12-11T13:29:54.7854890Z   enable-cache: true
+2026-12-11T13:29:54.7855144Z   cache-dependency-glob: backend/uv.lock
+2026-12-11T13:29:54.7855635Z   activate-environment: false
+2026-12-11T13:29:54.7855976Z   working-directory: /home/runner/work/LLM-Gateway/LLM-Gateway
+2026-12-11T13:29:54.7856361Z   server-url: https://github.com
+2026-12-11T13:29:54.7858579Z   github-token: ***
+2026-12-11T13:29:54.7858830Z   restore-cache: true
+2026-12-11T13:29:54.7859065Z   save-cache: true
+2026-12-11T13:29:54.7859301Z   prune-cache: true
+2026-12-11T13:29:54.7859544Z   ignore-nothing-to-cache: false
+2026-12-11T13:29:54.7859942Z   ignore-empty-workdir: false
+2026-12-11T13:29:54.7860218Z   add-problem-matchers: true
+2026-12-11T13:29:54.7860503Z ##[endgroup]
+2026-12-11T13:29:54.9523488Z (node:2203) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-11T13:29:54.9524329Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-11T13:29:54.9645161Z manifest-file not provided, reading from local file.
+2026-12-11T13:29:54.9689319Z manifest-file does not contain version 0.12.19, arch x86_64, platform unknown-linux-gnu. Falling back to GitHub releases.
+2026-12-11T13:29:54.9691357Z Downloading uv from "https://github.com/astral-sh/uv/releases/download/0.12.19/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-12-11T13:29:55.4348997Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/7e486d91-69b1-4d7a-9847-a6b786408a7b -f /home/runner/work/_temp/20e59d6b-50a5-4a05-b05a-54a43bba69a9
+2026-12-11T13:29:55.9268028Z Added /home/runner/.local/bin to the path
+2026-12-11T13:29:55.9270747Z Added /opt/hostedtoolcache/uv/0.12.19/x86_64 to the path
+2026-12-11T13:29:55.9296101Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:29:55.9296735Z Successfully installed uv version 0.12.19
+2026-12-11T13:29:55.9297468Z Searching files using cache dependency glob: /home/runner/work/LLM-Gateway/LLM-Gateway/backend/uv.lock
+2026-12-11T13:29:55.9321089Z /home/runner/work/LLM-Gateway/LLM-Gateway/backend/uv.lock
+2026-12-11T13:29:55.9353637Z Found 1 files to hash.
+2026-12-11T13:29:55.9940048Z Trying to restore uv cache from GitHub Actions cache with key: setup-uv-1-x86_64-unknown-linux-gnu-3.14.4-pruned-7b01618819bd0f043c8dab3a50235853e6c2a36d005a96b5dc5deaca24124b1a
+2026-12-11T13:29:56.1874064Z Cache hit for: setup-uv-1-x86_64-unknown-linux-gnu-3.14.4-pruned-7b01618819bd0f043c8dab3a50235853e6c2a36d005a96b5dc5deaca24124b1a
+2026-12-11T13:29:56.1959445Z (node:2203) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-11T13:29:56.5790670Z Received 1690 of 1690 (100.0%), 0.0 MBs/sec
+2026-12-11T13:29:56.5791245Z Cache Size: ~0 MB (1690 B)
+2026-12-11T13:29:56.5811402Z [command]/usr/bin/tar -xf /home/runner/work/_temp/8ed635c1-de76-4956-8837-3437c4cfed85/cache.tzst -P -C /home/runner/work/LLM-Gateway/LLM-Gateway --use-compress-program unzstd
+2026-12-11T13:29:56.5858200Z Cache restored successfully
+2026-12-11T13:29:56.5862273Z uv cache restored from GitHub Actions cache with key: setup-uv-1-x86_64-unknown-linux-gnu-3.14.4-pruned-7b01618819bd0f043c8dab3a50235853e6c2a36d005a96b5dc5deaca24124b1a
+2026-12-11T13:29:56.6061580Z ##[group]Run uv python install 3.11
+2026-12-11T13:29:56.6061933Z [36;1muv python install 3.11[0m
+2026-12-11T13:29:56.6087900Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:29:56.6088162Z env:
+2026-12-11T13:29:56.6088421Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:29:56.6088708Z ##[endgroup]
+2026-12-11T13:29:56.7224421Z Downloading cpython-3.11.16-linux-x86_64-gnu (download) (29.4MiB)
+2026-12-11T13:29:57.4364635Z  Downloaded cpython-3.11.16-linux-x86_64-gnu (download)
+2026-12-11T13:29:57.4486143Z Installed Python 3.11.16 in 828ms
+2026-12-11T13:29:57.4486657Z  + cpython-3.11.16-linux-x86_64-gnu (python3.11)
+2026-12-11T13:29:57.4842954Z ##[group]Run uv sync --directory backend --frozen --python 3.11
+2026-12-11T13:29:57.4843377Z [36;1muv sync --directory backend --frozen --python 3.11[0m
+2026-12-11T13:29:57.4862577Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:29:57.4862819Z env:
+2026-12-11T13:29:57.4863055Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:29:57.4863329Z ##[endgroup]
+2026-12-11T13:29:57.6069793Z Using CPython 3.11.16
+2026-12-11T13:29:57.6070226Z Creating virtual environment at: .venv
+2026-12-11T13:29:57.6695990Z Downloading asyncpg (3.1MiB)
+2026-12-11T13:29:57.6696592Z Downloading pydantic-core (2.2MiB)
+2026-12-11T13:29:57.6697007Z Downloading pygments (1.2MiB)
+2026-12-11T13:29:57.6870560Z Downloading sqlalchemy (3.3MiB)
+2026-12-11T13:29:57.6881691Z Downloading uvloop (3.8MiB)
+2026-12-11T13:29:57.6894453Z Downloading ruff (10.2MiB)
+2026-12-11T13:29:57.6895392Z Downloading openai (1.6MiB)
+2026-12-11T13:29:57.6895828Z Downloading mypy (13.9MiB)
+2026-12-11T13:29:57.8286581Z  Downloaded pygments
+2026-12-11T13:29:57.8351685Z  Downloaded pydantic-core
+2026-12-11T13:29:57.8521925Z  Downloaded asyncpg
+2026-12-11T13:29:57.8603809Z  Downloaded openai
+2026-12-11T13:29:57.8604414Z  Downloaded uvloop
+2026-12-11T13:29:57.8650531Z  Downloaded sqlalchemy
+2026-12-11T13:29:57.9156528Z  Downloaded ruff
+2026-12-11T13:29:57.9578411Z  Downloaded mypy
+2026-12-11T13:29:57.9579287Z Prepared 52 packages in 345ms
+2026-12-11T13:29:57.9852714Z Installed 52 packages in 27ms
+2026-12-11T13:29:57.9853135Z  + alembic==1.20.1
+2026-12-11T13:29:57.9853460Z  + annotated-doc==0.0.7
+2026-12-11T13:29:57.9853813Z  + annotated-types==0.8.0
+2026-12-11T13:29:57.9854111Z  + anyio==4.16.0
+2026-12-11T13:29:57.9854395Z  + asyncpg==0.32.0
+2026-12-11T13:29:57.9854682Z  + certifi==2026.11.20
+2026-12-11T13:29:57.9854991Z  + click==8.5.1
+2026-12-11T13:29:57.9855261Z  + coverage==7.18.0
+2026-12-11T13:29:57.9855516Z  + distro==1.9.0
+2026-12-11T13:29:57.9855753Z  + fastapi==0.165.2
+2026-12-11T13:29:57.9856002Z  + greenlet==3.5.6
+2026-12-11T13:29:57.9856260Z  + h11==0.16.0
+2026-12-11T13:29:57.9856478Z  + hiredis==3.5.0
+2026-12-11T13:29:57.9856704Z  + httpcore==1.0.9
+2026-12-11T13:29:57.9856974Z  + httptools==0.9.0
+2026-12-11T13:29:57.9857245Z  + httpx==0.29.0
+2026-12-11T13:29:57.9857505Z  + idna==3.21
+2026-12-11T13:29:57.9857978Z  + iniconfig==2.3.1
+2026-12-11T13:29:57.9858362Z  + jiter==0.19.0
+2026-12-11T13:29:57.9858715Z  + librt==0.17.0
+2026-12-11T13:29:57.9859064Z  + mako==1.4.3
+2026-12-11T13:29:57.9859442Z  + markupsafe==3.0.4
+2026-12-11T13:29:57.9859960Z  + mypy==1.20.2
+2026-12-11T13:29:57.9860334Z  + mypy-extensions==1.2.0
+2026-12-11T13:29:57.9860732Z  + openai==2.54.0
+2026-12-11T13:29:57.9861129Z  + opentelemetry-api==1.46.1
+2026-12-11T13:29:57.9861617Z  + packaging==26.4
+2026-12-11T13:29:57.9862001Z  + pathspec==1.1.1
+2026-12-11T13:29:57.9862374Z  + pluggy==1.7.0
+2026-12-11T13:29:57.9862770Z  + pydantic==2.14.4
+2026-12-11T13:29:57.9863143Z  + pydantic-core==2.50.5
+2026-12-11T13:29:57.9863576Z  + pydantic-settings==2.16.4
+2026-12-11T13:29:57.9864013Z  + pygments==2.21.0
+2026-12-11T13:29:57.9864401Z  + pytest==9.2.0
+2026-12-11T13:29:57.9864776Z  + pytest-asyncio==1.5.0
+2026-12-11T13:29:57.9865210Z  + pytest-cov==7.1.0
+2026-12-11T13:29:57.9866111Z  + python-dotenv==1.2.4
+2026-12-11T13:29:57.9866573Z  + pyyaml==6.0.4
+2026-12-11T13:29:57.9866919Z  + redis==6.4.0
+2026-12-11T13:29:57.9874371Z  + respx==0.23.1
+2026-12-11T13:29:57.9874882Z  + ruff==0.17.6
+2026-12-11T13:29:57.9875584Z  + sniffio==1.3.1
+2026-12-11T13:29:57.9875958Z  + sqlalchemy==2.0.59
+2026-12-11T13:29:57.9876320Z  + starlette==1.10.0
+2026-12-11T13:29:57.9876620Z  + tqdm==4.70.1
+2026-12-11T13:29:57.9876909Z  + types-pyyaml==6.0.12.20261206
+2026-12-11T13:29:57.9877253Z  + typing-extensions==4.16.0
+2026-12-11T13:29:57.9877580Z  + typing-inspection==0.4.5
+2026-12-11T13:29:57.9877848Z  + uvicorn==0.55.0
+2026-12-11T13:29:57.9878052Z  + uvloop==0.23.0
+2026-12-11T13:29:57.9878347Z  + watchfiles==1.3.0
+2026-12-11T13:29:57.9878629Z  + websockets==17.4
+2026-12-11T13:29:58.0068453Z ##[group]Run docker compose up --detach --wait postgres redis redis-cache
+2026-12-11T13:29:58.0068922Z [36;1mdocker compose up --detach --wait postgres redis redis-cache[0m
+2026-12-11T13:29:58.0069423Z [36;1mdocker compose exec -T postgres createdb -U gateway gateway_test[0m
+2026-12-11T13:29:58.0088941Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:29:58.0089183Z env:
+2026-12-11T13:29:58.0089415Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:29:58.0089842Z ##[endgroup]
+2026-12-11T13:29:58.3156481Z  Image redis:7-alpine Pulling 
+2026-12-11T13:29:58.3156976Z  Image redis:7-alpine Pulling 
+2026-12-11T13:29:58.3163892Z  Image pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f Pulling 
+2026-12-11T13:29:59.3252547Z  4a603bc2424c Pulling fs layer 0B
+2026-12-11T13:29:59.3253421Z  ad83137ff0b2 Pulling fs layer 0B
+2026-12-11T13:29:59.3254111Z  f55179448640 Pulling fs layer 0B
+2026-12-11T13:29:59.3254870Z  4f4fb700ef54 Pulling fs layer 0B
+2026-12-11T13:29:59.3255419Z  0e50696bc150 Pulling fs layer 0B
+2026-12-11T13:29:59.3256078Z  6c0bde7286d0 Pulling fs layer 0B
+2026-12-11T13:29:59.3256480Z  710f3da1112f Pulling fs layer 0B
+2026-12-11T13:29:59.4199552Z  4a603bc2424c Download complete 0B
+2026-12-11T13:29:59.4201751Z  4f4fb700ef54 Already exists 0B
+2026-12-11T13:29:59.5193999Z  6c0bde7286d0 Downloading 948B
+2026-12-11T13:29:59.5194488Z  ad83137ff0b2 Downloading 200.3kB
+2026-12-11T13:29:59.5194937Z  f55179448640 Downloading 12.42MB
+2026-12-11T13:29:59.5196210Z  710f3da1112f Download complete 0B
+2026-12-11T13:29:59.5196778Z  0e50696bc150 Downloading 99B
+2026-12-11T13:29:59.5224844Z  710f3da1112f Extracting 1B
+2026-12-11T13:29:59.6110792Z  710f3da1112f Pulling fs layer 0B
+2026-12-11T13:29:59.6111642Z  6c0bde7286d0 Pulling fs layer 0B
+2026-12-11T13:29:59.6112084Z  4a603bc2424c Pulling fs layer 0B
+2026-12-11T13:29:59.6113341Z  ad83137ff0b2 Pulling fs layer 0B
+2026-12-11T13:29:59.6115658Z  f55179448640 Pulling fs layer 0B
+2026-12-11T13:29:59.6116263Z  0e50696bc150 Pulling fs layer 0B
+2026-12-11T13:29:59.6116855Z  4f4fb700ef54 Pulling fs layer 0B
+2026-12-11T13:29:59.6189764Z  4a603bc2424c Download complete 0B
+2026-12-11T13:29:59.6208327Z  4f4fb700ef54 Already exists 0B
+2026-12-11T13:29:59.6214200Z  710f3da1112f Download complete 0B
+2026-12-11T13:29:59.6221577Z  0e50696bc150 Download complete 0B
+2026-12-11T13:29:59.6222317Z  6c0bde7286d0 Download complete 0B
+2026-12-11T13:29:59.6227946Z  ad83137ff0b2 Download complete 0B
+2026-12-11T13:29:59.6228346Z  6c0bde7286d0 Download complete 0B
+2026-12-11T13:29:59.6228710Z  dfed3a5d50b9 Downloading 24.69kB
+2026-12-11T13:29:59.6232349Z  ad83137ff0b2 Download complete 0B
+2026-12-11T13:29:59.6234392Z  f55179448640 Download complete 0B
+2026-12-11T13:29:59.6243825Z  f55179448640 Download complete 0B
+2026-12-11T13:29:59.6244598Z  0e50696bc150 Download complete 0B
+2026-12-11T13:29:59.6287831Z  710f3da1112f Extracting 1B
+2026-12-11T13:29:59.6290324Z  710f3da1112f Pull complete 0B
+2026-12-11T13:29:59.6789884Z  c8474e93cf43 Pulling fs layer 0B
+2026-12-11T13:29:59.6791561Z  85320d1bc048 Pulling fs layer 0B
+2026-12-11T13:29:59.6794017Z  dd051e1b8c92 Pulling fs layer 0B
+2026-12-11T13:29:59.6794464Z  eee1703e0e36 Pulling fs layer 0B
+2026-12-11T13:29:59.6794827Z  03a9acd43566 Pulling fs layer 0B
+2026-12-11T13:29:59.6795587Z  02082338f6fc Pulling fs layer 0B
+2026-12-11T13:29:59.6810460Z  d66fa994cd3b Pulling fs layer 0B
+2026-12-11T13:29:59.6811868Z  53b079a925c4 Pulling fs layer 0B
+2026-12-11T13:29:59.6815336Z  bbc81ca93e43 Pulling fs layer 0B
+2026-12-11T13:29:59.6815867Z  705db54eb6f9 Pulling fs layer 0B
+2026-12-11T13:29:59.6816320Z  dacdcfbc697e Pulling fs layer 0B
+2026-12-11T13:29:59.6816724Z  85a95895b814 Pulling fs layer 0B
+2026-12-11T13:29:59.6817277Z  88d6e4059ddb Pulling fs layer 0B
+2026-12-11T13:29:59.6817645Z  ae3b39dd856e Pulling fs layer 0B
+2026-12-11T13:29:59.6818028Z  40a1c034d098 Pulling fs layer 0B
+2026-12-11T13:29:59.6818392Z  a0c21698d159 Pulling fs layer 0B
+2026-12-11T13:29:59.7196402Z  5864e364268f Download complete 0B
+2026-12-11T13:29:59.7199043Z  dfed3a5d50b9 Download complete 0B
+2026-12-11T13:29:59.7201769Z  dfed3a5d50b9 Download complete 0B
+2026-12-11T13:29:59.7209243Z  5864e364268f Download complete 0B
+2026-12-11T13:29:59.7244086Z  6c0bde7286d0 Pull complete 0B
+2026-12-11T13:29:59.7256171Z  ad83137ff0b2 Pull complete 0B
+2026-12-11T13:29:59.7263277Z  710f3da1112f Pull complete 0B
+2026-12-11T13:29:59.7273004Z  6c0bde7286d0 Pull complete 0B
+2026-12-11T13:29:59.7290823Z  ad83137ff0b2 Pull complete 0B
+2026-12-11T13:29:59.7309769Z  f55179448640 Extracting 1B
+2026-12-11T13:29:59.8208810Z  c8474e93cf43 Download complete 0B
+2026-12-11T13:29:59.8290762Z  f55179448640 Extracting 1B
+2026-12-11T13:29:59.8307892Z  f55179448640 Extracting 1B
+2026-12-11T13:29:59.9236586Z  a0c21698d159 Download complete 0B
+2026-12-11T13:29:59.9255419Z  85320d1bc048 Download complete 0B
+2026-12-11T13:29:59.9258213Z  dd051e1b8c92 Downloading 7.34MB
+2026-12-11T13:29:59.9287212Z  eee1703e0e36 Download complete 0B
+2026-12-11T13:29:59.9289258Z  03a9acd43566 Downloading 4.534MB
+2026-12-11T13:29:59.9321081Z  f55179448640 Extracting 1B
+2026-12-11T13:29:59.9343580Z  02082338f6fc Download complete 0B
+2026-12-11T13:29:59.9344583Z  d66fa994cd3b Downloading 9.437MB
+2026-12-11T13:29:59.9352552Z  85a95895b814 Download complete 0B
+2026-12-11T13:29:59.9359109Z  88d6e4059ddb Download complete 0B
+2026-12-11T13:29:59.9400398Z  ae3b39dd856e Download complete 0B
+2026-12-11T13:29:59.9434978Z  40a1c034d098 Download complete 0B
+2026-12-11T13:29:59.9435466Z  f55179448640 Extracting 1B
+2026-12-11T13:29:59.9445845Z  53b079a925c4 Download complete 0B
+2026-12-11T13:29:59.9450491Z  bbc81ca93e43 Download complete 0B
+2026-12-11T13:29:59.9469937Z  705db54eb6f9 Download complete 0B
+2026-12-11T13:29:59.9471566Z  dacdcfbc697e Downloading 4.194MB
+2026-12-11T13:30:00.0225525Z  dacdcfbc697e Download complete 0B
+2026-12-11T13:30:00.0226827Z  dd051e1b8c92 Downloading 20.97MB
+2026-12-11T13:30:00.0232555Z  03a9acd43566 Download complete 0B
+2026-12-11T13:30:00.0233260Z  d66fa994cd3b Downloading 22.02MB
+2026-12-11T13:30:00.0266147Z  f55179448640 Extracting 1B
+2026-12-11T13:30:00.0318501Z  f55179448640 Extracting 1B
+2026-12-11T13:30:00.1201997Z  837ceb5aa9a0 Downloading 2.038kB
+2026-12-11T13:30:00.1202454Z  dd051e1b8c92 Downloading 28.25MB
+2026-12-11T13:30:00.1202783Z  d66fa994cd3b Downloading 50.33MB
+2026-12-11T13:30:00.1218409Z  4a603bc2424c Extracting 1B
+2026-12-11T13:30:00.1230079Z  4a603bc2424c Extracting 1B
+2026-12-11T13:30:00.1243895Z  4f4fb700ef54 Pull complete 0B
+2026-12-11T13:30:00.1248720Z  4f4fb700ef54 Pull complete 0B
+2026-12-11T13:30:00.1270880Z  0e50696bc150 Pull complete 0B
+2026-12-11T13:30:00.1293402Z  f55179448640 Pull complete 0B
+2026-12-11T13:30:00.1293892Z  f55179448640 Pull complete 0B
+2026-12-11T13:30:00.1303068Z  0e50696bc150 Pull complete 0B
+2026-12-11T13:30:00.2195641Z  d66fa994cd3b Downloading 78.64MB
+2026-12-11T13:30:00.2201479Z  837ceb5aa9a0 Download complete 0B
+2026-12-11T13:30:00.2210001Z  dd051e1b8c92 Download complete 0B
+2026-12-11T13:30:00.2221009Z  4a603bc2424c Pull complete 0B
+2026-12-11T13:30:00.2243697Z  4a603bc2424c Pull complete 0B
+2026-12-11T13:30:00.2508967Z  Image redis:7-alpine Pulled 
+2026-12-11T13:30:00.2521227Z  Image redis:7-alpine Pulled 
+2026-12-11T13:30:00.2600895Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.3191559Z  d66fa994cd3b Downloading 100.7MB
+2026-12-11T13:30:00.3517781Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.4196338Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:00.4360900Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.5198410Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:00.5381794Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.6188903Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:00.6347447Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.7198062Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:00.7357257Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.8189031Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:00.8345798Z  dd051e1b8c92 Extracting 1B
+2026-12-11T13:30:00.9194440Z  d66fa994cd3b Downloading 118MB
+2026-12-11T13:30:01.0197483Z  d66fa994cd3b Download complete 0B
+2026-12-11T13:30:01.0244384Z  eee1703e0e36 Pull complete 0B
+2026-12-11T13:30:01.0355418Z  03a9acd43566 Extracting 1B
+2026-12-11T13:30:01.0365960Z  dd051e1b8c92 Pull complete 0B
+2026-12-11T13:30:01.1222771Z  85320d1bc048 Pull complete 0B
+2026-12-11T13:30:01.1336918Z  dacdcfbc697e Extracting 1B
+2026-12-11T13:30:01.1346367Z  03a9acd43566 Pull complete 0B
+2026-12-11T13:30:01.2307911Z  705db54eb6f9 Pull complete 0B
+2026-12-11T13:30:01.2316571Z  dacdcfbc697e Pull complete 0B
+2026-12-11T13:30:01.3225065Z  a0c21698d159 Pull complete 0B
+2026-12-11T13:30:01.3269104Z  40a1c034d098 Pull complete 0B
+2026-12-11T13:30:01.3313655Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.4284488Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.5282703Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.6284553Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.7288189Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.8293768Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:01.9278428Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:02.0284030Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:02.1289554Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:02.2313861Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:02.3287415Z  d66fa994cd3b Extracting 1B
+2026-12-11T13:30:02.4298468Z  d66fa994cd3b Extracting 2B
+2026-12-11T13:30:02.5277909Z  d66fa994cd3b Extracting 2B
+2026-12-11T13:30:02.6292053Z  d66fa994cd3b Extracting 2B
+2026-12-11T13:30:02.7275188Z  d66fa994cd3b Extracting 2B
+2026-12-11T13:30:02.8279030Z  d66fa994cd3b Extracting 2B
+2026-12-11T13:30:02.9195623Z  c8474e93cf43 Pull complete 0B
+2026-12-11T13:30:02.9204863Z  02082338f6fc Pull complete 0B
+2026-12-11T13:30:02.9212606Z  85a95895b814 Pull complete 0B
+2026-12-11T13:30:02.9243116Z  c8474e93cf43 Pull complete 0B
+2026-12-11T13:30:02.9254658Z  02082338f6fc Pull complete 0B
+2026-12-11T13:30:02.9264391Z  85a95895b814 Pull complete 0B
+2026-12-11T13:30:02.9274326Z  88d6e4059ddb Pull complete 0B
+2026-12-11T13:30:02.9285407Z  ae3b39dd856e Pull complete 0B
+2026-12-11T13:30:02.9298132Z  53b079a925c4 Pull complete 0B
+2026-12-11T13:30:02.9308306Z  bbc81ca93e43 Pull complete 0B
+2026-12-11T13:30:02.9320482Z  d66fa994cd3b Pull complete 0B
+2026-12-11T13:30:02.9328260Z  Image pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f Pulled 
+2026-12-11T13:30:02.9708576Z  Network llm-gateway_default Creating 
+2026-12-11T13:30:02.9941053Z  Network llm-gateway_default Created 
+2026-12-11T13:30:02.9944253Z  Volume llm-gateway_postgres_data Creating 
+2026-12-11T13:30:02.9955107Z  Volume llm-gateway_postgres_data Created 
+2026-12-11T13:30:02.9957671Z  Volume llm-gateway_redis_data Creating 
+2026-12-11T13:30:02.9964518Z  Volume llm-gateway_redis_data Created 
+2026-12-11T13:30:02.9974438Z  Container llm-gateway-redis-cache-1 Creating 
+2026-12-11T13:30:02.9974798Z  Container llm-gateway-redis-1 Creating 
+2026-12-11T13:30:08.5055028Z  Container llm-gateway-postgres-1 Creating 
+2026-12-11T13:30:08.5055546Z  Container llm-gateway-redis-1 Created 
+2026-12-11T13:30:08.5056185Z  Container llm-gateway-redis-cache-1 Created 
+2026-12-11T13:30:08.5060741Z  Container llm-gateway-postgres-1 Created 
+2026-12-11T13:30:08.5385653Z  Container llm-gateway-postgres-1 Starting 
+2026-12-11T13:30:08.5386500Z  Container llm-gateway-redis-cache-1 Starting 
+2026-12-11T13:30:08.5386910Z  Container llm-gateway-redis-1 Starting 
+2026-12-11T13:30:08.7560631Z  Container llm-gateway-redis-1 Started 
+2026-12-11T13:30:08.7744415Z  Container llm-gateway-postgres-1 Started 
+2026-12-11T13:30:08.7924462Z  Container llm-gateway-redis-cache-1 Started 
+2026-12-11T13:30:08.7925112Z  Container llm-gateway-redis-cache-1 Waiting 
+2026-12-11T13:30:08.7925756Z  Container llm-gateway-postgres-1 Waiting 
+2026-12-11T13:30:08.7926173Z  Container llm-gateway-redis-1 Waiting 
+2026-12-11T13:30:13.7942606Z  Container llm-gateway-redis-1 Healthy 
+2026-12-11T13:30:14.2948633Z  Container llm-gateway-postgres-1 Healthy 
+2026-12-11T13:30:14.2949053Z  Container llm-gateway-redis-cache-1 Healthy 
+2026-12-11T13:30:14.4566526Z ##[group]Run make lint typecheck test
+2026-12-11T13:30:14.4566838Z [36;1mmake lint typecheck test[0m
+2026-12-11T13:30:14.4586005Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:30:14.4586399Z env:
+2026-12-11T13:30:14.4586644Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:30:14.4586930Z ##[endgroup]
+2026-12-11T13:30:14.4644663Z uv run --directory backend --frozen ruff check . ../examples
+2026-12-11T13:30:14.6082617Z All checks passed!
+2026-12-11T13:30:14.6100291Z uv run --directory backend --frozen ruff format --check . ../examples
+2026-12-11T13:30:14.6484519Z 173 files already formatted
+2026-12-11T13:30:14.6502451Z uv run --directory backend --frozen mypy app tests scripts ../examples
+2026-12-11T13:30:27.9647092Z Success: no issues found in 161 source files
+2026-12-11T13:30:27.9891986Z uv run --directory backend --frozen pytest
+2026-12-11T13:30:34.8526600Z ============================= test session starts ==============================
+2026-12-11T13:30:34.8527104Z platform linux -- Python 3.11.16, pytest-9.2.0, pluggy-1.7.0
+2026-12-11T13:30:34.8527459Z rootdir: /home/runner/work/LLM-Gateway/LLM-Gateway/backend
+2026-12-11T13:30:34.8527767Z configfile: pyproject.toml
+2026-12-11T13:30:34.8527985Z testpaths: tests
+2026-12-11T13:30:34.8528253Z plugins: anyio-4.16.0, asyncio-1.5.0, respx-0.23.1, cov-7.1.0
+2026-12-11T13:30:34.8528741Z asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+2026-12-11T13:30:34.8529170Z collected 1137 items
+2026-12-11T13:30:34.8529302Z 
+2026-12-11T13:30:52.5956234Z tests/test_api.py ................................................       [  4%]
+2026-12-11T13:30:54.7473523Z tests/test_auth_details.py ....                                          [  4%]
+2026-12-11T13:30:55.5667189Z tests/test_balancing_health.py ................                          [  5%]
+2026-12-11T13:30:59.6796723Z tests/test_budget_outbox.py ........                                     [  6%]
+2026-12-11T13:31:04.1212530Z tests/test_cache_failures.py ........................                    [  8%]
+2026-12-11T13:31:07.4751554Z tests/test_cache_generations.py .........................                [ 10%]
+2026-12-11T13:31:08.8239425Z tests/test_cache_generations_schema.py ...                               [ 11%]
+2026-12-11T13:31:29.5567162Z tests/test_cache_http.py ..................................              [ 14%]
+2026-12-11T13:31:37.9965645Z tests/test_cache_invalidation.py .................                       [ 15%]
+2026-12-11T13:31:38.7380057Z tests/test_cache_policy.py .....................                         [ 17%]
+2026-12-11T13:31:54.0324899Z tests/test_cache_storage.py ..                                           [ 17%]
+2026-12-11T13:31:54.0395413Z tests/test_calibration_package.py ..                                     [ 17%]
+2026-12-11T13:31:58.2547909Z tests/test_deployment_api.py ........                                    [ 18%]
+2026-12-11T13:31:58.7229494Z tests/test_deployment_execution.py ............                          [ 19%]
+2026-12-11T13:32:00.1994859Z tests/test_disconnect.py ....                                            [ 20%]
+2026-12-11T13:32:00.7197393Z tests/test_embeddings.py .....sss                                        [ 20%]
+2026-12-11T13:32:09.4477529Z tests/test_execution_api.py .....................                        [ 22%]
+2026-12-11T13:32:10.6682412Z tests/test_execution_edges.py .................                          [ 24%]
+2026-12-11T13:32:11.7683361Z tests/test_executor.py ......................................            [ 27%]
+2026-12-11T13:32:11.8729562Z tests/test_foundation.py ..............                                  [ 28%]
+2026-12-11T13:32:11.9489140Z tests/test_freshness.py ................................................ [ 32%]
+2026-12-11T13:32:12.0626792Z ........................................................................ [ 39%]
+2026-12-11T13:32:12.1761267Z ........................................................................ [ 45%]
+2026-12-11T13:32:17.6022922Z ...............................................                          [ 49%]
+2026-12-11T13:32:17.6156782Z tests/test_freshness_finalize.py ..                                      [ 49%]
+2026-12-11T13:32:17.7853906Z tests/test_gateway.py ...                                                [ 50%]
+2026-12-11T13:32:19.7189183Z tests/test_hardening.py .....                                            [ 50%]
+2026-12-11T13:32:21.1354173Z tests/test_limit_disconnect.py ...                                       [ 50%]
+2026-12-11T13:32:26.7078461Z tests/test_limits.py ..................                                  [ 52%]
+2026-12-11T13:32:30.1840410Z tests/test_limits_failures.py ...........                                [ 53%]
+2026-12-11T13:32:33.9081974Z tests/test_limits_more.py ...........                                    [ 54%]
+2026-12-11T13:32:41.6069487Z tests/test_logging.py .......................                            [ 56%]
+2026-12-11T13:32:53.2023122Z tests/test_match_guard_http.py ....................                      [ 58%]
+2026-12-11T13:32:53.2992676Z tests/test_match_guards.py ............................................. [ 62%]
+2026-12-11T13:32:53.4498110Z ........................................................................ [ 68%]
+2026-12-11T13:32:53.6034030Z ........................................................................ [ 74%]
+2026-12-11T13:32:53.9030514Z ......................................................................   [ 80%]
+2026-12-11T13:32:54.6722418Z tests/test_phase2_edges.py ...                                           [ 81%]
+2026-12-11T13:32:54.9086976Z tests/test_phase2_units.py ......................                        [ 83%]
+2026-12-11T13:32:54.9270343Z tests/test_phase7_qualification.py ..                                    [ 83%]
+2026-12-11T13:32:55.2992661Z tests/test_providers.py ................................................ [ 87%]
+2026-12-11T13:32:55.6167347Z ...........................................                              [ 91%]
+2026-12-11T13:32:55.6193359Z tests/test_real_calibration.py ss                                        [ 91%]
+2026-12-11T13:32:55.7436681Z tests/test_redis_batch.py .........                                      [ 92%]
+2026-12-11T13:33:03.5387492Z tests/test_redis_performance.py ........................................ [ 95%]
+2026-12-11T13:33:03.5900836Z                                                                          [ 95%]
+2026-12-11T13:33:03.8162140Z tests/test_semantic_calibration.py ......                                [ 96%]
+2026-12-11T13:33:03.8412813Z tests/test_semantic_dataset.py ...                                       [ 96%]
+2026-12-11T13:33:04.1539753Z tests/test_semantic_finalize.py ..                                       [ 96%]
+2026-12-11T13:33:04.2844566Z tests/test_semantic_scheduling.py ............                           [ 97%]
+2026-12-11T13:33:06.0383647Z tests/test_semantic_shadow_admin.py ....                                 [ 98%]
+2026-12-11T13:33:06.4013584Z tests/test_stream_edges.py .....                                         [ 98%]
+2026-12-11T13:33:10.8819839Z tests/test_tenants.py ............                                       [ 99%]
+2026-12-11T13:33:12.6994662Z tests/test_usage.py ...                                                  [ 99%]
+2026-12-11T13:33:14.5000171Z tests/test_verifier.py .                                                 [100%]
+2026-12-11T13:33:14.5000841Z 
+2026-12-11T13:33:14.5001133Z =============================== warnings summary ===============================
+2026-12-11T13:33:14.5001897Z .venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+2026-12-11T13:33:14.5003622Z   /home/runner/work/LLM-Gateway/LLM-Gateway/backend/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+2026-12-11T13:33:14.5005369Z     from starlette.testclient import TestClient as TestClient  # noqa
+2026-12-11T13:33:14.5006362Z 
+2026-12-11T13:33:14.5006606Z tests/test_cache_generations_schema.py: 6 warnings
+2026-12-11T13:33:14.5007173Z tests/test_cache_storage.py: 4 warnings
+2026-12-11T13:33:14.5009430Z   /home/runner/work/LLM-Gateway/LLM-Gateway/backend/.venv/lib/python3.11/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+2026-12-11T13:33:14.5011684Z     util.warn_deprecated(
+2026-12-11T13:33:14.5011943Z 
+2026-12-11T13:33:14.5012300Z tests/test_cache_http.py::test_default_semantic_mode_and_cli_opt_in
+2026-12-11T13:33:14.5013665Z   <frozen runpy>:128: RuntimeWarning: 'app.cli' found in sys.modules after import of package 'app', but prior to execution of 'app.cli'; this may result in unpredictable behaviour
+2026-12-11T13:33:14.5014721Z 
+2026-12-11T13:33:14.5014967Z tests/test_freshness_finalize.py::test_finalize_cli
+2026-12-11T13:33:14.5016606Z   <frozen runpy>:128: RuntimeWarning: 'app.eval.freshness_finalize' found in sys.modules after import of package 'app.eval', but prior to execution of 'app.eval.freshness_finalize'; this may result in unpredictable behaviour
+2026-12-11T13:33:14.5017957Z 
+2026-12-11T13:33:14.5018321Z -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2026-12-11T13:33:14.5019090Z ================================ tests coverage ================================
+2026-12-11T13:33:14.5019980Z _______________ coverage: platform linux, python 3.11.16-final-0 _______________
+2026-12-11T13:33:14.5020478Z 
+2026-12-11T13:33:14.5020709Z Name                                Stmts   Miss  Cover   Missing
+2026-12-11T13:33:14.5021318Z -----------------------------------------------------------------
+2026-12-11T13:33:14.5021951Z app/__init__.py                         0      0   100%
+2026-12-11T13:33:14.5022530Z app/api/__init__.py                     0      0   100%
+2026-12-11T13:33:14.5023139Z app/api/admin.py                       91      0   100%
+2026-12-11T13:33:14.5023720Z app/api/cache_admin.py                 29      0   100%
+2026-12-11T13:33:14.5024329Z app/api/cache_invalidation.py         133      0   100%
+2026-12-11T13:33:14.5024952Z app/api/chat.py                       111      1    99%   96
+2026-12-11T13:33:14.5025547Z app/api/health.py                      18      0   100%
+2026-12-11T13:33:14.5026123Z app/api/limits_admin.py                59      0   100%
+2026-12-11T13:33:14.5026732Z app/api/models.py                       9      0   100%
+2026-12-11T13:33:14.5027340Z app/cli.py                             41      0   100%
+2026-12-11T13:33:14.5028014Z app/core/__init__.py                    0      0   100%
+2026-12-11T13:33:14.5028678Z app/core/auth.py                       49      0   100%
+2026-12-11T13:33:14.5029405Z app/core/body_limit.py                 45      0   100%
+2026-12-11T13:33:14.5030333Z app/core/config.py                    151      0   100%
+2026-12-11T13:33:14.5031031Z app/core/errors.py                     62      0   100%
+2026-12-11T13:33:14.5031718Z app/core/keys.py                       15      0   100%
+2026-12-11T13:33:14.5032471Z app/core/logging.py                    31      0   100%
+2026-12-11T13:33:14.5033176Z app/core/request_id.py                 44      0   100%
+2026-12-11T13:33:14.5033863Z app/db/__init__.py                      0      0   100%
+2026-12-11T13:33:14.5034533Z app/db/models.py                      170      0   100%
+2026-12-11T13:33:14.5035212Z app/db/session.py                      24      0   100%
+2026-12-11T13:33:14.5035883Z app/db/vector.py                       12      0   100%
+2026-12-11T13:33:14.5036561Z app/eval/__init__.py                    0      0   100%
+2026-12-11T13:33:14.5037255Z app/eval/calibrate.py                 114      0   100%
+2026-12-11T13:33:14.5037980Z app/eval/dataset.py                    17      0   100%
+2026-12-11T13:33:14.5038694Z app/eval/finalize.py                   73      1    99%   125
+2026-12-11T13:33:14.5039790Z app/eval/freshness_dataset.py           8      0   100%
+2026-12-11T13:33:14.5040556Z app/eval/freshness_finalize.py         47      0   100%
+2026-12-11T13:33:14.5041304Z app/eval/metrics.py                    25      0   100%
+2026-12-11T13:33:14.5042159Z app/eval/model_metadata.py             11      0   100%
+2026-12-11T13:33:14.5042902Z app/main.py                            86     18    79%   48, 58-74
+2026-12-11T13:33:14.5043662Z app/providers/__init__.py               0      0   100%
+2026-12-11T13:33:14.5044501Z app/providers/base.py                  15      0   100%
+2026-12-11T13:33:14.5045264Z app/providers/compatible.py            94      0   100%
+2026-12-11T13:33:14.5045997Z app/providers/errors.py                61      0   100%
+2026-12-11T13:33:14.5046738Z app/providers/gemini.py                 8      0   100%
+2026-12-11T13:33:14.5047496Z app/providers/groq.py                   2      0   100%
+2026-12-11T13:33:14.5048261Z app/providers/mock.py                 101      0   100%
+2026-12-11T13:33:14.5049024Z app/providers/openai.py                 2      0   100%
+2026-12-11T13:33:14.5049957Z app/providers/registry.py              34      0   100%
+2026-12-11T13:33:14.5050704Z app/registry/__init__.py                0      0   100%
+2026-12-11T13:33:14.5051437Z app/registry/models.py                119      0   100%
+2026-12-11T13:33:14.5052136Z app/repositories/__init__.py            0      0   100%
+2026-12-11T13:33:14.5052855Z app/repositories/budgets.py            32      0   100%
+2026-12-11T13:33:14.5053603Z app/repositories/cache.py              39      0   100%
+2026-12-11T13:33:14.5054338Z app/repositories/cache_stats.py        36      0   100%
+2026-12-11T13:33:14.5055073Z app/repositories/keys.py               31      0   100%
+2026-12-11T13:33:14.5055966Z app/repositories/limits.py             15      0   100%
+2026-12-11T13:33:14.5056760Z app/repositories/tenants.py            33      0   100%
+2026-12-11T13:33:14.5057502Z app/repositories/usage.py              35      0   100%
+2026-12-11T13:33:14.5058241Z app/schemas/__init__.py                 0      0   100%
+2026-12-11T13:33:14.5058954Z app/schemas/admin.py                  109      0   100%
+2026-12-11T13:33:14.5059816Z app/schemas/cache_invalidation.py      36      0   100%
+2026-12-11T13:33:14.5060560Z app/schemas/chat.py                    89      0   100%
+2026-12-11T13:33:14.5061269Z app/schemas/limits.py                  18      0   100%
+2026-12-11T13:33:14.5061974Z app/services/__init__.py                0      0   100%
+2026-12-11T13:33:14.5062690Z app/services/accounting.py            156      0   100%
+2026-12-11T13:33:14.5063390Z app/services/admin.py                 103      0   100%
+2026-12-11T13:33:14.5064133Z app/services/auth.py                   66      0   100%
+2026-12-11T13:33:14.5064824Z app/services/balancing.py              78      0   100%
+2026-12-11T13:33:14.5065536Z app/services/budget_admin.py           51      0   100%
+2026-12-11T13:33:14.5066235Z app/services/cache.py                 588      0   100%
+2026-12-11T13:33:14.5069039Z app/services/cache_generations.py     117      0   100%
+2026-12-11T13:33:14.5070007Z app/services/cache_policy.py           91      0   100%
+2026-12-11T13:33:14.5070767Z app/services/cache_redis.py            42      0   100%
+2026-12-11T13:33:14.5071511Z app/services/calibration.py             9      0   100%
+2026-12-11T13:33:14.5072235Z app/services/cost.py                   17      0   100%
+2026-12-11T13:33:14.5072959Z app/services/embedding_queue.py       195      0   100%
+2026-12-11T13:33:14.5073713Z app/services/embeddings.py            106      0   100%
+2026-12-11T13:33:14.5074441Z app/services/executor.py              291      0   100%
+2026-12-11T13:33:14.5075159Z app/services/freshness.py              59      0   100%
+2026-12-11T13:33:14.5075876Z app/services/gateway.py               178      0   100%
+2026-12-11T13:33:14.5076584Z app/services/health.py                167      0   100%
+2026-12-11T13:33:14.5077309Z app/services/invalidation.py           45      0   100%
+2026-12-11T13:33:14.5078417Z app/services/limit_scripts.py          10      0   100%
+2026-12-11T13:33:14.5079176Z app/services/limits.py                346      0   100%
+2026-12-11T13:33:14.5080044Z app/services/match_guards.py          129      0   100%
+2026-12-11T13:33:14.5081287Z app/services/redis_batch.py           123      0   100%
+2026-12-11T13:33:14.5082015Z app/services/redis_connection.py       37      0   100%
+2026-12-11T13:33:14.5082746Z app/services/redis_metrics.py          79      0   100%
+2026-12-11T13:33:14.5083597Z app/services/redis_runtime.py         114      2    98%   149, 157
+2026-12-11T13:33:14.5084444Z app/services/semantic_guard.py         73      0   100%
+2026-12-11T13:33:14.5085166Z app/services/usage_logger.py           95      0   100%
+2026-12-11T13:33:14.5085878Z app/services/verifier.py               33      0   100%
+2026-12-11T13:33:14.5086609Z -----------------------------------------------------------------
+2026-12-11T13:33:14.5087310Z TOTAL                                5782     22    99%
+2026-12-11T13:33:14.5087974Z Coverage JSON written to file coverage.json
+2026-12-11T13:33:14.5088707Z Required test coverage of 90% reached. Total coverage: 99.62%
+2026-12-11T13:33:14.5089803Z =========== 1132 passed, 5 skipped, 13 warnings in 163.47s (0:02:43) ===========
+2026-12-11T13:33:14.9930493Z ##[group]Run python - <<'PY'
+2026-12-11T13:33:14.9930960Z [36;1mpython - <<'PY'[0m
+2026-12-11T13:33:14.9931287Z [36;1mimport json[0m
+2026-12-11T13:33:14.9931638Z [36;1mdata = json.load(open("coverage.json"))[0m
+2026-12-11T13:33:14.9932047Z [36;1mservices = ([0m
+2026-12-11T13:33:14.9932532Z [36;1m    "executor", "health", "balancing", "limits", "redis_runtime", "redis_batch",[0m
+2026-12-11T13:33:14.9933203Z [36;1m    "redis_connection", "redis_metrics", "accounting", "auth", "invalidation",[0m
+2026-12-11T13:33:14.9933866Z [36;1m    "budget_admin", "cache", "cache_policy", "cache_redis", "embeddings",[0m
+2026-12-11T13:33:14.9934417Z [36;1m    "embedding_queue", "semantic_guard",[0m
+2026-12-11T13:33:14.9934868Z [36;1m    "match_guards", "verifier", "calibration",[0m
+2026-12-11T13:33:14.9935285Z [36;1m    "cache_generations", "freshness",[0m
+2026-12-11T13:33:14.9935627Z [36;1m)[0m
+2026-12-11T13:33:14.9935920Z [36;1mcache_files = ([0m
+2026-12-11T13:33:14.9936337Z [36;1m    "app/api/cache_admin.py", "app/db/vector.py",[0m
+2026-12-11T13:33:14.9936895Z [36;1m    "app/repositories/cache.py", "app/repositories/cache_stats.py",[0m
+2026-12-11T13:33:14.9937528Z [36;1m    "app/api/cache_invalidation.py", "app/schemas/cache_invalidation.py",[0m
+2026-12-11T13:33:14.9938044Z [36;1m)[0m
+2026-12-11T13:33:14.9938475Z [36;1mservice_files = tuple(f"app/services/{name}.py" for name in services)[0m
+2026-12-11T13:33:14.9939079Z [36;1mevaluation_files = tuple(f"app/eval/{name}.py" for name in ([0m
+2026-12-11T13:33:14.9939857Z [36;1m    "dataset", "metrics", "model_metadata", "calibrate", "finalize",[0m
+2026-12-11T13:33:14.9940404Z [36;1m    "freshness_dataset", "freshness_finalize",[0m
+2026-12-11T13:33:14.9940785Z [36;1m))[0m
+2026-12-11T13:33:14.9941171Z [36;1mfor filename in service_files + cache_files + evaluation_files:[0m
+2026-12-11T13:33:14.9941719Z [36;1m    summary = data["files"][filename]["summary"][0m
+2026-12-11T13:33:14.9942282Z [36;1m    assert summary["percent_covered"] >= 90, (filename, summary)[0m
+2026-12-11T13:33:14.9942896Z [36;1massert data["totals"]["percent_covered"] >= 99.9808, data["totals"][0m
+2026-12-11T13:33:14.9943389Z [36;1mPY[0m
+2026-12-11T13:33:14.9969957Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:33:14.9970318Z env:
+2026-12-11T13:33:14.9970656Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:33:14.9971071Z ##[endgroup]
+2026-12-11T13:33:15.0830187Z Traceback (most recent call last):
+2026-12-11T13:33:15.0835071Z   File "<stdin>", line 24, in <module>
+2026-12-11T13:33:15.0835889Z AssertionError: {'covered_lines': 5760, 'num_statements': 5782, 'percent_covered': 99.61950882047735, 'percent_covered_display': '99', 'missing_lines': 22, 'excluded_lines': 28, 'percent_statements_covered': 99.61950882047735, 'percent_statements_covered_display': '99'}
+2026-12-11T13:33:15.0979978Z ##[error]Process completed with exit code 1.
+2026-12-11T13:33:15.1104010Z ##[group]Run docker compose down
+2026-12-11T13:33:15.1104432Z [36;1mdocker compose down[0m
+2026-12-11T13:33:15.1122422Z shell: /usr/bin/bash -e {0}
+2026-12-11T13:33:15.1122666Z env:
+2026-12-11T13:33:15.1122911Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-11T13:33:15.1123184Z ##[endgroup]
+2026-12-11T13:33:15.2032130Z  Container llm-gateway-redis-cache-1 Stopping 
+2026-12-11T13:33:15.2032709Z  Container llm-gateway-postgres-1 Stopping 
+2026-12-11T13:33:15.2033138Z  Container llm-gateway-redis-1 Stopping 
+2026-12-11T13:33:15.5266083Z  Container llm-gateway-redis-cache-1 Stopped 
+2026-12-11T13:33:15.5266894Z  Container llm-gateway-redis-cache-1 Removing 
+2026-12-11T13:33:15.5352746Z  Container llm-gateway-redis-cache-1 Removed 
+2026-12-11T13:33:15.6482424Z  Container llm-gateway-redis-1 Stopped 
+2026-12-11T13:33:15.6483009Z  Container llm-gateway-redis-1 Removing 
+2026-12-11T13:33:15.6574670Z  Container llm-gateway-redis-1 Removed 
+2026-12-11T13:33:15.7291999Z  Container llm-gateway-postgres-1 Stopped 
+2026-12-11T13:33:15.7292467Z  Container llm-gateway-postgres-1 Removing 
+2026-12-11T13:33:15.7361384Z  Container llm-gateway-postgres-1 Removed 
+2026-12-11T13:33:15.7366547Z  Network llm-gateway_default Removing 
+2026-12-11T13:33:15.7791406Z  Network llm-gateway_default Removed 
+2026-12-11T13:33:15.8399880Z Post job cleanup.
+2026-12-11T13:33:15.9171186Z [command]/usr/bin/git version
+2026-12-11T13:33:15.9210053Z git version 2.56.1
+2026-12-11T13:33:15.9253375Z Temporarily overriding HOME='/home/runner/work/_temp/5ff86f46-d752-455c-b8f5-ad76ff89e0b8' before making global git config changes
+2026-12-11T13:33:15.9254386Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T13:33:15.9255210Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/LLM-Gateway/LLM-Gateway
+2026-12-11T13:33:15.9288957Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T13:33:15.9317111Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T13:33:15.9544588Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T13:33:15.9567071Z http.https://github.com/.extraheader
+2026-12-11T13:33:15.9579469Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T13:33:15.9608091Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T13:33:15.9836762Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T13:33:15.9872263Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T13:33:16.0280819Z Cleaning up orphan processes
+2026-12-11T13:33:16.0557518Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, astral-sh/setup-uv@v6. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,413 @@
+{
+  "id": 48794044970,
+  "head_sha": "aff351df58e0df86885e12ec5933135f1a1e2012",
+  "status": "in_progress",
+  "conclusion": null,
+  "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48794044970",
+  "jobs": [
+    {
+      "id": 150014372414,
+      "name": "compose",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48794044970/job/150014372414",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:38:42Z",
+          "completed_at": "2026-12-11T13:38:42Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:38:42Z",
+          "completed_at": "2026-12-11T13:38:49Z"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:38:49Z",
+          "completed_at": "2026-12-11T13:38:51Z"
+        },
+        {
+          "name": "Run make up",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:38:51Z",
+          "completed_at": "2026-12-11T13:39:26Z"
+        },
+        {
+          "name": "Run make migrate",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:39:26Z",
+          "completed_at": "2026-12-11T13:39:28Z"
+        },
+        {
+          "name": "Run curl --fail http://localhost:8000/healthz",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:39:28Z",
+          "completed_at": "2026-12-11T13:39:34Z"
+        },
+        {
+          "name": "Run docker compose logs",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7,
+          "started_at": "2026-12-11T13:39:34Z",
+          "completed_at": "2026-12-11T13:39:34Z"
+        },
+        {
+          "name": "Run make down",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-11T13:39:34Z",
+          "completed_at": "2026-12-11T13:39:37Z"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-11T13:39:37Z",
+          "completed_at": "2026-12-11T13:39:37Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-11T13:39:37Z",
+          "completed_at": "2026-12-11T13:39:37Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-11T13:39:37Z",
+          "completed_at": "2026-12-11T13:39:38Z"
+        }
+      ]
+    },
+    {
+      "id": 150014373019,
+      "name": "backend (3.13)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48794044970/job/150014373019",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:38:42Z",
+          "completed_at": "2026-12-11T13:38:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:38:43Z",
+          "completed_at": "2026-12-11T13:38:49Z"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:38:49Z",
+          "completed_at": "2026-12-11T13:38:50Z"
+        },
+        {
+          "name": "Run uv python install 3.13",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:38:50Z",
+          "completed_at": "2026-12-11T13:38:51Z"
+        },
+        {
+          "name": "Run uv sync --directory backend --frozen --python 3.13",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:38:51Z",
+          "completed_at": "2026-12-11T13:38:52Z"
+        },
+        {
+          "name": "Run docker compose up --detach --wait postgres redis redis-cache",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:38:52Z",
+          "completed_at": "2026-12-11T13:39:06Z"
+        },
+        {
+          "name": "Run make lint typecheck test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-11T13:39:06Z",
+          "completed_at": "2026-12-11T13:42:33Z"
+        },
+        {
+          "name": "Require 90 percent coverage for execution, accounting, and cache modules",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-11T13:42:33Z",
+          "completed_at": "2026-12-11T13:42:33Z"
+        },
+        {
+          "name": "Run docker compose down",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-11T13:42:33Z",
+          "completed_at": "2026-12-11T13:42:34Z"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-11T13:42:34Z",
+          "completed_at": "2026-12-11T13:42:34Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-11T13:42:34Z",
+          "completed_at": "2026-12-11T13:42:35Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-11T13:42:35Z",
+          "completed_at": "2026-12-11T13:42:35Z"
+        }
+      ]
+    },
+    {
+      "id": 150014373073,
+      "name": "backend (3.11)",
+      "status": "in_progress",
+      "conclusion": null,
+      "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48794044970/job/150014373073",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:38:42Z",
+          "completed_at": "2026-12-11T13:38:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:38:43Z",
+          "completed_at": "2026-12-11T13:38:52Z"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:38:52Z",
+          "completed_at": "2026-12-11T13:38:53Z"
+        },
+        {
+          "name": "Run uv python install 3.11",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:38:53Z",
+          "completed_at": "2026-12-11T13:38:54Z"
+        },
+        {
+          "name": "Run uv sync --directory backend --frozen --python 3.11",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:38:54Z",
+          "completed_at": "2026-12-11T13:38:54Z"
+        },
+        {
+          "name": "Run docker compose up --detach --wait postgres redis redis-cache",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:38:54Z",
+          "completed_at": "2026-12-11T13:39:13Z"
+        },
+        {
+          "name": "Run make lint typecheck test",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 7,
+          "started_at": "2026-12-11T13:39:13Z",
+          "completed_at": null
+        },
+        {
+          "name": "Require 90 percent coverage for execution, accounting, and cache modules",
+          "status": "pending",
+          "conclusion": null,
+          "number": 8,
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "name": "Run docker compose down",
+          "status": "pending",
+          "conclusion": null,
+          "number": 9,
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@v6",
+          "status": "pending",
+          "conclusion": null,
+          "number": 17,
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "pending",
+          "conclusion": null,
+          "number": 18,
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": 150014373311,
+      "name": "backend (3.12)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48794044970/job/150014373311",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:38:42Z",
+          "completed_at": "2026-12-11T13:38:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:38:43Z",
+          "completed_at": "2026-12-11T13:38:50Z"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:38:50Z",
+          "completed_at": "2026-12-11T13:38:52Z"
+        },
+        {
+          "name": "Run uv python install 3.12",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:38:52Z",
+          "completed_at": "2026-12-11T13:38:53Z"
+        },
+        {
+          "name": "Run uv sync --directory backend --frozen --python 3.12",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:38:53Z",
+          "completed_at": "2026-12-11T13:38:54Z"
+        },
+        {
+          "name": "Run docker compose up --detach --wait postgres redis redis-cache",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:38:54Z",
+          "completed_at": "2026-12-11T13:39:12Z"
+        },
+        {
+          "name": "Run make lint typecheck test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-11T13:39:12Z",
+          "completed_at": "2026-12-11T13:42:44Z"
+        },
+        {
+          "name": "Require 90 percent coverage for execution, accounting, and cache modules",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-11T13:42:44Z",
+          "completed_at": "2026-12-11T13:42:44Z"
+        },
+        {
+          "name": "Run docker compose down",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-11T13:42:44Z",
+          "completed_at": "2026-12-11T13:42:44Z"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@v6",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-11T13:42:44Z",
+          "completed_at": "2026-12-11T13:42:45Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-11T13:42:45Z",
+          "completed_at": "2026-12-11T13:42:45Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-11T13:42:45Z",
+          "completed_at": "2026-12-11T13:42:45Z"
+        }
+      ]
+    }
+  ]
+}
