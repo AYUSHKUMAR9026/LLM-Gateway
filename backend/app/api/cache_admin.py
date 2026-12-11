@@ -13,6 +13,12 @@ from app.services.calibration import CALIBRATION
 router = APIRouter(prefix="/admin/cache", dependencies=[Depends(authenticate_admin)])
 
 
+@router.get("/freshness/stats")
+async def freshness_stats(request: Request) -> dict[str, Any]:
+    cache: CacheService = request.app.state.cache
+    return cache.freshness_statistics()
+
+
 @router.get("/calibration")
 async def calibration(request: Request) -> dict[str, Any]:
     cache: CacheService = request.app.state.cache

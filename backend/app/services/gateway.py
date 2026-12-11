@@ -163,6 +163,8 @@ class Gateway:
             accounting.cache_control,
             tags_header=accounting.cache_tags,
             cache_version=model.cache_version,
+            model_ttl=model.cache_ttl_seconds,
+            request_ttl=accounting.cache_ttl,
         )
         accounting.cache = result
         if not result.policy.lookup:

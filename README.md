@@ -2678,8 +2678,8 @@ Invalid input is ignored with `X-Gateway-Cache-Warning: invalid_cache_tags` and 
 process counter. Different tag sets never match. Bumping one source tag invalidates
 entries containing that tag without affecting other tenants.
 
-This is an implementation checkpoint. Invalidation HTTP APIs, freshness handling,
-evaluation, final coverage, benchmarks and hosted CI qualification are still pending.
+This is an implementation checkpoint. Final held-out evaluation, coverage,
+benchmarks and hosted CI qualification are still pending.
 
 ### Phase 7B invalidation API
 
@@ -2731,6 +2731,64 @@ $body = @{scope='tenant'; reason='source updated'} | ConvertTo-Json
 Invoke-RestMethod "$env:BASE/v1/cache/invalidate" -Method Post `
   -Headers @{Authorization="Bearer $env:TENANT_KEY"} -ContentType 'application/json' -Body $body
 ```
+
+### Phase 7B freshness and TTL policy
+
+The startup-loaded English rules in `app/services/data/freshness_v1.json` classify
+the request before either cache lookup or storage. The version is persisted with
+every entry. Code spans and contextual homonyms (electrical current, SQL's latest
+row) are excluded from temporal cues. Live-data words and explicit now/today cues
+are volatile; current/latest/recent and relative periods are semi-volatile. Nearby
+years within `CACHE_FRESHNESS_YEAR_WINDOW=1` of the UTC year are semi-volatile,
+except explicit historical, fictional, code or dataset contexts.
+
+| Tenant policy | Volatile | Semi-volatile | Stable |
+| --- | --- | --- | --- |
+| `standard` (default) | Skip lookup/store | TTL at most 3600s | Tenant/default TTL |
+| `strict` | Skip lookup/store | Skip lookup/store | Tenant/default TTL |
+| `off` (unsafe) | Tenant/default TTL | Tenant/default TTL | Tenant/default TTL |
+
+Stable TTL starts from tenant `ttl` or `CACHE_DEFAULT_TTL_SECONDS` (86400).
+`CACHE_SEMI_VOLATILE_TTL_SECONDS` defaults to 3600. Optional model
+`cache_ttl_seconds`, tenant `cache_max_ttl_seconds` and global
+`CACHE_MAX_TTL_SECONDS` (31536000) cap the result. Each stored TTL receives uniform
+±10% jitter, rounded down to an integer, with a one-second minimum. Hard ceilings
+apply after jitter, so jitter is clipped at those ceilings. The request header
+`X-Gateway-Cache-TTL` is another hard ceiling and only shortens TTL; invalid or
+non-positive values are ignored. Lookup also enforces the incoming request's TTL
+against entry age, so a shorter header cannot serve an older cached response.
+
+Incoming requests are classified using the current lexicon even when an old entry
+exists. Redis values and semantic rows store freshness class, lexicon version and
+TTL used. `request_logs.cache_skip_reason` records `freshness_volatile` or
+`freshness_strict`. `/admin/cache/freshness/stats` and `/admin/cache/stats` include
+process-local counts by class/policy, skipped fractions and classifier timings.
+Counterfactual hit-rate impact is null in online stats: skipped prompts do not
+perform Redis probes. The paired mixed benchmark measures that impact separately.
+
+`backend/eval/freshness_prompts.jsonl` contains 300 original deterministic synthetic
+prompts in 20 template groups, including 100 code/homonym/history cases. Splits by
+group contain 150 train, 60 dev and 90 held-out prompts (50/20/30 percent). The
+tuning loader refuses the held-out split. The train/dev classifier checks pass;
+held-out predictions remain unevaluated at this checkpoint. These small, correlated
+synthetic samples do not establish production accuracy. Regenerate and check in
+either bash or PowerShell:
+
+```sh
+uv run --directory backend --frozen python scripts/generate_freshness_prompts.py
+uv run --directory backend --frozen pytest tests/test_freshness.py --no-cov
+```
+
+Limitations: English-oriented heuristics favor skipping volatile prompts, including
+some educational prompts with live-data words. Classification examines requests
+only; an answer can introduce time-sensitive facts absent from the prompt.
+`off` permits stale data. Generation `entries_removed` is null because old entries
+are unreachable without scanning; request deletion counts are best effort.
+
+Deferred to later phases: routing (8), evaluation engine and cascading (9),
+observability (10), dashboard (11), and system benchmarking (12). Semantic match
+quality remains closed at Phase 7A. Stale-while-revalidate, refresh-ahead, warming,
+webhooks, invalidation UI, PII scrubbing and multilingual freshness are out of scope.
 
 Migration `0008` adds durable cache generations, invalidation audit records, entry
 freshness metadata, and tenant freshness/self-service controls. Existing semantic

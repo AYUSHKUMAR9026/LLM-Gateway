@@ -1,0 +1,30 @@
+{
+  "version": "freshness-en-v1",
+  "code": "```[\\s\\S]*?```|`[^`]*`",
+  "non_temporal": [
+    "\\b(?:electric(?:al)?|alternating|direct|ocean|water) current\\b",
+    "\\bcurrent (?:variable|pointer|index|row|node|directory|thread|account|assets|liabilities|density|flow)\\b",
+    "\\blatest (?:row|record|timestamp|entry|value|element|date)\\b",
+    "\\b(?:column|field|variable|identifier|function|word|token|literal|label) (?:named |called )?[\"']?(?:now|today|current|latest)[\"']?\\b",
+    "\\b(?:now|today|current|latest) (?:column|field|variable|identifier|function|word|token|literal|label)\\b",
+    "\\bdate column\\b"
+  ],
+  "volatile": [
+    "\\b(?:today|tonight|now)\\b",
+    "\\b(?:right now|currently happening|this morning|at the moment|as of today)\\b",
+    "\\b(?:weather|forecast|traffic|news|headlines|availability)\\b",
+    "\\b(?:stock|share|crypto(?:currency)?|bitcoin|ethereum) (?:prices?|quotes?|rates?|values?)\\b",
+    "\\b(?:exchange|currency|forex) rates?\\b",
+    "\\b(?:live|real[- ]time) (?:data|scores?|results?|prices?|updates?)\\b",
+    "\\b(?:scores?|results?) (?:of|for|in) (?:the |a )?(?:game|match|race|election)\\b",
+    "\\b(?:in stock|out of stock|available seats?|flight status|train status)\\b"
+  ],
+  "semi_volatile": [
+    "\\b(?:latest|current|recent|newest|upcoming|trending)\\b",
+    "\\bthis (?:week|month|year|quarter|season)\\b",
+    "\\b(?:last|next|past) (?:few |\\d+ )?(?:hours?|days?|weeks?|months?|years?|quarters?|seasons?)\\b",
+    "\\b(?:yesterday|tomorrow|recently|soon)\\b"
+  ],
+  "year": "\\b(?:19|20|21)\\d{2}\\b",
+  "historical": "\\b(?:history|historical|historically|archive|archived|born|died|war|invention|invented|published|novel|poem|fiction|fictional|story|sample|example|literal|dataset|column|sql)\\b"
+}

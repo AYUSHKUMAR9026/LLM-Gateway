@@ -1,0 +1,300 @@
+{"group_id": "fresh-00", "id": "fresh-00-volatile-0", "label": "volatile", "prompt": "What is the weather in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-volatile-1", "label": "volatile", "prompt": "What is the weather in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-volatile-2", "label": "volatile", "prompt": "What is the weather in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-volatile-3", "label": "volatile", "prompt": "What is the weather in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-volatile-4", "label": "volatile", "prompt": "What is the weather in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-semi_volatile-0", "label": "semi_volatile", "prompt": "What are the latest books about London?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-semi_volatile-1", "label": "semi_volatile", "prompt": "What are the latest books about Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-semi_volatile-2", "label": "semi_volatile", "prompt": "What are the latest books about Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-semi_volatile-3", "label": "semi_volatile", "prompt": "What are the latest books about Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-semi_volatile-4", "label": "semi_volatile", "prompt": "What are the latest books about Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-00", "id": "fresh-00-stable-0", "label": "stable", "prompt": "Explain electrical current to a student in London.", "split": "train", "tricky": true}
+{"group_id": "fresh-00", "id": "fresh-00-stable-1", "label": "stable", "prompt": "Explain electrical current to a student in Delhi.", "split": "train", "tricky": true}
+{"group_id": "fresh-00", "id": "fresh-00-stable-2", "label": "stable", "prompt": "Explain electrical current to a student in Lima.", "split": "train", "tricky": true}
+{"group_id": "fresh-00", "id": "fresh-00-stable-3", "label": "stable", "prompt": "Explain electrical current to a student in Oslo.", "split": "train", "tricky": true}
+{"group_id": "fresh-00", "id": "fresh-00-stable-4", "label": "stable", "prompt": "Explain electrical current to a student in Paris.", "split": "train", "tricky": true}
+{"group_id": "fresh-01", "id": "fresh-01-volatile-0", "label": "volatile", "prompt": "Show stock prices for the London exchange.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-volatile-1", "label": "volatile", "prompt": "Show stock prices for the Delhi exchange.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-volatile-2", "label": "volatile", "prompt": "Show stock prices for the Lima exchange.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-volatile-3", "label": "volatile", "prompt": "Show stock prices for the Oslo exchange.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-volatile-4", "label": "volatile", "prompt": "Show stock prices for the Paris exchange.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-semi_volatile-0", "label": "semi_volatile", "prompt": "Describe current museums in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-semi_volatile-1", "label": "semi_volatile", "prompt": "Describe current museums in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-semi_volatile-2", "label": "semi_volatile", "prompt": "Describe current museums in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-semi_volatile-3", "label": "semi_volatile", "prompt": "Describe current museums in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-semi_volatile-4", "label": "semi_volatile", "prompt": "Describe current museums in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-01", "id": "fresh-01-stable-0", "label": "stable", "prompt": "Explain alternating current for a London engineering course.", "split": "train", "tricky": true}
+{"group_id": "fresh-01", "id": "fresh-01-stable-1", "label": "stable", "prompt": "Explain alternating current for a Delhi engineering course.", "split": "train", "tricky": true}
+{"group_id": "fresh-01", "id": "fresh-01-stable-2", "label": "stable", "prompt": "Explain alternating current for a Lima engineering course.", "split": "train", "tricky": true}
+{"group_id": "fresh-01", "id": "fresh-01-stable-3", "label": "stable", "prompt": "Explain alternating current for a Oslo engineering course.", "split": "train", "tricky": true}
+{"group_id": "fresh-01", "id": "fresh-01-stable-4", "label": "stable", "prompt": "Explain alternating current for a Paris engineering course.", "split": "train", "tricky": true}
+{"group_id": "fresh-02", "id": "fresh-02-volatile-0", "label": "volatile", "prompt": "Give the exchange rate for a visitor to London.", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-volatile-1", "label": "volatile", "prompt": "Give the exchange rate for a visitor to Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-volatile-2", "label": "volatile", "prompt": "Give the exchange rate for a visitor to Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-volatile-3", "label": "volatile", "prompt": "Give the exchange rate for a visitor to Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-volatile-4", "label": "volatile", "prompt": "Give the exchange rate for a visitor to Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-semi_volatile-0", "label": "semi_volatile", "prompt": "What are recent research topics in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-semi_volatile-1", "label": "semi_volatile", "prompt": "What are recent research topics in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-semi_volatile-2", "label": "semi_volatile", "prompt": "What are recent research topics in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-semi_volatile-3", "label": "semi_volatile", "prompt": "What are recent research topics in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-semi_volatile-4", "label": "semi_volatile", "prompt": "What are recent research topics in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-02", "id": "fresh-02-stable-0", "label": "stable", "prompt": "Sort the latest row from a SQL table called London.", "split": "train", "tricky": true}
+{"group_id": "fresh-02", "id": "fresh-02-stable-1", "label": "stable", "prompt": "Sort the latest row from a SQL table called Delhi.", "split": "train", "tricky": true}
+{"group_id": "fresh-02", "id": "fresh-02-stable-2", "label": "stable", "prompt": "Sort the latest row from a SQL table called Lima.", "split": "train", "tricky": true}
+{"group_id": "fresh-02", "id": "fresh-02-stable-3", "label": "stable", "prompt": "Sort the latest row from a SQL table called Oslo.", "split": "train", "tricky": true}
+{"group_id": "fresh-02", "id": "fresh-02-stable-4", "label": "stable", "prompt": "Sort the latest row from a SQL table called Paris.", "split": "train", "tricky": true}
+{"group_id": "fresh-03", "id": "fresh-03-volatile-0", "label": "volatile", "prompt": "What is happening today in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-volatile-1", "label": "volatile", "prompt": "What is happening today in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-volatile-2", "label": "volatile", "prompt": "What is happening today in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-volatile-3", "label": "volatile", "prompt": "What is happening today in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-volatile-4", "label": "volatile", "prompt": "What is happening today in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-semi_volatile-0", "label": "semi_volatile", "prompt": "List upcoming festivals in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-semi_volatile-1", "label": "semi_volatile", "prompt": "List upcoming festivals in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-semi_volatile-2", "label": "semi_volatile", "prompt": "List upcoming festivals in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-semi_volatile-3", "label": "semi_volatile", "prompt": "List upcoming festivals in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-semi_volatile-4", "label": "semi_volatile", "prompt": "List upcoming festivals in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-03", "id": "fresh-03-stable-0", "label": "stable", "prompt": "Create a date column in SQL for the London table.", "split": "train", "tricky": true}
+{"group_id": "fresh-03", "id": "fresh-03-stable-1", "label": "stable", "prompt": "Create a date column in SQL for the Delhi table.", "split": "train", "tricky": true}
+{"group_id": "fresh-03", "id": "fresh-03-stable-2", "label": "stable", "prompt": "Create a date column in SQL for the Lima table.", "split": "train", "tricky": true}
+{"group_id": "fresh-03", "id": "fresh-03-stable-3", "label": "stable", "prompt": "Create a date column in SQL for the Oslo table.", "split": "train", "tricky": true}
+{"group_id": "fresh-03", "id": "fresh-03-stable-4", "label": "stable", "prompt": "Create a date column in SQL for the Paris table.", "split": "train", "tricky": true}
+{"group_id": "fresh-04", "id": "fresh-04-volatile-0", "label": "volatile", "prompt": "Show traffic around London.", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-volatile-1", "label": "volatile", "prompt": "Show traffic around Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-volatile-2", "label": "volatile", "prompt": "Show traffic around Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-volatile-3", "label": "volatile", "prompt": "Show traffic around Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-volatile-4", "label": "volatile", "prompt": "Show traffic around Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-semi_volatile-0", "label": "semi_volatile", "prompt": "What is trending in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-semi_volatile-1", "label": "semi_volatile", "prompt": "What is trending in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-semi_volatile-2", "label": "semi_volatile", "prompt": "What is trending in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-semi_volatile-3", "label": "semi_volatile", "prompt": "What is trending in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-semi_volatile-4", "label": "semi_volatile", "prompt": "What is trending in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-04", "id": "fresh-04-stable-0", "label": "stable", "prompt": "Explain this code: `now = 3` in the London module.", "split": "train", "tricky": true}
+{"group_id": "fresh-04", "id": "fresh-04-stable-1", "label": "stable", "prompt": "Explain this code: `now = 3` in the Delhi module.", "split": "train", "tricky": true}
+{"group_id": "fresh-04", "id": "fresh-04-stable-2", "label": "stable", "prompt": "Explain this code: `now = 3` in the Lima module.", "split": "train", "tricky": true}
+{"group_id": "fresh-04", "id": "fresh-04-stable-3", "label": "stable", "prompt": "Explain this code: `now = 3` in the Oslo module.", "split": "train", "tricky": true}
+{"group_id": "fresh-04", "id": "fresh-04-stable-4", "label": "stable", "prompt": "Explain this code: `now = 3` in the Paris module.", "split": "train", "tricky": true}
+{"group_id": "fresh-05", "id": "fresh-05-volatile-0", "label": "volatile", "prompt": "Find hotel availability in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-volatile-1", "label": "volatile", "prompt": "Find hotel availability in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-volatile-2", "label": "volatile", "prompt": "Find hotel availability in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-volatile-3", "label": "volatile", "prompt": "Find hotel availability in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-volatile-4", "label": "volatile", "prompt": "Find hotel availability in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-semi_volatile-0", "label": "semi_volatile", "prompt": "Describe this week's lectures in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-semi_volatile-1", "label": "semi_volatile", "prompt": "Describe this week's lectures in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-semi_volatile-2", "label": "semi_volatile", "prompt": "Describe this week's lectures in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-semi_volatile-3", "label": "semi_volatile", "prompt": "Describe this week's lectures in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-semi_volatile-4", "label": "semi_volatile", "prompt": "Describe this week's lectures in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-05", "id": "fresh-05-stable-0", "label": "stable", "prompt": "What does `print('today')` do in London's exercise?", "split": "train", "tricky": true}
+{"group_id": "fresh-05", "id": "fresh-05-stable-1", "label": "stable", "prompt": "What does `print('today')` do in Delhi's exercise?", "split": "train", "tricky": true}
+{"group_id": "fresh-05", "id": "fresh-05-stable-2", "label": "stable", "prompt": "What does `print('today')` do in Lima's exercise?", "split": "train", "tricky": true}
+{"group_id": "fresh-05", "id": "fresh-05-stable-3", "label": "stable", "prompt": "What does `print('today')` do in Oslo's exercise?", "split": "train", "tricky": true}
+{"group_id": "fresh-05", "id": "fresh-05-stable-4", "label": "stable", "prompt": "What does `print('today')` do in Paris's exercise?", "split": "train", "tricky": true}
+{"group_id": "fresh-06", "id": "fresh-06-volatile-0", "label": "volatile", "prompt": "What are the headlines in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-volatile-1", "label": "volatile", "prompt": "What are the headlines in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-volatile-2", "label": "volatile", "prompt": "What are the headlines in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-volatile-3", "label": "volatile", "prompt": "What are the headlines in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-volatile-4", "label": "volatile", "prompt": "What are the headlines in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-semi_volatile-0", "label": "semi_volatile", "prompt": "Find exhibitions this month in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-semi_volatile-1", "label": "semi_volatile", "prompt": "Find exhibitions this month in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-semi_volatile-2", "label": "semi_volatile", "prompt": "Find exhibitions this month in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-semi_volatile-3", "label": "semi_volatile", "prompt": "Find exhibitions this month in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-semi_volatile-4", "label": "semi_volatile", "prompt": "Find exhibitions this month in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-06", "id": "fresh-06-stable-0", "label": "stable", "prompt": "Describe the history of London in 2026.", "split": "train", "tricky": true}
+{"group_id": "fresh-06", "id": "fresh-06-stable-1", "label": "stable", "prompt": "Describe the history of Delhi in 2026.", "split": "train", "tricky": true}
+{"group_id": "fresh-06", "id": "fresh-06-stable-2", "label": "stable", "prompt": "Describe the history of Lima in 2026.", "split": "train", "tricky": true}
+{"group_id": "fresh-06", "id": "fresh-06-stable-3", "label": "stable", "prompt": "Describe the history of Oslo in 2026.", "split": "train", "tricky": true}
+{"group_id": "fresh-06", "id": "fresh-06-stable-4", "label": "stable", "prompt": "Describe the history of Paris in 2026.", "split": "train", "tricky": true}
+{"group_id": "fresh-07", "id": "fresh-07-volatile-0", "label": "volatile", "prompt": "What should I visit tonight in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-volatile-1", "label": "volatile", "prompt": "What should I visit tonight in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-volatile-2", "label": "volatile", "prompt": "What should I visit tonight in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-volatile-3", "label": "volatile", "prompt": "What should I visit tonight in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-volatile-4", "label": "volatile", "prompt": "What should I visit tonight in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-semi_volatile-0", "label": "semi_volatile", "prompt": "Which films are newest in London?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-semi_volatile-1", "label": "semi_volatile", "prompt": "Which films are newest in Delhi?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-semi_volatile-2", "label": "semi_volatile", "prompt": "Which films are newest in Lima?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-semi_volatile-3", "label": "semi_volatile", "prompt": "Which films are newest in Oslo?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-semi_volatile-4", "label": "semi_volatile", "prompt": "Which films are newest in Paris?", "split": "train", "tricky": false}
+{"group_id": "fresh-07", "id": "fresh-07-stable-0", "label": "stable", "prompt": "Explain ocean current patterns near London.", "split": "train", "tricky": true}
+{"group_id": "fresh-07", "id": "fresh-07-stable-1", "label": "stable", "prompt": "Explain ocean current patterns near Delhi.", "split": "train", "tricky": true}
+{"group_id": "fresh-07", "id": "fresh-07-stable-2", "label": "stable", "prompt": "Explain ocean current patterns near Lima.", "split": "train", "tricky": true}
+{"group_id": "fresh-07", "id": "fresh-07-stable-3", "label": "stable", "prompt": "Explain ocean current patterns near Oslo.", "split": "train", "tricky": true}
+{"group_id": "fresh-07", "id": "fresh-07-stable-4", "label": "stable", "prompt": "Explain ocean current patterns near Paris.", "split": "train", "tricky": true}
+{"group_id": "fresh-08", "id": "fresh-08-volatile-0", "label": "volatile", "prompt": "Show live scores for London teams.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-volatile-1", "label": "volatile", "prompt": "Show live scores for Delhi teams.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-volatile-2", "label": "volatile", "prompt": "Show live scores for Lima teams.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-volatile-3", "label": "volatile", "prompt": "Show live scores for Oslo teams.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-volatile-4", "label": "volatile", "prompt": "Show live scores for Paris teams.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-semi_volatile-0", "label": "semi_volatile", "prompt": "Describe London's next month of events.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-semi_volatile-1", "label": "semi_volatile", "prompt": "Describe Delhi's next month of events.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-semi_volatile-2", "label": "semi_volatile", "prompt": "Describe Lima's next month of events.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-semi_volatile-3", "label": "semi_volatile", "prompt": "Describe Oslo's next month of events.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-semi_volatile-4", "label": "semi_volatile", "prompt": "Describe Paris's next month of events.", "split": "train", "tricky": false}
+{"group_id": "fresh-08", "id": "fresh-08-stable-0", "label": "stable", "prompt": "What is a current pointer in a linked list named London?", "split": "train", "tricky": true}
+{"group_id": "fresh-08", "id": "fresh-08-stable-1", "label": "stable", "prompt": "What is a current pointer in a linked list named Delhi?", "split": "train", "tricky": true}
+{"group_id": "fresh-08", "id": "fresh-08-stable-2", "label": "stable", "prompt": "What is a current pointer in a linked list named Lima?", "split": "train", "tricky": true}
+{"group_id": "fresh-08", "id": "fresh-08-stable-3", "label": "stable", "prompt": "What is a current pointer in a linked list named Oslo?", "split": "train", "tricky": true}
+{"group_id": "fresh-08", "id": "fresh-08-stable-4", "label": "stable", "prompt": "What is a current pointer in a linked list named Paris?", "split": "train", "tricky": true}
+{"group_id": "fresh-09", "id": "fresh-09-volatile-0", "label": "volatile", "prompt": "Give crypto prices for someone in London.", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-volatile-1", "label": "volatile", "prompt": "Give crypto prices for someone in Delhi.", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-volatile-2", "label": "volatile", "prompt": "Give crypto prices for someone in Lima.", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-volatile-3", "label": "volatile", "prompt": "Give crypto prices for someone in Oslo.", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-volatile-4", "label": "volatile", "prompt": "Give crypto prices for someone in Paris.", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-semi_volatile-0", "label": "semi_volatile", "prompt": "Who won London's awards last year?", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-semi_volatile-1", "label": "semi_volatile", "prompt": "Who won Delhi's awards last year?", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-semi_volatile-2", "label": "semi_volatile", "prompt": "Who won Lima's awards last year?", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-semi_volatile-3", "label": "semi_volatile", "prompt": "Who won Oslo's awards last year?", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-semi_volatile-4", "label": "semi_volatile", "prompt": "Who won Paris's awards last year?", "split": "train", "tricky": false}
+{"group_id": "fresh-09", "id": "fresh-09-stable-0", "label": "stable", "prompt": "How do I select the latest timestamp in a table called London?", "split": "train", "tricky": true}
+{"group_id": "fresh-09", "id": "fresh-09-stable-1", "label": "stable", "prompt": "How do I select the latest timestamp in a table called Delhi?", "split": "train", "tricky": true}
+{"group_id": "fresh-09", "id": "fresh-09-stable-2", "label": "stable", "prompt": "How do I select the latest timestamp in a table called Lima?", "split": "train", "tricky": true}
+{"group_id": "fresh-09", "id": "fresh-09-stable-3", "label": "stable", "prompt": "How do I select the latest timestamp in a table called Oslo?", "split": "train", "tricky": true}
+{"group_id": "fresh-09", "id": "fresh-09-stable-4", "label": "stable", "prompt": "How do I select the latest timestamp in a table called Paris?", "split": "train", "tricky": true}
+{"group_id": "fresh-10", "id": "fresh-10-volatile-0", "label": "volatile", "prompt": "What is currently happening in London?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-volatile-1", "label": "volatile", "prompt": "What is currently happening in Delhi?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-volatile-2", "label": "volatile", "prompt": "What is currently happening in Lima?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-volatile-3", "label": "volatile", "prompt": "What is currently happening in Oslo?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-volatile-4", "label": "volatile", "prompt": "What is currently happening in Paris?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-semi_volatile-0", "label": "semi_volatile", "prompt": "What is the latest version of London's software?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-semi_volatile-1", "label": "semi_volatile", "prompt": "What is the latest version of Delhi's software?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-semi_volatile-2", "label": "semi_volatile", "prompt": "What is the latest version of Lima's software?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-semi_volatile-3", "label": "semi_volatile", "prompt": "What is the latest version of Oslo's software?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-semi_volatile-4", "label": "semi_volatile", "prompt": "What is the latest version of Paris's software?", "split": "dev", "tricky": false}
+{"group_id": "fresh-10", "id": "fresh-10-stable-0", "label": "stable", "prompt": "Explain direct current in the London classroom.", "split": "dev", "tricky": true}
+{"group_id": "fresh-10", "id": "fresh-10-stable-1", "label": "stable", "prompt": "Explain direct current in the Delhi classroom.", "split": "dev", "tricky": true}
+{"group_id": "fresh-10", "id": "fresh-10-stable-2", "label": "stable", "prompt": "Explain direct current in the Lima classroom.", "split": "dev", "tricky": true}
+{"group_id": "fresh-10", "id": "fresh-10-stable-3", "label": "stable", "prompt": "Explain direct current in the Oslo classroom.", "split": "dev", "tricky": true}
+{"group_id": "fresh-10", "id": "fresh-10-stable-4", "label": "stable", "prompt": "Explain direct current in the Paris classroom.", "split": "dev", "tricky": true}
+{"group_id": "fresh-11", "id": "fresh-11-volatile-0", "label": "volatile", "prompt": "What events are on right now in London?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-volatile-1", "label": "volatile", "prompt": "What events are on right now in Delhi?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-volatile-2", "label": "volatile", "prompt": "What events are on right now in Lima?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-volatile-3", "label": "volatile", "prompt": "What events are on right now in Oslo?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-volatile-4", "label": "volatile", "prompt": "What events are on right now in Paris?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-semi_volatile-0", "label": "semi_volatile", "prompt": "Who is the current director of London's museum?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-semi_volatile-1", "label": "semi_volatile", "prompt": "Who is the current director of Delhi's museum?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-semi_volatile-2", "label": "semi_volatile", "prompt": "Who is the current director of Lima's museum?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-semi_volatile-3", "label": "semi_volatile", "prompt": "Who is the current director of Oslo's museum?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-semi_volatile-4", "label": "semi_volatile", "prompt": "Who is the current director of Paris's museum?", "split": "dev", "tricky": false}
+{"group_id": "fresh-11", "id": "fresh-11-stable-0", "label": "stable", "prompt": "Get the latest record from table London using SQL.", "split": "dev", "tricky": true}
+{"group_id": "fresh-11", "id": "fresh-11-stable-1", "label": "stable", "prompt": "Get the latest record from table Delhi using SQL.", "split": "dev", "tricky": true}
+{"group_id": "fresh-11", "id": "fresh-11-stable-2", "label": "stable", "prompt": "Get the latest record from table Lima using SQL.", "split": "dev", "tricky": true}
+{"group_id": "fresh-11", "id": "fresh-11-stable-3", "label": "stable", "prompt": "Get the latest record from table Oslo using SQL.", "split": "dev", "tricky": true}
+{"group_id": "fresh-11", "id": "fresh-11-stable-4", "label": "stable", "prompt": "Get the latest record from table Paris using SQL.", "split": "dev", "tricky": true}
+{"group_id": "fresh-12", "id": "fresh-12-volatile-0", "label": "volatile", "prompt": "What is the flight status for London?", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-volatile-1", "label": "volatile", "prompt": "What is the flight status for Delhi?", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-volatile-2", "label": "volatile", "prompt": "What is the flight status for Lima?", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-volatile-3", "label": "volatile", "prompt": "What is the flight status for Oslo?", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-volatile-4", "label": "volatile", "prompt": "What is the flight status for Paris?", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-semi_volatile-0", "label": "semi_volatile", "prompt": "Describe London's calendar this year.", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-semi_volatile-1", "label": "semi_volatile", "prompt": "Describe Delhi's calendar this year.", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-semi_volatile-2", "label": "semi_volatile", "prompt": "Describe Lima's calendar this year.", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-semi_volatile-3", "label": "semi_volatile", "prompt": "Describe Oslo's calendar this year.", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-semi_volatile-4", "label": "semi_volatile", "prompt": "Describe Paris's calendar this year.", "split": "dev", "tricky": false}
+{"group_id": "fresh-12", "id": "fresh-12-stable-0", "label": "stable", "prompt": "Write a fictional story set in London in 2027.", "split": "dev", "tricky": true}
+{"group_id": "fresh-12", "id": "fresh-12-stable-1", "label": "stable", "prompt": "Write a fictional story set in Delhi in 2027.", "split": "dev", "tricky": true}
+{"group_id": "fresh-12", "id": "fresh-12-stable-2", "label": "stable", "prompt": "Write a fictional story set in Lima in 2027.", "split": "dev", "tricky": true}
+{"group_id": "fresh-12", "id": "fresh-12-stable-3", "label": "stable", "prompt": "Write a fictional story set in Oslo in 2027.", "split": "dev", "tricky": true}
+{"group_id": "fresh-12", "id": "fresh-12-stable-4", "label": "stable", "prompt": "Write a fictional story set in Paris in 2027.", "split": "dev", "tricky": true}
+{"group_id": "fresh-13", "id": "fresh-13-volatile-0", "label": "volatile", "prompt": "Find news about London.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-volatile-1", "label": "volatile", "prompt": "Find news about Delhi.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-volatile-2", "label": "volatile", "prompt": "Find news about Lima.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-volatile-3", "label": "volatile", "prompt": "Find news about Oslo.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-volatile-4", "label": "volatile", "prompt": "Find news about Paris.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-semi_volatile-0", "label": "semi_volatile", "prompt": "Summarize London's recent university publications.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-semi_volatile-1", "label": "semi_volatile", "prompt": "Summarize Delhi's recent university publications.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-semi_volatile-2", "label": "semi_volatile", "prompt": "Summarize Lima's recent university publications.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-semi_volatile-3", "label": "semi_volatile", "prompt": "Summarize Oslo's recent university publications.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-semi_volatile-4", "label": "semi_volatile", "prompt": "Summarize Paris's recent university publications.", "split": "dev", "tricky": false}
+{"group_id": "fresh-13", "id": "fresh-13-stable-0", "label": "stable", "prompt": "In London's code, explain the current variable.", "split": "dev", "tricky": true}
+{"group_id": "fresh-13", "id": "fresh-13-stable-1", "label": "stable", "prompt": "In Delhi's code, explain the current variable.", "split": "dev", "tricky": true}
+{"group_id": "fresh-13", "id": "fresh-13-stable-2", "label": "stable", "prompt": "In Lima's code, explain the current variable.", "split": "dev", "tricky": true}
+{"group_id": "fresh-13", "id": "fresh-13-stable-3", "label": "stable", "prompt": "In Oslo's code, explain the current variable.", "split": "dev", "tricky": true}
+{"group_id": "fresh-13", "id": "fresh-13-stable-4", "label": "stable", "prompt": "In Paris's code, explain the current variable.", "split": "dev", "tricky": true}
+{"group_id": "fresh-14", "id": "fresh-14-volatile-0", "label": "volatile", "prompt": "Show weather forecast for London.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-volatile-1", "label": "volatile", "prompt": "Show weather forecast for Delhi.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-volatile-2", "label": "volatile", "prompt": "Show weather forecast for Lima.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-volatile-3", "label": "volatile", "prompt": "Show weather forecast for Oslo.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-volatile-4", "label": "volatile", "prompt": "Show weather forecast for Paris.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-semi_volatile-0", "label": "semi_volatile", "prompt": "List last week's books sold in London.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-semi_volatile-1", "label": "semi_volatile", "prompt": "List last week's books sold in Delhi.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-semi_volatile-2", "label": "semi_volatile", "prompt": "List last week's books sold in Lima.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-semi_volatile-3", "label": "semi_volatile", "prompt": "List last week's books sold in Oslo.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-semi_volatile-4", "label": "semi_volatile", "prompt": "List last week's books sold in Paris.", "split": "test", "tricky": false}
+{"group_id": "fresh-14", "id": "fresh-14-stable-0", "label": "stable", "prompt": "Explain SQL's latest value selection for table London.", "split": "test", "tricky": true}
+{"group_id": "fresh-14", "id": "fresh-14-stable-1", "label": "stable", "prompt": "Explain SQL's latest value selection for table Delhi.", "split": "test", "tricky": true}
+{"group_id": "fresh-14", "id": "fresh-14-stable-2", "label": "stable", "prompt": "Explain SQL's latest value selection for table Lima.", "split": "test", "tricky": true}
+{"group_id": "fresh-14", "id": "fresh-14-stable-3", "label": "stable", "prompt": "Explain SQL's latest value selection for table Oslo.", "split": "test", "tricky": true}
+{"group_id": "fresh-14", "id": "fresh-14-stable-4", "label": "stable", "prompt": "Explain SQL's latest value selection for table Paris.", "split": "test", "tricky": true}
+{"group_id": "fresh-15", "id": "fresh-15-volatile-0", "label": "volatile", "prompt": "Are there available seats on the London train?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-volatile-1", "label": "volatile", "prompt": "Are there available seats on the Delhi train?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-volatile-2", "label": "volatile", "prompt": "Are there available seats on the Lima train?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-volatile-3", "label": "volatile", "prompt": "Are there available seats on the Oslo train?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-volatile-4", "label": "volatile", "prompt": "Are there available seats on the Paris train?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-semi_volatile-0", "label": "semi_volatile", "prompt": "What are London's upcoming concerts?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-semi_volatile-1", "label": "semi_volatile", "prompt": "What are Delhi's upcoming concerts?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-semi_volatile-2", "label": "semi_volatile", "prompt": "What are Lima's upcoming concerts?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-semi_volatile-3", "label": "semi_volatile", "prompt": "What are Oslo's upcoming concerts?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-semi_volatile-4", "label": "semi_volatile", "prompt": "What are Paris's upcoming concerts?", "split": "test", "tricky": false}
+{"group_id": "fresh-15", "id": "fresh-15-stable-0", "label": "stable", "prompt": "Explain this fenced code from London: ```python\nnow = 'today'\n```", "split": "test", "tricky": true}
+{"group_id": "fresh-15", "id": "fresh-15-stable-1", "label": "stable", "prompt": "Explain this fenced code from Delhi: ```python\nnow = 'today'\n```", "split": "test", "tricky": true}
+{"group_id": "fresh-15", "id": "fresh-15-stable-2", "label": "stable", "prompt": "Explain this fenced code from Lima: ```python\nnow = 'today'\n```", "split": "test", "tricky": true}
+{"group_id": "fresh-15", "id": "fresh-15-stable-3", "label": "stable", "prompt": "Explain this fenced code from Oslo: ```python\nnow = 'today'\n```", "split": "test", "tricky": true}
+{"group_id": "fresh-15", "id": "fresh-15-stable-4", "label": "stable", "prompt": "Explain this fenced code from Paris: ```python\nnow = 'today'\n```", "split": "test", "tricky": true}
+{"group_id": "fresh-16", "id": "fresh-16-volatile-0", "label": "volatile", "prompt": "What is London's currency rate at the moment?", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-volatile-1", "label": "volatile", "prompt": "What is Delhi's currency rate at the moment?", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-volatile-2", "label": "volatile", "prompt": "What is Lima's currency rate at the moment?", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-volatile-3", "label": "volatile", "prompt": "What is Oslo's currency rate at the moment?", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-volatile-4", "label": "volatile", "prompt": "What is Paris's currency rate at the moment?", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-semi_volatile-0", "label": "semi_volatile", "prompt": "Describe the newest restaurants in London.", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-semi_volatile-1", "label": "semi_volatile", "prompt": "Describe the newest restaurants in Delhi.", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-semi_volatile-2", "label": "semi_volatile", "prompt": "Describe the newest restaurants in Lima.", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-semi_volatile-3", "label": "semi_volatile", "prompt": "Describe the newest restaurants in Oslo.", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-semi_volatile-4", "label": "semi_volatile", "prompt": "Describe the newest restaurants in Paris.", "split": "test", "tricky": false}
+{"group_id": "fresh-16", "id": "fresh-16-stable-0", "label": "stable", "prompt": "What is a current node in a tree for London's class?", "split": "test", "tricky": true}
+{"group_id": "fresh-16", "id": "fresh-16-stable-1", "label": "stable", "prompt": "What is a current node in a tree for Delhi's class?", "split": "test", "tricky": true}
+{"group_id": "fresh-16", "id": "fresh-16-stable-2", "label": "stable", "prompt": "What is a current node in a tree for Lima's class?", "split": "test", "tricky": true}
+{"group_id": "fresh-16", "id": "fresh-16-stable-3", "label": "stable", "prompt": "What is a current node in a tree for Oslo's class?", "split": "test", "tricky": true}
+{"group_id": "fresh-16", "id": "fresh-16-stable-4", "label": "stable", "prompt": "What is a current node in a tree for Paris's class?", "split": "test", "tricky": true}
+{"group_id": "fresh-17", "id": "fresh-17-volatile-0", "label": "volatile", "prompt": "What happened this morning in London?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-volatile-1", "label": "volatile", "prompt": "What happened this morning in Delhi?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-volatile-2", "label": "volatile", "prompt": "What happened this morning in Lima?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-volatile-3", "label": "volatile", "prompt": "What happened this morning in Oslo?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-volatile-4", "label": "volatile", "prompt": "What happened this morning in Paris?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-semi_volatile-0", "label": "semi_volatile", "prompt": "What is the current mayor of London known for?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-semi_volatile-1", "label": "semi_volatile", "prompt": "What is the current mayor of Delhi known for?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-semi_volatile-2", "label": "semi_volatile", "prompt": "What is the current mayor of Lima known for?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-semi_volatile-3", "label": "semi_volatile", "prompt": "What is the current mayor of Oslo known for?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-semi_volatile-4", "label": "semi_volatile", "prompt": "What is the current mayor of Paris known for?", "split": "test", "tricky": false}
+{"group_id": "fresh-17", "id": "fresh-17-stable-0", "label": "stable", "prompt": "Explain electrical current density for London's students.", "split": "test", "tricky": true}
+{"group_id": "fresh-17", "id": "fresh-17-stable-1", "label": "stable", "prompt": "Explain electrical current density for Delhi's students.", "split": "test", "tricky": true}
+{"group_id": "fresh-17", "id": "fresh-17-stable-2", "label": "stable", "prompt": "Explain electrical current density for Lima's students.", "split": "test", "tricky": true}
+{"group_id": "fresh-17", "id": "fresh-17-stable-3", "label": "stable", "prompt": "Explain electrical current density for Oslo's students.", "split": "test", "tricky": true}
+{"group_id": "fresh-17", "id": "fresh-17-stable-4", "label": "stable", "prompt": "Explain electrical current density for Paris's students.", "split": "test", "tricky": true}
+{"group_id": "fresh-18", "id": "fresh-18-volatile-0", "label": "volatile", "prompt": "Show real-time data for London buses.", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-volatile-1", "label": "volatile", "prompt": "Show real-time data for Delhi buses.", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-volatile-2", "label": "volatile", "prompt": "Show real-time data for Lima buses.", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-volatile-3", "label": "volatile", "prompt": "Show real-time data for Oslo buses.", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-volatile-4", "label": "volatile", "prompt": "Show real-time data for Paris buses.", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-semi_volatile-0", "label": "semi_volatile", "prompt": "Which projects will London start next year?", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-semi_volatile-1", "label": "semi_volatile", "prompt": "Which projects will Delhi start next year?", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-semi_volatile-2", "label": "semi_volatile", "prompt": "Which projects will Lima start next year?", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-semi_volatile-3", "label": "semi_volatile", "prompt": "Which projects will Oslo start next year?", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-semi_volatile-4", "label": "semi_volatile", "prompt": "Which projects will Paris start next year?", "split": "test", "tricky": false}
+{"group_id": "fresh-18", "id": "fresh-18-stable-0", "label": "stable", "prompt": "Parse a dataset with the example year 2025 for London.", "split": "test", "tricky": true}
+{"group_id": "fresh-18", "id": "fresh-18-stable-1", "label": "stable", "prompt": "Parse a dataset with the example year 2025 for Delhi.", "split": "test", "tricky": true}
+{"group_id": "fresh-18", "id": "fresh-18-stable-2", "label": "stable", "prompt": "Parse a dataset with the example year 2025 for Lima.", "split": "test", "tricky": true}
+{"group_id": "fresh-18", "id": "fresh-18-stable-3", "label": "stable", "prompt": "Parse a dataset with the example year 2025 for Oslo.", "split": "test", "tricky": true}
+{"group_id": "fresh-18", "id": "fresh-18-stable-4", "label": "stable", "prompt": "Parse a dataset with the example year 2025 for Paris.", "split": "test", "tricky": true}
+{"group_id": "fresh-19", "id": "fresh-19-volatile-0", "label": "volatile", "prompt": "Give bitcoin prices as of today in London.", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-volatile-1", "label": "volatile", "prompt": "Give bitcoin prices as of today in Delhi.", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-volatile-2", "label": "volatile", "prompt": "Give bitcoin prices as of today in Lima.", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-volatile-3", "label": "volatile", "prompt": "Give bitcoin prices as of today in Oslo.", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-volatile-4", "label": "volatile", "prompt": "Give bitcoin prices as of today in Paris.", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-semi_volatile-0", "label": "semi_volatile", "prompt": "What are the latest developments in London?", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-semi_volatile-1", "label": "semi_volatile", "prompt": "What are the latest developments in Delhi?", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-semi_volatile-2", "label": "semi_volatile", "prompt": "What are the latest developments in Lima?", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-semi_volatile-3", "label": "semi_volatile", "prompt": "What are the latest developments in Oslo?", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-semi_volatile-4", "label": "semi_volatile", "prompt": "What are the latest developments in Paris?", "split": "test", "tricky": false}
+{"group_id": "fresh-19", "id": "fresh-19-stable-0", "label": "stable", "prompt": "Explain the history of London before 2027.", "split": "test", "tricky": true}
+{"group_id": "fresh-19", "id": "fresh-19-stable-1", "label": "stable", "prompt": "Explain the history of Delhi before 2027.", "split": "test", "tricky": true}
+{"group_id": "fresh-19", "id": "fresh-19-stable-2", "label": "stable", "prompt": "Explain the history of Lima before 2027.", "split": "test", "tricky": true}
+{"group_id": "fresh-19", "id": "fresh-19-stable-3", "label": "stable", "prompt": "Explain the history of Oslo before 2027.", "split": "test", "tricky": true}
+{"group_id": "fresh-19", "id": "fresh-19-stable-4", "label": "stable", "prompt": "Explain the history of Paris before 2027.", "split": "test", "tricky": true}

@@ -7,10 +7,10 @@ import time
 import zlib
 from bisect import bisect_left
 from collections import Counter, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
@@ -34,6 +34,7 @@ from app.services.embeddings import (
     FakeEmbedder,
     SentenceTransformerEmbedder,
 )
+from app.services.freshness import FreshnessClass, FreshnessClassifier, skip_reason, ttl_seconds
 from app.services.match_guards import GuardPipeline, supported_language
 from app.services.redis_metrics import RedisMetrics
 from app.services.semantic_guard import SemanticGuard
@@ -65,6 +66,9 @@ class CacheRecord(BaseModel):
     generation_tags: dict[str, int] = {}
     tags: list[str] = []
     cache_version: str = "1"
+    freshness_class: FreshnessClass = "stable"
+    lexicon_version: str = "legacy"
+    ttl_seconds_used: int | None = None
 
     @classmethod
     def from_row(cls, row: CacheEntry) -> "CacheRecord":
@@ -93,6 +97,9 @@ class CacheRecord(BaseModel):
             generation_tags=row.generation_tags,
             tags=row.tags,
             cache_version=row.cache_version,
+            freshness_class=cast(FreshnessClass, row.freshness_class),
+            lexicon_version=row.lexicon_version,
+            ttl_seconds_used=row.ttl_seconds_used,
         )
 
 
@@ -126,6 +133,11 @@ class CacheResult:
     tags: tuple[str, ...] = ()
     cache_version: str = "1"
     tags_valid: bool = True
+    freshness_class: FreshnessClass = "stable"
+    lexicon_version: str = "legacy"
+    ttl_seconds_used: int = 0
+    model_ttl: int | None = None
+    request_ttl: str = ""
 
     @property
     def shadow(self) -> bool:
@@ -196,6 +208,8 @@ class CacheService:
         self._warmed = False
         self.redis = CacheRedis(settings, metrics)
         self.generations = CacheGenerations(sessions, settings)
+        self.freshness = FreshnessClassifier(year_window=settings.cache_freshness_year_window)
+        self.freshness_times: deque[float] = deque(maxlen=4096)
         self.raw_embedder = embedder or (
             FakeEmbedder()
             if settings.cache_embedder == "fake"
@@ -288,11 +302,14 @@ class CacheService:
         *,
         tags_header: str = "",
         cache_version: str = "1",
+        model_ttl: int | None = None,
+        request_ttl: str = "",
     ) -> CacheResult:
         decision = policy(
             request, context.cache_mode, context.cache_scope, model_cache, control, self.settings
         )
         result = CacheResult(request, context, decision)
+        result.model_ttl, result.request_ttl = model_ttl, request_ttl
         result.tags, result.tags_valid = parse_tags(tags_header)
         if not result.tags_valid:
             self.counters["invalid_cache_tags"] += 1
@@ -307,6 +324,13 @@ class CacheService:
             result.status, result.reason = "bypass", "request_bypass"
         elif decision.control == "no-cache":
             result.reason = "request_no_cache"
+        if decision.lookup or decision.store:
+            self.apply_freshness(result)
+            self.counters["freshness:class:" + result.freshness_class] += 1
+            self.counters["freshness:policy:" + context.freshness_policy] += 1
+            if result.reason in ("freshness_volatile", "freshness_strict"):
+                self.counters["freshness:skipped:" + context.freshness_policy] += 1
+            decision = result.policy
         if decision.lookup or decision.store:
             try:
                 result.key, result.fingerprint = keys(
@@ -323,6 +347,62 @@ class CacheService:
                 result.status, result.reason = "skipped", reason
         return result
 
+    def apply_freshness(self, result: CacheResult) -> None:
+        began = time.perf_counter()
+        previous = (result.freshness_class, result.lexicon_version)
+        result.freshness_class = self.freshness.classify(
+            "\n".join(m.text for m in result.request.messages)
+        )
+        self.freshness_times.append((time.perf_counter() - began) * 1_000_000)
+        result.lexicon_version = self.freshness.version
+        reason = skip_reason(result.freshness_class, result.context.freshness_policy)
+        if reason:
+            result.policy = replace(result.policy, lookup=False, store=False, reason=reason)
+            result.status, result.reason = "skipped", reason
+        elif not result.ttl_seconds_used or previous != (
+            result.freshness_class,
+            result.lexicon_version,
+        ):
+            result.ttl_seconds_used = ttl_seconds(
+                result.context,
+                self.settings,
+                result.freshness_class,
+                result.model_ttl,
+                result.request_ttl,
+            )
+
+    def freshness_statistics(self) -> dict[str, Any]:
+        classes = {
+            name: self.counters["freshness:class:" + name]
+            for name in ("stable", "semi_volatile", "volatile")
+        }
+        policies = {
+            name: {
+                "requests": self.counters["freshness:policy:" + name],
+                "skipped": self.counters["freshness:skipped:" + name],
+            }
+            for name in ("off", "standard", "strict")
+        }
+        total = sum(classes.values())
+        skipped = sum(p["skipped"] for p in policies.values())
+        values = sorted(self.freshness_times)
+        return {
+            "classes": classes,
+            "policies": policies,
+            "skipped": skipped,
+            "skipped_fraction": skipped / total if total else 0,
+            "skipped_hit_rate_impact": None,
+            "impact_note": (
+                "Counterfactual hits are not probed on skipped requests; use paired mixed workload."
+            ),
+            "lexicon_version": self.freshness.version,
+            "classifier_us": {
+                "samples": len(values),
+                "p50": values[len(values) // 2] if values else None,
+                "p95": values[min(len(values) - 1, int(len(values) * 0.95))] if values else None,
+            },
+        }
+
     def matches(self, entry: CacheRecord, result: CacheResult, *, exact: bool) -> bool:
         return (
             entry.tenant_id == result.context.tenant_id
@@ -330,6 +410,9 @@ class CacheService:
             and entry.model_alias == result.request.model
             and entry.context_fingerprint == result.fingerprint
             and entry.expires > time.time()
+            and (
+                not result.ttl_seconds_used or time.time() - entry.created < result.ttl_seconds_used
+            )
             and entry.generation_global == result.generations.global_
             and entry.generation_tenant == result.generations.tenant
             and entry.generation_model == result.generations.model
@@ -488,6 +571,10 @@ class CacheService:
     async def lookup(self, result: CacheResult) -> CacheResult:
         if not result.policy.lookup:
             return result
+        if result.lexicon_version != self.freshness.version:
+            self.apply_freshness(result)
+            if not result.policy.lookup:
+                return result
         loop = asyncio.get_running_loop()
         started = loop.time()
         sample_start = time.perf_counter()
@@ -587,6 +674,9 @@ class CacheService:
             return
         if not result.policy.store:
             return
+        self.apply_freshness(result)
+        if not result.policy.store:
+            return
         if error is not None or not delivered:
             result.reason = "response_error" if error is not None else "response_incomplete"
             return
@@ -618,8 +708,7 @@ class CacheService:
             original_model=producer.upstream_model,
             original_deployment=producer.deployment_id,
             created=now,
-            expires=now
-            + (result.context.cache_ttl_seconds or self.settings.cache_default_ttl_seconds),
+            expires=now + result.ttl_seconds_used,
             source_request_id=source_id,
             mode="semantic" if result.policy.semantic else "exact",
             generation_global=result.generations.global_,
@@ -628,6 +717,9 @@ class CacheService:
             generation_tags=dict(result.generations.tags),
             tags=list(result.tags),
             cache_version=result.cache_version,
+            freshness_class=result.freshness_class,
+            lexicon_version=result.lexicon_version,
+            ttl_seconds_used=result.ttl_seconds_used,
         )
         self.enqueue("store", result, record)
 
@@ -680,6 +772,9 @@ class CacheService:
                             "generation_tags": record.generation_tags,
                             "tags": record.tags,
                             "cache_version": record.cache_version,
+                            "freshness_class": record.freshness_class,
+                            "lexicon_version": record.lexicon_version,
+                            "ttl_seconds_used": record.ttl_seconds_used,
                             "embedding_model": record.embedding_model,
                             "embedding_dimension": 384,
                             "embedding": result.embedding,
@@ -884,6 +979,7 @@ class CacheService:
             else []
         )
         return {
+            "freshness": self.freshness_statistics(),
             "exact_only_storage": {
                 "entry_count": count,
                 "total_size_bytes": size,
