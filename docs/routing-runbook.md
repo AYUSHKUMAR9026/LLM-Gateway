@@ -203,11 +203,10 @@ uv run --directory backend --group eval python -m app.eval.evaluate_routing --co
 ```
 
 Review dev first and freeze the artifact. The second command creates an exclusive
-receipt and appends test metrics to artifact metadata without changing weights,
+test receipt before evaluating and appends test metrics to artifact metadata without changing weights,
 calibration or operating points. The receipt records the pre-evaluation artifact
 hash; the report also records the corpus hash. This metadata update is not tuning.
-The command creates an exclusive
-test receipt before evaluating; retain it. Never delete it to rerun selection
+Retain that receipt. Never delete it to rerun selection
 after seeing test results. The test command does no threshold sweep or LOCO
 fitting. LOCO trains without the held category and calibrates on other-category
 dev groups, then measures that category's dev groups. Report this separately

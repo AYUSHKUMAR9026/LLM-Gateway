@@ -1,0 +1,111 @@
+{
+  "phase": 8,
+  "status": "implemented; real-output qualification pending developer",
+  "gateway_source_commit": "c33a2fa24d4afe37686b726d9e27d93bfc00fca9",
+  "benchmark": "benchmark-summary.json",
+  "raw_benchmark": "benchmark.json.gz",
+  "local_raw_benchmark": "raw/benchmark-qualified.json",
+  "static_checks": {
+    "ruff": "pass",
+    "ruff_format": "pass",
+    "strict_mypy": "pass"
+  },
+  "local_tests": {
+    "python_3_12_full_before_shutdown_fix": {
+      "passed": 1785,
+      "skipped": 7,
+      "seconds": 373.32
+    },
+    "python_3_11_full_after_shutdown_fix": {
+      "passed": 1787,
+      "skipped": 7,
+      "seconds": 364.61
+    },
+    "latest_focused_routing": {
+      "passed": 653,
+      "seconds": 25.37
+    },
+    "offline_sklearn": {
+      "passed": 2
+    },
+    "runtime_scientific_imports": []
+  },
+  "hosted_ci": {
+    "head_sha": "9d44244d821a95fbebe7e7b49184b9d5ee262dcd",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48868353281",
+    "run_attempt": 1,
+    "updated_at": "2026-12-11T20:28:20Z",
+    "jobs": {
+      "backend (3.11)": "success",
+      "backend (3.12)": "success",
+      "backend (3.13)": "success",
+      "compose": "success",
+      "routing-offline": "success",
+      "coverage": "success"
+    },
+    "backend_tests_per_runtime": {
+      "passed": 1788,
+      "skipped": 7
+    },
+    "offline_tests": 2,
+    "note": "Final documentation and the explicit Python 3.12 coverage-analysis pin follow this tested code commit; gateway code is unchanged."
+  },
+  "coverage": {
+    "analysis_python": "3.12",
+    "source": "downloaded hosted runtime and offline coverage artifacts",
+    "percent": 99.98527896363905,
+    "statements": 6793,
+    "missing": 1,
+    "baseline_gate": 99.9808,
+    "new_modules_percent": {
+      "app/api/routing_admin.py": 100.0,
+      "app/eval/build_routing_corpus.py": 100.0,
+      "app/eval/collect_routing_data.py": 100.0,
+      "app/eval/evaluate_routing.py": 100.0,
+      "app/eval/routing_dataset.py": 100.0,
+      "app/eval/routing_metrics.py": 100.0,
+      "app/eval/train_router.py": 100.0,
+      "app/eval/verifiers.py": 100.0,
+      "app/routing/__init__.py": 100.0,
+      "app/routing/features.py": 100.0,
+      "app/routing/ml.py": 100.0,
+      "app/routing/router.py": 100.0
+    },
+    "remaining_line": "app/eval/finalize.py:125 (pre-existing)"
+  },
+  "fixture_pipeline": {
+    "prompts": 640,
+    "categories": 8,
+    "train": 320,
+    "dev": 128,
+    "test": 192,
+    "leave_one_category_out": 8,
+    "held_out_fixture_evaluations": 1,
+    "provenance": "manufactured verifier outputs and arbitrary cost units; no model calls",
+    "reports": [
+      "fixture-dev.json",
+      "fixture-dev.md",
+      "fixture-test.json",
+      "fixture-test.md"
+    ]
+  },
+  "real_provider": {
+    "calls": 0,
+    "smoke": "not run; no verified free-tier mapping selected",
+    "full_collection": "PENDING developer",
+    "real_training": "PENDING developer",
+    "real_dev_and_test_evaluation": "PENDING developer"
+  },
+  "acceptance": {
+    "1_routing_and_modes": "pass",
+    "2_cache_and_admission": "pass",
+    "3_performance": "measured: mean differences +4.84 ms explicit/off and -1.66 ms auto/on; wide intervals do not establish a few-ms bound",
+    "4_offline_pipeline": "pass on mock/fixture data; real quality unmeasured",
+    "5_ml_runtime_and_parity": "pass; committed bootstrap is untrained",
+    "6_real_runs": "pending developer; optional smoke skipped",
+    "7_checks": "pass locally and hosted on the recorded code commit",
+    "8_docs": "README, routing-runbook.md, qualification and raw observations supplied"
+  }
+}

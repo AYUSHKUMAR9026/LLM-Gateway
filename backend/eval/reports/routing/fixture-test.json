@@ -1,0 +1,265 @@
+{
+  "metrics": {
+    "always_small": {
+      "n": 192,
+      "passes": 96,
+      "pass_rate": 0.5,
+      "pass_rate_ci95": [
+        0.42997295867531937,
+        0.5700270413246806
+      ],
+      "relative_pass_rate": 0.5,
+      "relative_pass_bootstrap_ci95": [
+        0.4270833333333333,
+        0.5677083333333334
+      ],
+      "notional_cost": 192.0,
+      "relative_cost": 0.3333333333333333,
+      "tier_distribution": {
+        "small": 192,
+        "medium": 0,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.5,
+      "over_routing_rate": 0.0
+    },
+    "always_powerful": {
+      "n": 192,
+      "passes": 192,
+      "pass_rate": 1.0,
+      "pass_rate_ci95": [
+        0.980384853933246,
+        1
+      ],
+      "relative_pass_rate": 1.0,
+      "relative_pass_bootstrap_ci95": [
+        1.0,
+        1.0
+      ],
+      "notional_cost": 576.0,
+      "relative_cost": 1.0,
+      "tier_distribution": {
+        "small": 0,
+        "medium": 0,
+        "powerful": 192
+      },
+      "under_routing_rate": 0.0,
+      "over_routing_rate": 0.875
+    },
+    "oracle": {
+      "n": 192,
+      "passes": 192,
+      "pass_rate": 1.0,
+      "pass_rate_ci95": [
+        0.980384853933246,
+        1
+      ],
+      "relative_pass_rate": 1.0,
+      "relative_pass_bootstrap_ci95": [
+        1.0,
+        1.0
+      ],
+      "notional_cost": 312.0,
+      "relative_cost": 0.5416666666666666,
+      "tier_distribution": {
+        "small": 96,
+        "medium": 72,
+        "powerful": 24
+      },
+      "under_routing_rate": 0.0,
+      "over_routing_rate": 0.0
+    },
+    "rules_cost": {
+      "n": 192,
+      "passes": 117,
+      "pass_rate": 0.609375,
+      "pass_rate_ci95": [
+        0.5388648697530334,
+        0.6755943170448642
+      ],
+      "relative_pass_rate": 0.609375,
+      "relative_pass_bootstrap_ci95": [
+        0.546875,
+        0.6770833333333334
+      ],
+      "notional_cost": 248.0,
+      "relative_cost": 0.4305555555555556,
+      "tier_distribution": {
+        "small": 136,
+        "medium": 56,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.390625,
+      "over_routing_rate": 0.14583333333333334
+    },
+    "rules_balanced": {
+      "n": 192,
+      "passes": 149,
+      "pass_rate": 0.7760416666666666,
+      "pass_rate_ci95": [
+        0.7119887723978197,
+        0.8292653657111598
+      ],
+      "relative_pass_rate": 0.7760416666666666,
+      "relative_pass_bootstrap_ci95": [
+        0.7239583333333334,
+        0.8333333333333334
+      ],
+      "notional_cost": 328.0,
+      "relative_cost": 0.5694444444444444,
+      "tier_distribution": {
+        "small": 62,
+        "medium": 124,
+        "powerful": 6
+      },
+      "under_routing_rate": 0.22395833333333334,
+      "over_routing_rate": 0.3489583333333333
+    },
+    "rules_quality": {
+      "n": 192,
+      "passes": 175,
+      "pass_rate": 0.9114583333333334,
+      "pass_rate_ci95": [
+        0.8627904693526963,
+        0.9439845666965373
+      ],
+      "relative_pass_rate": 0.9114583333333334,
+      "relative_pass_bootstrap_ci95": [
+        0.8697916666666666,
+        0.9479166666666666
+      ],
+      "notional_cost": 440.0,
+      "relative_cost": 0.7638888888888888,
+      "tier_distribution": {
+        "small": 0,
+        "medium": 136,
+        "powerful": 56
+      },
+      "under_routing_rate": 0.08854166666666667,
+      "over_routing_rate": 0.609375
+    },
+    "ml_cost": {
+      "n": 192,
+      "passes": 189,
+      "pass_rate": 0.984375,
+      "pass_rate_ci95": [
+        0.9550757206357001,
+        0.9946721066121318
+      ],
+      "relative_pass_rate": 0.984375,
+      "relative_pass_bootstrap_ci95": [
+        0.9635416666666666,
+        1.0
+      ],
+      "notional_cost": 447.0,
+      "relative_cost": 0.7760416666666666,
+      "tier_distribution": {
+        "small": 26,
+        "medium": 77,
+        "powerful": 89
+      },
+      "under_routing_rate": 0.015625,
+      "over_routing_rate": 0.5520833333333334
+    },
+    "ml_balanced": {
+      "n": 192,
+      "passes": 189,
+      "pass_rate": 0.984375,
+      "pass_rate_ci95": [
+        0.9550757206357001,
+        0.9946721066121318
+      ],
+      "relative_pass_rate": 0.984375,
+      "relative_pass_bootstrap_ci95": [
+        0.9635416666666666,
+        1.0
+      ],
+      "notional_cost": 447.0,
+      "relative_cost": 0.7760416666666666,
+      "tier_distribution": {
+        "small": 26,
+        "medium": 77,
+        "powerful": 89
+      },
+      "under_routing_rate": 0.015625,
+      "over_routing_rate": 0.5520833333333334
+    },
+    "ml_quality": {
+      "n": 192,
+      "passes": 189,
+      "pass_rate": 0.984375,
+      "pass_rate_ci95": [
+        0.9550757206357001,
+        0.9946721066121318
+      ],
+      "relative_pass_rate": 0.984375,
+      "relative_pass_bootstrap_ci95": [
+        0.9635416666666666,
+        1.0
+      ],
+      "notional_cost": 447.0,
+      "relative_cost": 0.7760416666666666,
+      "tier_distribution": {
+        "small": 26,
+        "medium": 77,
+        "powerful": 89
+      },
+      "under_routing_rate": 0.015625,
+      "over_routing_rate": 0.5520833333333334
+    }
+  },
+  "cost_quality_frontier": [
+    "always_small",
+    "oracle",
+    "rules_cost"
+  ],
+  "n": 192,
+  "weak_verifier_samples": 24,
+  "interval_method": "Wilson pass-rate; paired percentile bootstrap relative pass-rate (500 resamples, seed 42)",
+  "split": "test",
+  "artifact_metadata": {
+    "router_version": "ml-v2",
+    "feature_version": "features-v1",
+    "feature_signature": "e558aeb613583451121ed36d61545d1778359f2d56ea1bb37a3a582cdf08c158",
+    "hashing_dimension": 2048,
+    "tiers": [
+      "small",
+      "medium",
+      "powerful"
+    ],
+    "thresholds": {
+      "cost": 0.9,
+      "balanced": 0.9,
+      "quality": 0.9
+    },
+    "dataset_hash": "ef83b46fdb9c3c43e4b52c3d04abd4ca809390033d28f94341634c2b3c5365cd",
+    "trained_at": "2026-12-11T17:38:22.297869+00:00",
+    "provenance": "offline outputs; train fit and dev calibration/operating points; no test tuning",
+    "dev_metrics": {
+      "cost_relative_pass_rate": 1.0,
+      "cost_relative_cost": 0.7708333333333334,
+      "balanced_relative_pass_rate": 1.0,
+      "balanced_relative_cost": 0.7708333333333334,
+      "quality_relative_pass_rate": 1.0,
+      "quality_relative_cost": 0.7708333333333334
+    },
+    "test_metrics": {
+      "cost_pass_rate": 0.984375,
+      "cost_relative_pass_rate": 0.984375,
+      "cost_relative_cost": 0.7760416666666666,
+      "cost_n": 192.0,
+      "balanced_pass_rate": 0.984375,
+      "balanced_relative_pass_rate": 0.984375,
+      "balanced_relative_cost": 0.7760416666666666,
+      "balanced_n": 192.0,
+      "quality_pass_rate": 0.984375,
+      "quality_relative_pass_rate": 0.984375,
+      "quality_relative_cost": 0.7760416666666666,
+      "quality_n": 192.0
+    }
+  },
+  "corpus_hash": "586feeff188687f733e9a5d7e74890b3e3b30cf799bb766a5aa388b1354e2d12",
+  "limitations": "Synthetic English verifiable tasks only; no general quality claims; free-tier costs are notional. Real evaluation pending unless these are real outputs.",
+  "fixture_only": true,
+  "fixture_provenance": "SYNTHETIC FIXTURE ONLY: manufactured verifier outputs and arbitrary cost units; no model calls or real quality/cost evidence."
+}

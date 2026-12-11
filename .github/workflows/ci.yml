@@ -108,6 +108,7 @@ jobs:
         with:
           pattern: routing-*-coverage
           path: backend/coverage-parts
+      - run: uv sync --directory backend --frozen --python 3.12
       - run: |
           uv run --directory backend --frozen coverage combine coverage-parts/routing-runtime-coverage/.coverage coverage-parts/routing-offline-coverage/.coverage
           uv run --directory backend --frozen coverage json

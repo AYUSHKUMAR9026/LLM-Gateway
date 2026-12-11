@@ -1,11 +1,25 @@
-# LLM Gateway - Phase 8 intelligent routing (in progress)
+# LLM Gateway - Phase 8 intelligent routing
 
-Phase 8 adds opt-in CPU-only routing with rules as the default. Work is on branch
-`phase8-intelligent-routing`; the Phase 7B benchmark baseline is `2f0d380`.
+Phase 8 adds opt-in CPU-only routing with rules as the default. Branch:
+`phase8-intelligent-routing`; Phase 7B benchmark baseline: `2f0d380`.
 Versioned lexicons and policy thresholds live in `backend/app/routing/data/rules_v1.json`.
 The shared extractor supplies engineered features and stable hashed word unigrams
 and bigrams to offline training and pure-Python sparse logistic inference.
 Real-output collection, real training and real evaluation remain pending the developer run.
+
+Final paired mock measurements: auto difference **-1.66 ms** (95% interval
+[-11.65, 8.34] ms), explicit/off **+4.84 ms** ([-6.48, 16.17] ms), with Redis
+unchanged at two calls/request. Rules p95 is **47.93 µs**, bootstrap ML p95
+**198.82 µs**, over 10,000 decisions each. See the
+[qualification report](backend/eval/reports/routing/qualification.md),
+[raw observations](backend/eval/reports/routing/benchmark.json.gz), and
+[verification record](backend/eval/reports/routing/verification.json) for checks
+and hosted CI status. Intervals describe this session, not a worst-case bound.
+
+Hosted CI passes Python 3.11/3.12/3.13 (**1,788 tests per runtime**), Compose,
+offline sklearn parity/training and combined coverage. Combined coverage is
+**99.9853%**, with 100% on every new routing/evaluation module. The latest local
+Python 3.11 full run passes 1,787 tests, supplemented by 653 focused routing checks.
 
 See [the routing runbook](docs/routing-runbook.md) for exact bash and PowerShell
 commands, corpus adapter, collection estimates, evaluation protocol, rollout,
