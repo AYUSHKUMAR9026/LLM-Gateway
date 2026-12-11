@@ -1,0 +1,45 @@
+mixed 500 5 off 518.3973628750095
+mixed 500 5 exact 266.47630282500927
+mixed 500 5 semantic 219.7223418124736
+mixed 500 5 semantic_shadow 538.9922732249715
+mixed 500 20 off 548.3309293124762
+mixed 500 20 exact 300.9158439999794
+mixed 500 20 semantic 674.8649230875515
+mixed 500 20 semantic_shadow 610.7197273500333
+mixed 1500 5 off 1520.4249713750016
+mixed 1500 5 exact 766.6022501250097
+mixed 1500 5 semantic 543.8027226875022
+mixed 1500 5 semantic_shadow 1553.0219902999988
+mixed 1500 20 off 1673.1698441624758
+mixed 1500 20 exact 785.1763470875028
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "uvloop/loop.pyx", line 1515, in uvloop.loop.Loop.run_until_complete
+  File "/workspace/scripts/benchmark_phase6.py", line 499, in main
+    result = await run(ROOT, mode, "mixed", delay, concurrency)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scripts/benchmark_phase6.py", line 368, in run
+    async with worker.servers(source, path, readiness_attempts=4800) as clients:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scripts/benchmark_phase51.py", line 184, in servers
+    await asyncio.sleep(0.025)
+  File "/usr/local/lib/python3.12/asyncio/tasks.py", line 665, in sleep
+    return await future
+           ^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/scripts/benchmark_phase6.py", line 663, in <module>
+    runner.run(main(args))
+  File "/usr/local/lib/python3.12/asyncio/runners.py", line 123, in run
+    raise KeyboardInterrupt()
+KeyboardInterrupt

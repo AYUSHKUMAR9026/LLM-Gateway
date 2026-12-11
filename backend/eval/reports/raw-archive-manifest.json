@@ -1,0 +1,285 @@
+{
+  "method": "Deterministic gzip; every archive decompressed and compared byte-for-byte before replacing its original JSON. Frozen artifacts were not compressed or changed.",
+  "archives": [
+    {
+      "original": "invalid-model-permissions/paired.json",
+      "archive": "invalid-model-permissions/paired.json.gz",
+      "sha256_uncompressed": "7fad1fbe58dd0549c5116ee927896c876098ae29a8aa62dcda535865b833f438",
+      "bytes": 795832,
+      "archive_bytes": 79953
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-after-c1.json",
+      "archive": "invalid-model-permissions/scheduling-after-c1.json.gz",
+      "sha256_uncompressed": "3a96b258482c217872ff26be8067593575c35f11b93b53f7f33cdfc0945522ac",
+      "bytes": 1261132,
+      "archive_bytes": 120734
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-after-c20.json",
+      "archive": "invalid-model-permissions/scheduling-after-c20.json.gz",
+      "sha256_uncompressed": "1769be9d98faf07507618a907f909be7b8e27b77a982bb20193127b431fbeb1c",
+      "bytes": 11783774,
+      "archive_bytes": 648988
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-after-c5.json",
+      "archive": "invalid-model-permissions/scheduling-after-c5.json.gz",
+      "sha256_uncompressed": "9a59008ef3538bf810855aaa4757b0fa8ea1650ee70c1df73686d211b8d14fb7",
+      "bytes": 1255942,
+      "archive_bytes": 121408
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-before-c1.json",
+      "archive": "invalid-model-permissions/scheduling-before-c1.json.gz",
+      "sha256_uncompressed": "08a5344d40dfe6a78ff540ca5f49eb3280425aacf7a79310c85babfa58ed6042",
+      "bytes": 1259197,
+      "archive_bytes": 120557
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-before-c20.json",
+      "archive": "invalid-model-permissions/scheduling-before-c20.json.gz",
+      "sha256_uncompressed": "78197e7efc1e333eaee5064d7c68d4b5ea141766ac35c7eab425a719dd22d6be",
+      "bytes": 1252542,
+      "archive_bytes": 122204
+    },
+    {
+      "original": "invalid-model-permissions/scheduling-before-c5.json",
+      "archive": "invalid-model-permissions/scheduling-before-c5.json.gz",
+      "sha256_uncompressed": "768b7b03c7b55543ab41d68afbbf750f75695ab8dc44651e768b36e9fa7ad850",
+      "bytes": 5957910,
+      "archive_bytes": 360675
+    },
+    {
+      "original": "mixed-partial-14.json",
+      "archive": "mixed-partial-14.json.gz",
+      "sha256_uncompressed": "317d1699fd3306ede26b1ac85a080f7837fe0e70c4b240e628104baa1618f358",
+      "bytes": 3480441,
+      "archive_bytes": 543163
+    },
+    {
+      "original": "mixed.json",
+      "archive": "mixed.json.gz",
+      "sha256_uncompressed": "92f6de019eecbada20129c6089286c6bdbd2b700f4e860d9ed1400d2499d5027",
+      "bytes": 4083216,
+      "archive_bytes": 632352
+    },
+    {
+      "original": "review-c5-workers2.json",
+      "archive": "review-c5-workers2.json.gz",
+      "sha256_uncompressed": "20532480f8286062af4ddc7d986ebef49d612f17472097314d08c36862ab1121",
+      "bytes": 298432,
+      "archive_bytes": 38135
+    },
+    {
+      "original": "review-c5.json",
+      "archive": "review-c5.json.gz",
+      "sha256_uncompressed": "2b87aa902c34651ab473bcaf0ee7782d9e325df51d574660b600b19629bd82f9",
+      "bytes": 304980,
+      "archive_bytes": 40729
+    },
+    {
+      "original": "similarities-dev-initial.json",
+      "archive": "similarities-dev-initial.json.gz",
+      "sha256_uncompressed": "8c7ded4f96a0857b99dd01608fd17031c463363adba71d04c90e5f9c31619093",
+      "bytes": 27121,
+      "archive_bytes": 7537
+    },
+    {
+      "original": "step0-final/paired.json",
+      "archive": "step0-final/paired.json.gz",
+      "sha256_uncompressed": "f7341e967bcd5e3b9095732e472f2a526c1b1125a36ce7132a461d37f0ec4ed6",
+      "bytes": 10859879,
+      "archive_bytes": 1094625
+    },
+    {
+      "original": "step0-final/scheduling-after-c1.json",
+      "archive": "step0-final/scheduling-after-c1.json.gz",
+      "sha256_uncompressed": "008509d80de136cb06e9514dbc69ddd47048b1a88e8365d919c377fb9ba6411b",
+      "bytes": 1459989,
+      "archive_bytes": 174713
+    },
+    {
+      "original": "step0-final/scheduling-after-c20.json",
+      "archive": "step0-final/scheduling-after-c20.json.gz",
+      "sha256_uncompressed": "280a5fc90b00554bb51fb8ad6e4d4d89f92944d90931a32d3e79ef2bdb340f96",
+      "bytes": 1335542,
+      "archive_bytes": 143314
+    },
+    {
+      "original": "step0-final/scheduling-after-c5.json",
+      "archive": "step0-final/scheduling-after-c5.json.gz",
+      "sha256_uncompressed": "706533b1bac45fd586b03784b2d5365f058202c36406400d9d32b840f9681de3",
+      "bytes": 1401698,
+      "archive_bytes": 162857
+    },
+    {
+      "original": "step0-final/scheduling-before-c1.json",
+      "archive": "step0-final/scheduling-before-c1.json.gz",
+      "sha256_uncompressed": "d94a92ab025accedb4acbb36feeecdca02c6d9081ad9c8028602886561d0a44d",
+      "bytes": 1412678,
+      "archive_bytes": 163157
+    },
+    {
+      "original": "step0-final/scheduling-before-c20.json",
+      "archive": "step0-final/scheduling-before-c20.json.gz",
+      "sha256_uncompressed": "f1dfad3eb545279bfa4d286d481245cb8257bfc8e56e2509dc0cfac3939d79eb",
+      "bytes": 1253529,
+      "archive_bytes": 121537
+    },
+    {
+      "original": "step0-final/scheduling-before-c5.json",
+      "archive": "step0-final/scheduling-before-c5.json.gz",
+      "sha256_uncompressed": "d734e599d9791471628ff8b1dbf2077aa52742cee94eaafd265964ce340e8d0d",
+      "bytes": 1254379,
+      "archive_bytes": 121124
+    },
+    {
+      "original": "step0-initial-90ms/paired.json",
+      "archive": "step0-initial-90ms/paired.json.gz",
+      "sha256_uncompressed": "4f02d1bd5c6dc91835a1f1297481342694e376c0f4f65aee45ac976c115e8407",
+      "bytes": 10591472,
+      "archive_bytes": 1024258
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-after-c1.json",
+      "archive": "step0-initial-90ms/scheduling-after-c1.json.gz",
+      "sha256_uncompressed": "b8b6d5a28a1e6149461ec36e77a2d25c43e9d11bc1bf292ab53d8ff2968edfdd",
+      "bytes": 1424268,
+      "archive_bytes": 165506
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-after-c20.json",
+      "archive": "step0-initial-90ms/scheduling-after-c20.json.gz",
+      "sha256_uncompressed": "911947affb9d0c94193f0048da613c8bee2333a033db26106c06a70741cfdb24",
+      "bytes": 1195859,
+      "archive_bytes": 124640
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-after-c5.json",
+      "archive": "step0-initial-90ms/scheduling-after-c5.json.gz",
+      "sha256_uncompressed": "b2f9d65d90a9018b84513870e010f96c9b94057b223ef2d0b2bf19202f4975f9",
+      "bytes": 1282515,
+      "archive_bytes": 129239
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-before-c1.json",
+      "archive": "step0-initial-90ms/scheduling-before-c1.json.gz",
+      "sha256_uncompressed": "5fc1d5e34b5c3fb4115aae5a267d2f1d73aad2c8491214c93c3c4f02d929c77f",
+      "bytes": 1399127,
+      "archive_bytes": 159240
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-before-c20.json",
+      "archive": "step0-initial-90ms/scheduling-before-c20.json.gz",
+      "sha256_uncompressed": "c9c8d8454e5a7585faac35961212c66574d9d9471c4ed7d6d7fc3b8f8a601c1a",
+      "bytes": 1255188,
+      "archive_bytes": 122376
+    },
+    {
+      "original": "step0-initial-90ms/scheduling-before-c5.json",
+      "archive": "step0-initial-90ms/scheduling-before-c5.json.gz",
+      "sha256_uncompressed": "6a0381bd9be72fd8768a51e157c588bc313ed7d60aecff4b919b858618f171a4",
+      "bytes": 1253258,
+      "archive_bytes": 120489
+    },
+    {
+      "original": "step0-poisoned-estimator/paired.json",
+      "archive": "step0-poisoned-estimator/paired.json.gz",
+      "sha256_uncompressed": "bddd625acb0f970f074f8b42e266e8e5f3b1e915d7ee4149fb6cf4155fc0da12",
+      "bytes": 10613243,
+      "archive_bytes": 1046698
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-after-c1.json",
+      "archive": "step0-poisoned-estimator/scheduling-after-c1.json.gz",
+      "sha256_uncompressed": "30afa80d9361092f3aa4f6b013443e106b22cedc4ccb3a0df1c0d71fa8d7d939",
+      "bytes": 1424878,
+      "archive_bytes": 167038
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-after-c20.json",
+      "archive": "step0-poisoned-estimator/scheduling-after-c20.json.gz",
+      "sha256_uncompressed": "1250c3cfcd000f4093af90986bad9abdf2de6337eebf1130334d28eaa442edef",
+      "bytes": 1292438,
+      "archive_bytes": 132596
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-after-c5.json",
+      "archive": "step0-poisoned-estimator/scheduling-after-c5.json.gz",
+      "sha256_uncompressed": "084c6c7c476894e471364ea4dfcffadc50a68d3d0fb167dfff8a31338e91e465",
+      "bytes": 1298518,
+      "archive_bytes": 134050
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-before-c1.json",
+      "archive": "step0-poisoned-estimator/scheduling-before-c1.json.gz",
+      "sha256_uncompressed": "bdb495d8e8f5ec1192138b259a3f24eeebd732476ff6c8b4c1b0fbcf533f8959",
+      "bytes": 1418970,
+      "archive_bytes": 165867
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-before-c20.json",
+      "archive": "step0-poisoned-estimator/scheduling-before-c20.json.gz",
+      "sha256_uncompressed": "5aceaf7479ebb0b30179a09d15ce2843a0754a90cab7d8917697079f187689f5",
+      "bytes": 1252726,
+      "archive_bytes": 122329
+    },
+    {
+      "original": "step0-poisoned-estimator/scheduling-before-c5.json",
+      "archive": "step0-poisoned-estimator/scheduling-before-c5.json.gz",
+      "sha256_uncompressed": "f3ca39620b54daa0b3acfe4d9962f38a854d5f5383ea7e3d6c88b615a7771e3c",
+      "bytes": 1252498,
+      "archive_bytes": 121340
+    },
+    {
+      "original": "step0/paired.json",
+      "archive": "step0/paired.json.gz",
+      "sha256_uncompressed": "0825da2c90471709301caccec2580fd1e21251172050be424c44a97510f9241d",
+      "bytes": 3591405,
+      "archive_bytes": 429160
+    },
+    {
+      "original": "step0/scheduling-after-c1.json",
+      "archive": "step0/scheduling-after-c1.json.gz",
+      "sha256_uncompressed": "ef66a1bf8e64211d05dd3a4cb2877ddc86b78b3c5ff17c678644f1f27f33cd5c",
+      "bytes": 1594344,
+      "archive_bytes": 198569
+    },
+    {
+      "original": "step0/scheduling-after-c20.json",
+      "archive": "step0/scheduling-after-c20.json.gz",
+      "sha256_uncompressed": "fbab67db513154f3dab5f522fcc9abc3ff60a5ba1ab7dc4ce617eb9ee028bf26",
+      "bytes": 1444651,
+      "archive_bytes": 162710
+    },
+    {
+      "original": "step0/scheduling-after-c5.json",
+      "archive": "step0/scheduling-after-c5.json.gz",
+      "sha256_uncompressed": "aa3fb0657a58b4d8d1f609fb1f761905719f106cd9ef6ecb39dd91120f156d55",
+      "bytes": 1510333,
+      "archive_bytes": 184021
+    },
+    {
+      "original": "step0/scheduling-before-c1.json",
+      "archive": "step0/scheduling-before-c1.json.gz",
+      "sha256_uncompressed": "29e4d2bff824ca8515be8e0d4d455b3d6fe85a390e353173462aa8c05d224bd5",
+      "bytes": 1556456,
+      "archive_bytes": 190036
+    },
+    {
+      "original": "step0/scheduling-before-c20.json",
+      "archive": "step0/scheduling-before-c20.json.gz",
+      "sha256_uncompressed": "92914dba90b887f37272850909ff819ec6c6278ee28a6c1220021e2028f441f5",
+      "bytes": 1363559,
+      "archive_bytes": 141928
+    },
+    {
+      "original": "step0/scheduling-before-c5.json",
+      "archive": "step0/scheduling-before-c5.json.gz",
+      "sha256_uncompressed": "62e19eb9a0780646aa4bce28e9ef2ff785b5a9746e204966b98e480ddf63fa38",
+      "bytes": 1364307,
+      "archive_bytes": 141077
+    }
+  ]
+}

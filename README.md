@@ -1,4 +1,11 @@
-# LLM Gateway - Phase 7A (in progress)
+# LLM Gateway - Phase 7A (qualification targets missed)
+
+Phase 7A's match guards, calibration, shadow mode and admin controls are implemented.
+Qualification is **not a pass**: the frozen held-out evaluation exceeded the 1%
+hard-negative false-hit target, and the saved scheduling trials missed the C5
+completion and deadline targets. See [the qualification report](backend/eval/reports/phase7a.md)
+and [held-out raw results](backend/eval/reports/test-final.json). Semantic caching
+remains opt-in; use exact caching or shadow evaluation for rollout.
 
 ## Phase 7A scheduling changes
 
@@ -24,12 +31,15 @@ one available CPU, honors cgroup/affinity and intra-op threads, and caps at 32.
 | `CACHE_EMBEDDING_ESTIMATOR_ALPHA` | 0.5 | EWMA update weight |
 | `CACHE_EMBEDDING_OUTLIER_FACTOR` | 3 | Maximum upward estimator multiplier |
 | `CACHE_EMBEDDING_INITIAL_SERVICE_MS` | 10 | Initial per-text service estimate |
+| `CACHE_EMBEDDING_PROBE_INTERVAL_MS` | 25 | Minimum interval between idle estimator recovery probes |
 | `CACHE_SEMANTIC_GUARD_BACKOFF_FACTOR` | 1 | Cooldown multiplier; 2 restores exponential backoff |
 | `CACHE_SEMANTIC_GUARD_COUNT_TIMEOUTS` | false | Whether capacity/deadline expiry also trips the infrastructure breaker |
 
 `GET /admin/cache/stats` includes process-lifetime guard open-time fraction,
 measured per-text samples, the estimated per-text EWMA, and predicted-deadline
 shed counts. These are process-local diagnostics, not persisted aggregates.
+Existing `.env` files override application defaults; update the cache settings
+from `.env.example` when migrating from Phase 6.1, preserving your credentials.
 The overall deadline still includes Redis and both stages, with the existing
 10 ms scheduling margin; Python cancellation cannot prevent OS scheduling pauses.
 
@@ -42,8 +52,46 @@ uv run --directory backend --frozen mypy app tests scripts ../examples
 uv run --directory backend --frozen pytest
 ```
 
-These changes require new same-session HTTP measurements before claiming any
-completion-rate or overhead target. Phase 6.1 measurements below remain historical.
+The final local Linux suite passes **846 tests**, with five manual real-model tests
+deselected and **99.9808%** application statement coverage, above the previous
+99.9784% level. All application modules exceed the 90% coverage gate. Separate
+cached-weight checks pass dev calibration reproduction, both verifier models'
+dev-score reproduction, and two real-embedding checks; the optional ONNX check
+was skipped. Ruff, formatting and strict mypy pass. Full commands and logs are
+recorded in [verification.json](backend/eval/reports/verification.json). Hosted CI
+remains unverified: the earlier push could not connect to GitHub and `gh` reported
+no login. These local checks do not resolve the qualification failures below.
+
+The completed qualification session used six 1,000-request probes and five
+alternating pairs of 200 requests per build for each latency comparison. Runs used
+Topology A, a mock provider, real embeddings, and no concurrent test workload.
+Phase 6.1 measurements below remain historical.
+
+| Concurrency | Before: completed / shed / timeout | After: completed / shed / timeout | After max lookup ms |
+| ---: | ---: | ---: | ---: |
+| 1 | 871 / 88 / 41 | 1,000 / 0 / 0 | 127.97 |
+| 5 | 1 / 985 / 14 | 25 / 125 / 850 | 183.24 |
+| 20 | 0 / 993 / 7 | 1 / 316 / 662 | 574.15 |
+
+At C20, 979 requests reached the semantic stage; 21 did not. C5 and C20 exceeded
+the 150 ms deadline plus 10 ms scheduling margin. C5 missed the 80% completion
+target. Fixing batch accounting and circuit recovery admitted more work, but
+sustained-load performance remains unresolved. The 18-CPU host selected 17 workers;
+the archived direct worker control did not show an improvement from more workers.
+
+| Paired workload | Mean difference ms | 95% interval ms |
+| --- | ---: | ---: |
+| C5 semantic misses vs Phase 5.1 | +143.88 | [105.11, 182.65] |
+| C20 semantic misses vs Phase 5.1 | +157.45 | [147.45, 167.45] |
+| Cache off vs Phase 6.1 | -3.88 | [-14.80, 7.05] |
+| Exact hits vs Phase 6.1 | -1.80 | [-18.83, 15.23] |
+
+Positive differences indicate slower requests. Both semantic miss comparisons
+missed the 10 ms mean-overhead target; all 40 paired trials had zero client errors.
+See [raw scheduling samples](backend/eval/reports/step0-final/),
+[root-cause findings](backend/eval/reports/scheduling-findings.md), and the
+[full qualification report](backend/eval/reports/phase7a.md) for mixed traffic,
+category results, intervals and acceptance status.
 
 ### Synthetic safety dataset
 
@@ -123,6 +171,12 @@ These are relevance models, so their scores are not equivalence probabilities.
 Both remain disabled by default: dev guards already rejected every hard negative,
 while either verifier lost paraphrase recall.
 
+Verifier settings are `CACHE_VERIFIER_ENABLED` (false), `CACHE_VERIFIER_MODEL_PATH`
+(local weights), `CACHE_VERIFIER_THRESHOLD` (0), `CACHE_VERIFIER_TIMEOUT_MS` (20),
+`CACHE_VERIFIER_WORKERS` (1) and `CACHE_VERIFIER_QUEUE_SIZE` (8). These experimental
+defaults are not an adoption recommendation. `.env.example` lists the current
+guard, estimator and stage settings; the Phase 6.1 sections below are historical.
+
 ### Calibration and shadow operation
 
 `python -m app.eval.calibrate` reads train/dev only. It caches similarities with
@@ -131,8 +185,11 @@ Train reports include each check's rejection precision, negative recall, ordered
 pipeline contributions, ablations and timing. Dev sweeps thresholds from 0.80 to
 1.00 in 0.005 steps, selecting maximum recall subject to a configurable observed
 hard-negative false-hit rate (default 1%). Ties choose the higher threshold.
-The candidate threshold is 0.80 and the current dev-selected accept threshold is
-0.82. These are point estimates on synthetic data, not guarantees or certified
+The candidate threshold is 0.80 and the frozen dev-selected accept threshold is
+0.82. The runtime default and tenant override floor remain **0.95**, the
+predeclared conservative fallback, because the held-out target was missed.
+The fallback has not been re-evaluated on test; it is not a newly fitted threshold.
+These are point estimates on synthetic data, not guarantees or certified
 upper confidence bounds. Full distributions and sweeps are in
 `backend/eval/reports/calibration-dev.json`.
 
@@ -146,6 +203,26 @@ TinyBERT L2 retained 25/48 paraphrases with zero hard-negative hits. Neither mod
 improved on B's zero observed false hits, so the default disables verification.
 The optional verifier is a relevance model rather than an equivalence classifier;
 its zero score cutoff is experimental and must not be interpreted as a probability.
+
+The sole held-out evaluation used the frozen 0.82 selection (72 paraphrases,
+144 hard negatives and 24 unrelated negatives):
+
+| Test configuration | Paraphrase recall (95% Wilson) | Hard-negative false hits (95% Wilson) |
+| --- | --- | --- |
+| A: threshold only | 72/72, 100% [94.93%, 100%] | 91/144, 63.19% [55.07%, 70.63%] |
+| B: threshold plus guards | 72/72, 100% [94.93%, 100%] | 3/144, 2.08% [0.71%, 5.95%] |
+| C: guards plus MiniLM L2 verifier | 72/72, 100% [94.93%, 100%] | 0/144, 0% [0%, 2.60%] |
+
+Configuration B missed the 1% target. C's test results do not change the dev-only
+decision to leave verification disabled. No guards, lexicons or selected thresholds
+were tuned after this evaluation. The package records both the dev selection and
+the predeclared runtime fallback. Repackaging the same dataset, lexicon and weights
+preserves the failed-qualification fallback even without the flag, preventing a
+silent reset to the lower dev selection. To reproduce packaging without reading test data:
+
+```sh
+uv run --directory backend --frozen python scripts/package_calibration.py --conservative-fallback
+```
 
 The separate `python -m app.eval.finalize` entry point evaluates held-out test data
 with the frozen dev selection. It validates dataset, lexicon, weights and library

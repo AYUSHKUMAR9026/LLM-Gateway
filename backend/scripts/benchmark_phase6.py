@@ -293,7 +293,13 @@ async def main(args: argparse.Namespace) -> None:
             "Request counts: probes1000, paired200, Phase7 mixed80; paired t interval df4",
             f"HTTP embedder: {args.embedder}; model performance separately",
             "Redis command25ms; overall lookup150ms; per-stage ceilings from selected revision",
-            "Semantic hits use whitespace variants with identical tokenization; not a quality test",
+            (
+                "Phase7 mixed uses frozen held-out paraphrases and source-entry attribution; "
+                "mock responses do not establish real answer correctness"
+                if args.phase7_mixed
+                else "Semantic hits use whitespace variants with identical tokenization; "
+                "not a quality test"
+            ),
         ],
     }
     with tempfile.TemporaryDirectory() as folder_name:

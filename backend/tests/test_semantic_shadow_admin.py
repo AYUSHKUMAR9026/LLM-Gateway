@@ -32,9 +32,14 @@ def test_calibration_admin_and_force_audit(client: TestClient) -> None:
         accepted = client.patch(path, headers=headers, json={"threshold": below, "force": True})
         assert accepted.status_code == 200
         assert "below calibrated" in accepted.headers["Warning"]
-        warning.assert_called_once()
-        assert warning.call_args.args[0] == "tenant_cache_threshold_forced"
-        assert warning.call_args.kwargs["extra"]["tenant_id"] == tenant
+        audit = [
+            call
+            for call in warning.call_args_list
+            if call.args[0] == "tenant_cache_threshold_forced"
+        ]
+        assert len(audit) == 1
+        assert audit[0].kwargs["extra"]["tenant_id"] == tenant
+        assert audit[0].kwargs["extra"]["threshold"] == str(below)
     assert client.patch(path, headers=headers, json={"threshold": None}).status_code == 200
     assert client.patch(path, headers=headers, json={"mode": "semantic_shadow"}).status_code == 200
 

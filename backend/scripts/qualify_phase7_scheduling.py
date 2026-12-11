@@ -15,6 +15,10 @@ def main() -> None:
     parser.add_argument("--phase51", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    # Subprocesses run from a temporary snapshot, so CLI paths must be absolute.
+    args.output = args.output.resolve()
+    args.phase61 = args.phase61.resolve()
+    args.phase51 = args.phase51.resolve()
     source = Path(__file__).resolve().parents[1]
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="phase7-scheduling-") as directory:

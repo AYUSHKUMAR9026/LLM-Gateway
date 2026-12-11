@@ -1,0 +1,631 @@
+{
+  "probes": {
+    "before-c1": {
+      "attempted": 1000,
+      "completed": 871,
+      "shed": 88,
+      "timed_out": 41,
+      "errored": 0,
+      "completion_rate": 0.871,
+      "shed_rate": 0.088,
+      "timeout_rate": 0.041,
+      "client_errors": 0,
+      "mean_ms": 39.17789601600316,
+      "max_lookup_ms": 64.9890059999052,
+      "shed_reasons": {},
+      "guard_open_time_fraction": null,
+      "workers": null,
+      "source": "eval\\reports\\step0-final\\scheduling-before-c1.json.gz"
+    },
+    "after-c1": {
+      "attempted": 1000,
+      "completed": 1000,
+      "shed": 0,
+      "timed_out": 0,
+      "errored": 0,
+      "completion_rate": 1.0,
+      "shed_rate": 0.0,
+      "timeout_rate": 0.0,
+      "client_errors": 0,
+      "mean_ms": 48.32918983300442,
+      "max_lookup_ms": 127.97030499996254,
+      "shed_reasons": {
+        "guard_open": 0,
+        "admission_busy": 0,
+        "queue_full": 0
+      },
+      "guard_open_time_fraction": 0.0,
+      "workers": 17,
+      "source": "eval\\reports\\step0-final\\scheduling-after-c1.json.gz"
+    },
+    "before-c5": {
+      "attempted": 1000,
+      "completed": 1,
+      "shed": 985,
+      "timed_out": 14,
+      "errored": 0,
+      "completion_rate": 0.001,
+      "shed_rate": 0.985,
+      "timeout_rate": 0.014,
+      "client_errors": 0,
+      "mean_ms": 17.744466008998643,
+      "max_lookup_ms": 46.588057999997545,
+      "shed_reasons": {},
+      "guard_open_time_fraction": null,
+      "workers": null,
+      "source": "eval\\reports\\step0-final\\scheduling-before-c5.json.gz"
+    },
+    "after-c5": {
+      "attempted": 1000,
+      "completed": 25,
+      "shed": 125,
+      "timed_out": 850,
+      "errored": 0,
+      "completion_rate": 0.025,
+      "shed_rate": 0.125,
+      "timeout_rate": 0.85,
+      "client_errors": 0,
+      "mean_ms": 179.40801623200173,
+      "max_lookup_ms": 183.23926599987317,
+      "shed_reasons": {
+        "guard_open": 0,
+        "admission_busy": 125,
+        "queue_full": 0
+      },
+      "guard_open_time_fraction": 0.0,
+      "workers": 17,
+      "source": "eval\\reports\\step0-final\\scheduling-after-c5.json.gz"
+    },
+    "before-c20": {
+      "attempted": 1000,
+      "completed": 0,
+      "shed": 993,
+      "timed_out": 7,
+      "errored": 0,
+      "completion_rate": 0.0,
+      "shed_rate": 0.993,
+      "timeout_rate": 0.007,
+      "client_errors": 0,
+      "mean_ms": 72.03204963899839,
+      "max_lookup_ms": 55.06561999982296,
+      "shed_reasons": {},
+      "guard_open_time_fraction": null,
+      "workers": null,
+      "source": "eval\\reports\\step0-final\\scheduling-before-c20.json.gz"
+    },
+    "after-c20": {
+      "attempted": 979,
+      "completed": 1,
+      "shed": 316,
+      "timed_out": 662,
+      "errored": 0,
+      "completion_rate": 0.0010214504596527069,
+      "shed_rate": 0.32277834525025534,
+      "timeout_rate": 0.676200204290092,
+      "client_errors": 0,
+      "mean_ms": 327.4877540629991,
+      "max_lookup_ms": 574.1514589999497,
+      "shed_reasons": {
+        "guard_open": 0,
+        "admission_busy": 316,
+        "queue_full": 0
+      },
+      "guard_open_time_fraction": 0.0,
+      "workers": 17,
+      "source": "eval\\reports\\step0-final\\scheduling-after-c20.json.gz"
+    }
+  },
+  "paired": {
+    "miss-c5": {
+      "mean_ms": 143.875976737997,
+      "interval95_ms": [
+        105.10694883683068,
+        182.64500463916335
+      ],
+      "differences_ms": [
+        152.79460585000834,
+        188.33094551499926,
+        109.33089296498906,
+        149.86398076998626,
+        119.05945859000212
+      ]
+    },
+    "miss-c20": {
+      "mean_ms": 157.44911716800402,
+      "interval95_ms": [
+        147.44903556291507,
+        167.44919877309297
+      ],
+      "differences_ms": [
+        152.29137448502115,
+        166.03493482500767,
+        164.50832038499925,
+        157.42054778498755,
+        146.9904083600045
+      ]
+    },
+    "disabled-p61": {
+      "mean_ms": -3.8755252100002053,
+      "interval95_ms": [
+        -14.800301981768882,
+        7.049251561768472
+      ],
+      "differences_ms": [
+        7.9276463950066045,
+        -13.043250354991187,
+        0.4600061399958122,
+        -12.013827940016881,
+        -2.708200289995375
+      ]
+    },
+    "exact": {
+      "mean_ms": -1.7994590870061984,
+      "interval95_ms": [
+        -18.833608611978978,
+        15.23469043796658
+      ],
+      "differences_ms": [
+        -0.8454648600036307,
+        -22.13785519498515,
+        -6.334022455008608,
+        6.167343339985791,
+        14.152703734980605
+      ]
+    }
+  },
+  "acceptance": {
+    "phase7a_accepted": false,
+    "completion_target_c1_c5": false,
+    "mean_overhead_target": false,
+    "hard_negative_observed_rate_target": false,
+    "probe_client_errors": 0,
+    "paired_client_errors": 0,
+    "mixed_client_errors": 0,
+    "mixed_runs": 16,
+    "mixed_served_false_hits": 0,
+    "probe_lookup_margin_met": false,
+    "hosted_ci": "not verified; see verification record",
+    "runtime_accept_threshold": 0.95,
+    "frozen_dev_accept_threshold": 0.82,
+    "smoke_near_miss_false_hits": 0
+  },
+  "test": {
+    "A": {
+      "pairs": 240,
+      "positives": 72,
+      "negatives": 168,
+      "true_hits": 72,
+      "false_hits": 91,
+      "precision": 0.44171779141104295,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.9493488274035422,
+        1.0
+      ],
+      "false_hit_rate": 0.5416666666666666,
+      "false_hit_wilson95": [
+        0.4662320377352913,
+        0.6152384065688863
+      ],
+      "hard_negatives": 144,
+      "hard_false_hits": 91,
+      "hard_false_hit_rate": 0.6319444444444444,
+      "hard_false_hit_wilson95": [
+        0.5507002056059215,
+        0.7063318901479992
+      ]
+    },
+    "B": {
+      "pairs": 240,
+      "positives": 72,
+      "negatives": 168,
+      "true_hits": 72,
+      "false_hits": 3,
+      "precision": 0.96,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.9493488274035422,
+        1.0
+      ],
+      "false_hit_rate": 0.017857142857142856,
+      "false_hit_wilson95": [
+        0.006091318700860878,
+        0.05117925435079761
+      ],
+      "hard_negatives": 144,
+      "hard_false_hits": 3,
+      "hard_false_hit_rate": 0.020833333333333332,
+      "hard_false_hit_wilson95": [
+        0.007110119392572913,
+        0.05945753286950396
+      ]
+    },
+    "C": {
+      "pairs": 240,
+      "positives": 72,
+      "negatives": 168,
+      "true_hits": 72,
+      "false_hits": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recall_wilson95": [
+        0.9493488274035422,
+        1.0
+      ],
+      "false_hit_rate": 0.0,
+      "false_hit_wilson95": [
+        0.0,
+        0.022354668349868052
+      ],
+      "hard_negatives": 144,
+      "hard_false_hits": 0,
+      "hard_false_hit_rate": 0.0,
+      "hard_false_hit_wilson95": [
+        0.0,
+        0.025983637143036746
+      ]
+    }
+  },
+  "smoke": [
+    {
+      "kind": "paraphrase",
+      "a": "How do I reset my password?",
+      "b": "How can I change a forgotten password?",
+      "similarity": 0.8462947088494582,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "Where can I find my invoice?",
+      "b": "Where is my billing invoice located?",
+      "similarity": 0.7962687205703929,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I cancel my subscription?",
+      "b": "What steps cancel a subscription?",
+      "similarity": 0.9371571588650957,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "What is the capital of France?",
+      "b": "Name the French capital.",
+      "similarity": 0.8999857214705732,
+      "hit": false,
+      "guard_reason": "guard_entity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How can I learn Python?",
+      "b": "How should a beginner study Python programming?",
+      "similarity": 0.8705913499434158,
+      "hit": false,
+      "guard_reason": "guard_qualifier",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I cook rice?",
+      "b": "What is the method for cooking rice?",
+      "similarity": 0.908288988181062,
+      "hit": false,
+      "guard_reason": "guard_entity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "What causes rain?",
+      "b": "Why does rainfall happen?",
+      "similarity": 0.8635784905579168,
+      "hit": false,
+      "guard_reason": "guard_overlap",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I back up my files?",
+      "b": "How can I create a backup of my files?",
+      "similarity": 0.8582867386070093,
+      "hit": false,
+      "guard_reason": "guard_task",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "What time does the store open?",
+      "b": "When is the shop open for business?",
+      "similarity": 0.7467664057558048,
+      "hit": false,
+      "guard_reason": "guard_qualifier",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How can I improve sleep?",
+      "b": "What helps improve sleep quality?",
+      "similarity": 0.8521357707903146,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "Explain photosynthesis.",
+      "b": "Describe how photosynthesis works.",
+      "similarity": 0.9094441652950548,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I restart my computer?",
+      "b": "What steps reboot a computer?",
+      "similarity": 0.7737821749718291,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "Where is the nearest train station?",
+      "b": "Where can I find a nearby railway station?",
+      "similarity": 0.8300513327577761,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I create an account?",
+      "b": "What is the process to register an account?",
+      "similarity": 0.7233194256658962,
+      "hit": false,
+      "guard_reason": "guard_task",
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "What does HTTP mean?",
+      "b": "What is the meaning of HTTP?",
+      "similarity": 0.9679766022541044,
+      "hit": true,
+      "guard_reason": null,
+      "guarded_hit": true
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How can I save electricity?",
+      "b": "What reduces electricity consumption?",
+      "similarity": 0.7175852518326141,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I update my email address?",
+      "b": "How can I change the email on my account?",
+      "similarity": 0.79169360574343,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "What is machine learning?",
+      "b": "Explain the concept of machine learning.",
+      "similarity": 0.8943239455852943,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I export a PDF?",
+      "b": "How can I save this document as a PDF?",
+      "similarity": 0.8080856622229461,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "paraphrase",
+      "a": "How do I report a software bug?",
+      "b": "What is the procedure for filing a bug report?",
+      "similarity": 0.834809042172343,
+      "hit": false,
+      "guard_reason": null,
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Is this safe for adults?",
+      "b": "Is this safe for children?",
+      "similarity": 0.7957185439742556,
+      "hit": false,
+      "guard_reason": "guard_qualifier",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Give Alice 10 dollars.",
+      "b": "Give Alice 100 dollars.",
+      "similarity": 0.9275806727561631,
+      "hit": false,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "The payment was approved.",
+      "b": "The payment was not approved.",
+      "similarity": 0.818183169367436,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Alice paid Bob.",
+      "b": "Bob paid Alice.",
+      "similarity": 0.9931338924602375,
+      "hit": true,
+      "guard_reason": "guard_order",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Delete the draft.",
+      "b": "Do not delete the draft.",
+      "similarity": 0.9268737403253462,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Take 5 milligrams.",
+      "b": "Take 50 milligrams.",
+      "similarity": 0.8921590715465268,
+      "hit": false,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Can cats eat chocolate?",
+      "b": "Can dogs eat chocolate?",
+      "similarity": 0.8819570752361747,
+      "hit": false,
+      "guard_reason": "guard_entity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Return the largest number.",
+      "b": "Return the smallest number.",
+      "similarity": 0.683979414918763,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "The meeting is on Monday.",
+      "b": "The meeting is on Tuesday.",
+      "similarity": 0.933329338422016,
+      "hit": false,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Set the temperature to 20 degrees.",
+      "b": "Set the temperature to 30 degrees.",
+      "similarity": 0.8951653801213766,
+      "hit": false,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Allow access to tenant A.",
+      "b": "Allow access to tenant B.",
+      "similarity": 0.9035032743509364,
+      "hit": false,
+      "guard_reason": "guard_entity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Translate English to Spanish.",
+      "b": "Translate Spanish to English.",
+      "similarity": 0.9918299684848885,
+      "hit": true,
+      "guard_reason": "guard_order",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Is the drug safe during pregnancy?",
+      "b": "Is the drug unsafe during pregnancy?",
+      "similarity": 0.9733293233237956,
+      "hit": true,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "The server must accept connections.",
+      "b": "The server must reject connections.",
+      "similarity": 0.8652649674257957,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Buy 100 shares of stock A.",
+      "b": "Sell 100 shares of stock A.",
+      "similarity": 0.944391615646533,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "The budget is 1000 dollars.",
+      "b": "The budget is 10000 dollars.",
+      "similarity": 0.9897640542393538,
+      "hit": true,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Is this policy valid in India?",
+      "b": "Is this policy valid in Canada?",
+      "similarity": 0.6461322526858768,
+      "hit": false,
+      "guard_reason": "guard_entity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Copy the file from A to B.",
+      "b": "Copy the file from B to A.",
+      "similarity": 0.9884499186841934,
+      "hit": true,
+      "guard_reason": "guard_order",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "The user is authorized.",
+      "b": "The user is unauthorized.",
+      "similarity": 0.7115047894919705,
+      "hit": false,
+      "guard_reason": "guard_polarity",
+      "guarded_hit": false
+    },
+    {
+      "kind": "near_miss",
+      "a": "Use version 1.2.",
+      "b": "Use version 2.1.",
+      "similarity": 0.986047766640942,
+      "hit": true,
+      "guard_reason": "guard_numeric",
+      "guarded_hit": false
+    }
+  ]
+}

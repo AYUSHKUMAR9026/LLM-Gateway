@@ -31,6 +31,12 @@ def main() -> None:
     root = Path(__file__).resolve().parents[1]
     selected = json.loads((root / "eval/reports/calibration-dev.json").read_text())
     metadata = {key: selected[key] for key in FIELDS}
+    output = root / "app/services/data/calibration.json"
+    previous = json.loads(output.read_text()) if output.exists() else {}
+    preserve_fallback = previous.get("status") == "synthetic_test_target_missed" and all(
+        previous.get(key) == metadata[key]
+        for key in ("dataset_sha256", "guard_sha256", "embedding_weights_sha256")
+    )
     metadata.update(
         {
             "status": "synthetic_dev_calibrated",
@@ -41,19 +47,18 @@ def main() -> None:
             "conservative_fallback_threshold": 0.95,
         }
     )
-    if args.conservative_fallback:
+    if args.conservative_fallback or preserve_fallback:
         metadata.update(
             {
                 "status": "synthetic_test_target_missed",
                 "dev_accept_threshold": metadata["accept_threshold"],
                 "accept_threshold": metadata["conservative_fallback_threshold"],
-                "fallback_reason": "Held-out hard-negative false-hit rate exceeded 1%; "
+                "fallback_reason": "Held-out hard-negative false-hit rate exceeded "
+                f"{100 * metadata['target']:g}%; "
                 "runtime retains the predeclared conservative threshold, without test tuning",
             }
         )
-    (root / "app/services/data/calibration.json").write_text(
-        json.dumps(metadata, indent=2) + "\n", newline="\n"
-    )
+    output.write_text(json.dumps(metadata, indent=2) + "\n", newline="\n")
 
 
 if __name__ == "__main__":

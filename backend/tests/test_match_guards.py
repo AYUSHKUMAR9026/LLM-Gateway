@@ -7,6 +7,7 @@ from app.services.match_guards import GuardPipeline, supported_language
 
 ACCEPT: dict[str, list[tuple[str, str]]] = {
     "numeric": [
+        ("5 second", "5 seconds"),
         ("one day", "1 day"),
         ("two dollars", "2 dollars"),
         ("third item", "3rd item"),
@@ -92,6 +93,7 @@ ACCEPT: dict[str, list[tuple[str, str]]] = {
         ("global", "global"),
     ],
     "task": [
+        ("What causes rain?", "Why does rain happen?"),
         ("explain", "describe"),
         ("define", "explain"),
         ("implement", "write"),
