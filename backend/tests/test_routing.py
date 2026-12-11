@@ -1,0 +1,113 @@
+from dataclasses import replace
+from decimal import Decimal
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from app.core.auth import AuthContext
+from app.core.errors import GatewayError
+from app.registry.models import ModelEntry, ModelRegistry
+from app.routing.features import CONFIG, TIERS, extract, sparse_features
+from app.routing.router import Router
+from app.schemas.chat import ChatRequest
+
+
+def registry() -> ModelRegistry:
+    return ModelRegistry(
+        models=[
+            ModelEntry(
+                name=t,
+                provider="mock",
+                upstream_model=t,
+                tier=t,
+                context_window=32000,
+                enabled=True,
+                input_price_per_1m=Decimal(i),
+                output_price_per_1m=Decimal(i),
+                supports_tools=i > 0,
+                supports_json_mode=i > 0,
+            )
+            for i, t in enumerate(TIERS)
+        ]
+    )
+
+
+def context() -> AuthContext:
+    return AuthContext(uuid4(), "test", uuid4(), None)
+
+
+def chat(text: str, **kwargs: object) -> ChatRequest:
+    return ChatRequest.model_validate(
+        {"model": "auto", "messages": [{"role": "user", "content": text}], **kwargs}
+    )
+
+
+@pytest.mark.parametrize("policy", ["cost", "balanced", "quality"])
+@pytest.mark.parametrize(
+    "task",
+    [
+        "classify sentiment",
+        "extract fields",
+        "summarize",
+        "translate",
+        "hello",
+        "implement program",
+        "debug traceback",
+        "solve equation",
+        "write a poem",
+        "analyze compare",
+    ],
+)
+@pytest.mark.parametrize("variant", range(20))
+def test_rules_table(policy: str, task: str, variant: int) -> None:
+    router = Router(registry())
+    request = chat(f"{task} example {variant}")
+    a = router.decide(request, context(), policy)
+    b = router.decide(request, context(), policy)
+    assert a.model_dump(exclude={"latency_us"}) == b.model_dump(exclude={"latency_us"})
+    assert a.policy == policy
+    assert any(r.startswith("task_") for r in a.reason_codes)
+
+
+def test_filters_hints_allowlist() -> None:
+    router = Router(registry())
+    assert router.decide(chat("hi", tools=[{}]), context()).routed_tier == "medium"
+    assert (
+        router.decide(chat("hi", response_format={"type": "json_object"}), context()).routed_tier
+        == "medium"
+    )
+    assert router.decide(chat("hi"), context(), tier_hint="powerful").overridden_by == "header"
+    limited = replace(context(), allowed_models=("medium",))
+    assert router.decide(chat("hi"), limited, tier_hint="small").routed_model == "medium"
+    assert "hint_ignored_tier" in router.decide(chat("hi"), limited, tier_hint="small").reason_codes
+    with pytest.raises(GatewayError, match="context_window"):
+        router.decide(chat("hi", max_tokens=40000), context())
+    with pytest.raises(GatewayError):
+        router.decide(chat("hi", tools=[{}]), replace(context(), allowed_models=("small",)))
+    assert "hint_ignored_policy" in router.decide(chat("hi"), context(), "bad").reason_codes
+    assert (
+        router.decide(chat("hi"), context(), tier_hint="bad").headers()["X-Gateway-Route-Hint"]
+        == "ignored"
+    )
+
+
+def test_fail_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    router = Router(registry())
+
+    def fail(_: ChatRequest) -> None:
+        raise RuntimeError("fixture")
+
+    monkeypatch.setattr("app.routing.router.extract", fail)
+    result = router.decide(chat("hi"), context())
+    assert result.routed_tier == "powerful"
+    assert result.reason_codes == ["fallback_default"]
+    assert router.failures == 1
+
+
+def test_sparse_features() -> None:
+    features = extract(chat("solve code ``` def hello() return 2; why?"))
+    assert features.engineered["code"] == 1
+    assert sparse_features(features) == sparse_features(features)
+    assert len(sparse_features(features)) < CONFIG.hashing_dimension
+    assert Router(registry(), Path("missing.json")).artifact is None

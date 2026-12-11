@@ -1,0 +1,25 @@
+{
+  "router_version": "rules-v1",
+  "feature_version": "features-v1",
+  "policy_version": "routing-policy-v1",
+  "hashing_dimension": 2048,
+  "thresholds": {"cost": [4, 10], "balanced": [2, 7], "quality": [0, 4]},
+  "ml_thresholds": {"cost": 0.95, "balanced": 0.98, "quality": 0.995},
+  "weights": {"code": 2, "reasoning": 3, "instructions": 0.6, "structured": 1, "long_context": 4, "long_output": 2},
+  "lexicons": {
+    "code": ["```", "def ", "function ", "class ", "import ", "=>", "!=", "==", "return ", "{", "};"],
+    "reasoning": ["prove", "derive", "solve", "optimize", "algorithm", "complexity", "step by step", "explain why", "compare", "evaluate"],
+    "classification": ["classify", "sentiment", "label", "intent", "topic"],
+    "extraction": ["extract", "fields", "record"],
+    "summarization": ["summarize", "summary", "summarise"],
+    "translation": ["translate", "translation"],
+    "debugging": ["debug", "fix", "traceback", "bug"],
+    "code_generation": ["implement", "write code", "write a function", "program"],
+    "math": ["calculate", "arithmetic", "equation", "solve", "sum", "multiply"],
+    "creative_writing": ["poem", "story", "creative", "fiction"],
+    "analysis": ["analyze", "analyse", "compare", "evaluate", "prove", "derive"]
+  },
+  "long_context_tokens": 4096,
+  "long_output_tokens": 2048,
+  "max_feature_characters": 16000
+}

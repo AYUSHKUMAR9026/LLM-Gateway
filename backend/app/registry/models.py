@@ -56,6 +56,10 @@ class ModelEntry(BaseModel):
         ge=0, allow_inf_nan=False, max_digits=24, decimal_places=12
     )
     tier: Literal["small", "medium", "powerful"]
+    supports_tools: bool = False
+    supports_json_mode: bool = False
+    route_priority: int = Field(default=0, ge=0)
+    routing: bool = True
     context_window: int = Field(gt=0)
     enabled: bool
     cache: bool = True
@@ -109,6 +113,8 @@ class ModelRegistry(BaseModel):
     @model_validator(mode="after")
     def unique_names(self) -> "ModelRegistry":
         aliases = [model.name for model in self.models]
+        if "auto" in aliases:
+            raise ValueError("auto is reserved for intelligent routing")
         qualified = [
             f"{model.provider}/{model.upstream_model}"
             for model in self.models

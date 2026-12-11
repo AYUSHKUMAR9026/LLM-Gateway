@@ -33,6 +33,10 @@ class AuthContext:
     cache_max_ttl_seconds: int | None = None
     allow_self_service_invalidation: bool = True
     similarity_threshold: Decimal | None = None
+    routing_mode: str = "off"
+    routing_policy: str = "balanced"
+    routing_default_tier: str = "powerful"
+    routing_engine: str = "rules"
 
 
 async def authenticate(request: Request) -> AuthContext:

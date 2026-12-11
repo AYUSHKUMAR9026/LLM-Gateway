@@ -1,4 +1,11 @@
-# LLM Gateway - Phase 7B cache lifecycle
+# LLM Gateway - Phase 8 intelligent routing (in progress)
+
+Phase 8 adds opt-in CPU-only routing with rules as the default. Work is on branch
+`phase8-intelligent-routing`; the Phase 7B benchmark baseline is `2f0d380`.
+Versioned lexicons and policy thresholds live in `backend/app/routing/data/rules_v1.json`.
+The shared extractor supplies engineered features and stable hashed word unigrams
+and bigrams to offline training and pure-Python sparse logistic inference.
+Real-output collection, real training and real evaluation remain pending the developer run.
 
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
 English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
