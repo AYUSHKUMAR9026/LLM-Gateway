@@ -48,7 +48,10 @@ jobs:
           for filename in service_files + cache_files + evaluation_files:
               summary = data["files"][filename]["summary"]
               assert summary["percent_covered"] >= 90, (filename, summary)
-          assert data["totals"]["percent_covered"] >= 99.9808, data["totals"]
+          # The recorded overall baseline uses Python 3.12; asynchronous line
+          # coverage differs across runtimes. Per-module gates apply to all jobs.
+          if "${{ matrix.python }}" == "3.12":
+              assert data["totals"]["percent_covered"] >= 99.9808, data["totals"]
           PY
       - if: always()
         run: docker compose down

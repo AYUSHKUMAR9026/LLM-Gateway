@@ -363,3 +363,25 @@ async def test_parallel_lookups_and_repeated_bumps(settings: Settings) -> None:
     finally:
         await cache.close()
         await database.close()
+
+
+async def test_app_lifecycle_loads_generations_and_stops_refresh(settings: Settings) -> None:
+    from app.db.models import CacheGeneration
+    from app.main import create_app
+
+    database = Database(settings)
+    try:
+        async with database.sessions.begin() as session:
+            tenant = await session.scalar(select(Tenant.id))
+            assert tenant is not None
+            session.add(CacheGeneration(tenant_id=tenant, scope_type="tenant", generation=7))
+        app = create_app(settings)
+        async with app.router.lifespan_context(app):
+            cache: CacheService = app.state.cache
+            assert cache.generations.ready
+            assert cache.generations.capture(tenant, "mock-echo").tenant == 7
+            assert cache.generations.tasks
+        assert not cache.generations.tasks
+        assert cache.writer is not None and cache.writer.done()
+    finally:
+        await database.close()
