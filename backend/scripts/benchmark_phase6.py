@@ -150,6 +150,7 @@ async def load(
     kind: str,
     concurrency: int = 20,
     prompts: list[tuple[str, str]] | None = None,
+    expectations: list[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     from scripts.benchmark_phase4 import summary
 
@@ -186,6 +187,8 @@ async def load(
             if kind == "semantic":
                 # Keep a fail-open miss from changing subsequent requests into exact hits.
                 headers["X-Gateway-Cache-Control"] = "no-store"
+            if expectations is not None:
+                headers["X-Gateway-Cache-Control"] = "no-store"
             response = await client.post("/v1/chat/completions", json=payload, headers=headers)
             samples.append(
                 {
@@ -196,6 +199,20 @@ async def load(
                     "enforced": response.headers.get("X-RateLimit-Limit-Requests") == "1000000",
                 }
             )
+            if response.status_code != 200:
+                try:
+                    samples[-1]["error_code"] = response.json().get("error", {}).get("code")
+                except ValueError:
+                    samples[-1]["error_code"] = "non_json_error"
+            if expectations is not None:
+                category, expected = expectations[index]
+                samples[-1]["prompt_type"] = category
+                samples[-1]["expected_source_text"] = expected
+                samples[-1]["false_hit"] = (
+                    response.headers.get("X-Gateway-Cache") in ("hit-exact", "hit-semantic")
+                    and response.json()["choices"][0]["message"]["content"]
+                    != "Mock response: " + expected
+                )
 
     await asyncio.gather(*(request(i) for i in range(count)))
     elapsed = time.perf_counter() - started
@@ -223,6 +240,35 @@ def mixed_prompts() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     return seeds, queries
 
 
+def heldout_mixed_prompts() -> tuple[
+    list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]
+]:
+    if not (ROOT / "eval/reports/test-final.json").exists():
+        raise RuntimeError(
+            "Freeze and evaluate the held-out selection once before mixed benchmarks"
+        )
+    rows = [
+        json.loads(line) for line in (ROOT / "eval/semantic_pairs.jsonl").read_text().splitlines()
+    ]
+    positives = [row for row in rows if row["split"] == "test" and row["should_hit"]]
+    nonce = uuid4().hex
+    exact = [(f"{nonce} exact {i}", f"How do I see order {i}?") for i in range(10)]
+    seeds = list(exact)
+    labeled = [(context, prompt, "exact_repeat", prompt) for context, prompt in exact * 4]
+    for index, row in enumerate(positives[:20]):
+        context = f"{nonce} paraphrase {index}"
+        seeds.append((context, row["text_a"]))
+        labeled.append((context, row["text_b"], "paraphrase", row["text_a"]))
+        unique = f"Explain billing item {nonce} {index}."
+        labeled.append((f"{nonce} unique {index}", unique, "unique", unique))
+    random.Random(7).shuffle(labeled)
+    return (
+        seeds,
+        [(c, p) for c, p, _, _ in labeled],
+        [(kind, expected) for _, _, kind, expected in labeled],
+    )
+
+
 async def main(args: argparse.Namespace) -> None:
     from pydantic import SecretStr
     from sqlalchemy import func, select, text
@@ -241,12 +287,19 @@ async def main(args: argparse.Namespace) -> None:
         "platform": platform.platform(),
         "baseline_commit": "90976cc",
         "current_revision": os.getenv("P6_REVISION", "working-tree"),
+        "qualification_status": "unqualified until startup and client-error checks pass",
         "trials": [],
         "notes": [
-            "200 requests, concurrency20; paired t interval df4; same session alternating order",
+            "Request counts: probes1000, paired200, Phase7 mixed80; paired t interval df4",
             f"HTTP embedder: {args.embedder}; model performance separately",
-            "Redis25ms; vector+embedding150ms; no timeout increases",
-            "Semantic hits use whitespace variants with identical tokenization; not a quality test",
+            "Redis command25ms; overall lookup150ms; per-stage ceilings from selected revision",
+            (
+                "Phase7 mixed uses frozen held-out paraphrases and source-entry attribution; "
+                "mock responses do not establish real answer correctness"
+                if args.phase7_mixed
+                else "Semantic hits use whitespace variants with identical tokenization; "
+                "not a quality test"
+            ),
         ],
     }
     with tempfile.TemporaryDirectory() as folder_name:
@@ -299,9 +352,15 @@ async def main(args: argparse.Namespace) -> None:
                 assert tenant is not None
                 tenant.cache_mode = mode
             config.mock_latency_ms = delay
-            if args.phase61:
-                config.cache_embedder = args.embedder if mode == "semantic" else "fake"
+            if args.phase61 or args.phase7_mixed:
+                config.cache_embedder = (
+                    args.embedder if mode in ("semantic", "semantic_shadow") else "fake"
+                )
             values = config.model_dump(mode="json", exclude_none=True)
+            if args.probe and source != ROOT:
+                # Preserve the reference revision's own stage defaults.
+                for setting in ("cache_semantic_max_wait_ms", "cache_semantic_vector_timeout_ms"):
+                    values.pop(setting, None)
             for name in (
                 "database_url",
                 "redis_url",
@@ -315,6 +374,7 @@ async def main(args: argparse.Namespace) -> None:
             async with worker.servers(source, path, readiness_attempts=4800) as clients:
                 client = clients[0]
                 prompts = None
+                expectations = None
                 for _ in range(3):
                     await load(
                         client, key.key, 1, "exact" if kind in ("exact", "semantic") else "miss"
@@ -327,7 +387,10 @@ async def main(args: argparse.Namespace) -> None:
                     await load(client, key.key, 20, kind)
                     await client.post("/_benchmark/drain")
                 if kind == "mixed":
-                    seeds, prompts = mixed_prompts()
+                    if args.phase7_mixed:
+                        seeds, prompts, expectations = heldout_mixed_prompts()
+                    else:
+                        seeds, prompts = mixed_prompts()
                     if mode != "off":
                         await client.post("/_benchmark/mock-delay", params={"milliseconds": 0})
                         for seed in seeds:
@@ -335,7 +398,14 @@ async def main(args: argparse.Namespace) -> None:
                             await client.post("/_benchmark/drain")
                         await client.post("/_benchmark/mock-delay", params={"milliseconds": delay})
                 before = (await client.post("/_benchmark/drain")).json()
-                result = await load(client, key.key, 200, kind, concurrency, prompts)
+                if mode == "semantic" and before["cache"].get("embedder_startup_errors"):
+                    raise RuntimeError(
+                        "Real embedder failed startup; refusing invalid qualification"
+                    )
+                count = args.probe_count if args.probe else (80 if args.phase7_mixed else 200)
+                result = await load(
+                    client, key.key, count, kind, concurrency, prompts, expectations
+                )
                 after = (await client.post("/_benchmark/drain")).json()
                 wanted = {s["id"] for s in result["samples"]}
                 rows = [r for r in after["metrics"]["recent_requests"] if r["request_id"] in wanted]
@@ -343,7 +413,9 @@ async def main(args: argparse.Namespace) -> None:
                     {
                         "before": before,
                         "after": after,
-                        "cpu_ms_per_request": (after["cpu_seconds"] - before["cpu_seconds"]) * 5,
+                        "cpu_ms_per_request": (after["cpu_seconds"] - before["cpu_seconds"])
+                        * 1000
+                        / count,
                         "redis_calls_per_request": statistics.mean(
                             r["command_count"] for r in rows
                         ),
@@ -370,6 +442,43 @@ async def main(args: argparse.Namespace) -> None:
                             )
                         )
                         result["saved_cost"] = str(cost)
+                        projected = await session.scalar(
+                            select(func.coalesce(func.sum(RequestLog.shadow_saved_cost), 0)).where(
+                                RequestLog.id.in_(request_ids)
+                            )
+                        )
+                        result["shadow_estimated_saved_cost"] = str(projected)
+                        shadow = (
+                            await session.execute(
+                                select(RequestLog.shadow_outcome, func.count())
+                                .where(
+                                    RequestLog.id.in_(request_ids),
+                                    RequestLog.shadow_outcome.is_not(None),
+                                )
+                                .group_by(RequestLog.shadow_outcome)
+                            )
+                        ).all()
+                        result["shadow_outcomes"] = {str(row[0]): row[1] for row in shadow}
+                    if expectations is not None:
+                        result["false_hits"] = sum(
+                            sample["false_hit"] for sample in result["samples"]
+                        )
+                        result["hits_by_type"] = {
+                            category: {
+                                "requests": sum(
+                                    s["prompt_type"] == category for s in result["samples"]
+                                ),
+                                "exact": sum(
+                                    s["prompt_type"] == category and s["cache"] == "hit-exact"
+                                    for s in result["samples"]
+                                ),
+                                "semantic": sum(
+                                    s["prompt_type"] == category and s["cache"] == "hit-semantic"
+                                    for s in result["samples"]
+                                ),
+                            }
+                            for category in ("exact_repeat", "paraphrase", "unique")
+                        }
                 return result
 
         try:
@@ -384,20 +493,44 @@ async def main(args: argparse.Namespace) -> None:
 
                 tenant.monthly_budget = Decimal("100000")
             if args.probe:
-                raw["probe"] = await run(ROOT, "semantic", "miss", 0, args.concurrency)
+                raw["probe"] = await run(
+                    args.source.resolve(), "semantic", "miss", 0, args.concurrency
+                )
+                return
+            if args.phase7_mixed:
+                raw["mixed"] = []
+                for delay in (500, 1500):
+                    for concurrency in (5, 20):
+                        for mode in ("off", "exact", "semantic", "semantic_shadow"):
+                            result = await run(ROOT, mode, "mixed", delay, concurrency)
+                            raw["mixed"].append(
+                                {
+                                    "delay_ms": delay,
+                                    "concurrency": concurrency,
+                                    "mode": mode,
+                                    **result,
+                                }
+                            )
+                            args.output.write_text(json.dumps(raw, indent=2))
+                            print("mixed", delay, concurrency, mode, result["mean_ms"], flush=True)
                 return
             if args.phase61:
                 for case, concurrency, mode in (
                     ("miss-c5", 5, "semantic"),
                     ("miss-c20", 20, "semantic"),
                     ("disabled", 20, "off"),
+                    ("disabled-p61", 20, "off"),
                     ("exact", 20, "exact"),
                 ):
                     if args.case and case not in args.case:
                         continue
-                    if case == "exact" and args.exact_baseline is None:
+                    if case in ("exact", "disabled-p61") and args.exact_baseline is None:
                         continue
-                    baseline = args.exact_baseline.resolve() if case == "exact" else args.baseline
+                    baseline = (
+                        args.exact_baseline.resolve()
+                        if case in ("exact", "disabled-p61")
+                        else args.baseline
+                    )
                     for pair in range(5):
                         phases = (
                             ("baseline", "current") if pair % 2 == 0 else ("current", "baseline")
@@ -506,10 +639,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--probe-count", type=int, default=1000)
     parser.add_argument("--concurrency", type=int, default=20)
     parser.add_argument("--phase61", action="store_true")
+    parser.add_argument("--phase7-mixed", action="store_true")
     parser.add_argument(
-        "--case", action="append", choices=["miss-c5", "miss-c20", "disabled", "exact", "mixed"]
+        "--case",
+        action="append",
+        choices=["miss-c5", "miss-c20", "disabled", "disabled-p61", "exact", "mixed"],
     )
     parser.add_argument("--exact-baseline", type=Path)
     parser.add_argument("--hits-only", action="store_true")

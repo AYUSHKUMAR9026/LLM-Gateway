@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.services.calibration import CALIBRATION
 from app.services.health import HealthConfig
 
 
@@ -60,7 +61,7 @@ class Settings(BaseSettings):
     budget_drift_tolerance: int = Field(default=100, ge=0)
     budget_header_enabled: bool = True
     rejected_log_per_key_minute: int = Field(default=10, ge=0)
-    cache_default_mode: Literal["off", "exact", "semantic"] = "off"
+    cache_default_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
     cache_redis_url: SecretStr = SecretStr("redis://127.0.0.1:56380/0")
     cache_redis_prefix: str = Field(default="cache", pattern=r"^[A-Za-z0-9:_-]+$")
     cache_command_timeout: float = Field(default=0.025, gt=0)
@@ -69,15 +70,36 @@ class Settings(BaseSettings):
     cache_max_temperature: float = Field(default=0.2, ge=0, le=2)
     cache_max_entry_bytes: int = Field(default=262144, gt=0)
     cache_default_ttl_seconds: int = Field(default=86400, ge=1, le=31536000)
-    cache_similarity_threshold: float = Field(default=0.95, ge=0.5, le=1)
+    cache_similarity_threshold: float = Field(
+        default=float(CALIBRATION["accept_threshold"]), ge=0.5, le=1
+    )
+    cache_candidate_threshold: float = Field(
+        default=float(CALIBRATION["candidate_threshold"]), ge=0.5, le=1
+    )
+    cache_match_guard_disabled: tuple[str, ...] = ()
+    cache_match_guard_profile: Literal["strict", "numeric_only"] = "strict"
+    cache_match_guard_overlap: float = Field(default=0.15, ge=0, le=1)
+    cache_verifier_enabled: bool = False
+    cache_verifier_model_path: Path = Path("/opt/models/semantic-verifier")
+    cache_verifier_threshold: float = 0
+    cache_verifier_timeout_ms: float = Field(default=20, gt=0)
+    cache_verifier_workers: int = Field(default=1, ge=1, le=32)
+    cache_verifier_queue_size: int = Field(default=8, ge=1)
     cache_lookup_timeout_ms: float = Field(default=150, gt=0)
-    cache_semantic_max_wait_ms: float = Field(default=40, gt=0)
-    cache_semantic_vector_timeout_ms: float = Field(default=35, gt=0)
+    cache_semantic_max_wait_ms: float = Field(default=120, gt=0)
+    cache_semantic_vector_timeout_ms: float = Field(default=50, gt=0)
     cache_semantic_guard_failures: int = Field(default=8, gt=0)
     cache_semantic_guard_window_ms: float = Field(default=1000, gt=0)
     cache_semantic_guard_cooldown_ms: float = Field(default=100, gt=0)
     cache_semantic_guard_max_ms: float = Field(default=1600, gt=0)
     cache_semantic_guard_probes: int = Field(default=1, gt=0)
+    cache_semantic_guard_backoff_factor: float = Field(default=1, ge=1, le=4)
+    cache_semantic_guard_count_timeouts: bool = False
+    cache_embedding_estimator_window: int = Field(default=9, ge=1, le=101)
+    cache_embedding_estimator_alpha: float = Field(default=0.5, gt=0, le=1)
+    cache_embedding_outlier_factor: float = Field(default=3, ge=1)
+    cache_embedding_initial_service_ms: float = Field(default=10, gt=0)
+    cache_embedding_probe_interval_ms: float = Field(default=25, gt=0)
     cache_writer_queue_size: int = Field(default=10000, gt=0)
     cache_writer_batch_size: int = Field(default=50, gt=0)
     cache_shutdown_timeout: float = Field(default=10, gt=0)

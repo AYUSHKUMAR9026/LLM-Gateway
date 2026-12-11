@@ -51,7 +51,8 @@ concurrency = ["thread", "greenlet"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["real_embedder: requires baked local Sentence Transformers model and optional CPU torch"]
+markers = ["real_embedder: requires baked local Sentence Transformers model and optional CPU torch",
+           "real_model: manual calibration with real embedding and verifier weights"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--cov=app --cov-report=term-missing --cov-report=json --cov-fail-under=90"

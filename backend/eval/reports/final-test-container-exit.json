@@ -1,0 +1,35 @@
+[
+  {
+    "Type": "container",
+    "Action": "die",
+    "Actor": {
+      "ID": "07de8e9a3211cbaa6d1804ca7ebdc492fde246d1cd5bfbcf82dc9cf74dcf3ae0",
+      "Attributes": {
+        "com.docker.compose.config-hash": "dfa94d0ff4891334bff9b8dea03509e3b3f2315ec6d90031a947a4372dda98d8",
+        "com.docker.compose.depends_on": "redis-cache:service_healthy:false,postgres:service_healthy:false,redis:service_healthy:false",
+        "com.docker.compose.image": "sha256:43dc6a2774f75af0d081b8dc624103be3542f162f40f64c5a2c066983191bdd7",
+        "com.docker.compose.oneoff": "True",
+        "com.docker.compose.project": "llm-gateway",
+        "com.docker.compose.project.config_files": "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\docker-compose.yml",
+        "com.docker.compose.project.working_dir": "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway",
+        "com.docker.compose.service": "tests",
+        "com.docker.compose.slug": "70c08a8aec99ce4befdfe73ebc0559ecd2f4838fc9b627d5c75a0ca59b13688d",
+        "com.docker.compose.version": "5.1.4",
+        "desktop.docker.io/binds/0/Source": "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\backend",
+        "desktop.docker.io/binds/0/SourceKind": "hostFile",
+        "desktop.docker.io/binds/0/Target": "/workspace",
+        "desktop.docker.io/binds/1/Source": "C:\\Users\\Ayush Kumar\\OneDrive\\Desktop\\LLM Gateway\\examples",
+        "desktop.docker.io/binds/1/SourceKind": "hostFile",
+        "desktop.docker.io/binds/1/Target": "/examples",
+        "desktop.docker.io/ports.scheme": "v2",
+        "execDuration": "464",
+        "exitCode": "0",
+        "image": "llm-gateway-tests",
+        "name": "llm-gateway-phase7-final-tests"
+      }
+    },
+    "scope": "local",
+    "time": 1796987513,
+    "timeNano": 1796987513043629723
+  }
+]

@@ -1,4 +1,295 @@
-# LLM Gateway - Phase 6.1
+# LLM Gateway - Phase 7A (qualification targets missed)
+
+Phase 7A's match guards, calibration, shadow mode and admin controls are implemented.
+Qualification is **not a pass**: the frozen held-out evaluation exceeded the 1%
+hard-negative false-hit target, and the saved scheduling trials missed the C5
+completion and deadline targets. See [the qualification report](backend/eval/reports/phase7a.md)
+and [held-out raw results](backend/eval/reports/test-final.json). Semantic caching
+remains opt-in; use exact caching or shadow evaluation for rollout.
+
+## Phase 7A scheduling changes
+
+The Phase 6.1 admission estimator measured an entire batch as one text. An 80 ms
+eight-text batch therefore contributed 80 ms instead of 10 ms. Admission shedding
+also counted as a semantic circuit failure, amplifying conservative estimates into
+long open intervals. The automatic CPU calculation was capped at two workers.
+
+Scheduling now tracks milliseconds per text using a configurable median window
+and clipped EWMA. Admission predicts worker availability and queued batch sizes;
+the batch window overlaps running work. Cancelled/expired queued work is excluded.
+Admission rejection releases probe slots without poisoning the circuit. Default
+recovery probes use a fixed 100 ms cooldown. Successful sequential probes release
+their slots, including when multiple successes are required. Worker sizing reserves
+one available CPU, honors cgroup/affinity and intra-op threads, and caps at 32.
+
+| Setting | Default | Meaning |
+| --- | ---: | --- |
+| `CACHE_SEMANTIC_MAX_WAIT_MS` | 120 | Embedding stage ceiling, bounded by overall remaining time |
+| `CACHE_SEMANTIC_VECTOR_TIMEOUT_MS` | 50 | Vector stage ceiling |
+| `CACHE_LOOKUP_TIMEOUT_MS` | 150 | Unchanged overall lookup deadline |
+| `CACHE_EMBEDDING_ESTIMATOR_WINDOW` | 9 | Median window of measured per-text times |
+| `CACHE_EMBEDDING_ESTIMATOR_ALPHA` | 0.5 | EWMA update weight |
+| `CACHE_EMBEDDING_OUTLIER_FACTOR` | 3 | Maximum upward estimator multiplier |
+| `CACHE_EMBEDDING_INITIAL_SERVICE_MS` | 10 | Initial per-text service estimate |
+| `CACHE_EMBEDDING_PROBE_INTERVAL_MS` | 25 | Minimum interval between idle estimator recovery probes |
+| `CACHE_SEMANTIC_GUARD_BACKOFF_FACTOR` | 1 | Cooldown multiplier; 2 restores exponential backoff |
+| `CACHE_SEMANTIC_GUARD_COUNT_TIMEOUTS` | false | Whether capacity/deadline expiry also trips the infrastructure breaker |
+
+`GET /admin/cache/stats` includes process-lifetime guard open-time fraction,
+measured per-text samples, the estimated per-text EWMA, and predicted-deadline
+shed counts. These are process-local diagnostics, not persisted aggregates.
+Existing `.env` files override application defaults; update the cache settings
+from `.env.example` when migrating from Phase 6.1, preserving your credentials.
+The overall deadline still includes Redis and both stages, with the existing
+10 ms scheduling margin; Python cancellation cannot prevent OS scheduling pauses.
+
+Validation commands (bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+```
+
+The final local Linux suite passes **846 tests**, with five manual real-model tests
+deselected and **99.9808%** application statement coverage, above the previous
+99.9784% level. All application modules exceed the 90% coverage gate. Separate
+cached-weight checks pass dev calibration reproduction, both verifier models'
+dev-score reproduction, and two real-embedding checks; the optional ONNX check
+was skipped. Ruff, formatting and strict mypy pass. Full commands and logs are
+recorded in [verification.json](backend/eval/reports/verification.json). Hosted CI
+remains unverified: the earlier push could not connect to GitHub and `gh` reported
+no login. These local checks do not resolve the qualification failures below.
+
+The completed qualification session used six 1,000-request probes and five
+alternating pairs of 200 requests per build for each latency comparison. Runs used
+Topology A, a mock provider, real embeddings, and no concurrent test workload.
+Phase 6.1 measurements below remain historical.
+
+| Concurrency | Before: completed / shed / timeout | After: completed / shed / timeout | After max lookup ms |
+| ---: | ---: | ---: | ---: |
+| 1 | 871 / 88 / 41 | 1,000 / 0 / 0 | 127.97 |
+| 5 | 1 / 985 / 14 | 25 / 125 / 850 | 183.24 |
+| 20 | 0 / 993 / 7 | 1 / 316 / 662 | 574.15 |
+
+At C20, 979 requests reached the semantic stage; 21 did not. C5 and C20 exceeded
+the 150 ms deadline plus 10 ms scheduling margin. C5 missed the 80% completion
+target. Fixing batch accounting and circuit recovery admitted more work, but
+sustained-load performance remains unresolved. The 18-CPU host selected 17 workers;
+the archived direct worker control did not show an improvement from more workers.
+
+| Paired workload | Mean difference ms | 95% interval ms |
+| --- | ---: | ---: |
+| C5 semantic misses vs Phase 5.1 | +143.88 | [105.11, 182.65] |
+| C20 semantic misses vs Phase 5.1 | +157.45 | [147.45, 167.45] |
+| Cache off vs Phase 6.1 | -3.88 | [-14.80, 7.05] |
+| Exact hits vs Phase 6.1 | -1.80 | [-18.83, 15.23] |
+
+Positive differences indicate slower requests. Both semantic miss comparisons
+missed the 10 ms mean-overhead target; all 40 paired trials had zero client errors.
+See [raw scheduling samples](backend/eval/reports/step0-final/),
+[root-cause findings](backend/eval/reports/scheduling-findings.md), and the
+[full qualification report](backend/eval/reports/phase7a.md) for mixed traffic,
+category results, intervals and acceptance status.
+
+### Synthetic safety dataset
+
+`backend/eval/semantic_pairs.jsonl` contains 800 original synthetic English pairs:
+240 positives, 480 hard negatives (40 in each of 12 categories), and 80 unrelated
+negatives. Support, general knowledge, coding and business paraphrases each
+contribute 60 positives. Labels are the boolean `should_hit` field. Templates are
+grouped before splitting; the same paraphrase wording across domains shares a
+group. Train/dev/test contain 400/160/240 pairs (50/20/30 percent). Positive to
+negative balance is 30/70 percent in each split. Calibration's loader only accepts
+train and dev. Integrity tests may inspect all labels and identifiers without
+evaluating held-out predictions. Test predictions must be produced separately once
+the selection is frozen. This small synthetic corpus cannot establish production
+safety, and repeated slot substitutions are correlated samples.
+
+Regeneration and integrity checks (bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen python scripts/generate_semantic_pairs.py
+uv run --directory backend --frozen pytest tests/test_semantic_dataset.py --no-cov
+```
+
+### English semantic match checks
+
+```mermaid
+flowchart LR
+    E[Existing eligibility and exact lookup] --> L[Latin-script heuristic]
+    L --> Q[Admission and embedding]
+    Q --> V[Tenant-filtered nearest candidate]
+    V --> C[Similarity at least candidate threshold]
+    C --> G[Numbers → entities → order → polarity → qualifiers → task → code → overlap]
+    G --> A[Similarity at least accept threshold]
+    A --> O[Optional bounded verifier]
+    O --> D{Tenant mode}
+    D --> H[Semantic: serve accepted hit]
+    D --> S[Shadow: record outcome and call provider]
+```
+
+Checks run only above the candidate threshold, short-circuit at the first failure,
+and load `app/services/data/match_guards_v1.json` at startup. Exact hits retain
+their existing behavior. Migration `0006` adds nullable source user text to semantic
+entries: matching requires the source prompt even when request-body logging is off.
+Legacy semantic entries without source text miss safely; exact reads still work.
+
+| Check | Conservative matching rule |
+| --- | --- |
+| Numeric | Normalized multisets of digit/word/ordinal quantities, currencies, percentages, units, ranges, dates, times and versions |
+| Entity | Multisets of capitalized names, acronyms, quoted strings, URLs, emails, paths and code identifiers; identifiers retain case |
+| Order/role | Ordered entity lists when comparison, direction or sequence cues occur, including transfer verbs |
+| Polarity | Negation counts with nearby scope tokens, plus unchanged antonym lexicon tokens |
+| Qualifier | Matching normalized audience/scope sets, including qualifier synonyms |
+| Task | Matching intent classes and question types |
+| Code | Matching fenced, inline or code-like spans after token/whitespace normalization; string contents retain whitespace |
+| Overlap | Content-token Jaccard overlap at least 0.15 by default |
+
+`CACHE_MATCH_GUARD_DISABLED` accepts a JSON array of check names, and
+`CACHE_MATCH_GUARD_PROFILE` selects `strict` (all checks) or `numeric_only`.
+Use strict for the calibrated policy; disabling checks changes its safety properties.
+`CACHE_MATCH_GUARD_OVERLAP` configures the overlap floor. Rejections persist as
+`guard_rejected:guard_numeric` (and corresponding check codes) in
+`request_logs.cache_skip_reason`, in aggregate skip statistics and process counters.
+`unsupported_language` skips semantic embedding; exact caching remains available.
+
+The language heuristic checks Latin script, not actual language understanding.
+These checks are English-oriented. Romanized non-English text, including Hinglish,
+can pass the heuristic and is a known limitation. Alias extraction, negation scope
+and task detection are heuristic; matching is not a guarantee of answer correctness.
+
+The optional cross-encoder implements cancellable, bounded admission and always
+misses when busy, failed or over budget. It runs only after similarity and all
+checks pass. Models are installed through the optional `semantic` extra; default
+CI neither imports Torch nor downloads models. Runtime requires local weights.
+The dev evaluation compares Apache-2.0 candidates
+[TinyBERT L2](https://huggingface.co/cross-encoder/ms-marco-TinyBERT-L2-v2) and
+[MiniLM L2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L2-v2).
+These are relevance models, so their scores are not equivalence probabilities.
+Both remain disabled by default: dev guards already rejected every hard negative,
+while either verifier lost paraphrase recall.
+
+Verifier settings are `CACHE_VERIFIER_ENABLED` (false), `CACHE_VERIFIER_MODEL_PATH`
+(local weights), `CACHE_VERIFIER_THRESHOLD` (0), `CACHE_VERIFIER_TIMEOUT_MS` (20),
+`CACHE_VERIFIER_WORKERS` (1) and `CACHE_VERIFIER_QUEUE_SIZE` (8). These experimental
+defaults are not an adoption recommendation. `.env.example` lists the current
+guard, estimator and stage settings; the Phase 6.1 sections below are historical.
+
+### Calibration and shadow operation
+
+`python -m app.eval.calibrate` reads train/dev only. It caches similarities with
+dataset-subset, model, library and weight hashes; stale cache identities fail clearly.
+Train reports include each check's rejection precision, negative recall, ordered
+pipeline contributions, ablations and timing. Dev sweeps thresholds from 0.80 to
+1.00 in 0.005 steps, selecting maximum recall subject to a configurable observed
+hard-negative false-hit rate (default 1%). Ties choose the higher threshold.
+The candidate threshold is 0.80 and the frozen dev-selected accept threshold is
+0.82. The runtime default and tenant override floor remain **0.95**, the
+predeclared conservative fallback, because the held-out target was missed.
+The fallback has not been re-evaluated on test; it is not a newly fitted threshold.
+These are point estimates on synthetic data, not guarantees or certified
+upper confidence bounds. Full distributions and sweeps are in
+`backend/eval/reports/calibration-dev.json`.
+
+| Dev configuration at accept threshold 0.82 | Paraphrases hit / total | Hard negatives hit / total |
+| --- | ---: | ---: |
+| A: threshold only | 44 / 48 | 51 / 96 |
+| B: threshold plus guards | 44 / 48 | 0 / 96 |
+| C: guards plus MiniLM L2 verifier | 43 / 48 | 0 / 96 |
+
+TinyBERT L2 retained 25/48 paraphrases with zero hard-negative hits. Neither model
+improved on B's zero observed false hits, so the default disables verification.
+The optional verifier is a relevance model rather than an equivalence classifier;
+its zero score cutoff is experimental and must not be interpreted as a probability.
+
+The sole held-out evaluation used the frozen 0.82 selection (72 paraphrases,
+144 hard negatives and 24 unrelated negatives):
+
+| Test configuration | Paraphrase recall (95% Wilson) | Hard-negative false hits (95% Wilson) |
+| --- | --- | --- |
+| A: threshold only | 72/72, 100% [94.93%, 100%] | 91/144, 63.19% [55.07%, 70.63%] |
+| B: threshold plus guards | 72/72, 100% [94.93%, 100%] | 3/144, 2.08% [0.71%, 5.95%] |
+| C: guards plus MiniLM L2 verifier | 72/72, 100% [94.93%, 100%] | 0/144, 0% [0%, 2.60%] |
+
+Configuration B missed the 1% target. C's test results do not change the dev-only
+decision to leave verification disabled. No guards, lexicons or selected thresholds
+were tuned after this evaluation. The package records both the dev selection and
+the predeclared runtime fallback. Repackaging the same dataset, lexicon and weights
+preserves the failed-qualification fallback even without the flag, preventing a
+silent reset to the lower dev selection. To reproduce packaging without reading test data:
+
+```sh
+uv run --directory backend --frozen python scripts/package_calibration.py --conservative-fallback
+```
+
+The separate `python -m app.eval.finalize` entry point evaluates held-out test data
+with the frozen dev selection. It validates dataset, lexicon, weights and library
+identity; reserves an exclusive `.started` marker; and refuses to overwrite a report.
+It does not expose threshold tuning arguments. Wilson intervals assume independent
+pairs; template-related correlation means these intervals can be optimistic.
+
+Commands below work in bash and PowerShell. Real-model commands require the
+`semantic` extra and local readable weights. To run in the baked-model container:
+
+```sh
+docker compose run --rm --volume ./backend/eval:/app/eval api python -m app.eval.calibrate
+# Final held-out report: run once, after freezing the selection.
+docker compose run --rm --volume ./backend/eval:/app/eval api python -m app.eval.finalize
+```
+
+Manual verifier preparation and two-model calibration use
+`scripts/download_verifiers.py` and `scripts/run_phase7_calibration.py`, with the
+`/models` directory mounted persistently. Runtime never downloads weights, and
+disabled verifier weights are not added to the normal API image. The manual
+workflow reproduces dev embeddings and verifier scores; default CI remains ML-free.
+`scripts/package_calibration.py` packages the dev selection under `app/services/data`.
+Startup warns on configured embedding-model or lexicon-version mismatches.
+
+Recommended first deployment: set the tenant to `semantic_shadow`. This performs
+the semantic lookup and checks, then calls the provider for every request, including
+exact repeats. It preserves normal billing and does not release reservations as a
+cache hit. It records `shadow_outcome`, `cache_similarity`, `shadow_entry_id` and
+`shadow_saved_cost`; the last field estimates hypothetical savings using the source
+response's original cost. It is not actual savings and excludes local CPU cost.
+Migration `0007` adds these fields and the new tenant mode. Its downgrade changes
+shadow tenants to `off` before restoring the older mode constraint.
+
+Bash:
+
+```bash
+curl -X PATCH "$BASE/admin/tenants/$TENANT_ID/cache" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  --data '{"mode":"semantic_shadow"}'
+curl "$BASE/admin/cache/calibration" -H "Authorization: Bearer $ADMIN_TOKEN"
+curl "$BASE/admin/cache/stats" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+PowerShell:
+
+```powershell
+$adminHeaders = @{ Authorization = "Bearer $env:ADMIN_TOKEN" }
+Invoke-RestMethod "$env:BASE/admin/tenants/$env:TENANT_ID/cache" -Method Patch `
+  -Headers $adminHeaders -ContentType 'application/json' -Body '{"mode":"semantic_shadow"}'
+Invoke-RestMethod "$env:BASE/admin/cache/calibration" -Headers $adminHeaders
+Invoke-RestMethod "$env:BASE/admin/cache/stats" -Headers $adminHeaders
+```
+
+Outcomes are `would_hit`, `no_candidate`, or `would_reject:<reason>`; shedding and
+verification failures remain misses and are visible in logs and statistics.
+Stats include filtered persisted shadow outcomes, would-hit rate and projected cost,
+per-check rejection counters, verifier outcomes, admission shed reasons and guard
+open-time fraction. A tenant threshold below the calibrated floor requires
+`"force":true`; the response's `Warning` header and structured
+`tenant_cache_threshold_forced` event record the exception.
+
+Deferred to later phases: freshness/invalidation APIs and generations, TTL changes,
+time-sensitive prompt detection (7B), routing (8), evaluation/cascading (9), expanded
+observability (10), dashboard (11), and broader benchmarking (12). PII scrubbing,
+multilingual matching, multi-turn semantic matching and LLM-as-judge verification
+are not included. The nearest candidate can be rejected even if another entry would
+have passed; conservative false misses are preferable to unsafe reuse.
 
 Async OpenAI-compatible text chat over OpenAI, Groq, Gemini, and a deterministic mock, with
 PostgreSQL-backed tenants and API keys, explicit migrations, an admin API/CLI, and asynchronous

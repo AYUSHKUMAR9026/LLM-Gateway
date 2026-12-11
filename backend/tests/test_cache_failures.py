@@ -56,6 +56,7 @@ def record(cache: Any) -> CacheRecord:
         model_alias="mock-echo",
         context_fingerprint=item.fingerprint,
         request_hash=item.key,
+        source_text="hello world",
         embedding_model="fake-hash-v1",
         response=NormalizedResponse.model_validate(
             {
@@ -95,6 +96,8 @@ async def test_lookup_failures(cache: Any, error: Exception, counter: str, reaso
 async def test_lookup_deadline_and_threshold(cache: Any) -> None:
     from datetime import UTC, datetime
     from types import SimpleNamespace
+
+    cache.settings.cache_similarity_threshold = 0.95
 
     async def slow_embed(text: str) -> list[float]:
         await asyncio.sleep(1)
@@ -496,6 +499,7 @@ async def test_real_scheduler_selection_with_fake_inference(cache: Any) -> None:
         assert expired.embedding is None
 
         worker.scheduler.service_ms = 200
+        worker.scheduler.last_probe = worker.scheduler.clock()
         busy = await cache.lookup(fresh("lookup while slow"))
         assert busy.reason == "embedder_busy"
         await cache._store_embedding(busy)

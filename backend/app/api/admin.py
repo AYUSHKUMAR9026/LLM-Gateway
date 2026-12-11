@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import AwareDatetime
 
 from app.core.auth import authenticate_admin
@@ -24,6 +24,7 @@ from app.schemas.admin import (
     UsageView,
 )
 from app.services.admin import AdminService
+from app.services.calibration import CALIBRATION
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(authenticate_admin)])
 Offset = Annotated[int, Query(ge=0)]
@@ -76,9 +77,15 @@ async def create_key(tenant_id: UUID, data: KeyCreate, request: Request) -> KeyC
 
 
 @router.patch("/tenants/{tenant_id}/cache")
-async def update_cache(tenant_id: UUID, data: TenantCachePatch, request: Request) -> TenantView:
+async def update_cache(
+    tenant_id: UUID, data: TenantCachePatch, request: Request, response: Response
+) -> TenantView:
     result = await service(request).update_cache(tenant_id, data)
-    if result.cache_mode == "semantic":
+    if data.threshold is not None and float(data.threshold) < CALIBRATION["accept_threshold"]:
+        response.headers["Warning"] = (
+            "299 gateway: threshold below calibrated floor; false-hit risk accepted"
+        )
+    if result.cache_mode in ("semantic", "semantic_shadow"):
         await request.app.state.cache.warm_lookup_pool()
     return result
 

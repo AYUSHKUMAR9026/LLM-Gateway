@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /app/.venv/bin/python
+rootdir: /workspace
+configfile: pyproject.toml
+plugins: anyio-4.16.0, cov-7.1.0, respx-0.23.1, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 10 items / 5 deselected / 5 selected
+
+tests/test_real_calibration.py::test_real_dev_calibration_reproduces PASSED [ 20%]
+tests/test_real_calibration.py::test_real_verifiers_reproduce_dev_scores PASSED [ 40%]
+tests/test_embeddings.py::test_real_paraphrase PASSED                    [ 60%]
+tests/test_embeddings.py::test_real_batch_matches_single PASSED          [ 80%]
+tests/test_embeddings.py::test_real_onnx_fidelity_gate SKIPPED (manu...) [100%]
+
+================= 4 passed, 1 skipped, 5 deselected in 30.92s ==================

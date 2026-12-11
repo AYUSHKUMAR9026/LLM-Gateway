@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-10T14:35:40.216818+00:00",
+  "dataset_sha256": "1ea595b3ad603c1b144dcd942b0419c0c09156f16fa5a878cb3532f4e0623aba",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_library_version": "5.7.0",
+  "embedding_weights_sha256": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+  "guard_version": "english-v1",
+  "guard_sha256": "a11fdffaa1359db17cf7f619d6ca7bc5a0dbc3f9bdfcf0b67bf5211450fb33c8",
+  "candidate_threshold": 0.8,
+  "accept_threshold": 0.95,
+  "target": 0.01,
+  "verifier_enabled": false,
+  "verifier_selected": null,
+  "status": "synthetic_test_target_missed",
+  "guard_profile": "strict",
+  "guard_overlap": 0.15,
+  "guard_pipeline_version": "1",
+  "report": "backend/eval/reports/calibration-dev.json",
+  "conservative_fallback_threshold": 0.95,
+  "dev_accept_threshold": 0.82,
+  "fallback_reason": "Held-out hard-negative false-hit rate exceeded 1%; runtime retains the predeclared conservative threshold, without test tuning"
+}

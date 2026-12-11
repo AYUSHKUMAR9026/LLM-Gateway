@@ -1,0 +1,3 @@
+backend/eval/*.jsonl text eol=lf
+backend/eval/reports/**/*.json text eol=lf
+backend/app/services/data/*.json text eol=lf

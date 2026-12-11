@@ -38,7 +38,7 @@ class TenantView(BaseModel):
     allowed_models: list[str] | None
     created_at: datetime
     updated_at: datetime
-    cache_mode: Literal["off", "exact", "semantic"] = "off"
+    cache_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
     cache_scope: Literal["tenant", "user"] = "tenant"
     cache_ttl_seconds: int | None = None
     similarity_threshold: Decimal | None = None
@@ -46,7 +46,8 @@ class TenantView(BaseModel):
 
 class TenantCachePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["off", "exact", "semantic"] | None = None
+    mode: Literal["off", "exact", "semantic", "semantic_shadow"] | None = None
+    force: bool = False
     scope: Literal["tenant", "user"] | None = None
     ttl: int | None = Field(default=None, ge=1, le=31536000)
     threshold: Decimal | None = Field(default=None, ge=Decimal("0.5"), le=Decimal("1"))

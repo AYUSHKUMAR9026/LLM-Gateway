@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-11",
+  "source_revision": "ab9820d",
+  "source_state": "Phase 7A qualification completion worktree; application code and frozen matching artifacts unchanged",
+  "default_suite": {
+    "command": "docker compose --profile test run --name llm-gateway-phase7-final-tests --rm tests -p no:cacheprovider -m 'not real_embedder and not real_model' --cov-report=term-missing --cov-report=json:/workspace/coverage-final.json",
+    "platform": "Linux, Python 3.12.16, cached llm-gateway-tests image",
+    "passed": 846,
+    "deselected": 5,
+    "duration_seconds": 454.12,
+    "exit_code": 0,
+    "log": "final-tests-linux.txt",
+    "exit_evidence": "final-test-container-exit.json",
+    "initial_run": {
+      "passed": 844,
+      "failed": 1,
+      "deselected": 5,
+      "log": "final-tests-linux-initial.txt",
+      "resolution": "Scope the forced-threshold audit assertion to its event; an unrelated background budget-maintenance warning also used the logger. Continue asserting exactly one audit event and its tenant and threshold. Full rerun passed."
+    },
+    "shell_note": "PowerShell 5.1 rendered Compose progress on stderr as NativeCommandError; Docker die event independently confirms test container exit 0."
+  },
+  "focused_windows_suite": {
+    "command": "python -m pytest tests/test_calibration_package.py tests/test_phase7_qualification.py tests/test_match_guards.py tests/test_match_guard_http.py --no-cov -q",
+    "passed": 282,
+    "note": "Before adding the report completeness test; the final Linux suite includes that additional test."
+  },
+  "real_model_suite": {
+    "command": "docker exec -e RUN_REAL_MODEL=1 -e RUN_REAL_EMBEDDER=1 -e COVERAGE_FILE=/tmp/real.coverage llm-gateway-phase7-review python -m pytest tests/test_real_calibration.py tests/test_embeddings.py -m 'real_model or real_embedder' --no-cov -v -p no:cacheprovider",
+    "passed": 4,
+    "skipped": 1,
+    "deselected": 5,
+    "duration_seconds": 30.92,
+    "exit_code": 0,
+    "log": "final-real-model-tests.txt",
+    "checks": [
+      "dev calibration reproduction",
+      "both verifier models reproduce dev scores",
+      "real paraphrase embedding",
+      "batch and single embedding equivalence"
+    ],
+    "skipped_check": "Optional ONNX fidelity check; RUN_ONNX_FIDELITY was not enabled",
+    "torch": "2.10.0+cpu",
+    "sentence_transformers": "5.7.0",
+    "note": "Cached local weights, offline; no held-out finalization. Dev reproduction writes temporary outputs only. Container dev dependencies were installed explicitly into /app/.venv; mounted Windows .venv was not modified."
+  },
+  "coverage": {
+    "file": "coverage-final.json",
+    "percent": 99.98078401229823,
+    "covered_statements": 5203,
+    "statements": 5204,
+    "previous_percent": 99.9784,
+    "previous_level_met": true,
+    "all_application_files_at_least_90_percent": true,
+    "missing_lines": {
+      "app/eval/finalize.py": [
+        125
+      ]
+    },
+    "note": "The remaining uncovered line dispatches the held-out CLI. It was deliberately not executed for coverage."
+  },
+  "static_checks": {
+    "status": "passed",
+    "commands": [
+      ".venv/Scripts/ruff.exe check . ../examples",
+      ".venv/Scripts/ruff.exe format --check . ../examples",
+      ".venv/Scripts/mypy.exe app tests scripts ../examples"
+    ],
+    "working_directory": "backend",
+    "formatted_files": 158,
+    "strict_mypy_files": 148
+  },
+  "held_out": {
+    "rerun": false,
+    "matching_parameters_changed": false,
+    "report": "test-final.json",
+    "report_sha256": "2cc5258f55aab307c5f50994596c0b8caf470fb944f3df13da0cdf930d7d3bd8",
+    "marker": "test-final.started",
+    "marker_sha256": "0a4ff3fee5efb677bd458eed16c37aff6ce18caa22a7f3fe3a64574707acd020",
+    "frozen_dev_candidate": 0.8,
+    "frozen_dev_accept": 0.82,
+    "verifier_enabled": false,
+    "runtime_fallback": 0.95,
+    "fallback_separately_held_out_evaluated": false
+  },
+  "baseline_snapshots": {
+    "phase51": "e0d3e53bae18f8c0878d214698cb4e11dced7aa1",
+    "phase61": "be64cd8bbbb82b02b5493270c7802a8b5dc01e2e",
+    "archive_contents_verified_against_git": true,
+    "reconstruct": [
+      "git archive --format=tar --output=backend/eval/phase51-reference.tar e0d3e53 backend",
+      "git archive --format=tar --output=backend/eval/phase61-reference.tar be64cd8 backend"
+    ]
+  },
+  "mixed_benchmark": {
+    "status": "completed",
+    "command": "docker exec -u root llm-gateway-phase7-review python -m scripts.benchmark_phase6 --phase7-mixed --topology A --embedder sentence-transformers --baseline /tmp/p51/backend --output /workspace/eval/reports/mixed.json",
+    "log": "mixed-rerun.log",
+    "previous_partial": "mixed-partial-14.json.gz",
+    "initial_restart_failure": "mixed-rerun-permission.log; default container user could not write the Windows bind-mounted output; reran as container root",
+    "concurrent_tests": false,
+    "exit_code": 0,
+    "runs": 16,
+    "requests": 1280,
+    "client_errors": 0,
+    "served_false_hits": 0,
+    "raw_file": "mixed.json.gz"
+  },
+  "hosted_ci": {
+    "status": "blocked; not verified",
+    "previous_push": "git push -u origin phase7a-semantic-safety failed connecting to github.com:443",
+    "previous_auth_check": "gh auth status reported no login",
+    "push_succeeded": false,
+    "hosted_pass_verified": false
+  },
+  "scope": "Phase 7A audit and evidence completion only. Phase 7B not implemented. Qualification targets remain missed.",
+  "report_generation": {
+    "command": "python -m scripts.report_phase7",
+    "working_directory": "backend",
+    "exit_code": 0,
+    "complete_mixed_matrix_required": true
+  },
+  "raw_archives": {
+    "manifest": "raw-archive-manifest.json",
+    "count": 40,
+    "all_roundtrips_verified": true
+  },
+  "disposable_artifacts_removed": [
+    "Git-reproducible baseline tar copies (reconstruction commands above)",
+    "duplicate backend/coverage-final.json (identical copy retained in reports)"
+  ],
+  "log_formatting": {
+    "files": [
+      "final-real-model-tests.txt",
+      "final-tests-linux-initial.txt",
+      "final-tests-linux.txt",
+      "mixed-rerun-permission.log",
+      "mixed-rerun.log"
+    ],
+    "changes": "Converted PowerShell UTF-16 to UTF-8 and normalized trailing whitespace for review; diagnostic messages retained. Raw JSON archives remain byte-for-byte preserved."
+  }
+}
