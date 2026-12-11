@@ -1,8 +1,11 @@
 # LLM Gateway - Phase 7B cache lifecycle
 
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
-English freshness rules and bounded TTL policy. Qualification is in progress;
-see [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
+English freshness rules and bounded TTL policy. Local validation passes 1,132
+tests with 99.9827% coverage. Exact-hit paired overhead is +2.54 ms, with a wide
+95% interval [-12.70, 17.79] ms; a tight overhead bound is not established.
+Hosted CI remains unverified. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
+and [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
 semantic quality limitations below remain unchanged.
 
 ## Phase 7A qualification history
@@ -2693,8 +2696,48 @@ Invalid input is ignored with `X-Gateway-Cache-Warning: invalid_cache_tags` and 
 process counter. Different tag sets never match. Bumping one source tag invalidates
 entries containing that tag without affecting other tenants.
 
-This is an implementation checkpoint. Final held-out evaluation, coverage,
-benchmarks and hosted CI qualification are still pending.
+Local Ruff, formatting, strict mypy and the full suite pass (1,132 tests, five
+manual skips, 99.9827% coverage; every new module has 100% statement coverage).
+The [qualification report](backend/eval/reports/phase7b/phase7b.md) records each
+acceptance criterion, confidence intervals and limitations. The final benchmark
+session has 30 valid latency trials and 600 generation-confirmed propagation
+trials. [Raw JSON](backend/eval/reports/phase7b/benchmark.json) includes individual
+observations. Hosted CI is unverified until a push/authentication check succeeds.
+
+| Workload | Paired mean overhead ms | 95% interval ms |
+| --- | ---: | --- |
+| Exact miss | +1.68 | [-1.25, 4.61] |
+| Exact hit | +2.54 | [-12.70, 17.79] |
+| Cache off | -0.33 | [-7.13, 6.48] |
+
+Both builds use one cache GET on eligible requests (zero when off), with identical
+request-attributed Redis command counts. Hits issue no cache writes. Mean overhead
+point estimates are within a few milliseconds; the intervals do not establish a
+tight upper bound, especially for exact hits. Classifier p50/p95 is 12.67/30.05 us
+over 2,100 short train/dev prompts. Propagation p50/p95/max (including HTTP miss
+probe and generation confirmation) is 6.14/10.92/19.13 ms on the same instance,
+6.04/11.24/27.69 ms through pub/sub, and 2263.88/2291.26/2306.53 ms with pub/sub
+disabled, below the default five-second bound. Local generation application
+finishes before invalidation returns; HTTP observation cost is not logical delay.
+
+At 100,000 matching Postgres/Redis entries, generation bumps average 19.77 ms
+(16.16 ms before seeding); physical Postgres deletion takes 4.30 seconds in ten
+10,000-row batches. Post-bump lookup probes do not degrade in this sample; those
+single pre/post trials are not a confidence-qualified paired degradation test.
+The mixed workload's off/standard/strict hit rates are 75%/62.5%/50%, with
+0/25/50 skipped requests out of 200. Standard and strict avoid all 25 repeated
+volatile cache hits observed with freshness off.
+
+| Configuration | Default | Meaning |
+| --- | ---: | --- |
+| `CACHE_GENERATION_REFRESH_SECONDS` | 5 | Maximum snapshot age; refresh starts every half-period |
+| `CACHE_GENERATION_PUBSUB` | true | Enable immediate cross-instance generation updates |
+| `CACHE_DEFAULT_TTL_SECONDS` | 86400 | Stable TTL when the tenant has no override |
+| `CACHE_SEMI_VOLATILE_TTL_SECONDS` | 3600 | Semi-volatile TTL ceiling |
+| `CACHE_MAX_TTL_SECONDS` | 31536000 | Global hard TTL ceiling |
+| `CACHE_FRESHNESS_YEAR_WINDOW` | 1 | Distance from current UTC year treated as recent |
+| `CACHE_INVALIDATION_RPM` | 10 | Tenant control endpoint requests/minute/key |
+| `CACHE_CLEANUP_TIMEOUT_SECONDS` | 1 | Background cleanup and purge statement bound |
 
 ### Phase 7B invalidation API
 

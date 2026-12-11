@@ -1,0 +1,30 @@
+{
+  "tested_code_revision": "6b3a0d460d055b4da447cc70a3af2738f026007d",
+  "tests_passed": 1132,
+  "tests_skipped": 5,
+  "tests_warnings": 13,
+  "coverage_percent": 99.98270494638534,
+  "new_modules_coverage_percent": {
+    "app/api/cache_invalidation.py": 100.0,
+    "app/eval/freshness_dataset.py": 100.0,
+    "app/eval/freshness_finalize.py": 100.0,
+    "app/schemas/cache_invalidation.py": 100.0,
+    "app/services/cache_generations.py": 100.0,
+    "app/services/freshness.py": 100.0
+  },
+  "ruff": "pass",
+  "format": "pass",
+  "strict_mypy": "pass",
+  "test_command": "docker exec -w /tmp/phase7b llm-gateway-phase7b-check /app/.venv/bin/python -m pytest -q --cov-report=term-missing --cov-report=json:/tmp/coverage-phase7b-verified.json",
+  "validation_commands": [
+    "uv run --directory backend --frozen ruff check . ../examples",
+    "uv run --directory backend --frozen ruff format --check . ../examples",
+    "uv run --directory backend --frozen mypy app tests scripts ../examples"
+  ],
+  "hosted_ci": "unverified: push pending; gh auth status reports no authenticated GitHub hosts",
+  "heldout_evaluations": 1,
+  "notes": [
+    "One earlier Phase 7A guard-counter assertion failed in a request taking 653 ms against a 500 ms test lookup budget. All eight near-miss cases and the final full suite passed without guard or timeout changes.",
+    "Original frozen freshness predictions were not rerun; universal-newline identity mapping makes Windows/Git checkouts reproducible."
+  ]
+}

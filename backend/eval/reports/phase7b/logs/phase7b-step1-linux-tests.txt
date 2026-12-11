@@ -1,0 +1,23 @@
+docker :  Container llm-gateway-redis-1 Running 
+At line:2 char:25
++ ...  -Id 26876; docker compose run --rm tests -q -m 'not real_model and n ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container llm-gateway-redis-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container llm-gateway-postgres-1 Running 
+ Container llm-gateway-redis-cache-1 Running 
+ Container llm-gateway-redis-1 Waiting 
+ Container llm-gateway-redis-cache-1 Waiting 
+ Container llm-gateway-postgres-1 Waiting 
+ Container llm-gateway-redis-1 Healthy 
+ Container llm-gateway-redis-cache-1 Healthy 
+ Container llm-gateway-postgres-1 Healthy 
+ Container llm-gateway-tests-run-3c620bf56f1d Creating 
+ Container llm-gateway-tests-run-3c620bf56f1d Created 
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+
+.....

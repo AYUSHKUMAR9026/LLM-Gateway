@@ -1,0 +1,2447 @@
+{
+  "started_at": "2026-12-11T12:35:37.311173+00:00",
+  "topology": "A",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+  "baseline_revision": "040360b",
+  "current_revision": "6c93761",
+  "trials": [],
+  "notes": [
+    "One Linux container runs generator and one API subprocess per latency trial.",
+    "Separate Postgres and Redis Compose services; no concurrent tests.",
+    "Default request, lookup, Redis and DB timeouts. Cleanup interval 86400s for bulk inventory.",
+    "Mock provider, fake embedder; exact mode. No semantic quality measurements."
+  ],
+  "cpu.max": "max 100000",
+  "cpuset.cpus.effective": "0-17",
+  "memory.max": "max",
+  "propagation": {
+    "same-instance": {
+      "n": 200,
+      "mean_ms": 5.103202875015995,
+      "p50_ms": 4.590980000102718,
+      "p95_ms": 9.12724799991338,
+      "max_ms": 13.61902899998313,
+      "samples": [
+        {
+          "milliseconds": 5.513539999810746,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.577162999903521,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.47575299995151,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.869716999972297,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.938143000345008,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.846506999911071,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.767319000166026,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9903830002003815,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.915301999721123,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.761472000358481,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.1127819997418555,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.0785669998513185,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.014239999989513,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.164410000157659,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7468539999281347,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.031418000176927,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.2904009997073445,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.178645999672881,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.078157000094507,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.845028999781789,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.724512000095274,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.701671000177157,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.824527999924612,
+          "probes": 1
+        },
+        {
+          "milliseconds": 13.487682000231871,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.440168999892194,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.21562600008474,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.193333000283019,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.444708000188257,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3063870000660245,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.415990000074089,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.919567000091774,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6522109999168606,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.792632999851776,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.078877000210923,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.721331000084319,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.550429999653716,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.263734000232944,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.006395000033081,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.81948399990506,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.515682000146626,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.442551000011008,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.781206000188831,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.517577000115125,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.024042000059126,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.852588000176183,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.8293370000465075,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.509067000024515,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.023940999762999,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.270255000141333,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.024684000341949,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.512190000194096,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.72056699982204,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8187440000001516,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.600381000273046,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.452044000227033,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.703216000052635,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.0259509996758425,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6489300000539515,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.21626599973024,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.8733919998085184,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.578910999702202,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.554768999947555,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.528055999799108,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.482302000065829,
+          "probes": 1
+        },
+        {
+          "milliseconds": 13.61902899998313,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.073050999773841,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.871091000040906,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.021037999791588,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.653742000002239,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.796650999807753,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.147784000200772,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4760590001496894,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.879815999833227,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.350468999698933,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.491576999906101,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.559545000120124,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.665320000138308,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.652968999787845,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.538127000159875,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9647680000598484,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4974440000041795,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.123830999717029,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.0018180001861765,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.776014000275609,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5721230001399817,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3366190000378992,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.877795000287733,
+          "probes": 1
+        },
+        {
+          "milliseconds": 11.349452999638743,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.061685999768088,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.739700000049197,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7396990001070662,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8107140003376117,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.177788999844779,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.721139999626757,
+          "probes": 1
+        },
+        {
+          "milliseconds": 10.682193000320694,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.112390000249434,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.515489000117668,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8586919999943348,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.617203999965568,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.752110999968863,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.561344999980065,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.181225000138511,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.720095999800833,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.573841999648721,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.114307999723678,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2631290000608715,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.241126000280929,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.979251000146178,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4045160000459873,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3226730001842952,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.394845000362693,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.729451999992307,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.381206000038219,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.400114999953075,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.212405000293074,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.681248999782838,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.124969000054989,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9591059999111167,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.8564360000018496,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8732860002710368,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.291813000032562,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.8602350000001024,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.666920000090613,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.386840000279335,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.1849620004322787,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5460619997138565,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.126919000100315,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.22481000011976,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3801160002440156,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.773339000166743,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.624485000178538,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.171235999820055,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.101766000076168,
+          "probes": 1
+        },
+        {
+          "milliseconds": 11.340355999891472,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.91165399964666,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.12724799991338,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.110712000056083,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.1531359999899,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.22539000010147,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.1046920000553655,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.902979000031337,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.633292999846162,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.922927000279742,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.641622999770334,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.304548000163777,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.12680299996282,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.564359999785665,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.68874900029914,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3211909999408817,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9226160001817334,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.915774000233796,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.910182000050554,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.365785999652871,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6278849997870566,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.972925999936706,
+          "probes": 1
+        },
+        {
+          "milliseconds": 9.490233000178705,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.872405999776674,
+          "probes": 1
+        },
+        {
+          "milliseconds": 8.07667799972478,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.0820350000103645,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.061910000174976,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.724054999973305,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.970405999756622,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.733748000035121,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.088103000412957,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2167849999495957,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.996706999918388,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.548556999703578,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8399500003833964,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2408680003754853,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.430093000337365,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3796070001699263,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.15251700016961,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.957971999829169,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.115795999950933,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.22397600000113,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.614431999674707,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.372481000245898,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3444370001234347,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.58157899993239,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.901607999774569,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.60404799994285,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2644919997437682,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.135308000310033,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.793179000193049,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2936580000750837,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9582280001013714,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3656069999778992,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.355870999916078,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6597790003725095,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8274910002655815,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.004769999937707,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.939831999763555,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.3805489997102995,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.464149999876099,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7649750001946813,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.8707040000881534,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.559965999713313,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.571704000180034,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.826751000062359,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.527000999791198,
+          "probes": 1
+        }
+      ]
+    },
+    "pubsub": {
+      "n": 200,
+      "mean_ms": 4.586746130009942,
+      "p50_ms": 4.335459499998251,
+      "p95_ms": 6.7142640000383835,
+      "max_ms": 10.121483000148146,
+      "samples": [
+        {
+          "milliseconds": 6.798977000016748,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.9861090003323625,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.585585999848263,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.880296000010276,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.928251999899658,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.3019510001395247,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.280164000192599,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.615441000169085,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.9366489998210454,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.31336299971008,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.7082480000426585,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.88067600033537,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.920508000192058,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.222435999963636,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.753832999995211,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.552163999960612,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.1286129997170065,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.633342000284756,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.424911000114662,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.803435999998328,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.298299999845767,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.323446000147669,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.249305000234017,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.751843999907578,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.849595999781741,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.986907000031351,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.856286000176624,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.002501000035409,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6161970001558075,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.1582850001541374,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4252840000590368,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.564819000028365,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8557709999622602,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6977390000174637,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.296797999813862,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.978319999987434,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5783460002676293,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5199230001126125,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.825487000085559,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.42019500016977,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8120789999993576,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.170039999939036,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.898424999941199,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.369986000256176,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.565746000025683,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.973043000267353,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.557667999710247,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8166970002748712,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.019789000016317,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.60376999969958,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.331580999860307,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5307019998072064,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.931685000021389,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6925370000062685,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.1375900002785784,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5475219997351815,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.957406000154151,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9447059998565237,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.583308999826841,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.02655700008836,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.849013000035484,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.603002000043489,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.291316000239021,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.907695000179956,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4830120002879994,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7389639996945334,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4975809999195917,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7466280000444385,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7786440002491872,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.293620999760606,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.104320999886113,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.262201000074128,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.735721000088233,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2488800002283824,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.78933099995993,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.932155000005878,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.9713440000923583,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.243299999870942,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.840654999748949,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.507396000211884,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.883291999703943,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.563814999983151,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.2994580000813585,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.5890040000813315,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.033283000353549,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.197327999918343,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.612952000115911,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.791715999795997,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.549376999875676,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.7643889999781095,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.061042999637721,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.529210000328021,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.19030200009729,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.358135999609658,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.99703600007706,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.34352099980606,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.603878999911103,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.599498000265157,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.264433000116696,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5054340000897355,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.288385999643651,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.785677999734617,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.524957000285212,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.7142640000383835,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.251588000144693,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.342985999959637,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.64641200000915,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.247608999728982,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.901884000446444,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.806382000220765,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.828049000025203,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.297756000141817,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5604419999799575,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.9340940001675335,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.107679000047938,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5763169998972444,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.457557999809069,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.982782000093721,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.740343000070425,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.8805560001928825,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.084462000217172,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.6557710000124644,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.797730000314914,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.746987999875273,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.271587999937765,
+          "probes": 1
+        },
+        {
+          "milliseconds": 8.302140000068903,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.735714999696938,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.339338000136195,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.865067999868188,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.4458529998555605,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.297372000313771,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.361654999887833,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.420942999786348,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.420778999952745,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.1547459997891565,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.534689999672992,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.397811000217189,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.787987999861798,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.460625000272557,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.936309999720834,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7125650001144095,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.684410999994725,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.4541210002316802,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.420630999604327,
+          "probes": 1
+        },
+        {
+          "milliseconds": 2.90993199996592,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.322384999748465,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5079049998785194,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8431600000876642,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.741062999983114,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.621162000148615,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.1640299998325645,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.783935000181373,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.696754999713448,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.165051000152744,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8959690000410774,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.039828999793826,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.178427999908308,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.453769000065222,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.709142999876349,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.322074999890901,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.456005000065488,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.028471000310674,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.5496210000237625,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.301629000110552,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.857789999732631,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.47353200024736,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.961681000324461,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.579271999977209,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.395064999698661,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.6174639996934275,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.5677519999808283,
+          "probes": 1
+        },
+        {
+          "milliseconds": 6.3878640003167675,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.423712000265368,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.54372699985106,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.611321999822394,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.27371600017068,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.984140000284242,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.643758999714919,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.2900310002332844,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.7715799999205046,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.880631999891193,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.680117999920185,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.1665640002720465,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.714575000183686,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.006603999641811,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.592677999880834,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.0293070001098386,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.026215999601845,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.930105000312324,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.8154170001689636,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.293529000278795,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.392712000026222,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.726492000168946,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.458096999769623,
+          "probes": 1
+        },
+        {
+          "milliseconds": 10.121483000148146,
+          "probes": 1
+        },
+        {
+          "milliseconds": 5.443955999908212,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.415715999835811,
+          "probes": 1
+        },
+        {
+          "milliseconds": 7.847443000173371,
+          "probes": 1
+        },
+        {
+          "milliseconds": 4.125135999856866,
+          "probes": 1
+        },
+        {
+          "milliseconds": 3.501671999856626,
+          "probes": 1
+        }
+      ]
+    },
+    "ttl-fallback": {
+      "n": 200,
+      "mean_ms": 2259.8676341300006,
+      "p50_ms": 2263.516374000119,
+      "p95_ms": 2290.1900679999017,
+      "max_ms": 2303.364695000255,
+      "samples": [
+        {
+          "milliseconds": 1997.711117000108,
+          "probes": 75
+        },
+        {
+          "milliseconds": 2263.3070459996816,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2252.3217610000756,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2264.926161999938,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2235.368376000224,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2289.571926000008,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2275.6098449999627,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2250.6870530000924,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2258.008359000087,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2254.449490999832,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2252.4438170003123,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2274.7684360001585,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2292.047380999975,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2234.083828999701,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2262.572777999594,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2250.0350999998773,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2253.580292999686,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2268.922438000118,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2234.0970469999775,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2271.2598150001213,
+          "probes": 85
+        },
+        {
+          "milliseconds": 1920.58629200028,
+          "probes": 73
+        },
+        {
+          "milliseconds": 2265.7495769999514,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2252.2025250000297,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2278.3410550000553,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2259.633668999868,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2276.927646999866,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2255.7800210001915,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2269.5125699997334,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2233.917528999882,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2261.908575000234,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2277.967285000159,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2299.110526000277,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2242.784817000029,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2273.1645999997454,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2300.341569000011,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2240.4616620001434,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2269.432628999766,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2280.1387439999417,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2246.391906000099,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2281.8129590000353,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2269.8947960002442,
+          "probes": 78
+        },
+        {
+          "milliseconds": 2250.881656999809,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2142.0711519999713,
+          "probes": 80
+        },
+        {
+          "milliseconds": 2254.799321000064,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2256.1304880000534,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2272.0518360001734,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2284.8605449999013,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2268.977250000262,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2250.0836429999254,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2289.7837639998215,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2258.5286030002862,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2276.5779649998876,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2251.8192440002167,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2276.263641999776,
+          "probes": 90
+        },
+        {
+          "milliseconds": 2271.6060410002683,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2248.8353510002526,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2263.9706439999827,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2275.8959570001025,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2284.813517999737,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2243.220817999827,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2234.4768189996103,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2259.335086000192,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2273.909956999887,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2262.636939999993,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2283.8797320000594,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2247.2653469999386,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2280.6776820002597,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2263.8202839998485,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2250.382361999982,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2272.4614210001164,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2269.592902999648,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2256.3960489997044,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2265.191945999959,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2295.8914529999674,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2255.04807399966,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2271.392227999968,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2240.1430970003275,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2285.268217000066,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2272.1855899999355,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2268.002785000135,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2272.2246140001516,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2256.0581930001717,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2261.0300870001083,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2286.987098999816,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2269.3824959997073,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2253.9560690001963,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2262.407206000262,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2288.8719180000408,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2251.9549970002117,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2257.379558000139,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2290.5936540000766,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2257.936370999687,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2252.0201909997013,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2276.064572999985,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2248.2238709999365,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2256.7162489999646,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2252.618741999868,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2283.1764310003564,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2252.6738659998955,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2257.1666850003567,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2259.248458000002,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2272.2727879995546,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2263.084228000025,
+          "probes": 90
+        },
+        {
+          "milliseconds": 2290.1900679999017,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2255.64065799972,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2264.798459999838,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2253.4811020000234,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2272.9191859998537,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2254.8012699999163,
+          "probes": 82
+        },
+        {
+          "milliseconds": 2301.8681109997488,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2263.2225160000417,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2260.2574869997625,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2288.4408209997673,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2253.833938000298,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2254.653144000258,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2273.3899350000684,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2244.231400999979,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2298.9611629996034,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2248.394506000295,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2251.709850000225,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2285.5653870001333,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2250.389638999877,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2247.9844750000666,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2287.667134000003,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2263.371727000049,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2276.9073399999797,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2279.949633000342,
+          "probes": 90
+        },
+        {
+          "milliseconds": 2276.1667989998386,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2244.5142639999176,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2276.272130000052,
+          "probes": 90
+        },
+        {
+          "milliseconds": 2272.394152999823,
+          "probes": 90
+        },
+        {
+          "milliseconds": 2279.5012690003205,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2237.311003999821,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2271.2595410002905,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2273.902906999865,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2278.782713000055,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2260.9954730000936,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2272.8910689997974,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2277.7516689998265,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2274.5182550002028,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2174.6581360002892,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2248.25777299975,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2265.570175999983,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2303.364695000255,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2242.856302000291,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2257.7255420001165,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2279.154958000163,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2239.0599999998813,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2281.8454939997537,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2267.038667000179,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2187.3241000002963,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2243.441363999864,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2277.000692999991,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2251.941853000062,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2269.2340689995945,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2270.8508820001043,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2255.8938239999407,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2260.094910999669,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2239.4754080000894,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2265.058646000398,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2233.232019999832,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2269.191254999896,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2248.8324470000407,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2264.1555790000893,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2243.3214640000188,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2268.2900849999896,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2281.020847000036,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2236.325571999714,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2276.4967269999943,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2258.880909999789,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2260.2532989999418,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2255.614062999939,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2290.639814000315,
+          "probes": 89
+        },
+        {
+          "milliseconds": 2254.6138409998093,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2273.421944999882,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2263.661021000189,
+          "probes": 82
+        },
+        {
+          "milliseconds": 2215.1729990000604,
+          "probes": 83
+        },
+        {
+          "milliseconds": 2272.482711000066,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2279.9770050000916,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2264.8930169998494,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2255.6598199998916,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2259.122217999902,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2272.4173310002698,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2256.0257009999987,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2282.8623720001815,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2270.994453000185,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2249.6810870002264,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2284.001741999873,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2262.8651939999145,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2269.1143010001724,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2262.3280380003052,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2275.0327119997564,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2279.3438070002594,
+          "probes": 88
+        },
+        {
+          "milliseconds": 2273.6097130000417,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2242.584152999825,
+          "probes": 84
+        },
+        {
+          "milliseconds": 2246.549262999906,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2271.7835439998453,
+          "probes": 87
+        },
+        {
+          "milliseconds": 2221.8958309999834,
+          "probes": 85
+        },
+        {
+          "milliseconds": 2266.4818949997425,
+          "probes": 86
+        },
+        {
+          "milliseconds": 2258.948562000114,
+          "probes": 85
+        }
+      ]
+    }
+  },
+  "finished_at": "2026-12-11T12:45:47.484590+00:00"
+}

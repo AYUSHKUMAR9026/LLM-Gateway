@@ -1,0 +1,60 @@
+exact-miss 0 baseline 32.015
+exact-miss 0 current 32.884
+exact-miss 1 current 34.031
+exact-miss 1 baseline 35.341
+exact-miss 2 baseline 32.774
+exact-miss 2 current 33.688
+exact-miss 3 current 35.539
+exact-miss 3 baseline 30.664
+exact-miss 4 baseline 30.895
+exact-miss 4 current 33.949
+exact-hit 0 baseline 32.021
+exact-hit 0 current 47.707
+exact-hit 1 current 31.73
+exact-hit 1 baseline 38.79
+exact-hit 2 baseline 42.444
+exact-hit 2 current 33.249
+exact-hit 3 current 36.027
+exact-hit 3 baseline 38.523
+exact-hit 4 baseline 38.427
+exact-hit 4 current 54.193
+cache-off 0 baseline 39.002
+cache-off 0 current 32.004
+cache-off 1 current 31.076
+cache-off 1 baseline 28.982
+cache-off 2 baseline 35.42
+cache-off 2 current 42.27
+cache-off 3 current 32.09
+cache-off 3 baseline 31.22
+cache-off 4 baseline 33.275
+cache-off 4 current 28.832
+same-instance 0
+same-instance 20
+same-instance 40
+same-instance 60
+same-instance 80
+same-instance 100
+same-instance 120
+same-instance 140
+same-instance 160
+same-instance 180
+pubsub 0
+pubsub 20
+pubsub 40
+pubsub 60
+pubsub 80
+pubsub 100
+pubsub 120
+pubsub 140
+pubsub 160
+pubsub 180
+ttl-fallback 0
+ttl-fallback 20
+ttl-fallback 40
+ttl-fallback 60
+ttl-fallback 80
+ttl-fallback 100
+ttl-fallback 120
+ttl-fallback 140
+ttl-fallback 160
+ttl-fallback 180

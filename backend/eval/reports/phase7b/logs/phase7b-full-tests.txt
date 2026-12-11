@@ -1,0 +1,123 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+........................................................................ [ 25%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+........................................................................ [ 58%]
+........................................................................ [ 64%]
+........................................................................ [ 71%]
+........................................................................ [ 77%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+=============================== warnings summary ===============================
+../../app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_cache_generations_schema.py: 6 warnings
+tests/test_cache_storage.py: 4 warnings
+  /app/.venv/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+tests/test_cache_http.py::test_default_semantic_mode_and_cli_opt_in
+  <frozen runpy>:128: RuntimeWarning: 'app.cli' found in sys.modules after import of package 'app', but prior to execution of 'app.cli'; this may result in unpredictable behaviour
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------
+app/__init__.py                         0      0   100%
+app/api/__init__.py                     0      0   100%
+app/api/admin.py                       91      0   100%
+app/api/cache_admin.py                 29      0   100%
+app/api/cache_invalidation.py         127      4    97%   88, 100-101, 104
+app/api/chat.py                       111      0   100%
+app/api/health.py                      18      0   100%
+app/api/limits_admin.py                59      0   100%
+app/api/models.py                       9      0   100%
+app/cli.py                             41      0   100%
+app/core/__init__.py                    0      0   100%
+app/core/auth.py                       49      0   100%
+app/core/body_limit.py                 45      0   100%
+app/core/config.py                    151      0   100%
+app/core/errors.py                     56      0   100%
+app/core/keys.py                       15      0   100%
+app/core/logging.py                    31      0   100%
+app/core/request_id.py                 44      0   100%
+app/db/__init__.py                      0      0   100%
+app/db/models.py                      170      0   100%
+app/db/session.py                      24      0   100%
+app/db/vector.py                       12      0   100%
+app/eval/__init__.py                    0      0   100%
+app/eval/calibrate.py                 114      0   100%
+app/eval/dataset.py                    17      0   100%
+app/eval/finalize.py                   73      1    99%   125
+app/eval/freshness_dataset.py           8      0   100%
+app/eval/metrics.py                    25      0   100%
+app/eval/model_metadata.py             11      0   100%
+app/main.py                            82      0   100%
+app/providers/__init__.py               0      0   100%
+app/providers/base.py                  15      0   100%
+app/providers/compatible.py            94      0   100%
+app/providers/errors.py                61      0   100%
+app/providers/gemini.py                 8      0   100%
+app/providers/groq.py                   2      0   100%
+app/providers/mock.py                 101      0   100%
+app/providers/openai.py                 2      0   100%
+app/providers/registry.py              34      0   100%
+app/registry/__init__.py                0      0   100%
+app/registry/models.py                119      0   100%
+app/repositories/__init__.py            0      0   100%
+app/repositories/budgets.py            32      0   100%
+app/repositories/cache.py              38      0   100%
+app/repositories/cache_stats.py        36      0   100%
+app/repositories/keys.py               31      0   100%
+app/repositories/limits.py             15      0   100%
+app/repositories/tenants.py            33      0   100%
+app/repositories/usage.py              35      0   100%
+app/schemas/__init__.py                 0      0   100%
+app/schemas/admin.py                  109      0   100%
+app/schemas/cache_invalidation.py      36      3    92%   23, 25, 27
+app/schemas/chat.py                    89      0   100%
+app/schemas/limits.py                  18      0   100%
+app/services/__init__.py                0      0   100%
+app/services/accounting.py            156      0   100%
+app/services/admin.py                 103      0   100%
+app/services/auth.py                   66      0   100%
+app/services/balancing.py              78      0   100%
+app/services/budget_admin.py           51      0   100%
+app/services/cache.py                 584      1    99%   679
+app/services/cache_generations.py     115      0   100%
+app/services/cache_policy.py           91      2    98%   47-55
+app/services/cache_redis.py            42      0   100%
+app/services/calibration.py             9      0   100%
+app/services/cost.py                   17      0   100%
+app/services/embedding_queue.py       195      0   100%
+app/services/embeddings.py            106      0   100%
+app/services/executor.py              291      0   100%
+app/services/freshness.py              59      1    98%   43
+app/services/gateway.py               178      0   100%
+app/services/health.py                167      0   100%
+app/services/invalidation.py           45      0   100%
+app/services/limit_scripts.py          10      0   100%
+app/services/limits.py                346      0   100%
+app/services/match_guards.py          129      0   100%
+app/services/redis_batch.py           123      0   100%
+app/services/redis_connection.py       37      0   100%
+app/services/redis_metrics.py          79      0   100%
+app/services/redis_runtime.py         114      0   100%
+app/services/semantic_guard.py         73      0   100%
+app/services/usage_logger.py           95      0   100%
+app/services/verifier.py               33      0   100%
+-----------------------------------------------------------------
+TOTAL                                5712     12    99%
+Coverage JSON written to file /tmp/coverage-final.json
+Required test coverage of 90% reached. Total coverage: 99.79%
+1109 passed, 5 deselected, 12 warnings in 404.40s (0:06:44)

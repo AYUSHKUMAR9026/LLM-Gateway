@@ -1,0 +1,7 @@
+gh : You are not logged into any GitHub hosts. To log in, run: gh auth login
+At line:2 char:104
++ ...  -First 45; gh auth status *> backend/eval/reports/phase7b/hosted-aut ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (You are not log...: gh auth login:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

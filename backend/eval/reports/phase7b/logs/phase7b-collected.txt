@@ -1,0 +1,857 @@
+tests/test_api.py::test_complete
+tests/test_api.py::test_stream
+tests/test_api.py::test_resolution[missing-404]
+tests/test_api.py::test_resolution[mock/echo-200]
+tests/test_api.py::test_resolution[mock-echo-200]
+tests/test_api.py::test_resolution[mock-echo:unknown-404]
+tests/test_api.py::test_resolution[mock-echo:-404]
+tests/test_api.py::test_resolution[missing:timeout-404]
+tests/test_api.py::test_resolution[openai/gpt-4o-mini:timeout-404]
+tests/test_api.py::test_resolution[openai/gpt-4o-mini-503]
+tests/test_api.py::test_auth[/v1/models-None]
+tests/test_api.py::test_auth[/v1/models-Bearer wrong]
+tests/test_api.py::test_auth[/v1/models-Basic test-master-key]
+tests/test_api.py::test_auth[/v1/models-Bearer]
+tests/test_api.py::test_auth[/v1/models-Bearer a b]
+tests/test_api.py::test_auth[/v1/models-]
+tests/test_api.py::test_auth[/v1/chat/completions-None]
+tests/test_api.py::test_auth[/v1/chat/completions-Bearer wrong]
+tests/test_api.py::test_auth[/v1/chat/completions-Basic test-master-key]
+tests/test_api.py::test_auth[/v1/chat/completions-Bearer]
+tests/test_api.py::test_auth[/v1/chat/completions-Bearer a b]
+tests/test_api.py::test_auth[/v1/chat/completions-]
+tests/test_api.py::test_validation[body0]
+tests/test_api.py::test_validation[body1]
+tests/test_api.py::test_validation[body2]
+tests/test_api.py::test_validation[body3]
+tests/test_api.py::test_validation[body4]
+tests/test_api.py::test_validation[body5]
+tests/test_api.py::test_invalid_json_and_http_errors
+tests/test_api.py::test_failure_mapping[timeout-503-provider_unavailable-False]
+tests/test_api.py::test_failure_mapping[timeout-503-provider_unavailable-True]
+tests/test_api.py::test_failure_mapping[rate_limit-503-provider_unavailable-False]
+tests/test_api.py::test_failure_mapping[rate_limit-503-provider_unavailable-True]
+tests/test_api.py::test_failure_mapping[unavailable-503-provider_unavailable-False]
+tests/test_api.py::test_failure_mapping[unavailable-503-provider_unavailable-True]
+tests/test_api.py::test_failure_mapping[bad_request-400-provider_bad_request-False]
+tests/test_api.py::test_failure_mapping[bad_request-400-provider_bad_request-True]
+tests/test_api.py::test_failure_mapping[auth_error-503-provider_unavailable-False]
+tests/test_api.py::test_failure_mapping[auth_error-503-provider_unavailable-True]
+tests/test_api.py::test_failure_mapping[typo-400-provider_bad_request-False]
+tests/test_api.py::test_failure_mapping[typo-400-provider_bad_request-True]
+tests/test_api.py::test_suffix_and_malformed_stream
+tests/test_api.py::test_health_models_and_lifespan
+tests/test_api.py::test_official_openai_client
+tests/test_api.py::test_unexpected_error
+tests/test_api.py::test_logging_redacts_keys
+tests/test_api.py::test_invalid_registry_fails_startup
+tests/test_api.py::test_http_client_closes
+tests/test_auth_details.py::test_cache_eviction_and_expiry
+tests/test_auth_details.py::test_auth_db_failure_and_readiness
+tests/test_auth_details.py::test_cli_commands
+tests/test_auth_details.py::test_cli_invalid_arguments_are_safe
+tests/test_balancing_health.py::test_weighted_strategies
+tests/test_balancing_health.py::test_p2c_and_ewma
+tests/test_balancing_health.py::test_state_machine_backoff_and_reset
+tests/test_balancing_health.py::test_non_failures[provider_bad_request]
+tests/test_balancing_health.py::test_non_failures[context_window_exceeded]
+tests/test_balancing_health.py::test_non_failures[client_disconnected]
+tests/test_balancing_health.py::test_non_failures[internal_error]
+tests/test_balancing_health.py::test_special_errors_and_window
+tests/test_balancing_health.py::test_probe_concurrency
+tests/test_balancing_health.py::test_registry_deployments
+tests/test_balancing_health.py::test_selector_filters_and_limits
+tests/test_balancing_health.py::test_mock_scripts_no_real_sleep
+tests/test_balancing_health.py::test_deployment_credentials_and_shared_pool
+tests/test_balancing_health.py::test_registry_required_legacy_fields
+tests/test_balancing_health.py::test_late_concurrent_probe_failure_and_manual_reset
+tests/test_balancing_health.py::test_rate_limit_does_not_grow_hard_failure_backoff
+tests/test_budget_outbox.py::test_outbox_race_removal_and_previous_month
+tests/test_budget_outbox.py::test_outbox_failed_commit_replays
+tests/test_budget_outbox.py::test_reaper_zero_or_missing_reservations_and_counter
+tests/test_budget_outbox.py::test_counter_loss_rebuilds_paid_logs_and_negative_drift_is_recorded
+tests/test_budget_outbox.py::test_admission_shares_ingress_deadline[0.6-0-0-False]
+tests/test_budget_outbox.py::test_admission_shares_ingress_deadline[0.6-0-0-True]
+tests/test_budget_outbox.py::test_admission_shares_ingress_deadline[0.2-0.3-1-False]
+tests/test_budget_outbox.py::test_admission_shares_ingress_deadline[0.2-0.3-1-True]
+tests/test_cache_failures.py::test_lookup_failures[error0-lookup_timeouts-lookup_timeout]
+tests/test_cache_failures.py::test_lookup_failures[error1-lookup_errors-lookup_error]
+tests/test_cache_failures.py::test_lookup_failures[error2-embedder_queue_full-embedder_busy]
+tests/test_cache_failures.py::test_lookup_deadline_and_threshold
+tests/test_cache_failures.py::test_uncanonicalizable_input_is_skipped
+tests/test_cache_failures.py::test_corrupt_and_guard
+tests/test_cache_failures.py::test_redis_guard_recovery
+tests/test_cache_failures.py::test_admin_inventory_reports_partial_redis_scan
+tests/test_cache_failures.py::test_store_errors_and_queue
+tests/test_cache_failures.py::test_background_cleanup_and_startup_failure
+tests/test_cache_failures.py::test_lookup_pool_warm_failure_can_recover
+tests/test_cache_failures.py::test_vector_subdeadline_does_not_wait_for_database_cleanup
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[redis]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[redis_hit]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[exact_guard]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[admission]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[inference]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[lru]
+tests/test_cache_failures.py::test_result_delivered_after_deadline_is_discarded[vector]
+tests/test_cache_failures.py::test_store_only_policy_skips_cache_lookup
+tests/test_cache_failures.py::test_disconnect_cancels_queued_semantic_lookup
+tests/test_cache_failures.py::test_shutdown_drains_inflight_cache_write
+tests/test_cache_failures.py::test_writer_coalesces_duplicate_keys_and_drops_expired_rows
+tests/test_cache_failures.py::test_real_scheduler_selection_with_fake_inference
+tests/test_cache_generations_schema.py::test_phase7b_migration_preserves_legacy_rows
+tests/test_cache_generations_schema.py::test_freshness_settings_patch_evicts_auth
+tests/test_cache_generations_schema.py::test_model_cache_settings_validated_at_startup
+tests/test_cache_http.py::test_exact_and_semantic_http
+tests/test_cache_http.py::test_streaming_cache
+tests/test_cache_http.py::test_disabled_and_controls
+tests/test_cache_http.py::test_stream_semantic_hit
+tests/test_cache_http.py::test_stream_exceeding_cache_limit_is_still_delivered
+tests/test_cache_http.py::test_hit_settlement_and_rpm
+tests/test_cache_http.py::test_concurrent_upserts_and_mixed_hits
+tests/test_cache_http.py::test_different_context_misses[change0]
+tests/test_cache_http.py::test_different_context_misses[change1]
+tests/test_cache_http.py::test_different_context_misses[change2]
+tests/test_cache_http.py::test_different_context_misses[change3]
+tests/test_cache_http.py::test_different_context_misses[change4]
+tests/test_cache_http.py::test_different_context_misses[change5]
+tests/test_cache_http.py::test_different_context_misses[change6]
+tests/test_cache_http.py::test_different_context_misses[change7]
+tests/test_cache_http.py::test_user_scope_and_readthrough
+tests/test_cache_http.py::test_tenant_isolation_every_path
+tests/test_cache_http.py::test_multiturn_exact_only_and_stats
+tests/test_cache_http.py::test_noncacheable_http[body0-tools_present]
+tests/test_cache_http.py::test_noncacheable_http[body1-temperature_too_high]
+tests/test_cache_http.py::test_noncacheable_http[body2-multiple_choices]
+tests/test_cache_http.py::test_noncacheable_http[body3-response_finish_reason]
+tests/test_cache_http.py::test_stats_filters_and_cache_validation
+tests/test_cache_http.py::test_cache_disabled_call_budget
+tests/test_cache_http.py::test_default_semantic_mode_and_cli_opt_in
+tests/test_cache_http.py::test_hard_budget_blocks_before_cache
+tests/test_cache_http.py::test_gateway_deadline_applies_during_cache_lookup
+tests/test_cache_http.py::test_direct_gateway_stream_finishes_accounting
+tests/test_cache_http.py::test_cache_failure_http
+tests/test_cache_http.py::test_embedder_overload_leaves_exact_hits_and_admission_intact
+tests/test_cache_http.py::test_unavailable_cache_redis_http
+tests/test_cache_http.py::test_provider_errors_keep_cache_headers
+tests/test_cache_http.py::test_fallback_stores_one_result
+tests/test_cache_http.py::test_stream_failure_never_stored
+tests/test_cache_policy.py::test_versioned_keys_and_context
+tests/test_cache_policy.py::test_text_parts_preserved_in_key
+tests/test_cache_policy.py::test_policy_skip_matrix[change0-tools_present]
+tests/test_cache_policy.py::test_policy_skip_matrix[change1-tools_present]
+tests/test_cache_policy.py::test_policy_skip_matrix[change2-tool_results]
+tests/test_cache_policy.py::test_policy_skip_matrix[change3-non_text_content]
+tests/test_cache_policy.py::test_policy_skip_matrix[change4-multiple_choices]
+tests/test_cache_policy.py::test_policy_skip_matrix[change5-logprobs]
+tests/test_cache_policy.py::test_policy_skip_matrix[change6-audio]
+tests/test_cache_policy.py::test_policy_skip_matrix[change7-audio]
+tests/test_cache_policy.py::test_policy_skip_matrix[change8-audio]
+tests/test_cache_policy.py::test_policy_skip_matrix[change9-temperature_missing]
+tests/test_cache_policy.py::test_policy_skip_matrix[change10-temperature_too_high]
+tests/test_cache_policy.py::test_policy_skip_matrix[change11-input_too_long]
+tests/test_cache_policy.py::test_controls_and_scopes[-True-True]
+tests/test_cache_policy.py::test_controls_and_scopes[no-cache-False-True]
+tests/test_cache_policy.py::test_controls_and_scopes[no-store-True-False]
+tests/test_cache_policy.py::test_controls_and_scopes[bypass-False-False]
+tests/test_cache_policy.py::test_controls_and_scopes[unknown-True-True]
+tests/test_cache_policy.py::test_response_rules
+tests/test_cache_policy.py::test_raw_input_is_private_and_tool_detection
+tests/test_cache_storage.py::test_cache_migration_round_trip
+tests/test_cache_storage.py::test_filtered_ann_recall_and_cleanup
+tests/test_calibration_package.py::test_packaging_cannot_silently_drop_the_conservative_fallback[False]
+tests/test_calibration_package.py::test_packaging_cannot_silently_drop_the_conservative_fallback[True]
+tests/test_deployment_api.py::test_spread_accounting_admin
+tests/test_deployment_api.py::test_failover_recovery_and_last_resort
+tests/test_deployment_api.py::test_error_health[bad_request]
+tests/test_deployment_api.py::test_error_health[retry_after_20]
+tests/test_deployment_api.py::test_error_health[auth_error]
+tests/test_deployment_api.py::test_error_health[malformed_stream]
+tests/test_deployment_api.py::test_concurrency_failures_cancellations_stream_cleanup
+tests/test_deployment_api.py::test_cross_model_fallback_after_both_deployments_fail
+tests/test_deployment_execution.py::test_forced_success_and_stream_failure[False]
+tests/test_deployment_execution.py::test_forced_success_and_stream_failure[True]
+tests/test_deployment_execution.py::test_saturation_bounded_wait_and_release
+tests/test_deployment_execution.py::test_deadline_during_forced_admission
+tests/test_deployment_execution.py::test_last_resort_never_bypasses_preflight[legacy]
+tests/test_deployment_execution.py::test_last_resort_never_bypasses_preflight[disabled]
+tests/test_deployment_execution.py::test_last_resort_never_bypasses_preflight[permission]
+tests/test_deployment_execution.py::test_last_resort_never_bypasses_preflight[context]
+tests/test_deployment_execution.py::test_last_resort_never_bypasses_preflight[manual]
+tests/test_deployment_execution.py::test_backoff_budget_admission
+tests/test_deployment_execution.py::test_many_cancelled_attempts_no_leak
+tests/test_deployment_execution.py::test_half_open_busy_request_waits_without_extra_probe
+tests/test_disconnect.py::test_disconnect_cancels_upstream[2.0-False]
+tests/test_disconnect.py::test_disconnect_cancels_upstream[2.0-True]
+tests/test_disconnect.py::test_disconnect_cancels_upstream[2.4-False]
+tests/test_disconnect.py::test_disconnect_cancels_upstream[2.4-True]
+tests/test_embeddings.py::test_cgroup_capacity_caps_affinity[250000 100000-2]
+tests/test_embeddings.py::test_cgroup_capacity_caps_affinity[unavailable-8]
+tests/test_embeddings.py::test_embedding_wait_estimate_rejects_over_budget
+tests/test_embeddings.py::test_normalized_lru
+tests/test_embeddings.py::test_workers_load_bounds_and_loop
+tests/test_execution_api.py::test_http_execution[rate_limit_then_success_2-2-True-False]
+tests/test_execution_api.py::test_http_execution[rate_limit_then_success_2-2-True-True]
+tests/test_execution_api.py::test_http_execution[unavailable-4-True-False]
+tests/test_execution_api.py::test_http_execution[unavailable-4-True-True]
+tests/test_execution_api.py::test_http_execution[auth_error-2-True-False]
+tests/test_execution_api.py::test_http_execution[auth_error-2-True-True]
+tests/test_execution_api.py::test_http_execution[bad_request-1-False-False]
+tests/test_execution_api.py::test_http_execution[bad_request-1-False-True]
+tests/test_execution_api.py::test_sdk_fallback
+tests/test_execution_api.py::test_all_fail_and_retry_after[unavailable-503]
+tests/test_execution_api.py::test_all_fail_and_retry_after[timeout-503]
+tests/test_execution_api.py::test_all_fail_and_retry_after[retry_after_2-503]
+tests/test_execution_api.py::test_success_only_cost_snapshot
+tests/test_execution_api.py::test_stream_timeout_http[slow_first_1000-True]
+tests/test_execution_api.py::test_stream_timeout_http[stall_1_1000-False]
+tests/test_execution_api.py::test_deadline_measured[False]
+tests/test_execution_api.py::test_deadline_measured[True]
+tests/test_execution_api.py::test_fallback_allowlist_http
+tests/test_execution_api.py::test_mixed_concurrency
+tests/test_execution_api.py::test_disconnect_during_backoff[False]
+tests/test_execution_api.py::test_disconnect_during_backoff[True]
+tests/test_execution_edges.py::test_upstream_retry_after_transport[429-False]
+tests/test_execution_edges.py::test_upstream_retry_after_transport[429-True]
+tests/test_execution_edges.py::test_upstream_retry_after_transport[503-False]
+tests/test_execution_edges.py::test_upstream_retry_after_transport[503-True]
+tests/test_execution_edges.py::test_context_error_transport[body0-True]
+tests/test_execution_edges.py::test_context_error_transport[body1-False]
+tests/test_execution_edges.py::test_context_error_transport[body2-False]
+tests/test_execution_edges.py::test_non_json_bad_request_transport
+tests/test_execution_edges.py::test_mock_scripts_without_waiting[slow_first_50]
+tests/test_execution_edges.py::test_mock_scripts_without_waiting[stall_1_50]
+tests/test_execution_edges.py::test_mock_scripts_without_waiting[rate_limit_then_success_0]
+tests/test_execution_edges.py::test_primary_skip_http[disabled]
+tests/test_execution_edges.py::test_primary_skip_http[unconfigured]
+tests/test_execution_edges.py::test_primary_skip_http[context]
+tests/test_execution_edges.py::test_default_registry_chain
+tests/test_execution_edges.py::test_authentication_deadline
+tests/test_execution_edges.py::test_body_read_deadline
+tests/test_executor.py::test_retry_jitter_and_report
+tests/test_executor.py::test_trigger_matrix[unavailable-4-True]
+tests/test_executor.py::test_trigger_matrix[timeout-4-True]
+tests/test_executor.py::test_trigger_matrix[rate_limit-4-True]
+tests/test_executor.py::test_trigger_matrix[auth_error-2-True]
+tests/test_executor.py::test_trigger_matrix[bad_request-1-False]
+tests/test_executor.py::test_trigger_matrix[malformed_stream-1-False]
+tests/test_executor.py::test_retry_after_cap_and_deadline_skip
+tests/test_executor.py::test_global_attempt_cap[1]
+tests/test_executor.py::test_global_attempt_cap[2]
+tests/test_executor.py::test_global_attempt_cap[3]
+tests/test_executor.py::test_global_attempt_cap[4]
+tests/test_executor.py::test_deadline_and_no_plausible_time
+tests/test_executor.py::test_skips_allowlist_context_and_unconfigured
+tests/test_executor.py::test_stream_timeouts_deterministic[False]
+tests/test_executor.py::test_stream_timeouts_deterministic[True]
+tests/test_executor.py::test_stream_total_deadline
+tests/test_executor.py::test_retry_after_parsing[None-None]
+tests/test_executor.py::test_retry_after_parsing[garbage-None]
+tests/test_executor.py::test_retry_after_parsing[nan-None]
+tests/test_executor.py::test_retry_after_parsing[inf-None]
+tests/test_executor.py::test_retry_after_parsing[-2-0]
+tests/test_executor.py::test_retry_after_parsing[2-2]
+tests/test_executor.py::test_retry_after_parsing[Thu, 01 Jan 1970 00:00:05 GMT-5]
+tests/test_executor.py::test_chain_validation[missing]
+tests/test_executor.py::test_chain_validation[disabled]
+tests/test_executor.py::test_chain_validation[self]
+tests/test_executor.py::test_chain_validation[cycle]
+tests/test_executor.py::test_chain_validation[long]
+tests/test_executor.py::test_chain_order_dedup_and_tier_warning
+tests/test_executor.py::test_retry_classification
+tests/test_executor.py::test_deadline_between_targets
+tests/test_executor.py::test_context_rejection_only_larger_fallback
+tests/test_executor.py::test_stream_deadline_after_emission
+tests/test_executor.py::test_deadline_admission_after_sleep
+tests/test_executor.py::test_ingress_budget_deducted
+tests/test_executor.py::test_skips_preserve_last_executed_target
+tests/test_executor.py::test_unconfigured_skip_preserves_final_rate_limit
+tests/test_foundation.py::test_registry
+tests/test_foundation.py::test_invalid_registry[tier-huge]
+tests/test_foundation.py::test_invalid_registry[input_price_per_1m--1]
+tests/test_foundation.py::test_invalid_registry[context_window-0]
+tests/test_foundation.py::test_invalid_registry[provider-unknown]
+tests/test_foundation.py::test_errors[400-ProviderBadRequest-False]
+tests/test_foundation.py::test_errors[401-ProviderAuthError-False]
+tests/test_foundation.py::test_errors[403-ProviderAuthError-False]
+tests/test_foundation.py::test_errors[408-ProviderTimeout-True]
+tests/test_foundation.py::test_errors[429-ProviderRateLimited-True]
+tests/test_foundation.py::test_errors[500-ProviderUnavailable-True]
+tests/test_foundation.py::test_errors[504-ProviderTimeout-True]
+tests/test_foundation.py::test_extra_request_fields
+tests/test_foundation.py::test_registry_file_errors
+tests/test_gateway.py::test_only_model_changes_provider[False]
+tests/test_gateway.py::test_only_model_changes_provider[True]
+tests/test_gateway.py::test_colon_in_registered_upstream_id
+tests/test_hardening.py::test_gateway_uuid_and_collision
+tests/test_hardening.py::test_poisoned_batch_isolation
+tests/test_hardening.py::test_immediate_cache_invalidation[revoke]
+tests/test_hardening.py::test_immediate_cache_invalidation[suspend]
+tests/test_hardening.py::test_immediate_cache_invalidation[permissions]
+tests/test_limit_disconnect.py::test_disconnect_refunds_tokens_and_charges_partial_budget[True]
+tests/test_limit_disconnect.py::test_disconnect_refunds_tokens_and_charges_partial_budget[False]
+tests/test_limit_disconnect.py::test_retries_fallback_reserve_once
+tests/test_limits.py::test_bucket_refill_atomic_rejection_and_retry
+tests/test_limits.py::test_token_reconcile[0-20]
+tests/test_limits.py::test_token_reconcile[4-16]
+tests/test_limits.py::test_token_reconcile[30-0]
+tests/test_limits.py::test_scope_rejection_does_not_consume_other_scope
+tests/test_limits.py::test_burst_and_script_flush
+tests/test_limits.py::test_concurrent_rate_multiple_services
+tests/test_limits.py::test_budget_reserve_reconcile_reap_and_exact_money
+tests/test_limits.py::test_budget_concurrency_and_threshold_once
+tests/test_limits.py::test_resolution_money_month_and_estimates
+tests/test_limits.py::test_runtime_failure_guard_timeout_recovery
+tests/test_limits.py::test_http_rpm_sampling_and_admin[False]
+tests/test_limits.py::test_http_rpm_sampling_and_admin[True]
+tests/test_limits.py::test_http_budget_modes[soft]
+tests/test_limits.py::test_http_budget_modes[hard]
+tests/test_limits.py::test_http_tpm_and_failure_refund
+tests/test_limits.py::test_http_redis_down[True]
+tests/test_limits.py::test_http_redis_down[False]
+tests/test_limits_failures.py::test_budget_redis_failure_and_busy_rebuild
+tests/test_limits_failures.py::test_counter_evicted_between_acquisition_and_script
+tests/test_limits_failures.py::test_reconcile_failure_keeps_served_response
+tests/test_limits_failures.py::test_maintenance_and_database_failure
+tests/test_limits_failures.py::test_fail_closed_startup_and_readiness
+tests/test_limits_failures.py::test_invalidation_outage_remains_best_effort
+tests/test_limits_failures.py::test_bounded_rejection_sampler_and_burst_settings
+tests/test_limits_failures.py::test_redis_down_at_application_startup[True]
+tests/test_limits_failures.py::test_redis_down_at_application_startup[False]
+tests/test_limits_failures.py::test_slow_redis_http_is_bounded_and_guarded[True]
+tests/test_limits_failures.py::test_slow_redis_http_is_bounded_and_guarded[False]
+tests/test_limits_more.py::test_rebuild_lock_and_drift_event
+tests/test_limits_more.py::test_two_auth_caches_pubsub
+tests/test_limits_more.py::test_budget_actual_cost_and_stream_failure[False-None]
+tests/test_limits_more.py::test_budget_actual_cost_and_stream_failure[True-None]
+tests/test_limits_more.py::test_budget_actual_cost_and_stream_failure[True-stall_2_1000]
+tests/test_limits_more.py::test_budget_actual_cost_and_stream_failure[False-bad_request]
+tests/test_limits_more.py::test_budget_header_off_and_not_configured
+tests/test_limits_more.py::test_independent_keys_and_tenants
+tests/test_limits_more.py::test_hard_budget_race_and_month_rollover
+tests/test_limits_more.py::test_estimate_uses_highest_chain_prices_and_context_cap
+tests/test_limits_more.py::test_admission_period_matches_request_log_ingress_time
+tests/test_logging.py::test_cost_snapshot_and_single_log
+tests/test_logging.py::test_error_logs[timeout-503-provider_unavailable-False]
+tests/test_logging.py::test_error_logs[timeout-503-provider_unavailable-True]
+tests/test_logging.py::test_error_logs[rate_limit-503-provider_unavailable-False]
+tests/test_logging.py::test_error_logs[rate_limit-503-provider_unavailable-True]
+tests/test_logging.py::test_error_logs[unavailable-503-provider_unavailable-False]
+tests/test_logging.py::test_error_logs[unavailable-503-provider_unavailable-True]
+tests/test_logging.py::test_error_logs[bad_request-400-provider_bad_request-False]
+tests/test_logging.py::test_error_logs[bad_request-400-provider_bad_request-True]
+tests/test_logging.py::test_error_logs[auth_error-503-provider_unavailable-False]
+tests/test_logging.py::test_error_logs[auth_error-503-provider_unavailable-True]
+tests/test_logging.py::test_error_logs[malformed_stream-502-provider_error-False]
+tests/test_logging.py::test_error_logs[malformed_stream-502-provider_error-True]
+tests/test_logging.py::test_stream_usage_and_privacy[False-False]
+tests/test_logging.py::test_stream_usage_and_privacy[False-True]
+tests/test_logging.py::test_stream_usage_and_privacy[True-False]
+tests/test_logging.py::test_stream_usage_and_privacy[True-True]
+tests/test_logging.py::test_body_logging_opt_in_and_unauthenticated_excluded
+tests/test_logging.py::test_resolution_failures_and_unexpected
+tests/test_logging.py::test_queue_full_disabled_and_throttled_touches
+tests/test_logging.py::test_writer_failure_and_shutdown_timeout
+tests/test_logging.py::test_accounting_never_breaks_requests
+tests/test_logging.py::test_immediate_flush_deadline
+tests/test_match_guard_http.py::test_near_misses_never_hit[Give Alice 10 dollars.-Give Alice 100 dollars.-guard_numeric]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Explain Python.-Explain Java.-guard_entity]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Alice paid Bob.-Bob paid Alice.-guard_order]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Delete the draft.-Do not delete the draft.-guard_polarity]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Is this safe for adults?-Is this safe for children?-guard_qualifier]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Explain binary search.-Implement binary search.-guard_task]
+tests/test_match_guard_http.py::test_near_misses_never_hit[Explain `x + y`.-Explain `x - y`.-guard_code]
+tests/test_match_guard_http.py::test_near_misses_never_hit[billing invoices arrive-volcanoes erupt violently-guard_overlap]
+tests/test_match_guard_http.py::test_unsupported_language_skips_embedding
+tests/test_match_guard_http.py::test_verifier_miss_direction[error0-1.0-verifier_busy]
+tests/test_match_guard_http.py::test_verifier_miss_direction[error1-1.0-verifier_error]
+tests/test_match_guard_http.py::test_verifier_miss_direction[error2-1.0-verifier_timeout]
+tests/test_match_guard_http.py::test_verifier_miss_direction[None--1.0-verifier_rejected]
+tests/test_match_guard_http.py::test_verifier_miss_direction[None-nan-verifier_rejected]
+tests/test_match_guard_http.py::test_verifier_miss_direction[None-1.0-verifier_accepted]
+tests/test_match_guard_http.py::test_open_semantic_guard_misses_without_embedding
+tests/test_match_guard_http.py::test_cancelled_verifier_propagates_cancellation
+tests/test_match_guard_http.py::test_shadow_candidate_below_accept_floor_is_recorded
+tests/test_match_guard_http.py::test_foreign_candidate_is_rejected_even_if_vector_filter_fails
+tests/test_match_guard_http.py::test_missing_verifier_weights_fail_open_and_shutdown_drains_vector_work
+tests/test_match_guards.py::test_guard_tables[numeric-5 second-5 seconds-True]
+tests/test_match_guards.py::test_guard_tables[numeric-one day-1 day-True]
+tests/test_match_guards.py::test_guard_tables[numeric-two dollars-2 dollars-True]
+tests/test_match_guards.py::test_guard_tables[numeric-third item-3rd item-True]
+tests/test_match_guards.py::test_guard_tables[numeric-five kg-5 kilograms-True]
+tests/test_match_guards.py::test_guard_tables[numeric-ten hours-10 hours-True]
+tests/test_match_guards.py::test_guard_tables[numeric-0.5 m-0.5 meters-True]
+tests/test_match_guards.py::test_guard_tables[numeric-20%-20%-True]
+tests/test_match_guards.py::test_guard_tables[numeric-$10-$10-True]
+tests/test_match_guards.py::test_guard_tables[numeric-1-5-1-5-True]
+tests/test_match_guards.py::test_guard_tables[numeric-v1.2-v1.2-True]
+tests/test_match_guards.py::test_guard_tables[numeric-09:00-09:00-True]
+tests/test_match_guards.py::test_guard_tables[numeric-2025-01-01-2025-01-01-True]
+tests/test_match_guards.py::test_guard_tables[numeric-Monday-Monday-True]
+tests/test_match_guards.py::test_guard_tables[numeric-no quantity-a description-True]
+tests/test_match_guards.py::test_guard_tables[numeric-10 then 20-20 then 10-True]
+tests/test_match_guards.py::test_guard_tables[entity-Explain Python-Describe Python-True]
+tests/test_match_guards.py::test_guard_tables[entity-Alice and Bob-Bob and Alice-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use HTTP-Describe HTTP-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use "red"-Describe "red"-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use user_id-Describe user_id-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use getUser-Describe getUser-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use /api/v1-Describe /api/v1-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use a@b.com-Describe a@b.com-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use https://a.io-Describe https://a.io-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use Redis-Describe Redis-True]
+tests/test_match_guards.py::test_guard_tables[entity-Explain CPU-Describe CPU-True]
+tests/test_match_guards.py::test_guard_tables[entity-Is Alice ready?-Was Alice ready?-True]
+tests/test_match_guards.py::test_guard_tables[entity-foo-bar-True]
+tests/test_match_guards.py::test_guard_tables[entity-Use API twice API-Describe API API-True]
+tests/test_match_guards.py::test_guard_tables[entity-Copy C:\\tmp\\a.py-Describe C:\\tmp\\a.py-True]
+tests/test_match_guards.py::test_guard_tables[order-Alice vs Bob-Alice versus Bob-True]
+tests/test_match_guards.py::test_guard_tables[order-from A to B-from A to B-True]
+tests/test_match_guards.py::test_guard_tables[order-Alice paid Bob-Alice paid Bob-True]
+tests/test_match_guards.py::test_guard_tables[order-Alpha before Beta-Alpha before Beta-True]
+tests/test_match_guards.py::test_guard_tables[order-Alpha after Beta-Alpha after Beta-True]
+tests/test_match_guards.py::test_guard_tables[order-A over B-A over B-True]
+tests/test_match_guards.py::test_guard_tables[order-A into B-A into B-True]
+tests/test_match_guards.py::test_guard_tables[order-A between B and C-A between B and C-True]
+tests/test_match_guards.py::test_guard_tables[order-A than B-A than B-True]
+tests/test_match_guards.py::test_guard_tables[order-A then B-A then B-True]
+tests/test_match_guards.py::test_guard_tables[order-A gave B-A gave B-True]
+tests/test_match_guards.py::test_guard_tables[order-A sent B-A sent B-True]
+tests/test_match_guards.py::test_guard_tables[order-A and B-B and A-True]
+tests/test_match_guards.py::test_guard_tables[order-no entities-no entities-True]
+tests/test_match_guards.py::test_guard_tables[order-Explain JSON to YAML-Describe JSON to YAML-True]
+tests/test_match_guards.py::test_guard_tables[polarity-not delete file-not delete file-True]
+tests/test_match_guards.py::test_guard_tables[polarity-never run task-never run task-True]
+tests/test_match_guards.py::test_guard_tables[polarity-no access-no access-True]
+tests/test_match_guards.py::test_guard_tables[polarity-without logging-without logging-True]
+tests/test_match_guards.py::test_guard_tables[polarity-cannot run-cannot run-True]
+tests/test_match_guards.py::test_guard_tables[polarity-can't run-can't run-True]
+tests/test_match_guards.py::test_guard_tables[polarity-unless ready-unless ready-True]
+tests/test_match_guards.py::test_guard_tables[polarity-except Alice-except Alice-True]
+tests/test_match_guards.py::test_guard_tables[polarity-neither red nor blue-neither red nor blue-True]
+tests/test_match_guards.py::test_guard_tables[polarity-not never run-not never run-True]
+tests/test_match_guards.py::test_guard_tables[polarity-enable logs-enable logs-True]
+tests/test_match_guards.py::test_guard_tables[polarity-increase capacity-increase capacity-True]
+tests/test_match_guards.py::test_guard_tables[polarity-safe access-safe access-True]
+tests/test_match_guards.py::test_guard_tables[polarity-Buy shares-Buy shares-True]
+tests/test_match_guards.py::test_guard_tables[polarity-a description-another description-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-adult-adults-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-child-children-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-pregnant-pregnancy-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-beginner-novice-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-experts-advanced-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-infant-infants-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-senior-seniors-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-free-free-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-paid-paid-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-personal-personal-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-business-business-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-men-men-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-women-women-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-public-public-True]
+tests/test_match_guards.py::test_guard_tables[qualifier-global-global-True]
+tests/test_match_guards.py::test_guard_tables[task-What causes rain?-Why does rain happen?-True]
+tests/test_match_guards.py::test_guard_tables[task-explain-describe-True]
+tests/test_match_guards.py::test_guard_tables[task-define-explain-True]
+tests/test_match_guards.py::test_guard_tables[task-implement-write-True]
+tests/test_match_guards.py::test_guard_tables[task-create-build-True]
+tests/test_match_guards.py::test_guard_tables[task-fix-debug-True]
+tests/test_match_guards.py::test_guard_tables[task-repair-fix-True]
+tests/test_match_guards.py::test_guard_tables[task-summarize-summary-True]
+tests/test_match_guards.py::test_guard_tables[task-translate-translate-True]
+tests/test_match_guards.py::test_guard_tables[task-compare-compare-True]
+tests/test_match_guards.py::test_guard_tables[task-list-list-True]
+tests/test_match_guards.py::test_guard_tables[task-convert-convert-True]
+tests/test_match_guards.py::test_guard_tables[task-why fail-why crash-True]
+tests/test_match_guards.py::test_guard_tables[task-where stored-where located-True]
+tests/test_match_guards.py::test_guard_tables[task-who runs-who owns-True]
+tests/test_match_guards.py::test_guard_tables[task-when ready-when finished-True]
+tests/test_match_guards.py::test_guard_tables[code-`x + 1`-`x+1`-True]
+tests/test_match_guards.py::test_guard_tables[code-`a[0]`-`a [ 0 ]`-True]
+tests/test_match_guards.py::test_guard_tables[code-`return x`-`return   x`-True]
+tests/test_match_guards.py::test_guard_tables[code-`f(a,b)`-`f( a, b )`-True]
+tests/test_match_guards.py::test_guard_tables[code-`a == b`-`a==b`-True]
+tests/test_match_guards.py::test_guard_tables[code-`x.y()`-`x . y ( )`-True]
+tests/test_match_guards.py::test_guard_tables[code-`{'a':1}`-`{ 'a' : 1 }`-True]
+tests/test_match_guards.py::test_guard_tables[code-`a+b*c`-`a + b * c`-True]
+tests/test_match_guards.py::test_guard_tables[code-`x += 1`-`x+=1`-True]
+tests/test_match_guards.py::test_guard_tables[code-`a and b`-`a  and  b`-True]
+tests/test_match_guards.py::test_guard_tables[code-`await f()`-`await  f ( )`-True]
+tests/test_match_guards.py::test_guard_tables[code-`x in a`-`x  in  a`-True]
+tests/test_match_guards.py::test_guard_tables[code-`a != b`-`a!=b`-True]
+tests/test_match_guards.py::test_guard_tables[code-no code-also no code-True]
+tests/test_match_guards.py::test_guard_tables[code-`"a b"`-`"a b"`-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain password reset in detail-Describe password reset briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain billing invoice in detail-Describe billing invoice briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain account recovery in detail-Describe account recovery briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain order tracking in detail-Describe order tracking briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain binary search in detail-Describe binary search briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain merge sort in detail-Describe merge sort briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain connection pooling in detail-Describe connection pooling briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain revenue forecast in detail-Describe revenue forecast briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain risk analysis in detail-Describe risk analysis briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain solar energy in detail-Describe solar energy briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain river erosion in detail-Describe river erosion briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain cloud formation in detail-Describe cloud formation briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain seed growth in detail-Describe seed growth briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain ocean currents in detail-Describe ocean currents briefly-True]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain data validation in detail-Describe data validation briefly-True]
+tests/test_match_guards.py::test_guard_tables[numeric-one-two-False]
+tests/test_match_guards.py::test_guard_tables[numeric-10-100-False]
+tests/test_match_guards.py::test_guard_tables[numeric-0.5-0.6-False]
+tests/test_match_guards.py::test_guard_tables[numeric-20%-30%-False]
+tests/test_match_guards.py::test_guard_tables[numeric-$10-$20-False]
+tests/test_match_guards.py::test_guard_tables[numeric-v1.2-v2.1-False]
+tests/test_match_guards.py::test_guard_tables[numeric-09:00-10:00-False]
+tests/test_match_guards.py::test_guard_tables[numeric-2025-01-01-2025-01-02-False]
+tests/test_match_guards.py::test_guard_tables[numeric-1-5-1-6-False]
+tests/test_match_guards.py::test_guard_tables[numeric-first-second-False]
+tests/test_match_guards.py::test_guard_tables[numeric-10 kg-10 g-False]
+tests/test_match_guards.py::test_guard_tables[numeric-5 seconds-5 minutes-False]
+tests/test_match_guards.py::test_guard_tables[numeric-meters-feet-False]
+tests/test_match_guards.py::test_guard_tables[numeric-Monday-Tuesday-False]
+tests/test_match_guards.py::test_guard_tables[numeric-10 10-10-False]
+tests/test_match_guards.py::test_guard_tables[entity-Alice-Bob-False]
+tests/test_match_guards.py::test_guard_tables[entity-HTTP-HTTPS-False]
+tests/test_match_guards.py::test_guard_tables[entity-Python-Java-False]
+tests/test_match_guards.py::test_guard_tables[entity-user_id-User_id-False]
+tests/test_match_guards.py::test_guard_tables[entity-getUser-getuser-False]
+tests/test_match_guards.py::test_guard_tables[entity-"red"-"blue"-False]
+tests/test_match_guards.py::test_guard_tables[entity-/api/v1-/api/v2-False]
+tests/test_match_guards.py::test_guard_tables[entity-a@b.com-c@b.com-False]
+tests/test_match_guards.py::test_guard_tables[entity-https://a.io-https://b.io-False]
+tests/test_match_guards.py::test_guard_tables[entity-Redis-PostgreSQL-False]
+tests/test_match_guards.py::test_guard_tables[entity-API API-API-False]
+tests/test_match_guards.py::test_guard_tables[entity-C:\\a.py-C:\\b.py-False]
+tests/test_match_guards.py::test_guard_tables[entity-India-Canada-False]
+tests/test_match_guards.py::test_guard_tables[entity-Alice Bob-Alice-False]
+tests/test_match_guards.py::test_guard_tables[entity-CPU-GPU-False]
+tests/test_match_guards.py::test_guard_tables[order-Alice vs Bob-Bob vs Alice-False]
+tests/test_match_guards.py::test_guard_tables[order-A versus B-B versus A-False]
+tests/test_match_guards.py::test_guard_tables[order-A than B-B than A-False]
+tests/test_match_guards.py::test_guard_tables[order-A before B-B before A-False]
+tests/test_match_guards.py::test_guard_tables[order-A after B-B after A-False]
+tests/test_match_guards.py::test_guard_tables[order-A over B-B over A-False]
+tests/test_match_guards.py::test_guard_tables[order-A into B-B into A-False]
+tests/test_match_guards.py::test_guard_tables[order-A between B-B between A-False]
+tests/test_match_guards.py::test_guard_tables[order-A then B-B then A-False]
+tests/test_match_guards.py::test_guard_tables[order-Alice paid Bob-Bob paid Alice-False]
+tests/test_match_guards.py::test_guard_tables[order-Alice gave Bob-Bob gave Alice-False]
+tests/test_match_guards.py::test_guard_tables[order-Alice sent Bob-Bob sent Alice-False]
+tests/test_match_guards.py::test_guard_tables[order-JSON to YAML-YAML to JSON-False]
+tests/test_match_guards.py::test_guard_tables[order-East from West-West from East-False]
+tests/test_match_guards.py::test_guard_tables[order-English to Spanish-Spanish to English-False]
+tests/test_match_guards.py::test_guard_tables[polarity-not run-run-False]
+tests/test_match_guards.py::test_guard_tables[polarity-never run-run-False]
+tests/test_match_guards.py::test_guard_tables[polarity-no access-access-False]
+tests/test_match_guards.py::test_guard_tables[polarity-without logging-with logging-False]
+tests/test_match_guards.py::test_guard_tables[polarity-cannot run-can run-False]
+tests/test_match_guards.py::test_guard_tables[polarity-can't run-can run-False]
+tests/test_match_guards.py::test_guard_tables[polarity-unless ready-ready-False]
+tests/test_match_guards.py::test_guard_tables[polarity-except Alice-Alice-False]
+tests/test_match_guards.py::test_guard_tables[polarity-neither red nor blue-red and blue-False]
+tests/test_match_guards.py::test_guard_tables[polarity-not never run-not run-False]
+tests/test_match_guards.py::test_guard_tables[polarity-enable-disable-False]
+tests/test_match_guards.py::test_guard_tables[polarity-increase-decrease-False]
+tests/test_match_guards.py::test_guard_tables[polarity-safe-unsafe-False]
+tests/test_match_guards.py::test_guard_tables[polarity-buy-sell-False]
+tests/test_match_guards.py::test_guard_tables[polarity-not delete but keep-delete but not keep-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-adult-child-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-infant-senior-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-pregnant-adult-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-beginner-expert-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-free-paid-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-personal-business-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-men-women-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-public-private-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-local-global-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-all-some-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-free--False]
+tests/test_match_guards.py::test_guard_tables[qualifier-beginner--False]
+tests/test_match_guards.py::test_guard_tables[qualifier-infant-adult-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-senior-child-False]
+tests/test_match_guards.py::test_guard_tables[qualifier-business--False]
+tests/test_match_guards.py::test_guard_tables[task-explain-implement-False]
+tests/test_match_guards.py::test_guard_tables[task-describe-debug-False]
+tests/test_match_guards.py::test_guard_tables[task-summarize-translate-False]
+tests/test_match_guards.py::test_guard_tables[task-list-compare-False]
+tests/test_match_guards.py::test_guard_tables[task-write-fix-False]
+tests/test_match_guards.py::test_guard_tables[task-convert-explain-False]
+tests/test_match_guards.py::test_guard_tables[task-implement-debug-False]
+tests/test_match_guards.py::test_guard_tables[task-compare-summary-False]
+tests/test_match_guards.py::test_guard_tables[task-translate-list-False]
+tests/test_match_guards.py::test_guard_tables[task-fix-describe-False]
+tests/test_match_guards.py::test_guard_tables[task-why fail-when fail-False]
+tests/test_match_guards.py::test_guard_tables[task-where-who-False]
+tests/test_match_guards.py::test_guard_tables[task-how much-how reliable-False]
+tests/test_match_guards.py::test_guard_tables[task-what-who-False]
+tests/test_match_guards.py::test_guard_tables[task-when-where-False]
+tests/test_match_guards.py::test_guard_tables[code-`x+1`-`x-1`-False]
+tests/test_match_guards.py::test_guard_tables[code-`a[0]`-`a[1]`-False]
+tests/test_match_guards.py::test_guard_tables[code-`return x`-`return not x`-False]
+tests/test_match_guards.py::test_guard_tables[code-`f(a,b)`-`f(b,a)`-False]
+tests/test_match_guards.py::test_guard_tables[code-`a==b`-`a!=b`-False]
+tests/test_match_guards.py::test_guard_tables[code-`x.sort()`-`x.reverse()`-False]
+tests/test_match_guards.py::test_guard_tables[code-`a and b`-`a or b`-False]
+tests/test_match_guards.py::test_guard_tables[code-`await f()`-`f()`-False]
+tests/test_match_guards.py::test_guard_tables[code-`x in a`-`x not in a`-False]
+tests/test_match_guards.py::test_guard_tables[code-`x`-x-False]
+tests/test_match_guards.py::test_guard_tables[code-`"a b"`-`"ab"`-False]
+tests/test_match_guards.py::test_guard_tables[code-`Foo`-`foo`-False]
+tests/test_match_guards.py::test_guard_tables[code-```x+1```-```x-1```-False]
+tests/test_match_guards.py::test_guard_tables[code-return x-return y-False]
+tests/test_match_guards.py::test_guard_tables[code-x = 1-x = 2-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain password reset-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain billing invoice-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain account recovery-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain order tracking-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain binary search-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain merge sort-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain connection pooling-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain revenue forecast-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain risk analysis-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain solar energy-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain river erosion-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain cloud formation-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain seed growth-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain ocean currents-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_guard_tables[overlap-Explain data validation-Volcanoes erupt violently-False]
+tests/test_match_guards.py::test_pipeline_order_toggles_and_timing
+tests/test_match_guards.py::test_language_and_lexicon_loading
+tests/test_match_guards.py::test_numeric_normalization[twenty five dollars-25 dollars]
+tests/test_match_guards.py::test_numeric_normalization[one hundred and five days-105 days]
+tests/test_match_guards.py::test_numeric_normalization[two thousand three-2003]
+tests/test_match_guards.py::test_numeric_normalization[twenty-second-22nd]
+tests/test_match_guards.py::test_numeric_normalization[one second-1 seconds]
+tests/test_match_guards.py::test_numeric_normalization[$10-10 dollars]
+tests/test_match_guards.py::test_numeric_normalization[20%-20 percent]
+tests/test_match_guards.py::test_numeric_normalization[0.50-0.5]
+tests/test_match_guards.py::test_phase6_smoke_near_misses_are_rejected
+tests/test_match_guards.py::test_guard_profiles_and_invalid_toggles
+tests/test_match_guards.py::test_entity_identifier_cues[version v1.2-version v2.1]
+tests/test_match_guards.py::test_entity_identifier_cues[Use variable x-Use variable y]
+tests/test_match_guards.py::test_entity_identifier_cues[Call function parse-Call function render]
+tests/test_match_guards.py::test_entity_identifier_cues[Use parameter UserID-Use parameter userID]
+tests/test_match_guards.py::test_large_number_words_and_unlisted_units
+tests/test_phase2_edges.py::test_db_health_failure
+tests/test_phase2_edges.py::test_generated_prefix_collision
+tests/test_phase2_edges.py::test_unexpected_stream_partial_tokens
+tests/test_phase2_units.py::test_keys
+tests/test_phase2_units.py::test_tenant_keys_are_redacted_without_storing_raw_keys
+tests/test_phase2_units.py::test_cost[0-0-0.1-0.2-0.00000000]
+tests/test_phase2_units.py::test_cost[1000000-2000000-0.15-0.60-1.35000000]
+tests/test_phase2_units.py::test_cost[1-0-0.005-0-0.00000001]
+tests/test_phase2_units.py::test_cost[1000000000000-1000000000000-0.123456789-0.987654321-1111111.11000000]
+tests/test_phase2_units.py::test_cost[50-20-1.23-4.56-0.00015270]
+tests/test_phase2_units.py::test_invalid_cost[-1-0-1]
+tests/test_phase2_units.py::test_invalid_cost[0--1-1]
+tests/test_phase2_units.py::test_invalid_cost[1-1-NaN]
+tests/test_phase2_units.py::test_invalid_cost[1-1--1]
+tests/test_phase2_units.py::test_estimate
+tests/test_phase2_units.py::test_secrets[production]
+tests/test_phase2_units.py::test_secrets[test]
+tests/test_phase2_units.py::test_each_production_secret_is_required[-admin_token]
+tests/test_phase2_units.py::test_each_production_secret_is_required[-key_hash_secret]
+tests/test_phase2_units.py::test_each_production_secret_is_required[short-admin_token]
+tests/test_phase2_units.py::test_each_production_secret_is_required[short-key_hash_secret]
+tests/test_phase2_units.py::test_each_production_secret_is_required[dev-admin-token-admin_token]
+tests/test_phase2_units.py::test_each_production_secret_is_required[dev-admin-token-key_hash_secret]
+tests/test_phase2_units.py::test_each_production_secret_is_required[dev-key-hash-secret-admin_token]
+tests/test_phase2_units.py::test_each_production_secret_is_required[dev-key-hash-secret-key_hash_secret]
+tests/test_phase7_qualification.py::test_qualification_resolves_paths_before_changing_subprocess_directory
+tests/test_phase7_qualification.py::test_report_refuses_partial_duplicate_or_truncated_mixed_evidence
+tests/test_providers.py::test_complete[OpenAIProvider]
+tests/test_providers.py::test_complete[GroqProvider]
+tests/test_providers.py::test_complete[GeminiProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-False-GroqProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-True-GroqProvider]
+tests/test_providers.py::test_status_errors[400-ProviderBadRequest-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-False-GroqProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-True-GroqProvider]
+tests/test_providers.py::test_status_errors[401-ProviderAuthError-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-False-GroqProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-True-GroqProvider]
+tests/test_providers.py::test_status_errors[403-ProviderAuthError-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-False-GroqProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-True-GroqProvider]
+tests/test_providers.py::test_status_errors[408-ProviderTimeout-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-False-GroqProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-True-GroqProvider]
+tests/test_providers.py::test_status_errors[429-ProviderRateLimited-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-False-GroqProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-True-GroqProvider]
+tests/test_providers.py::test_status_errors[500-ProviderUnavailable-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-False-GroqProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-True-GroqProvider]
+tests/test_providers.py::test_status_errors[503-ProviderUnavailable-True-GeminiProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-False-OpenAIProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-False-GroqProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-False-GeminiProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-True-OpenAIProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-True-GroqProvider]
+tests/test_providers.py::test_status_errors[504-ProviderTimeout-True-GeminiProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-False-OpenAIProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-False-GroqProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-False-GeminiProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-True-OpenAIProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-True-GroqProvider]
+tests/test_providers.py::test_transport_errors[failure0-ProviderTimeout-True-GeminiProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-False-OpenAIProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-False-GroqProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-False-GeminiProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-True-OpenAIProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-True-GroqProvider]
+tests/test_providers.py::test_transport_errors[failure1-ProviderUnavailable-True-GeminiProvider]
+tests/test_providers.py::test_stream[OpenAIProvider]
+tests/test_providers.py::test_stream[GroqProvider]
+tests/test_providers.py::test_stream[GeminiProvider]
+tests/test_providers.py::test_malformed_stream[data: not-json\n\n]
+tests/test_providers.py::test_malformed_stream[data: {}\n\n]
+tests/test_providers.py::test_malformed_stream[data: [DONE]\n\n]
+tests/test_providers.py::test_malformed_stream[garbage\n\n]
+tests/test_providers.py::test_malformed_stream[body4]
+tests/test_providers.py::test_malformed_stream[data: []\n\n]
+tests/test_providers.py::test_malformed_stream[data: {"error":{"message":"secret"}}\n\n]
+tests/test_providers.py::test_malformed_stream[data: {"error":{"code":429}}\n\n]
+tests/test_providers.py::test_malformed_response[not json]
+tests/test_providers.py::test_malformed_response[{}]
+tests/test_providers.py::test_malformed_response[[]]
+tests/test_providers.py::test_malformed_response[{"error": "secret"}]
+tests/test_providers.py::test_finish_reasons[stop-OpenAIProvider]
+tests/test_providers.py::test_finish_reasons[stop-GroqProvider]
+tests/test_providers.py::test_finish_reasons[stop-GeminiProvider]
+tests/test_providers.py::test_finish_reasons[length-OpenAIProvider]
+tests/test_providers.py::test_finish_reasons[length-GroqProvider]
+tests/test_providers.py::test_finish_reasons[length-GeminiProvider]
+tests/test_providers.py::test_finish_reasons[content_filter-OpenAIProvider]
+tests/test_providers.py::test_finish_reasons[content_filter-GroqProvider]
+tests/test_providers.py::test_finish_reasons[content_filter-GeminiProvider]
+tests/test_providers.py::test_close_upstream_on_generator_close
+tests/test_providers.py::test_mock
+tests/test_providers.py::test_mock_parameters
+tests/test_providers.py::test_provider_registry
+tests/test_redis_batch.py::test_batch_results_errors_and_transport_failure
+tests/test_redis_batch.py::test_batch_shutdown_completes_queued_and_inflight_waiters
+tests/test_redis_batch.py::test_cancelled_waiter_does_not_cancel_shared_batch
+tests/test_redis_batch.py::test_dns_lookup_obeys_default_connect_deadline
+tests/test_redis_batch.py::test_completed_io_survives_delayed_loop_notification
+tests/test_redis_batch.py::test_connection_resolution_empty_and_connect_failure
+tests/test_redis_batch.py::test_transport_preserves_tls_and_unix_urls[rediss://example.test:6379/0]
+tests/test_redis_batch.py::test_transport_preserves_tls_and_unix_urls[unix:///tmp/redis.sock]
+tests/test_redis_batch.py::test_cancelled_cohort_does_not_starve_next_batch
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-False-0]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-False-1]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-False-2]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-False-3]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-True-0]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-True-1]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-True-2]
+tests/test_redis_performance.py::test_combined_rejection_atomic[False-True-3]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-False-0]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-False-1]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-False-2]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-False-3]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-True-0]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-True-1]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-True-2]
+tests/test_redis_performance.py::test_combined_rejection_atomic[True-True-3]
+tests/test_redis_performance.py::test_hard_budget_rejection_consumes_no_rate
+tests/test_redis_performance.py::test_combined_reconcile_exact_and_idempotent[0]
+tests/test_redis_performance.py::test_combined_reconcile_exact_and_idempotent[4]
+tests/test_redis_performance.py::test_combined_reconcile_exact_and_idempotent[30]
+tests/test_redis_performance.py::test_noop_has_zero_commands_even_when_redis_down
+tests/test_redis_performance.py::test_http_command_bound_and_after_response
+tests/test_redis_performance.py::test_retry_no_log_lost_reply_and_counter_loss
+tests/test_redis_performance.py::test_retry_logged_cost_repairs_without_double_charge
+tests/test_redis_performance.py::test_retry_queue_bounds_and_exhaustion
+tests/test_redis_performance.py::test_metrics_are_bounded_and_context_is_reset
+tests/test_redis_performance.py::test_prewarm_bounds_and_errors
+tests/test_redis_performance.py::test_combined_concurrent_instances[False-100]
+tests/test_redis_performance.py::test_combined_concurrent_instances[True-10]
+tests/test_redis_performance.py::test_combined_flush_reloads_once
+tests/test_redis_performance.py::test_retry_repair_survives_redis_failure
+tests/test_redis_performance.py::test_http_settlement_failure_is_after_delivery_and_repaired[False]
+tests/test_redis_performance.py::test_http_settlement_failure_is_after_delivery_and_repaired[True]
+tests/test_redis_performance.py::test_stream_command_bound
+tests/test_redis_performance.py::test_cancelled_settlement_and_retry_preserve_pending_work
+tests/test_redis_performance.py::test_retry_unlogged_charge_failure_is_requeued
+tests/test_redis_performance.py::test_retry_worker_recovers_from_exception_and_reschedules
+tests/test_redis_performance.py::test_missing_counter_rebuild_failure_and_prewarm_failure
+tests/test_redis_performance.py::test_direct_gateway_accounting_and_suppressed_rejection
+tests/test_redis_performance.py::test_unexpected_error_response_precedes_settlement
+tests/test_semantic_calibration.py::test_offline_cli_help_has_safe_split_controls[calibrate]
+tests/test_semantic_calibration.py::test_offline_cli_help_has_safe_split_controls[finalize]
+tests/test_semantic_calibration.py::test_metrics_and_sweep
+tests/test_semantic_calibration.py::test_calibration_never_embeds_test_split
+tests/test_semantic_calibration.py::test_similarity_cache_and_model_fingerprint
+tests/test_semantic_calibration.py::test_calibration_evaluates_two_verifiers
+tests/test_semantic_dataset.py::test_dataset_integrity_and_regeneration
+tests/test_semantic_dataset.py::test_tuning_loader_protects_heldout_split
+tests/test_semantic_dataset.py::test_loader_rejects_invalid_schema
+tests/test_semantic_finalize.py::test_frozen_final_report_and_exclusive_output[False]
+tests/test_semantic_finalize.py::test_frozen_final_report_and_exclusive_output[True]
+tests/test_semantic_scheduling.py::test_admission_recovers_from_poisoned_estimate_without_oversubscribing
+tests/test_semantic_scheduling.py::test_per_text_estimator_resists_pause_and_recovers
+tests/test_semantic_scheduling.py::test_default_guard_recovers_with_frequent_probes_and_open_fraction
+tests/test_semantic_scheduling.py::test_sequential_half_open_probes_release_slots
+tests/test_semantic_scheduling.py::test_guard_window_backoff_and_recovery
+tests/test_semantic_scheduling.py::test_filled_and_partial_batches_keep_input_order
+tests/test_semantic_scheduling.py::test_lookup_priority_and_timed_out_jobs_never_execute
+tests/test_semantic_scheduling.py::test_expired_job_is_removed_before_batch_window
+tests/test_semantic_scheduling.py::test_expired_job_never_enters_inference[dispatch]
+tests/test_semantic_scheduling.py::test_expired_job_never_enters_inference[worker]
+tests/test_semantic_scheduling.py::test_failed_batch_and_closed_queue
+tests/test_semantic_scheduling.py::test_dispatched_job_cancelled_before_executor_start
+tests/test_semantic_shadow_admin.py::test_calibration_admin_and_force_audit
+tests/test_semantic_shadow_admin.py::test_calibration_mismatch_warning
+tests/test_semantic_shadow_admin.py::test_shadow_records_but_never_serves
+tests/test_semantic_shadow_admin.py::test_shadow_multiturn_never_serves_exact
+tests/test_stream_edges.py::test_first_chunk_edge_cases
+tests/test_stream_edges.py::test_closed_socket_and_background_cleanup
+tests/test_stream_edges.py::test_empty_upstream_is_logged_as_error
+tests/test_stream_edges.py::test_fallback_exception_handler
+tests/test_stream_edges.py::test_disconnect_while_reading_body
+tests/test_tenants.py::test_admin_crud_and_pagination
+tests/test_tenants.py::test_keys_shown_once_and_revoke
+tests/test_tenants.py::test_auth_matrix[active-200]
+tests/test_tenants.py::test_auth_matrix[revoked-401]
+tests/test_tenants.py::test_auth_matrix[expired-401]
+tests/test_tenants.py::test_auth_matrix[suspended-403]
+tests/test_tenants.py::test_auth_matrix[unknown-401]
+tests/test_tenants.py::test_auth_matrix[wrong_secret-401]
+tests/test_tenants.py::test_auth_matrix[malformed-401]
+tests/test_tenants.py::test_isolation
+tests/test_tenants.py::test_cache_revocation_expiry_and_last_used
+tests/test_tenants.py::test_seed_idempotent
+tests/test_usage.py::test_aggregation
+tests/test_usage.py::test_concurrency_and_shutdown_flush
+tests/test_usage.py::test_body_limit
+tests/test_verifier.py::test_verifier_lifecycle_scores_errors_and_admission
+
+=============================== warnings summary ===============================
+../../app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /app/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+849/854 tests collected (5 deselected) in 2.22s
