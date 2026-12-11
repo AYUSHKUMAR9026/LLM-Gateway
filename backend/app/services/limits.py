@@ -25,6 +25,15 @@ SCALE = Decimal(100_000_000)
 PERIOD_TTL = 62 * 86400
 
 
+async def cancel_background_task(task: asyncio.Task[None]) -> None:
+    # Python 3.11 wait_for can consume cancellation when its child finishes in
+    # the same turn. Never block forever on that first cancellation request.
+    while not task.done():
+        task.cancel()
+        await asyncio.wait({task}, timeout=0.05)
+    await asyncio.gather(task, return_exceptions=True)
+
+
 def units(value: Decimal) -> int:
     return int((value * SCALE).to_integral_value(rounding=ROUND_CEILING))
 
@@ -115,15 +124,13 @@ class LimitService:
 
     async def close(self) -> None:
         if self.retry_task:
-            self.retry_task.cancel()
-            await asyncio.gather(self.retry_task, return_exceptions=True)
+            await cancel_background_task(self.retry_task)
         if self.pending:
             logging.getLogger("gateway").warning(
                 "accounting_retry_pending_at_shutdown", extra={"count": len(self.pending)}
             )
         if self.task:
-            self.task.cancel()
-            await asyncio.gather(self.task, return_exceptions=True)
+            await cancel_background_task(self.task)
 
     def base(self, tenant_id: UUID) -> str:
         return f"{self.settings.redis_prefix}:{{{tenant_id}}}"
