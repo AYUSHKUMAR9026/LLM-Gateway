@@ -59,6 +59,7 @@ class RequestAccounting:
         self.cache: CacheResult | None = None
         self.cache_service: CacheService | None = None
         self.cache_control = ""
+        self.cache_tags = ""
         self.cache_response: NormalizedResponse | None = None
         self.cache_text: list[str] = []
         self.cache_bytes = 0

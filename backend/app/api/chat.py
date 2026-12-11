@@ -116,6 +116,7 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
     accounting.defer_reconcile = not body.stream
     accounting.defer_finish = True
     accounting.cache_control = request.headers.get("X-Gateway-Cache-Control", "")
+    accounting.cache_tags = request.headers.get("X-Gateway-Cache-Tags", "")
     report = ExecutionReport(
         budget_seconds=(
             request.app.state.settings.request_deadline_seconds

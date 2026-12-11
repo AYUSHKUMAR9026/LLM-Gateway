@@ -22,7 +22,8 @@ from app.db.models import CacheEntry, Tenant
 from app.db.session import Database, SessionFactory
 from app.repositories.cache import CacheRepository
 from app.schemas.chat import ChatRequest, NormalizedResponse
-from app.services.cache_policy import CachePolicy, keys, policy, storable
+from app.services.cache_generations import CacheGenerations, GenerationVector
+from app.services.cache_policy import CachePolicy, keys, parse_tags, policy, storable
 from app.services.cache_redis import CacheRedis
 from app.services.calibration import warn_mismatch
 from app.services.cost import calculate_cost
@@ -58,6 +59,12 @@ class CacheRecord(BaseModel):
     expires: float
     source_request_id: UUID
     mode: str
+    generation_global: int = 0
+    generation_tenant: int = 0
+    generation_model: int = 0
+    generation_tags: dict[str, int] = {}
+    tags: list[str] = []
+    cache_version: str = "1"
 
     @classmethod
     def from_row(cls, row: CacheEntry) -> "CacheRecord":
@@ -80,6 +87,12 @@ class CacheRecord(BaseModel):
             expires=row.expires_at.timestamp(),
             source_request_id=row.source_request_id,
             mode="semantic",
+            generation_global=row.generation_global,
+            generation_tenant=row.generation_tenant,
+            generation_model=row.generation_model,
+            generation_tags=row.generation_tags,
+            tags=row.tags,
+            cache_version=row.cache_version,
         )
 
 
@@ -109,6 +122,10 @@ class CacheResult:
     shadow_outcome: str | None = None
     shadow_entry_id: UUID | None = None
     shadow_saved_cost: Decimal | None = None
+    generations: GenerationVector = GenerationVector()
+    tags: tuple[str, ...] = ()
+    cache_version: str = "1"
+    tags_valid: bool = True
 
     @property
     def shadow(self) -> bool:
@@ -128,6 +145,8 @@ class CacheResult:
         }
         if self.status == "skipped" and self.reason:
             result["X-Gateway-Cache-Reason"] = self.reason
+        if not self.tags_valid:
+            result["X-Gateway-Cache-Warning"] = "invalid_cache_tags"
         if self.entry:
             result.update(
                 {
@@ -176,6 +195,7 @@ class CacheService:
         self._warm_lock = asyncio.Lock()
         self._warmed = False
         self.redis = CacheRedis(settings, metrics)
+        self.generations = CacheGenerations(sessions, settings)
         self.raw_embedder = embedder or (
             FakeEmbedder()
             if settings.cache_embedder == "fake"
@@ -212,6 +232,7 @@ class CacheService:
     async def start(self) -> None:
         warn_mismatch(self.settings.cache_embedding_model, self.pair_guards.version)
         await self.redis.start()
+        await self.generations.start()
         try:
             async with self.sessions() as session:
                 semantic = await session.scalar(
@@ -259,12 +280,27 @@ class CacheService:
         return self.settings.cache_redis_prefix + ":" + key
 
     def eligible(
-        self, request: ChatRequest, context: AuthContext, model_cache: bool, control: str
+        self,
+        request: ChatRequest,
+        context: AuthContext,
+        model_cache: bool,
+        control: str,
+        *,
+        tags_header: str = "",
+        cache_version: str = "1",
     ) -> CacheResult:
         decision = policy(
             request, context.cache_mode, context.cache_scope, model_cache, control, self.settings
         )
         result = CacheResult(request, context, decision)
+        result.tags, result.tags_valid = parse_tags(tags_header)
+        if not result.tags_valid:
+            self.counters["invalid_cache_tags"] += 1
+        result.cache_version = cache_version
+        result.generations = self.generations.capture(context.tenant_id, request.model, result.tags)
+        if (decision.lookup or decision.store) and not self.generations.ready:
+            reason = "generation_unavailable"
+            decision = result.policy = CachePolicy(False, False, False, reason=reason)
         if decision.reason:
             result.status, result.reason = "skipped", decision.reason
         elif decision.control == "bypass":
@@ -274,7 +310,12 @@ class CacheService:
         if decision.lookup or decision.store:
             try:
                 result.key, result.fingerprint = keys(
-                    request, context.tenant_id, decision.scope_key
+                    request,
+                    context.tenant_id,
+                    decision.scope_key,
+                    result.generations,
+                    result.tags,
+                    result.cache_version,
                 )
             except ValueError:
                 reason = "uncanonicalizable_request"
@@ -289,6 +330,12 @@ class CacheService:
             and entry.model_alias == result.request.model
             and entry.context_fingerprint == result.fingerprint
             and entry.expires > time.time()
+            and entry.generation_global == result.generations.global_
+            and entry.generation_tenant == result.generations.tenant
+            and entry.generation_model == result.generations.model
+            and entry.generation_tags == dict(result.generations.tags)
+            and entry.tags == list(result.tags)
+            and entry.cache_version == result.cache_version
             and (not exact or entry.request_hash == result.key)
         )
 
@@ -303,6 +350,9 @@ class CacheService:
                 self.embedder.model_name,
                 result.embedding,
                 self.settings,
+                result.generations,
+                result.cache_version,
+                result.tags,
             )
             if match is None:
                 return None
@@ -572,6 +622,12 @@ class CacheService:
             + (result.context.cache_ttl_seconds or self.settings.cache_default_ttl_seconds),
             source_request_id=source_id,
             mode="semantic" if result.policy.semantic else "exact",
+            generation_global=result.generations.global_,
+            generation_tenant=result.generations.tenant,
+            generation_model=result.generations.model,
+            generation_tags=dict(result.generations.tags),
+            tags=list(result.tags),
+            cache_version=result.cache_version,
         )
         self.enqueue("store", result, record)
 
@@ -618,6 +674,12 @@ class CacheService:
                             "context_fingerprint": record.context_fingerprint,
                             "request_hash": record.request_hash,
                             "source_text": record.source_text,
+                            "generation_global": record.generation_global,
+                            "generation_tenant": record.generation_tenant,
+                            "generation_model": record.generation_model,
+                            "generation_tags": record.generation_tags,
+                            "tags": record.tags,
+                            "cache_version": record.cache_version,
                             "embedding_model": record.embedding_model,
                             "embedding_dimension": 384,
                             "embedding": result.embedding,
@@ -691,11 +753,20 @@ class CacheService:
         while True:
             await asyncio.sleep(self.settings.cache_cleanup_interval)
             try:
-                async with self.sessions.begin() as session:
-                    self.counters["evicted_rows"] += await CacheRepository(session).cleanup(
-                        self.settings.cache_cleanup_batch_size,
-                        self.settings.cache_max_entries_per_tenant,
-                    )
+                async with asyncio.timeout(self.settings.cache_cleanup_timeout_seconds):
+                    async with self.sessions.begin() as session:
+                        await session.execute(
+                            text("SELECT set_config('statement_timeout',:ms,true)"),
+                            {
+                                "ms": str(
+                                    max(1, int(self.settings.cache_cleanup_timeout_seconds * 1000))
+                                )
+                            },
+                        )
+                        self.counters["evicted_rows"] += await CacheRepository(session).cleanup(
+                            self.settings.cache_cleanup_batch_size,
+                            self.settings.cache_max_entries_per_tenant,
+                        )
             except Exception:
                 self.counters["cleanup_errors"] += 1
 
@@ -832,6 +903,7 @@ class CacheService:
         }
 
     async def close(self) -> None:
+        await self.generations.close()
         try:
             await asyncio.wait_for(self.flush(), self.settings.cache_shutdown_timeout)
         except TimeoutError:

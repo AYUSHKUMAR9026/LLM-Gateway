@@ -3,14 +3,16 @@
 import hashlib
 import json
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
 from app.core.config import Settings
 from app.schemas.chat import ChatRequest, NormalizedResponse
+from app.services.cache_generations import ZERO_GENERATIONS, GenerationVector
 
-KEY_VERSION = "v1"
+KEY_VERSION = "v2"
 PARAMETERS = (
     "temperature",
     "top_p",
@@ -31,7 +33,23 @@ def digest(value: Any) -> str:
     ).hexdigest()
 
 
-def keys(request: ChatRequest, tenant: UUID, scope_key: str) -> tuple[str, str]:
+def parse_tags(header: str) -> tuple[tuple[str, ...], bool]:
+    if not header:
+        return (), True
+    parts = header.split(",")
+    if len(parts) > 5 or any(not re.fullmatch(r"[A-Za-z0-9._:-]{1,64}", p.strip()) for p in parts):
+        return (), False
+    return tuple(sorted({p.strip().lower() for p in parts})), True
+
+
+def keys(
+    request: ChatRequest,
+    tenant: UUID,
+    scope_key: str,
+    generations: GenerationVector = ZERO_GENERATIONS,
+    tags: tuple[str, ...] = (),
+    cache_version: str = "1",
+) -> tuple[str, str]:
     messages = [{"role": m.role, "content": m.content} for m in request.messages]
     canonical = {
         "version": KEY_VERSION,
@@ -41,13 +59,22 @@ def keys(request: ChatRequest, tenant: UUID, scope_key: str) -> tuple[str, str]:
         "messages": messages,
         "parameters": {p: getattr(request, p) for p in PARAMETERS},
     }
-    exact = f"{KEY_VERSION}:{tenant}:{digest(canonical)}"
+    metadata = {
+        "generations": generations.canonical(),
+        "tags": list(tags),
+        "cache_version": cache_version,
+    }
+    exact = f"{KEY_VERSION}:{tenant}:{digest({**canonical, **metadata})}"
     prior = list(messages)
     for i in range(len(prior) - 1, -1, -1):
         if prior[i]["role"] == "user":
             prior.pop(i)
             break
-    return exact, digest({**canonical, "messages": prior})
+    # Existing semantic rows remain candidates at the default generation/version.
+    context = {**canonical, "version": "v1", "messages": prior}
+    if generations != GenerationVector() or tags or cache_version != "1":
+        context.update(metadata)
+    return exact, digest(context)
 
 
 @dataclass(frozen=True)

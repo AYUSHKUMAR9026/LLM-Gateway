@@ -156,7 +156,14 @@ class Gateway:
         if self.cache is None or context is None or accounting is None:
             return None
         accounting.cache_service = self.cache
-        result = self.cache.eligible(chat, context, model.cache, accounting.cache_control)
+        result = self.cache.eligible(
+            chat,
+            context,
+            model.cache,
+            accounting.cache_control,
+            tags_header=accounting.cache_tags,
+            cache_version=model.cache_version,
+        )
         accounting.cache = result
         if not result.policy.lookup:
             return None

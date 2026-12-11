@@ -2640,13 +2640,54 @@ python -m scripts.benchmark_semantic_capacity --baseline /tmp/p60/backend --outp
 
 ## Phase 7B implementation progress
 
+Generation snapshots are immutable and captured once before cache lookup. The same
+snapshot follows the request through the asynchronous writer. An in-flight request
+that finishes after a bump writes into its old namespace, so it cannot repopulate
+the new generation. Missing scopes default to zero after a successful startup load.
+
+```mermaid
+flowchart LR
+    P[Postgres generations and atomic audit] --> R[Background refresh]
+    P --> N[Publish after commit]
+    N --> M[Process generation map]
+    R --> M
+    M --> S[Immutable request snapshot]
+    S --> K[v2 exact key and semantic filters]
+    S --> W[Store using original snapshot]
+```
+
+Exact keys use `cache:v2:<tenant UUID>:<SHA256>`; the hash covers the existing
+request identity plus global, tenant, model and tag generations, normalized tags
+and the model cache version. Semantic queries filter the same values explicitly.
+Default generation-zero, untagged, version-1 context fingerprints retain legacy
+compatibility. Other contexts include the new metadata. No request-path generation
+reads use Redis or Postgres; exact hits still issue one cache GET.
+
+A bump commits its audit and generation together, updates the local map before
+returning, then publishes. Updates merge monotonically, including late refreshes
+and out-of-order notifications. Other instances see updates after pub/sub delivery
+or within `CACHE_GENERATION_REFRESH_SECONDS` (default 5 seconds). If refresh fails
+and the last successful snapshot expires, caching is skipped until refresh succeeds;
+provider traffic remains fail-open. Cleanup removes stale generation rows in bounded
+batches under `CACHE_CLEANUP_TIMEOUT_SECONDS` (default 1).
+
+`X-Gateway-Cache-Tags: product-docs,pricing-v2` groups entries by data source.
+Tags are tenant-local, normalized to lowercase, deduplicated and sorted. Up to five
+comma-separated tags are accepted, each 1 to 64 characters in `[A-Za-z0-9._:-]`.
+Invalid input is ignored with `X-Gateway-Cache-Warning: invalid_cache_tags` and a
+process counter. Different tag sets never match. Bumping one source tag invalidates
+entries containing that tag without affecting other tenants.
+
+This is an implementation checkpoint. Invalidation HTTP APIs, freshness handling,
+evaluation, final coverage, benchmarks and hosted CI qualification are still pending.
+
 Migration `0008` adds durable cache generations, invalidation audit records, entry
 freshness metadata, and tenant freshness/self-service controls. Existing semantic
 rows receive generation zero, empty tags, and cache version `1`. Model aliases
 accept `cache_version` (default `"1"`) and optional `cache_ttl_seconds`. Bump
 `cache_version` whenever an alias is pointed at a different upstream model or its
 behavior changes. Tenant cache PATCH accepts `freshness_policy` (`standard`,
-`strict`, or unsafe `off`), nullable `cache_max_ttl_seconds` (1–31536000), and
+`strict`, or unsafe `off`), nullable `cache_max_ttl_seconds` (1 to 31536000), and
 `allow_self_service_invalidation` (default true). Settings use the existing auth
 context eviction and cross-instance auth invalidation mechanism.
 

@@ -4,12 +4,13 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Float, Table, delete, func, select, text, update
+from sqlalchemy import Float, Integer, Table, any_, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.db.models import CacheEntry
+from app.db.models import CacheEntry, CacheGeneration
+from app.services.cache_generations import ZERO_GENERATIONS, GenerationVector
 
 
 class CacheRepository:
@@ -25,6 +26,9 @@ class CacheRepository:
         model: str,
         vector: list[float],
         settings: Settings,
+        generations: GenerationVector = ZERO_GENERATIONS,
+        cache_version: str = "1",
+        tags: tuple[str, ...] = (),
     ) -> tuple[CacheEntry, float] | None:
         await self.session.execute(
             text(
@@ -61,6 +65,12 @@ class CacheRepository:
                     CacheEntry.embedding_model == model,
                     CacheEntry.embedding_dimension == 384,
                     CacheEntry.expires_at > datetime.now(UTC),
+                    CacheEntry.generation_global == generations.global_,
+                    CacheEntry.generation_tenant == generations.tenant,
+                    CacheEntry.generation_model == generations.model,
+                    CacheEntry.generation_tags == dict(generations.tags),
+                    CacheEntry.cache_version == cache_version,
+                    CacheEntry.tags == list(tags),
                 )
                 .order_by(distance)
                 .limit(1)
@@ -96,9 +106,39 @@ class CacheRepository:
         )
 
     async def cleanup(self, batch: int, maximum: int) -> int:
+        stale = (
+            select(CacheGeneration.id)
+            .where(
+                or_(
+                    (CacheGeneration.scope_type == "global")
+                    & (CacheGeneration.generation > CacheEntry.generation_global),
+                    (CacheGeneration.tenant_id == CacheEntry.tenant_id)
+                    & or_(
+                        (CacheGeneration.scope_type == "tenant")
+                        & (CacheGeneration.generation > CacheEntry.generation_tenant),
+                        (CacheGeneration.scope_type == "model")
+                        & (CacheGeneration.scope_value == CacheEntry.model_alias)
+                        & (CacheGeneration.generation > CacheEntry.generation_model),
+                        (CacheGeneration.scope_type == "tag")
+                        & (CacheGeneration.scope_value == any_(CacheEntry.tags))
+                        & (
+                            CacheGeneration.generation
+                            > func.coalesce(
+                                CacheEntry.generation_tags[CacheGeneration.scope_value].astext.cast(
+                                    Integer
+                                ),
+                                0,
+                            )
+                        ),
+                    ),
+                ),
+            )
+            .correlate(CacheEntry)
+            .exists()
+        )
         expired = (
             select(CacheEntry.id)
-            .where(CacheEntry.expires_at <= datetime.now(UTC))
+            .where(or_(CacheEntry.expires_at <= datetime.now(UTC), stale))
             .order_by(CacheEntry.expires_at)
             .limit(batch)
             .with_for_update(skip_locked=True)
