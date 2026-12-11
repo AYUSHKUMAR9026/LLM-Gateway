@@ -28,6 +28,7 @@ explicit = true
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
 
 [dependency-groups]
+eval = ["scikit-learn>=1.6,<2", "scipy>=1.15,<2", "numpy>=2,<3"]
 dev = [
   "ruff>=0.11,<1", "mypy>=1.15,<2", "types-PyYAML>=6",
   "pytest>=8,<10", "pytest-asyncio>=0.25,<2", "pytest-cov>=6,<8",
@@ -45,6 +46,10 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 python_version = "3.11"
 strict = true
 
+[[tool.mypy.overrides]]
+module = ["numpy.*", "scipy.*", "sklearn.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 concurrency = ["thread", "greenlet"]
 
@@ -52,6 +57,7 @@ concurrency = ["thread", "greenlet"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["real_embedder: requires baked local Sentence Transformers model and optional CPU torch",
+           "real_provider: manual provider calls; skipped by default",
            "real_model: manual calibration with real embedding and verifier weights"]
 pythonpath = ["."]
 testpaths = ["tests"]

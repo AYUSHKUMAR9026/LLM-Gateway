@@ -40,6 +40,30 @@ old answers should stop hitting. Admission still uses the newly routed model's
 candidate chain before lookup. The response route headers describe that decision,
 which may differ from the model that produced an existing cached answer.
 
+Offline commands (bash and PowerShell, from the repository root):
+
+```sh
+uv run --directory backend python -m app.eval.build_routing_corpus --out eval/data/routing/corpus.jsonl
+uv run --directory backend python -m app.eval.collect_routing_data --corpus eval/data/routing/corpus.jsonl --tiers small,medium --out eval/data/routing/results.jsonl --max-calls 20 --rpm 2 --tpm 2000 --daily-cap 20 --dry-run
+uv run --directory backend --group eval python -m app.eval.train_router --corpus eval/data/routing/corpus.jsonl --results eval/data/routing/results.jsonl --tiers small,medium --out eval/data/routing/artifact.json
+```
+
+Collection always goes through the gateway with an explicit per-tier alias,
+temperature zero and cache bypass. `--tier-model small=alias` can be repeated.
+Both every HTTP attempt and retries count toward `--max-calls` and `--daily-cap`.
+Keep the same `--daily-state` ledger across batches sharing a provider account;
+run one collector at a time. Interrupted successful results are skipped by
+`(prompt_id,tier,model)`. Keep raw outputs private; `eval/data/routing/` is ignored.
+The default corpus has 640 original English prompts, ten phrasing groups per
+category, and 320/128/192 train/dev/test prompts. Imported JSONL uses the same
+`id,group_id,category,difficulty,messages,verifier,metadata` fields. Verifiers support
+exact, numeric tolerance, multiple choice, JSON fields, constraints and regex.
+Regex specs are trusted local inputs. Model-generated code is never executed.
+Only the generator executes its own fixed snippet template to compute answers.
+Constraint and regex checks are labeled weak; their results cannot establish
+general answer quality. Synthetic tasks, English-only lexicons and notional
+free-tier prices limit conclusions. Real-output training/evaluation is pending.
+
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
 English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
 tests with 99.9827% coverage; final focused checks pass. Final-build exact-hit paired overhead is +13.70 ms, with a wide

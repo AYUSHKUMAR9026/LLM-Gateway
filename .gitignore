@@ -10,3 +10,6 @@ coverage.json
 *.egg-info/
 
 backend/.benchmark-phase3/
+backend/eval/data/routing/
+backend/eval/reports/routing/raw/
+backend/eval/reports/routing/*-test-receipt.json
