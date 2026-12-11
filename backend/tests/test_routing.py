@@ -8,7 +8,7 @@ import pytest
 from app.core.auth import AuthContext
 from app.core.errors import GatewayError
 from app.registry.models import ModelEntry, ModelRegistry
-from app.routing.features import CONFIG, TIERS, extract, sparse_features
+from app.routing.features import CONFIG, TIERS, extract, load_config, sparse_features
 from app.routing.router import Router
 from app.schemas.chat import ChatRequest
 
@@ -145,3 +145,14 @@ def test_two_configured_tiers_map_to_available_ceiling() -> None:
     )
     assert decision.routed_tier == "medium"
     assert "available_tier_ceiling" in decision.reason_codes
+
+
+def test_missing_rule_data_uses_quality_safe_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config, available = load_config(tmp_path / "missing.json")
+    assert not available and config.policy_version == "routing-policy-unavailable"
+    router = Router(registry())
+    monkeypatch.setattr("app.routing.features.DATA_AVAILABLE", False)
+    result = router.decide(chat("hello"), context())
+    assert result.routed_tier == "powerful" and result.reason_codes == ["fallback_default"]

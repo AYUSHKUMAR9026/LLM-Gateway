@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,9 +33,30 @@ class RuleConfig(BaseModel):
     max_feature_characters: int
 
 
-CONFIG = RuleConfig.model_validate_json(
-    (Path(__file__).parent / "data" / "rules_v1.json").read_text(encoding="utf-8")
-)
+def load_config(path: Path) -> tuple[RuleConfig, bool]:
+    try:
+        return RuleConfig.model_validate_json(path.read_text(encoding="utf-8")), True
+    except (OSError, ValueError):
+        logging.getLogger("gateway").warning("routing_rules_unavailable_using_tenant_default")
+        policies: tuple[Policy, ...] = ("cost", "balanced", "quality")
+        # These placeholders never score a request: extract() raises so the router
+        # takes its existing tenant-default fail-safe with a distinct cache version.
+        return RuleConfig(
+            router_version="rules-unavailable",
+            feature_version="features-unavailable",
+            policy_version="routing-policy-unavailable",
+            hashing_dimension=2048,
+            thresholds={p: (0, 0) for p in policies},
+            ml_thresholds={p: 1 for p in policies},
+            weights={},
+            lexicons={},
+            long_context_tokens=4096,
+            long_output_tokens=2048,
+            max_feature_characters=16000,
+        ), False
+
+
+CONFIG, DATA_AVAILABLE = load_config(Path(__file__).parent / "data" / "rules_v1.json")
 WORDS = re.compile(r"\b\w+\b")
 
 
@@ -46,6 +68,8 @@ class Features:
 
 
 def extract(chat: ChatRequest) -> Features:
+    if not DATA_AVAILABLE:
+        raise RuntimeError("Routing rule data is unavailable")
     # Bound lexicon and hashing work independently of the accepted request size.
     text = "\n".join(m.text[: CONFIG.max_feature_characters] for m in chat.messages)
     text = text[: CONFIG.max_feature_characters].lower()
