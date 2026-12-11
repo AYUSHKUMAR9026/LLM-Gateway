@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13"]
     steps:
@@ -19,7 +20,11 @@ jobs:
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
       - run: |
-          docker compose up --detach --wait postgres redis redis-cache
+          for attempt in 1 2 3; do
+            if docker compose up --detach --wait postgres redis redis-cache; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 10
+          done
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
         env:
@@ -77,7 +82,11 @@ jobs:
           version: "0.12.19"
       - run: uv sync --directory backend --frozen --python 3.12 --group eval
       - run: |
-          docker compose up --detach --wait postgres
+          for attempt in 1 2 3; do
+            if docker compose up --detach --wait postgres; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 10
+          done
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: uv run --directory backend --frozen --group eval pytest tests/test_routing_training.py --cov-fail-under=0
       - uses: actions/upload-artifact@v4
@@ -113,7 +122,12 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.12.19"
-      - run: make up
+      - run: |
+          for attempt in 1 2 3; do
+            if make up; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 10
+          done
       - run: make migrate
       - run: |
           curl --fail http://localhost:8000/healthz
