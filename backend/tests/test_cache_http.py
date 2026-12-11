@@ -37,9 +37,10 @@ BODY: dict[str, Any] = {
 def cache_hit_io_budget(settings: Settings) -> None:
     # Hit and read-through behavior use real Redis and PostgreSQL. Deadline tests
     # exercise the smaller stage budgets independently of CI runner timing.
-    settings.cache_command_timeout = 0.150
-    settings.cache_lookup_timeout_ms = 500
-    settings.cache_semantic_vector_timeout_ms = 300
+    settings.cache_command_timeout = 0.5
+    settings.cache_lookup_timeout_ms = 2000
+    settings.cache_semantic_vector_timeout_ms = 1000
+    settings.cache_verifier_timeout_ms = 500
 
 
 def enable(client: TestClient, mode: str = "semantic", **extra: Any) -> str:
@@ -117,6 +118,7 @@ def test_exact_and_semantic_http(client: TestClient, auth: dict[str, str]) -> No
     client.portal.call(check)
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_streaming_cache(client: TestClient, auth: dict[str, str]) -> None:
     enable(client)
     request = {**BODY, "stream": True, "stream_options": {"include_usage": True}}
