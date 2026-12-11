@@ -72,6 +72,8 @@ def test_estimate() -> None:
         "request_attempts",
         "budget_events",
         "cache_entries",
+        "cache_generations",
+        "cache_invalidations",
     }
 
 

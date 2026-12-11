@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI
 
-from app.api import admin, cache_admin, chat, health, limits_admin, models
+from app.api import admin, cache_admin, cache_invalidation, chat, health, limits_admin, models
 from app.core.auth import authenticate
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings
@@ -87,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(admin.router)
     app.include_router(cache_admin.router)
+    app.include_router(cache_invalidation.admin_router)
+    app.include_router(cache_invalidation.tenant_router)
     app.include_router(limits_admin.router)
     for router in (chat.router, models.router):
         app.include_router(router, prefix="/v1", dependencies=[Depends(authenticate)])

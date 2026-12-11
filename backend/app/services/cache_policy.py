@@ -42,6 +42,19 @@ def parse_tags(header: str) -> tuple[tuple[str, ...], bool]:
     return tuple(sorted({p.strip().lower() for p in parts})), True
 
 
+def legacy_request_key(request: ChatRequest, tenant: UUID, scope_key: str) -> str:
+    """Control-plane deletion of pre-7B semantic rows at the default generation."""
+    value = {
+        "version": "v1",
+        "tenant": str(tenant),
+        "scope": scope_key,
+        "model": request.model,
+        "messages": [{"role": m.role, "content": m.content} for m in request.messages],
+        "parameters": {p: getattr(request, p) for p in PARAMETERS},
+    }
+    return f"v1:{tenant}:{digest(value)}"
+
+
 def keys(
     request: ChatRequest,
     tenant: UUID,

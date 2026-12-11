@@ -2681,6 +2681,57 @@ entries containing that tag without affecting other tenants.
 This is an implementation checkpoint. Invalidation HTTP APIs, freshness handling,
 evaluation, final coverage, benchmarks and hosted CI qualification are still pending.
 
+### Phase 7B invalidation API
+
+`POST /admin/cache/invalidate` uses `ADMIN_TOKEN`. Its JSON body has `tenant_id`
+(required except for global), `scope`, `reason` (optional, at most 200 characters),
+and the scope's target: `model`, `tag`, or `request` (a chat completion payload).
+`scope_user_id` optionally supplies the request's user scope. Send the original
+`X-Gateway-Cache-Tags` header for request deletion. Generation scopes are `global`,
+`tenant`, `model`, and `tag`; `request` physically deletes current exact keys and
+matching semantic rows. The response contains `new_generation`, `entries_removed`
+(best effort, nullable), and `audit_id`. Generation bumps perform no key scans.
+Request deletion can race with an in-flight store; use a generation bump when the
+old response must remain unreachable despite concurrent work.
+
+`POST /v1/cache/invalidate` uses a tenant API key and the same body without
+`tenant_id`. It forbids global scope and strictly uses the authenticated tenant.
+`allow_self_service_invalidation=false` disables it. A dedicated bucket uses the
+existing Redis limiter, default `CACHE_INVALIDATION_RPM=10` requests/minute/key.
+This endpoint adds one limiter Redis call; chat requests do not. If the limiter is
+unavailable, the endpoint returns 503 without invalidating. Rejected attempts are
+logged with actor, tenant, request id and rejection code, without payload contents.
+Successful calls persist an audit row; request targets contain only a SHA256 hash.
+
+`GET /admin/cache/generations?tenant_id=...` includes that tenant's scopes and
+global scopes. `GET /admin/cache/invalidations` accepts `tenant_id`, `scope`,
+`actor_type`, `from`, `to`, `limit` (1 to 1000), and `offset`. Both require admin
+auth. `POST /admin/cache/purge` accepts `tenant_id`, timezone-aware `older_than`,
+optional `model`, and `limit` (1 to 10000, default 1000); it returns
+`entries_removed` and `remaining`. Purge reclaims Postgres space only, with bounded
+batch size and statement timeout; correctness never depends on it.
+
+Bash:
+
+```bash
+curl -X POST "$BASE/admin/cache/invalidate" -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"tenant_id\":\"$TENANT_ID\",\"scope\":\"tag\",\"tag\":\"product-docs\",\"reason\":\"source updated\"}"
+curl -X POST "$BASE/v1/cache/invalidate" -H "Authorization: Bearer $TENANT_KEY" \
+  -H 'Content-Type: application/json' -d '{"scope":"tenant","reason":"source updated"}'
+```
+
+PowerShell:
+
+```powershell
+$body = @{tenant_id=$env:TENANT_ID; scope='tag'; tag='product-docs'; reason='source updated'} | ConvertTo-Json
+Invoke-RestMethod "$env:BASE/admin/cache/invalidate" -Method Post `
+  -Headers @{Authorization="Bearer $env:ADMIN_TOKEN"} -ContentType 'application/json' -Body $body
+$body = @{scope='tenant'; reason='source updated'} | ConvertTo-Json
+Invoke-RestMethod "$env:BASE/v1/cache/invalidate" -Method Post `
+  -Headers @{Authorization="Bearer $env:TENANT_KEY"} -ContentType 'application/json' -Body $body
+```
+
 Migration `0008` adds durable cache generations, invalidation audit records, entry
 freshness metadata, and tenant freshness/self-service controls. Existing semantic
 rows receive generation zero, empty tags, and cache version `1`. Model aliases

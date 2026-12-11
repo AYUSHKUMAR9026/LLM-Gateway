@@ -146,6 +146,29 @@ class LimitService:
             f"{base}:rate-reservation:{admission.id}",
         ]
 
+    async def invalidate_rate(self, context: AuthContext) -> None:
+        base = f"{self.base(context.tenant_id)}:cache-invalidation:{context.api_key_id}"
+        rpm = self.settings.cache_invalidation_rpm
+        result = cast(
+            list[Any] | None,
+            await self.redis.script(
+                "rate",
+                [
+                    base + suffix
+                    for suffix in (":rpm", ":tpm", ":tenant-rpm", ":tenant-tpm", ":reservation")
+                ],
+                ["", "reserve", 0, 120, rpm, 0, 0, 0, rpm, 0, 0, 0],
+            ),
+        )
+        if result is None:
+            raise GatewayError(
+                503, "Invalidation rate limiter unavailable.", "invalidation_unavailable"
+            )
+        if not result[0]:
+            error = GatewayError(429, "Too many invalidations.", "invalidation_rate_limited")
+            error.headers["Retry-After"] = str(result[2])
+            raise error
+
     def estimate(self, body: ChatRequest, context: AuthContext, model_name: str) -> tuple[int, int]:
         primary = next(m for m in self.models.models if m.name == model_name)
         prompt = estimate_usage(body, "").prompt_tokens
