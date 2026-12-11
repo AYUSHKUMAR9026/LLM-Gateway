@@ -1,0 +1,18 @@
+{
+  "original_identity": {
+    "dataset_sha256": "33f382aa4c722b18f265b88d657d09a5c992f31fa7fba74738e81b84e227bfad",
+    "lexicon_sha256": "1f845065c56fec5f1ed0bb9f8ea1431afd4363f623a53fbb69e73d9cb44b1011",
+    "classifier_sha256": "dd84fd9310be98eec8d80ea91bf304608fc6aa67a97be46708642ddf82dfcc14",
+    "year_window": 1,
+    "year": 2026
+  },
+  "normalized_identity": {
+    "dataset_sha256": "0b3db529b49c69d37e913edacc7874212d10ecf6c4f370b16487488065f3334a",
+    "lexicon_sha256": "1f845065c56fec5f1ed0bb9f8ea1431afd4363f623a53fbb69e73d9cb44b1011",
+    "classifier_sha256": "dd84fd9310be98eec8d80ea91bf304608fc6aa67a97be46708642ddf82dfcc14",
+    "year_window": 1,
+    "year": 2026
+  },
+  "normalization": "Universal newlines, UTF-8; original evaluation used Windows CRLF dataset. No prompts, labels, rules or predictions changed; no held-out predictions rerun.",
+  "predictions_sha256": "8c4851cb8d6ef6edc0925b5f50faacbe27b105f83a3a58b5575ca1732b4ed6d2"
+}

@@ -134,6 +134,7 @@ def main() -> None:
     OUTPUT.write_text(
         "".join(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n" for row in generate()),
         encoding="utf-8",
+        newline="\n",
     )
 
 

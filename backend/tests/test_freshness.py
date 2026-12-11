@@ -35,6 +35,16 @@ def test_dataset_integrity_and_heldout_guard() -> None:
     assert all(len(splits) == 1 for splits in groups.values())
     with pytest.raises(ValueError, match="Held-out"):
         load(cast(Any, "test"))
+    from app.eval.freshness_finalize import identity
+
+    reports = DATASET.parent / "reports" / "phase7b"
+    if (reports / "freshness-selection.json").exists():
+        selection = json.loads((reports / "freshness-selection.json").read_text())
+        heldout = json.loads((reports / "freshness-heldout.json").read_text())
+        binding = json.loads((reports / "freshness-identity-normalization.json").read_text())
+        assert heldout["identity"] == selection["identity"] == binding["original_identity"]
+        assert binding["normalized_identity"] == identity(DATASET, 1, 2026)
+        assert len(heldout["predictions"]) == 90
 
 
 @pytest.mark.parametrize("classification", ["volatile", "semi_volatile", "stable"])
@@ -93,6 +103,24 @@ def test_ttl_caps_jitter_and_header(settings: Settings) -> None:
         assert 9000 <= ttl_seconds(context, settings, "stable") <= 11000
 
 
+@pytest.mark.parametrize(
+    "text,year,window,expected",
+    [
+        ("What happens in 2026?", 2026, 1, "semi_volatile"),
+        ("What happens in 2028?", 2026, 1, "stable"),
+        ("What happens in 2028?", 2026, 2, "semi_volatile"),
+        ("Explain the history of 2026", 2026, 1, "stable"),
+        ("What is today's date?", 2026, 1, "volatile"),
+        ("Explain a date column in SQL", 2026, 1, "stable"),
+        ("What is the latest version of Python?", 2026, 1, "semi_volatile"),
+        ("Print the variable now", 2026, 1, "stable"),
+        ("Explain electrical current but show stock prices too", 2026, 1, "volatile"),
+    ],
+)
+def test_year_window_and_tricky_contexts(text: str, year: int, window: int, expected: str) -> None:
+    assert FreshnessClassifier(year_window=window).classify(text, year=year) == expected
+
+
 @pytest.mark.parametrize("mode", ["exact", "semantic"])
 @pytest.mark.parametrize("policy", ["standard", "strict", "off"])
 def test_freshness_cache_paths(
@@ -129,6 +157,15 @@ def test_freshness_cache_paths(
         ]
         == stats["classes"]
     )
+    from test_logging import logs
+
+    rows = logs(client)
+    assert sum(row.cache_skip_reason == "freshness_volatile" for row in rows) == (
+        0 if policy == "off" else 2
+    )
+    assert sum(row.cache_skip_reason == "freshness_strict" for row in rows) == (
+        2 if policy == "strict" else 0
+    )
 
 
 def test_reclassification_before_lookup_and_store(
@@ -145,6 +182,7 @@ def test_reclassification_before_lookup_and_store(
 
         context = await app_of(client).state.authenticator.authenticate(TEST_KEY)
         result = cache.eligible(ChatRequest(**BODY), context, True, "")
+        inflight = cache.eligible(ChatRequest(**BODY), context, True, "")
         from app.services.freshness import LEXICON
 
         data = json.loads(LEXICON.read_text(encoding="utf-8"))
@@ -153,9 +191,67 @@ def test_reclassification_before_lookup_and_store(
         path = tmp_path / "rules.json"
         path.write_text(json.dumps(data), encoding="utf-8")
         cache.freshness = FreshnessClassifier(path)
+        cache.delivered(inflight, None, uuid4(), None, True, None)
+        assert not inflight.policy.store and cache.queue.qsize() == 0
         with patch.object(cache.redis, "command") as command:
             assert not (await cache.lookup(result)).hit
             command.assert_not_called()
         assert result.reason == "freshness_volatile" and not result.policy.store
 
     client.portal.call(exercise)
+
+
+@pytest.mark.parametrize("mode", ["exact", "semantic"])
+def test_entry_metadata_and_ttl_shortening_at_lookup(
+    client: TestClient, auth: dict[str, str], mode: str
+) -> None:
+    from datetime import timedelta
+    from uuid import UUID
+
+    from sqlalchemy import select
+
+    from app.db.models import CacheEntry
+    from app.schemas.chat import ChatRequest
+    from app.services.cache import decode, encode
+    from app.services.cache_policy import keys
+
+    state = app_of(client).state
+    state.settings.cache_command_timeout = 0.5
+    state.settings.cache_lookup_timeout_ms = 1000
+    state.settings.cache_semantic_vector_timeout_ms = 1000
+    tenant = enable(client, mode, ttl=10000, cache_max_ttl_seconds=200)
+    assert (
+        client.post(
+            "/v1/chat/completions", headers={**auth, "X-Gateway-Cache-TTL": "10"}, json=BODY
+        ).status_code
+        == 200
+    )
+    flush(client)
+    assert client.portal is not None
+
+    async def age_entry() -> None:
+        cache = state.cache
+        request = ChatRequest(**BODY)
+        key, _ = keys(
+            request, UUID(tenant), "", cache.generations.capture(UUID(tenant), request.model)
+        )
+        blob = await cache.redis.command("GET", cache.redis_key(key))
+        assert blob is not None
+        entry = decode(blob, cache.settings.cache_max_entry_bytes)
+        assert entry.freshness_class == "stable" and entry.lexicon_version == "freshness-en-v1"
+        assert entry.ttl_seconds_used is not None and 9 <= entry.ttl_seconds_used <= 10
+        assert entry.expires - entry.created == entry.ttl_seconds_used
+        entry.created -= 3
+        await cache.redis.command("SETEX", cache.redis_key(key), 10, encode(entry))
+        if mode == "semantic":
+            async with state.database.sessions.begin() as session:
+                row = await session.scalar(select(CacheEntry))
+                assert row is not None and row.ttl_seconds_used == entry.ttl_seconds_used
+                assert row.freshness_class == "stable" and row.lexicon_version == "freshness-en-v1"
+                row.created_at -= timedelta(seconds=3)
+
+    client.portal.call(age_entry)
+    response = client.post(
+        "/v1/chat/completions", headers={**auth, "X-Gateway-Cache-TTL": "1"}, json=BODY
+    )
+    assert response.headers["X-Gateway-Cache"] == "miss"

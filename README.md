@@ -1,4 +1,11 @@
-# LLM Gateway - Phase 7A (qualification targets missed)
+# LLM Gateway - Phase 7B cache lifecycle
+
+Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
+English freshness rules and bounded TTL policy. Qualification is in progress;
+see [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
+semantic quality limitations below remain unchanged.
+
+## Phase 7A qualification history
 
 Phase 7A's match guards, calibration, shadow mode and admin controls are implemented.
 Qualification is **not a pass**: the frozen held-out evaluation exceeded the 1%
@@ -2663,6 +2670,14 @@ Default generation-zero, untagged, version-1 context fingerprints retain legacy
 compatibility. Other contexts include the new metadata. No request-path generation
 reads use Redis or Postgres; exact hits still issue one cache GET.
 
+Model generation scopes use the resolved registry alias, including when traffic
+uses an explicit `provider/upstream` name. Request keys retain the original model
+spelling, preserving the existing separation between those requests. Request
+invalidation resolves the model the same way as normal traffic. Cleanup maps known
+upstream spellings to their registry aliases. The in-process map requires memory
+proportional to the number of invalidated scopes. Restart/redeploy all instances
+after changing `models.yaml` or freshness data; these files load at startup.
+
 A bump commits its audit and generation together, updates the local map before
 returning, then publishes. Updates merge monotonically, including late refreshes
 and out-of-order notifications. Other instances see updates after pub/sub delivery
@@ -2770,8 +2785,23 @@ perform Redis probes. The paired mixed benchmark measures that impact separately
 prompts in 20 template groups, including 100 code/homonym/history cases. Splits by
 group contain 150 train, 60 dev and 90 held-out prompts (50/20/30 percent). The
 tuning loader refuses the held-out split. The train/dev classifier checks pass;
-held-out predictions remain unevaluated at this checkpoint. These small, correlated
-synthetic samples do not establish production accuracy. Regenerate and check in
+the frozen held-out split was evaluated once with the following results. Wilson
+intervals treat prompts as samples; shared templates make the observations
+correlated, so the intervals do not establish production accuracy.
+
+| Held-out metric | Count / n | Rate | Wilson 95% interval |
+| --- | ---: | ---: | --- |
+| Volatile recall | 30 / 30 | 100% | 88.65% to 100% |
+| Semi-volatile recall | 30 / 30 | 100% | 88.65% to 100% |
+| Stable false-skip rate | 0 / 30 | 0% | 0% to 11.35% |
+
+The 95% volatile recall point target is met; the small sample does not establish
+that its population lower bound exceeds 95%. Original selection and predictions
+are in [the Phase 7B evidence directory](backend/eval/reports/phase7b/). The
+newline identity mapping there verifies the original Windows CRLF dataset against
+Git's LF checkout without changing prompts, rules, labels or predictions. Future
+selection hashes normalize UTF-8 text newlines. The held-out split was not rerun.
+Regenerate and check in
 either bash or PowerShell:
 
 ```sh
@@ -2789,6 +2819,49 @@ Deferred to later phases: routing (8), evaluation engine and cascading (9),
 observability (10), dashboard (11), and system benchmarking (12). Semantic match
 quality remains closed at Phase 7A. Stale-while-revalidate, refresh-ahead, warming,
 webhooks, invalidation UI, PII scrubbing and multilingual freshness are out of scope.
+
+### Phase 7B benchmark reproduction
+
+Run these commands from the repository root in either bash or PowerShell. Both
+builds, the HTTP generator and intermediate output use the container's native Linux
+filesystem (Topology A). The benchmark keeps request/Redis/lookup/DB timeouts at
+their defaults. Bulk seeding uses batches of 1000 matching Redis/Postgres entries;
+cleanup's interval is 86400 seconds during benchmarks so it cannot change the
+inventory during measurement. Responses and vectors are synthetic. No real provider
+charges or semantic quality measurements are involved. Do not run tests or another
+load generator alongside these commands.
+
+```sh
+docker compose up --detach --wait postgres redis redis-cache
+docker compose --profile test build tests
+git archive --format=tar --output=backend/phase7a-baseline.tar 040360b backend
+docker compose run --detach --no-deps --name llm-gateway-7b-bench --entrypoint sleep tests infinity
+docker exec llm-gateway-7b-bench mkdir -p /tmp/current /tmp/previous
+docker cp backend/app llm-gateway-7b-bench:/tmp/current/
+docker cp backend/scripts llm-gateway-7b-bench:/tmp/current/
+docker cp backend/eval llm-gateway-7b-bench:/tmp/current/
+docker cp backend/models.yaml llm-gateway-7b-bench:/tmp/current/
+docker cp backend/phase7a-baseline.tar llm-gateway-7b-bench:/tmp/previous.tar
+docker exec llm-gateway-7b-bench tar xf /tmp/previous.tar -C /tmp/previous
+docker exec -w /tmp/current llm-gateway-7b-bench /app/.venv/bin/python scripts/benchmark_phase7b.py --baseline /tmp/previous/backend --part all --output /tmp/phase7b-raw.json
+docker cp llm-gateway-7b-bench:/tmp/phase7b-raw.json backend/eval/reports/phase7b/reproduction.json
+docker rm --force llm-gateway-7b-bench
+```
+
+`--part paired|propagation|bulk|mixed` selects one stage; paired latency uses 200
+requests at C20 in five alternating pairs per case. Startup warm-up verifies rate
+accounting before measuring; any failures during a measured trial remain visible
+and invalidate that trial. Redis command counts separate request-attributed commands
+from asynchronous cache writes. Propagation samples include an HTTP miss probe and
+a separate in-process generation confirmation, so reported delays conservatively
+include both HTTP round trips. The TTL fallback scenario keeps the default
+five-second refresh bound and runs 200 trials, taking several minutes.
+
+The committed held-out output is final. Reproduce train/dev checks and validate the
+saved identity mapping; do not rescore the same held-out split to tune rules.
+`python -m app.eval.freshness_finalize --freeze <new-file>` creates a new immutable
+train/dev selection; `--selection <file> --output <new-file>` reserves its held-out
+output before evaluating and refuses an existing output path.
 
 Migration `0008` adds durable cache generations, invalidation audit records, entry
 freshness metadata, and tenant freshness/self-service controls. Existing semantic

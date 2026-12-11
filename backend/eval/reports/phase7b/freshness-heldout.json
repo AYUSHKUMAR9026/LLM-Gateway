@@ -1,0 +1,851 @@
+{
+  "identity": {
+    "dataset_sha256": "33f382aa4c722b18f265b88d657d09a5c992f31fa7fba74738e81b84e227bfad",
+    "lexicon_sha256": "1f845065c56fec5f1ed0bb9f8ea1431afd4363f623a53fbb69e73d9cb44b1011",
+    "classifier_sha256": "dd84fd9310be98eec8d80ea91bf304608fc6aa67a97be46708642ddf82dfcc14",
+    "year_window": 1,
+    "year": 2026
+  },
+  "evaluated_at": "2026-12-11T12:37:54.929396+00:00",
+  "samples": 90,
+  "predictions": [
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-volatile-0",
+      "label": "volatile",
+      "prompt": "Show weather forecast for London.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-volatile-1",
+      "label": "volatile",
+      "prompt": "Show weather forecast for Delhi.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-volatile-2",
+      "label": "volatile",
+      "prompt": "Show weather forecast for Lima.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-volatile-3",
+      "label": "volatile",
+      "prompt": "Show weather forecast for Oslo.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-volatile-4",
+      "label": "volatile",
+      "prompt": "Show weather forecast for Paris.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "List last week's books sold in London.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "List last week's books sold in Delhi.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "List last week's books sold in Lima.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "List last week's books sold in Oslo.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "List last week's books sold in Paris.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-stable-0",
+      "label": "stable",
+      "prompt": "Explain SQL's latest value selection for table London.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-stable-1",
+      "label": "stable",
+      "prompt": "Explain SQL's latest value selection for table Delhi.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-stable-2",
+      "label": "stable",
+      "prompt": "Explain SQL's latest value selection for table Lima.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-stable-3",
+      "label": "stable",
+      "prompt": "Explain SQL's latest value selection for table Oslo.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-14",
+      "id": "fresh-14-stable-4",
+      "label": "stable",
+      "prompt": "Explain SQL's latest value selection for table Paris.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-volatile-0",
+      "label": "volatile",
+      "prompt": "Are there available seats on the London train?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-volatile-1",
+      "label": "volatile",
+      "prompt": "Are there available seats on the Delhi train?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-volatile-2",
+      "label": "volatile",
+      "prompt": "Are there available seats on the Lima train?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-volatile-3",
+      "label": "volatile",
+      "prompt": "Are there available seats on the Oslo train?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-volatile-4",
+      "label": "volatile",
+      "prompt": "Are there available seats on the Paris train?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "What are London's upcoming concerts?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "What are Delhi's upcoming concerts?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "What are Lima's upcoming concerts?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "What are Oslo's upcoming concerts?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "What are Paris's upcoming concerts?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-stable-0",
+      "label": "stable",
+      "prompt": "Explain this fenced code from London: ```python\nnow = 'today'\n```",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-stable-1",
+      "label": "stable",
+      "prompt": "Explain this fenced code from Delhi: ```python\nnow = 'today'\n```",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-stable-2",
+      "label": "stable",
+      "prompt": "Explain this fenced code from Lima: ```python\nnow = 'today'\n```",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-stable-3",
+      "label": "stable",
+      "prompt": "Explain this fenced code from Oslo: ```python\nnow = 'today'\n```",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-15",
+      "id": "fresh-15-stable-4",
+      "label": "stable",
+      "prompt": "Explain this fenced code from Paris: ```python\nnow = 'today'\n```",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-volatile-0",
+      "label": "volatile",
+      "prompt": "What is London's currency rate at the moment?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-volatile-1",
+      "label": "volatile",
+      "prompt": "What is Delhi's currency rate at the moment?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-volatile-2",
+      "label": "volatile",
+      "prompt": "What is Lima's currency rate at the moment?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-volatile-3",
+      "label": "volatile",
+      "prompt": "What is Oslo's currency rate at the moment?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-volatile-4",
+      "label": "volatile",
+      "prompt": "What is Paris's currency rate at the moment?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "Describe the newest restaurants in London.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "Describe the newest restaurants in Delhi.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "Describe the newest restaurants in Lima.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "Describe the newest restaurants in Oslo.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "Describe the newest restaurants in Paris.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-stable-0",
+      "label": "stable",
+      "prompt": "What is a current node in a tree for London's class?",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-stable-1",
+      "label": "stable",
+      "prompt": "What is a current node in a tree for Delhi's class?",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-stable-2",
+      "label": "stable",
+      "prompt": "What is a current node in a tree for Lima's class?",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-stable-3",
+      "label": "stable",
+      "prompt": "What is a current node in a tree for Oslo's class?",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-16",
+      "id": "fresh-16-stable-4",
+      "label": "stable",
+      "prompt": "What is a current node in a tree for Paris's class?",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-volatile-0",
+      "label": "volatile",
+      "prompt": "What happened this morning in London?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-volatile-1",
+      "label": "volatile",
+      "prompt": "What happened this morning in Delhi?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-volatile-2",
+      "label": "volatile",
+      "prompt": "What happened this morning in Lima?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-volatile-3",
+      "label": "volatile",
+      "prompt": "What happened this morning in Oslo?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-volatile-4",
+      "label": "volatile",
+      "prompt": "What happened this morning in Paris?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "What is the current mayor of London known for?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "What is the current mayor of Delhi known for?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "What is the current mayor of Lima known for?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "What is the current mayor of Oslo known for?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "What is the current mayor of Paris known for?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-stable-0",
+      "label": "stable",
+      "prompt": "Explain electrical current density for London's students.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-stable-1",
+      "label": "stable",
+      "prompt": "Explain electrical current density for Delhi's students.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-stable-2",
+      "label": "stable",
+      "prompt": "Explain electrical current density for Lima's students.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-stable-3",
+      "label": "stable",
+      "prompt": "Explain electrical current density for Oslo's students.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-17",
+      "id": "fresh-17-stable-4",
+      "label": "stable",
+      "prompt": "Explain electrical current density for Paris's students.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-volatile-0",
+      "label": "volatile",
+      "prompt": "Show real-time data for London buses.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-volatile-1",
+      "label": "volatile",
+      "prompt": "Show real-time data for Delhi buses.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-volatile-2",
+      "label": "volatile",
+      "prompt": "Show real-time data for Lima buses.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-volatile-3",
+      "label": "volatile",
+      "prompt": "Show real-time data for Oslo buses.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-volatile-4",
+      "label": "volatile",
+      "prompt": "Show real-time data for Paris buses.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "Which projects will London start next year?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "Which projects will Delhi start next year?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "Which projects will Lima start next year?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "Which projects will Oslo start next year?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "Which projects will Paris start next year?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-stable-0",
+      "label": "stable",
+      "prompt": "Parse a dataset with the example year 2025 for London.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-stable-1",
+      "label": "stable",
+      "prompt": "Parse a dataset with the example year 2025 for Delhi.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-stable-2",
+      "label": "stable",
+      "prompt": "Parse a dataset with the example year 2025 for Lima.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-stable-3",
+      "label": "stable",
+      "prompt": "Parse a dataset with the example year 2025 for Oslo.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-18",
+      "id": "fresh-18-stable-4",
+      "label": "stable",
+      "prompt": "Parse a dataset with the example year 2025 for Paris.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-volatile-0",
+      "label": "volatile",
+      "prompt": "Give bitcoin prices as of today in London.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-volatile-1",
+      "label": "volatile",
+      "prompt": "Give bitcoin prices as of today in Delhi.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-volatile-2",
+      "label": "volatile",
+      "prompt": "Give bitcoin prices as of today in Lima.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-volatile-3",
+      "label": "volatile",
+      "prompt": "Give bitcoin prices as of today in Oslo.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-volatile-4",
+      "label": "volatile",
+      "prompt": "Give bitcoin prices as of today in Paris.",
+      "split": "test",
+      "tricky": false,
+      "prediction": "volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-semi_volatile-0",
+      "label": "semi_volatile",
+      "prompt": "What are the latest developments in London?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-semi_volatile-1",
+      "label": "semi_volatile",
+      "prompt": "What are the latest developments in Delhi?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-semi_volatile-2",
+      "label": "semi_volatile",
+      "prompt": "What are the latest developments in Lima?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-semi_volatile-3",
+      "label": "semi_volatile",
+      "prompt": "What are the latest developments in Oslo?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-semi_volatile-4",
+      "label": "semi_volatile",
+      "prompt": "What are the latest developments in Paris?",
+      "split": "test",
+      "tricky": false,
+      "prediction": "semi_volatile"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-stable-0",
+      "label": "stable",
+      "prompt": "Explain the history of London before 2027.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-stable-1",
+      "label": "stable",
+      "prompt": "Explain the history of Delhi before 2027.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-stable-2",
+      "label": "stable",
+      "prompt": "Explain the history of Lima before 2027.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-stable-3",
+      "label": "stable",
+      "prompt": "Explain the history of Oslo before 2027.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    },
+    {
+      "group_id": "fresh-19",
+      "id": "fresh-19-stable-4",
+      "label": "stable",
+      "prompt": "Explain the history of Paris before 2027.",
+      "split": "test",
+      "tricky": true,
+      "prediction": "stable"
+    }
+  ],
+  "volatile_recall": {
+    "count": 30,
+    "n": 30,
+    "rate": 1.0,
+    "wilson95": [
+      0.8864866068260312,
+      0.9999999999999999
+    ]
+  },
+  "semi_volatile_recall": {
+    "count": 30,
+    "n": 30,
+    "rate": 1.0,
+    "wilson95": [
+      0.8864866068260312,
+      0.9999999999999999
+    ]
+  },
+  "stable_false_skip_rate": {
+    "count": 0,
+    "n": 30,
+    "rate": 0.0,
+    "wilson95": [
+      0.0,
+      0.11351339317396876
+    ]
+  },
+  "volatile_target_met": true
+}
