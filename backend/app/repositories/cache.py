@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Float, Integer, Table, any_, delete, func, or_, select, text, update
+from sqlalchemy import Float, Integer, Table, any_, case, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -105,7 +105,14 @@ class CacheRepository:
             .values(hit_count=CacheEntry.hit_count + hits, last_hit_at=datetime.now(UTC))
         )
 
-    async def cleanup(self, batch: int, maximum: int) -> int:
+    async def cleanup(
+        self, batch: int, maximum: int, model_aliases: dict[str, str] | None = None
+    ) -> int:
+        model_scope = (
+            case(model_aliases, value=CacheEntry.model_alias, else_=CacheEntry.model_alias)
+            if model_aliases
+            else CacheEntry.model_alias
+        )
         stale = (
             select(CacheGeneration.id)
             .where(
@@ -117,7 +124,7 @@ class CacheRepository:
                         (CacheGeneration.scope_type == "tenant")
                         & (CacheGeneration.generation > CacheEntry.generation_tenant),
                         (CacheGeneration.scope_type == "model")
-                        & (CacheGeneration.scope_value == CacheEntry.model_alias)
+                        & (CacheGeneration.scope_value == model_scope)
                         & (CacheGeneration.generation > CacheEntry.generation_model),
                         (CacheGeneration.scope_type == "tag")
                         & (CacheGeneration.scope_value == any_(CacheEntry.tags))

@@ -129,9 +129,10 @@ async def test_generation_failures_and_notifications(generations: CacheGeneratio
         b"[]",
         b"{}",
         b'{"tenant":null,"scope":"tag","value":"t","generation":1}',
+        b'{"tenant":123,"scope":"tenant","value":"","generation":1}',
     ):
         generations.notification(raw)
-    assert generations.counters["invalid_notifications"] == 4
+    assert generations.counters["invalid_notifications"] == 5
     with patch.object(generations.redis, "publish", new=AsyncMock(side_effect=ConnectionError)):
         await bump(generations, tenant, "tenant")
     assert generations.capture(tenant, "alias").tenant == 1
@@ -290,6 +291,75 @@ async def test_cache_scopes_and_inflight_race(settings: Settings, scope: str, mo
         unavailable = cache.eligible(request, context, True, "")
         assert not unavailable.policy.lookup and not unavailable.policy.store
         assert unavailable.reason == "generation_unavailable"
+    finally:
+        await cache.close()
+        await database.close()
+
+
+async def test_parallel_lookups_and_repeated_bumps(settings: Settings) -> None:
+    from dataclasses import replace
+
+    database = Database(settings)
+    cache = CacheService(database.sessions, settings, RedisMetrics())
+    await cache.start()
+    try:
+        tenant = await tenant_of(cache.generations)
+        context = AuthContext(tenant, "test", uuid4(), None, cache_mode="exact")
+        response = NormalizedResponse.model_validate(
+            {
+                "id": "race",
+                "model": "echo",
+                "choices": [{"message": {"content": "answer"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 2, "total_tokens": 4},
+            }
+        )
+        request = ChatRequest.model_validate(
+            {
+                "model": "mock-echo",
+                "temperature": 0.1,
+                "messages": [{"role": "user", "content": "hello world"}],
+            }
+        )
+        model = next(
+            m for m in ModelRegistry.load(settings.models_path).models if m.name == "mock-echo"
+        )
+
+        async def traffic() -> None:
+            for _ in range(15):
+                result = cache.eligible(request, context, True, "")
+                captured = result.generations
+                await cache.lookup(result)
+                if result.hit:
+                    assert result.entry is not None
+                    assert result.entry.generation_tenant == captured.tenant
+                    assert cache.matches(result.entry, result, exact=True)
+                else:
+                    cache.delivered(result, response, uuid4(), model, True, None)
+                assert result.generations == captured
+
+        async def invalidate() -> None:
+            for _ in range(30):
+                await bump(cache.generations, tenant, "tenant")
+
+        await asyncio.gather(*(traffic() for _ in range(10)), invalidate())
+        await cache.flush()
+        async with database.sessions() as session:
+            assert await session.scalar(select(func.count()).select_from(CacheInvalidation)) == 30
+        assert cache.generations.capture(tenant, "mock-echo").tenant == 30
+        # Stale cleanup must not wait behind a row another transaction is using.
+        semantic = cache.eligible(request, replace(context, cache_mode="semantic"), True, "")
+        cache.delivered(semantic, response, uuid4(), model, True, None)
+        await cache.flush()
+        await bump(cache.generations, tenant, "tenant")
+        from app.db.models import CacheEntry
+
+        async with database.sessions.begin() as locker:
+            assert await locker.scalar(select(CacheEntry).with_for_update()) is not None
+            async with asyncio.timeout(2):
+                async with database.sessions.begin() as session:
+                    assert await CacheRepository(session).cleanup(1, 100000) == 0
+        async with database.sessions.begin() as session:
+            assert await CacheRepository(session).cleanup(1, 100000) == 1
     finally:
         await cache.close()
         await database.close()

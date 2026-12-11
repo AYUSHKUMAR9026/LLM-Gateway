@@ -103,6 +103,7 @@ def test_tenant_isolation_rate_disabled_and_audit(
     other_auth = {"Authorization": "Bearer " + other_key["key"]}
     endpoint = "/v1/cache/invalidate"
     assert client.post(endpoint, json={"scope": "tenant"}).status_code == 401
+    caplog.clear()
     with (
         caplog.at_level(logging.WARNING, logger="gateway"),
         patch.object(logging.getLogger("gateway"), "propagate", True),
@@ -158,6 +159,9 @@ def test_invalid_targets_purge_and_pagination(client: TestClient, auth: dict[str
         {"scope": "model", "tenant_id": tenant},
         {"scope": "tag", "tag": "bad tag", "tenant_id": tenant},
         {"scope": "tenant", "tenant_id": tenant, "reason": "x" * 201},
+        {"scope": "tag", "tenant_id": tenant},
+        {"scope": "request", "tenant_id": tenant},
+        {"scope": "tenant", "tenant_id": tenant, "scope_user_id": "alice"},
     ):
         assert client.post(endpoint, headers=headers, json=bad).status_code == 400
     assert (
@@ -234,3 +238,231 @@ def test_invalid_targets_purge_and_pagination(client: TestClient, auth: dict[str
             client.post("/v1/cache/invalidate", headers=auth, json={"scope": "tenant"}).status_code
             == 503
         )
+
+
+@pytest.mark.parametrize("scope", ["tenant", "model", "tag", "request"])
+def test_every_self_service_scope_is_tenant_local(
+    client: TestClient, auth: dict[str, str], scope: str
+) -> None:
+    own = enable(client, "exact")
+    other = create_tenant(client)
+    other_key = create_key(client, other["id"])
+    assert (
+        client.patch(
+            f"/admin/tenants/{other['id']}/cache",
+            headers=admin_headers(client),
+            json={"mode": "exact"},
+        ).status_code
+        == 200
+    )
+    other_auth = {"Authorization": "Bearer " + other_key["key"]}
+    for credentials in (auth, other_auth):
+        assert (
+            client.post(
+                "/v1/chat/completions",
+                headers={**credentials, "X-Gateway-Cache-Tags": "docs"},
+                json=BODY,
+            ).status_code
+            == 200
+        )
+    flush(client)
+    body: dict[str, Any] = {"scope": scope}
+    if scope == "model":
+        body["model"] = "mock-echo"
+    elif scope == "tag":
+        body["tag"] = "docs"
+    elif scope == "request":
+        body["request"] = BODY
+    result = client.post(
+        "/v1/cache/invalidate", headers={**auth, "X-Gateway-Cache-Tags": "docs"}, json=body
+    )
+    assert result.status_code == 200, result.text
+    assert (
+        client.post(
+            "/v1/chat/completions", headers={**auth, "X-Gateway-Cache-Tags": "docs"}, json=BODY
+        ).headers["X-Gateway-Cache"]
+        == "miss"
+    )
+    assert (
+        client.post(
+            "/v1/chat/completions",
+            headers={**other_auth, "X-Gateway-Cache-Tags": "docs"},
+            json=BODY,
+        ).headers["X-Gateway-Cache"]
+        == "hit-exact"
+    )
+    audit = client.get(
+        "/admin/cache/invalidations", headers=admin_headers(client), params={"tenant_id": own}
+    ).json()
+    assert audit["total"] == 1 and audit["data"][0]["actor_type"] == "tenant_key"
+
+
+def test_request_validation_edges_and_restricted_alias(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    tenant = enable(client, "exact", scope="user")
+    headers = admin_headers(client)
+    payload = {"tenant_id": tenant, "scope": "request", "request": BODY}
+    response = client.post("/admin/cache/invalidate", headers=headers, json=payload)
+    assert response.status_code == 400 and response.json()["error"]["code"] == "scope_requires_user"
+    with patch("app.api.cache_invalidation.keys", side_effect=ValueError):
+        response = client.post(
+            "/admin/cache/invalidate", headers=headers, json={**payload, "scope_user_id": "alice"}
+        )
+        assert response.status_code == 400
+    assert (
+        client.patch(
+            f"/admin/tenants/{tenant}", headers=headers, json={"allowed_models": []}
+        ).status_code
+        == 200
+    )
+    response = client.post(
+        "/v1/cache/invalidate", headers=auth, json={"scope": "model", "model": "mock-echo"}
+    )
+    assert response.status_code == 400
+    assert client.post("/v1/cache/invalidate", headers=auth, content=b"\xff").status_code == 400
+    assert (
+        client.post(
+            "/admin/cache/invalidate",
+            headers=headers,
+            json={**payload, "request": {**BODY, "model": "unknown"}},
+        ).status_code
+        == 400
+    )
+
+
+@pytest.mark.parametrize("mode", ["exact", "semantic"])
+def test_explicit_upstream_uses_resolved_model_generation(
+    client: TestClient, auth: dict[str, str], mode: str
+) -> None:
+    tenant = enable(client, mode)
+    state = app_of(client).state
+    body = {**BODY, "model": "mock/echo"}
+    assert client.post("/v1/chat/completions", headers=auth, json=body).status_code == 200
+    flush(client)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=body).headers["X-Gateway-Cache"]
+        == "hit-exact"
+    )
+    assert (
+        client.post(
+            "/admin/cache/invalidate",
+            headers=admin_headers(client),
+            json={"tenant_id": tenant, "scope": "model", "model": "mock-echo"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=body).headers["X-Gateway-Cache"]
+        == "miss"
+    )
+    flush(client)
+    assert client.portal is not None
+
+    async def cleanup() -> int:
+        from app.repositories.cache import CacheRepository
+
+        async with state.database.sessions.begin() as session:
+            return await CacheRepository(session).cleanup(10, 100000, state.cache.model_aliases)
+
+    assert client.portal.call(cleanup) == (1 if mode == "semantic" else 0)
+    assert (
+        client.post(
+            "/admin/cache/invalidate",
+            headers=admin_headers(client),
+            json={"tenant_id": tenant, "scope": "request", "request": body},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=body).headers["X-Gateway-Cache"]
+        == "miss"
+    )
+
+
+def test_model_version_invalidates_all_tenants_only_for_one_alias(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    enable(client, "exact")
+    other = create_tenant(client)
+    key = create_key(client, other["id"])
+    other_auth = {"Authorization": "Bearer " + key["key"]}
+    assert (
+        client.patch(
+            f"/admin/tenants/{other['id']}/cache",
+            headers=admin_headers(client),
+            json={"mode": "exact"},
+        ).status_code
+        == 200
+    )
+    unaffected = {**BODY, "model": "mock-balanced"}
+    for credentials, payload in ((auth, BODY), (other_auth, BODY), (auth, unaffected)):
+        assert (
+            client.post("/v1/chat/completions", headers=credentials, json=payload).status_code
+            == 200
+        )
+    flush(client)
+    state = app_of(client).state
+    models = state.gateway.models.models
+    for index, model in enumerate(models):
+        if model.name == "mock-echo":
+            models[index] = model.model_copy(update={"cache_version": "2"})
+    for credentials in (auth, other_auth):
+        assert (
+            client.post("/v1/chat/completions", headers=credentials, json=BODY).headers[
+                "X-Gateway-Cache"
+            ]
+            == "miss"
+        )
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=unaffected).headers[
+            "X-Gateway-Cache"
+        ]
+        == "hit-exact"
+    )
+
+
+def test_request_invalidation_removes_legacy_generation_zero_row(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    from app.schemas.chat import ChatRequest
+    from app.services.cache import decode, encode
+    from app.services.cache_policy import keys, legacy_request_key
+
+    tenant = enable(client, "semantic")
+    assert client.post("/v1/chat/completions", headers=auth, json=BODY).status_code == 200
+    flush(client)
+    state = app_of(client).state
+    assert client.portal is not None
+
+    async def legacy() -> None:
+        request = ChatRequest(**BODY)
+        current, _ = keys(request, UUID(tenant), "")
+        old = legacy_request_key(request, UUID(tenant), "")
+        blob = await state.cache.redis.command("GET", state.cache.redis_key(current))
+        entry = decode(blob, state.settings.cache_max_entry_bytes)
+        entry.request_hash = old
+        await state.cache.redis.command("SETEX", state.cache.redis_key(old), 60, encode(entry))
+        await state.cache.redis.command("DEL", state.cache.redis_key(current))
+        async with state.database.sessions.begin() as session:
+            row = await session.scalar(select(CacheEntry))
+            assert row is not None
+            row.request_hash = old
+
+    client.portal.call(legacy)
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
+        == "hit-semantic"
+    )
+    flush(client)
+    response = client.post(
+        "/admin/cache/invalidate",
+        headers=admin_headers(client),
+        json={"tenant_id": tenant, "scope": "request", "request": BODY},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["entries_removed"] == 1
+    assert (
+        client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
+        == "miss"
+    )

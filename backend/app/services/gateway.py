@@ -165,6 +165,7 @@ class Gateway:
             cache_version=model.cache_version,
             model_ttl=model.cache_ttl_seconds,
             request_ttl=accounting.cache_ttl,
+            generation_alias=model.name,
         )
         accounting.cache = result
         if not result.policy.lookup:

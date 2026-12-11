@@ -170,6 +170,8 @@ class CacheGenerations:
     def notification(self, raw: bytes) -> None:
         try:
             data = json.loads(raw)
+            if data["tenant"] is not None and not isinstance(data["tenant"], str):
+                raise ValueError("Invalid tenant identifier")
             tenant = UUID(data["tenant"]) if data["tenant"] else None
             scope, value, generation = data["scope"], data["value"], data["generation"]
             if (

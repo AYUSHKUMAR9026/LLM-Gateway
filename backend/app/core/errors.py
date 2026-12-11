@@ -46,8 +46,19 @@ def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONR
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    def invalidation_rejection(request: Request, code: str) -> None:
+        if request.url.path in ("/admin/cache/invalidate", "/v1/cache/invalidate") and not getattr(
+            request.state, "cache_invalidation_rejected", False
+        ):
+            from app.api.cache_invalidation import rejected
+
+            rejected(
+                request, code, "admin" if request.url.path.startswith("/admin/") else "tenant_key"
+            )
+
     @app.exception_handler(GatewayError)
     async def gateway_error(request: Request, exc: GatewayError) -> JSONResponse:
+        invalidation_rejection(request, exc.code)
         response = error_response(
             request, exc.status, error_body(exc.message, exc.code, exc.error_type)
         )
@@ -66,6 +77,7 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        invalidation_rejection(request, "invalid_request")
         return error_response(
             request,
             422

@@ -45,7 +45,10 @@ def test_near_misses_never_hit(
             assert response.status_code == 200
             assert response.headers["X-Gateway-Cache"] == "miss"
             flush(client)
-    assert cache.counters["guard_rejected:" + reason] == 1
+    assert cache.counters["guard_rejected:" + reason] == 1, (
+        dict(cache.counters),
+        dict(response.headers),
+    )
     headers = {
         "Authorization": "Bearer "
         + cast(Starlette, client.app).state.settings.admin_token.get_secret_value()

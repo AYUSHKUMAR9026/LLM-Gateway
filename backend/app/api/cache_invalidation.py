@@ -23,13 +23,18 @@ tenant_router = APIRouter(prefix="/v1/cache", dependencies=[Depends(authenticate
 
 
 def rejected(request: Request, code: str, actor: str) -> None:
+    request.state.cache_invalidation_rejected = True
     context: AuthContext | None = getattr(request.state, "auth_context", None)
     logging.getLogger("gateway").warning(
         "cache_invalidation_rejected",
         extra={
             "request_id": request.state.request_id,
             "actor_type": actor,
-            "actor_id": str(context.api_key_id) if context else "admin",
+            "actor_id": str(context.api_key_id)
+            if context
+            else "admin"
+            if actor == "admin"
+            else "unknown",
             "tenant_id": str(context.tenant_id) if context else None,
             "code": code,
         },
@@ -57,12 +62,18 @@ async def invalidate(
     alias = data.model or (data.request.model if data.request else None)
     if alias is not None:
         registry = request.app.state.gateway.models
-        model = next((m for m in registry.models if m.name == alias), None)
+        if data.request is not None:
+            try:
+                model, _ = request.app.state.gateway.resolve(data.request, None)
+            except GatewayError:
+                raise GatewayError(400, "Invalid cache model alias.", "invalid_model") from None
+        else:
+            model = next((m for m in registry.models if m.name == alias), None)
         if model is None or (
             actor_type == "tenant_key"
             and tenant is not None
             and tenant.allowed_models is not None
-            and alias not in tenant.allowed_models
+            and model.name not in tenant.allowed_models
         ):
             raise GatewayError(400, "Invalid cache model alias.", "invalid_model")
     if data.scope != "request":
@@ -87,7 +98,7 @@ async def invalidate(
         if tenant.cache_scope == "user" and not user:
             raise GatewayError(400, "Request scope requires user id.", "scope_requires_user")
         scope_key = user or "" if tenant.cache_scope == "user" else ""
-        vector = cache.generations.capture(tenant.id, payload.model, tags)
+        vector = cache.generations.capture(tenant.id, model.name, tags)
         try:
             key, _ = keys(
                 payload,
@@ -152,7 +163,7 @@ async def tenant_invalidate(request: Request) -> dict[str, Any]:
         await limits.invalidate_rate(context)
         try:
             data = Invalidation.model_validate(await request.json())
-        except (ValidationError, json.JSONDecodeError):
+        except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
             raise GatewayError(400, "Invalid invalidation body.", "invalid_request") from None
         if data.scope == "global":
             raise GatewayError(403, "Global invalidation requires admin.", "global_forbidden")

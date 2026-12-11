@@ -194,8 +194,10 @@ class CacheService:
         embedder: Embedder | None = None,
         guard: MatchGuard | None = None,
         verifier: Verifier | None = None,
+        model_aliases: dict[str, str] | None = None,
     ) -> None:
         self.sessions, self.settings = sessions, settings
+        self.model_aliases = dict(model_aliases or {})
         self.lookup_database = Database(
             settings.model_copy(
                 update={
@@ -304,6 +306,7 @@ class CacheService:
         cache_version: str = "1",
         model_ttl: int | None = None,
         request_ttl: str = "",
+        generation_alias: str | None = None,
     ) -> CacheResult:
         decision = policy(
             request, context.cache_mode, context.cache_scope, model_cache, control, self.settings
@@ -314,7 +317,10 @@ class CacheService:
         if not result.tags_valid:
             self.counters["invalid_cache_tags"] += 1
         result.cache_version = cache_version
-        result.generations = self.generations.capture(context.tenant_id, request.model, result.tags)
+        alias = generation_alias or request.model
+        if alias != request.model:
+            self.model_aliases[request.model] = alias
+        result.generations = self.generations.capture(context.tenant_id, alias, result.tags)
         if (decision.lookup or decision.store) and not self.generations.ready:
             reason = "generation_unavailable"
             decision = result.policy = CachePolicy(False, False, False, reason=reason)
@@ -861,6 +867,7 @@ class CacheService:
                         self.counters["evicted_rows"] += await CacheRepository(session).cleanup(
                             self.settings.cache_cleanup_batch_size,
                             self.settings.cache_max_entries_per_tenant,
+                            self.model_aliases,
                         )
             except Exception:
                 self.counters["cleanup_errors"] += 1

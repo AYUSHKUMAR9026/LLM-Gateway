@@ -34,7 +34,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         writer = UsageLogger(database.sessions, config)
         writer.start()
         metrics = RedisMetrics()
-        cache = CacheService(database.sessions, config, metrics)
+        model_aliases: dict[str, str] = {}
+        for model in registry.models:
+            for deployment in model.routes():
+                model_aliases.setdefault(
+                    f"{deployment.provider}/{deployment.upstream_model}", model.name
+                )
+        cache = CacheService(database.sessions, config, metrics, model_aliases=model_aliases)
         await cache.start()
         redis = RedisRuntime(config, metrics)
         if await redis.ready():
