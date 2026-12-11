@@ -22,7 +22,7 @@ from app.db.models import CacheEntry, Tenant
 from app.db.session import Database, SessionFactory
 from app.repositories.cache import CacheRepository
 from app.schemas.chat import ChatRequest, NormalizedResponse
-from app.services.cache_generations import CacheGenerations, GenerationVector
+from app.services.cache_generations import CacheGenerations, GenerationSnapshot, GenerationVector
 from app.services.cache_policy import CachePolicy, keys, parse_tags, policy, storable
 from app.services.cache_redis import CacheRedis
 from app.services.calibration import warn_mismatch
@@ -295,6 +295,12 @@ class CacheService:
     def redis_key(self, key: str) -> str:
         return self.settings.cache_redis_prefix + ":" + key
 
+    def capture_generation(
+        self, request: ChatRequest, context: AuthContext, alias: str, tags_header: str
+    ) -> GenerationSnapshot:
+        tags, _ = parse_tags(tags_header)
+        return self.generations.capture(context.tenant_id, alias, tags), self.generations.ready
+
     def eligible(
         self,
         request: ChatRequest,
@@ -307,6 +313,7 @@ class CacheService:
         model_ttl: int | None = None,
         request_ttl: str = "",
         generation_alias: str | None = None,
+        generation_snapshot: GenerationSnapshot | None = None,
     ) -> CacheResult:
         decision = policy(
             request, context.cache_mode, context.cache_scope, model_cache, control, self.settings
@@ -320,8 +327,10 @@ class CacheService:
         alias = generation_alias or request.model
         if alias != request.model:
             self.model_aliases[request.model] = alias
-        result.generations = self.generations.capture(context.tenant_id, alias, result.tags)
-        if (decision.lookup or decision.store) and not self.generations.ready:
+        if generation_snapshot is None:
+            generation_snapshot = self.capture_generation(request, context, alias, tags_header)
+        result.generations, ready_at_start = generation_snapshot
+        if (decision.lookup or decision.store) and not (ready_at_start and self.generations.ready):
             reason = "generation_unavailable"
             decision = result.policy = CachePolicy(False, False, False, reason=reason)
         if decision.reason:

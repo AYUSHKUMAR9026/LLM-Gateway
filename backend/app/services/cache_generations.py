@@ -38,6 +38,7 @@ class GenerationVector:
 
 
 ZERO_GENERATIONS = GenerationVector()
+GenerationSnapshot = tuple[GenerationVector, bool]
 
 
 class CacheGenerations:

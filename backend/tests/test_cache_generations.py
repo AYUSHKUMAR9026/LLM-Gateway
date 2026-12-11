@@ -291,6 +291,11 @@ async def test_cache_scopes_and_inflight_race(settings: Settings, scope: str, mo
         unavailable = cache.eligible(request, context, True, "")
         assert not unavailable.policy.lookup and not unavailable.policy.store
         assert unavailable.reason == "generation_unavailable"
+        stale = cache.capture_generation(request, context, request.model, "")
+        await cache.generations.refresh()
+        refreshed = cache.eligible(request, context, True, "", generation_snapshot=stale)
+        assert cache.generations.ready and refreshed.reason == "generation_unavailable"
+        assert not refreshed.policy.lookup and not refreshed.policy.store
     finally:
         await cache.close()
         await database.close()

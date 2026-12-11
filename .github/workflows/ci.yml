@@ -5,6 +5,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         python: ["3.11", "3.12", "3.13"]
@@ -21,6 +22,8 @@ jobs:
           docker compose up --detach --wait postgres redis redis-cache
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: make lint typecheck test
+        env:
+          PYTEST_ADDOPTS: "-o faulthandler_timeout=60"
       - name: Require 90 percent coverage for execution, accounting, and cache modules
         working-directory: backend
         run: |

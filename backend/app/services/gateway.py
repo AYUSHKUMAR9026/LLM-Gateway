@@ -27,6 +27,7 @@ from app.services.accounting import RequestAccounting
 from app.services.auth import model_allowed
 from app.services.balancing import BalancedSelector
 from app.services.cache import CacheService
+from app.services.cache_generations import GenerationSnapshot
 from app.services.executor import (
     CandidateSelector,
     ExecutionReport,
@@ -145,6 +146,17 @@ class Gateway:
             if report is not None and report.budget_seconds is not None:
                 report.budget_seconds -= time.perf_counter() - started
 
+    def _generation_snapshot(
+        self,
+        chat: ChatRequest,
+        model: ModelEntry,
+        context: AuthContext | None,
+        accounting: RequestAccounting | None,
+    ) -> GenerationSnapshot | None:
+        if self.cache is None or context is None or accounting is None:
+            return None
+        return self.cache.capture_generation(chat, context, model.name, accounting.cache_tags)
+
     async def _cached(
         self,
         chat: ChatRequest,
@@ -152,6 +164,7 @@ class Gateway:
         context: AuthContext | None,
         accounting: RequestAccounting | None,
         report: ExecutionReport | None,
+        generation_snapshot: GenerationSnapshot | None = None,
     ) -> NormalizedResponse | None:
         if self.cache is None or context is None or accounting is None:
             return None
@@ -166,6 +179,7 @@ class Gateway:
             model_ttl=model.cache_ttl_seconds,
             request_ttl=accounting.cache_ttl,
             generation_alias=model.name,
+            generation_snapshot=generation_snapshot,
         )
         accounting.cache = result
         if not result.policy.lookup:
@@ -204,8 +218,11 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            generation_snapshot = self._generation_snapshot(chat, model, context, accounting)
             await self._admit(chat, model, context, accounting, report)
-            cached = await self._cached(chat, model, context, accounting, report)
+            cached = await self._cached(
+                chat, model, context, accounting, report, generation_snapshot
+            )
             if cached is not None:
                 return cached
             report = report if report is not None else ExecutionReport()
@@ -264,8 +281,11 @@ class Gateway:
         error: BaseException | None = None
         try:
             model, failure = self.resolve(chat, mock_failure, context, accounting)
+            generation_snapshot = self._generation_snapshot(chat, model, context, accounting)
             await self._admit(chat, model, context, accounting, report)
-            cached = await self._cached(chat, model, context, accounting, report)
+            cached = await self._cached(
+                chat, model, context, accounting, report, generation_snapshot
+            )
             if cached is not None:
                 content = cached.choices[0].message.content or ""
                 size = self.cache.settings.cache_stream_chunk_characters if self.cache else 64

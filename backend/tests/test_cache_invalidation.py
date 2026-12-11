@@ -466,3 +466,34 @@ def test_request_invalidation_removes_legacy_generation_zero_row(
         client.post("/v1/chat/completions", headers=auth, json=BODY).headers["X-Gateway-Cache"]
         == "miss"
     )
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_invalidation_during_admission_retains_start_generation(
+    client: TestClient, auth: dict[str, str], stream: bool
+) -> None:
+    tenant = enable(client, "exact")
+    state = app_of(client).state
+    original = state.limits.admit
+
+    async def invalidate_while_waiting(*args: Any, **kwargs: Any) -> Any:
+        await state.cache.generations.bump(
+            UUID(tenant),
+            "tenant",
+            "",
+            actor_type="admin",
+            actor_id="test",
+            reason="admission race",
+            request_id="race",
+        )
+        return await original(*args, **kwargs)
+
+    with patch.object(state.limits, "admit", side_effect=invalidate_while_waiting):
+        response = client.post(
+            "/v1/chat/completions", headers=auth, json={**BODY, "stream": stream}
+        )
+        assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"
+    flush(client)
+    # The completed request must not seed generation 1, despite waiting before lookup.
+    response = client.post("/v1/chat/completions", headers=auth, json=BODY)
+    assert response.status_code == 200 and response.headers["X-Gateway-Cache"] == "miss"

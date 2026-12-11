@@ -2650,7 +2650,8 @@ python -m scripts.benchmark_semantic_capacity --baseline /tmp/p60/backend --outp
 
 ## Phase 7B implementation progress
 
-Generation snapshots are immutable and captured once before cache lookup. The same
+Generation snapshots are immutable and captured once after authentication/model
+resolution, before admission can wait for rate limits or budgets. The same
 snapshot follows the request through the asynchronous writer. An in-flight request
 that finishes after a bump writes into its old namespace, so it cannot repopulate
 the new generation. Missing scopes default to zero after a successful startup load.
@@ -2662,7 +2663,8 @@ flowchart LR
     N --> M[Process generation map]
     R --> M
     M --> S[Immutable request snapshot]
-    S --> K[v2 exact key and semantic filters]
+    S --> A[Existing admission limits and budgets]
+    A --> K[v2 exact key and semantic filters]
     S --> W[Store using original snapshot]
 ```
 
