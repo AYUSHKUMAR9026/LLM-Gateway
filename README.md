@@ -2,9 +2,9 @@
 
 Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
 English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
-tests with 99.9827% coverage; final focused checks pass. Exact-hit paired overhead is +2.54 ms, with a wide
-95% interval [-12.70, 17.79] ms; a tight overhead bound is not established.
-Hosted CI passes Python 3.11/3.12/3.13 and Compose (1,135 tests per runtime). Final-build paired timing remains unqualified. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
+tests with 99.9827% coverage; final focused checks pass. Final-build exact-hit paired overhead is +13.70 ms, with a wide
+95% interval [-25.42, 52.82] ms; the few-millisecond overhead target is not established.
+Hosted CI passes Python 3.11/3.12/3.13 and Compose (1,135 tests per runtime). Final-build paired timing is measured on `0938cb5`. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
 and [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
 semantic quality limitations below remain unchanged.
 
@@ -2703,30 +2703,43 @@ Local Ruff, formatting and strict mypy pass. The last complete local suite passe
 snapshot correction passed the focused generation, invalidation and streaming checks;
 its complete local rerun was interrupted to expedite after a test-only timing miss.
 That streaming conformance test passes with its dedicated I/O fixture. The final hosted matrix passes Python 3.11/3.12/3.13 and Compose, with 1,135 tests
-per runtime. Final-build timing remains unqualified; full acceptance is not claimed.
+per runtime. Final-build paired timing is measured; performance acceptance is not established.
 The [qualification report](backend/eval/reports/phase7b/phase7b.md) records each
-acceptance criterion, confidence intervals and limitations. The final benchmark
-session has 30 valid latency trials and 600 generation-confirmed propagation
-trials. [Raw JSON](backend/eval/reports/phase7b/benchmark.json) includes individual
-observations. The branch is pushed. Latest CI: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. The measurements below
-use revision `6b3a0d4`, before the final admission-ordering correction; they are
-retained as evidence and are not relabeled as final-build qualification.
+acceptance criterion, confidence intervals and limitations. The final paired session
+(`2026-12-11T16:42:29.646779+00:00` to `2026-12-11T16:45:02.986503+00:00`)
+compares Git archives of `0938cb5` and Phase 7A `040360b`: Topology A, default
+timeouts, 200 requests at C20, five alternating pairs per workload. All 30 trials
+are valid (6,000 requests; zero client errors).
+[Final paired raw JSON](backend/eval/reports/phase7b/benchmark-final.json) includes
+individual observations. Latest source CI: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163.
+The 600 propagation trials, bulk, mixed-workload and held-out results below retain
+[original evidence](backend/eval/reports/phase7b/benchmark.json) from `6b3a0d4`;
+this paired-only rerun does not remeasure them.
 
 | Workload | Paired mean overhead ms | 95% interval ms |
 | --- | ---: | --- |
-| Exact miss | +1.68 | [-1.25, 4.61] |
-| Exact hit | +2.54 | [-12.70, 17.79] |
-| Cache off | -0.33 | [-7.13, 6.48] |
+| Exact miss | +2.21 | [-13.35, 17.78] |
+| Exact hit | +13.70 | [-25.42, 52.82] |
+| Cache off | +7.49 | [0.80, 14.17] |
 
 Both builds use one cache GET on eligible requests (zero when off), with identical
-request-attributed Redis command counts. Hits issue no cache writes. Mean overhead
-point estimates are within a few milliseconds; the intervals do not establish a
-tight upper bound, especially for exact hits. Classifier p50/p95 is 12.67/30.05 us
+request-attributed Redis command counts (3 enabled, 2 off). Hits issue no cache writes.
+Differences are current minus baseline; 95% Student-t intervals use five paired
+trial means (df=4). Hit and cache-off point estimates exceed a few milliseconds;
+intervals are wide, and cache-off excludes zero in this session. No trials or
+outliers were discarded. Classifier p50/p95 is 11.43/22.80 us
 over 2,100 short train/dev prompts. Propagation p50/p95/max (including HTTP miss
 probe and generation confirmation) is 6.14/10.92/19.13 ms on the same instance,
 6.04/11.24/27.69 ms through pub/sub, and 2263.88/2291.26/2306.53 ms with pub/sub
 disabled, below the default five-second bound. Local generation application
-finishes before invalidation returns; HTTP observation cost is not logical delay.
+finishes before invalidation returns. The same-instance propagation figure is
+neither invalidation-call duration nor a stale-serving window: its timer starts
+after response receipt and includes a subsequent miss probe plus a separate
+generation-confirmation HTTP round trip. New requests starting on that instance
+after a generation-bump response have a zero-ms logical stale-serving window.
+Already-in-flight requests may finish using their old captured vector; their
+stores remain in the old namespace. Request-scope deletion has its separately
+documented race limitation. The bulk bump figures measure call duration instead.
 
 At 100,000 matching Postgres/Redis entries, generation bumps average 19.77 ms
 (16.16 ms before seeding); physical Postgres deletion takes 4.30 seconds in ten
