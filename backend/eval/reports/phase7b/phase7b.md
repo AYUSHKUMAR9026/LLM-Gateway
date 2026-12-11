@@ -1,6 +1,6 @@
 # Phase 7B cache lifecycle qualification ? partial
 
-**Final-build qualification is incomplete.** The complete measurements below precede the final correction moving generation capture before admission. Latest focused checks pass; the latest hosted matrix is still running.
+**Final-build qualification is incomplete.** The complete measurements below precede the final correction moving generation capture before admission. Final focused checks pass. Hosted CI passes all three Python runtimes and Compose at `7728932`: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. Final-build paired timing remains unqualified.
 
 Application benchmark revision: `6b3a0d460d055b4da447cc70a3af2738f026007d`; Phase 7A baseline: `040360b`.
 Session: 2026-12-11T13:08:47.031107+00:00 to 2026-12-11T13:23:13.730907+00:00 (Topology A).
@@ -90,12 +90,12 @@ Online counterfactual hit impact remains null to avoid extra Redis probes; this 
 | 4. Freshness and TTL | Pass functional checks and held-out point target; small synthetic set limits accuracy claims. |
 | 5. Model cache version | Pass: affected alias changes for all tenants, unrelated aliases retain hits. |
 | 6. Migrations and cleanup | Pass: upgrade/downgrade/upgrade, legacy semantic candidates, bounded stale cleanup and SKIP LOCKED. |
-| 7. Regression and CI | Last complete local suite: 1133 pass / 5 manual skips (before final ordering correction); final focused checks pass, coverage 99.9827%; Ruff/format/strict mypy pass. The latest hosted rerun is pending: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. Earlier hosted failures and the interrupted local retry are retained in the evidence directory. |
+| 7. Regression and CI | Last complete local suite: 1133 pass / 5 manual skips (before final ordering correction); final focused checks pass, coverage 99.9827%; Ruff/format/strict mypy pass. Hosted CI PASS (Python 3.11/3.12/3.13 and Compose): https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163. Final hosted suites pass 1,135 tests per runtime; the final complete local suite was not rerun after the test-only timing correction. Earlier failures remain in the evidence directory. |
 | 8. Documentation | README includes model/consistency diagram, API examples in both shells, tags, freshness/TTL, configuration, evaluation and limitations. |
 
 ## Review points
 
-- Final acceptance is partial: final CI matrix completion and final-build paired timing remain outstanding. No final-build benchmark numbers are fabricated.
+- Final acceptance is partial: final-build paired timing remains outstanding. Hosted CI is green; local final focused checks pass, with the last completed local full-suite result retained separately. No final-build benchmark numbers are fabricated.
 
 - Request deletion can race with a concurrent store; use a generation bump for an invalidation barrier.
 - Background generation state expires on failed refresh; requests then use the provider instead of serving unboundedly stale generations.

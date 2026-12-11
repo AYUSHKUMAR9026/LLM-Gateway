@@ -21,7 +21,7 @@
     "uv run --directory backend --frozen ruff format --check . ../examples",
     "uv run --directory backend --frozen mypy app tests scripts ../examples"
   ],
-  "hosted_ci": "completed / success: https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163",
+  "hosted_ci": "PASS on Python 3.11, 3.12, 3.13 and Compose at 772893222f849a0140267bd691e4a3d006c26da9; https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/48799495163",
   "heldout_evaluations": 1,
   "notes": [
     "One earlier Phase 7A guard-counter assertion failed in a request taking 653 ms against a 500 ms test lookup budget. All eight near-miss cases and the final full suite passed without guard or timeout changes.",
@@ -464,6 +464,7 @@
   },
   "final_local_full_rerun": "Interrupted at user request to expedite after 1124 passes, five skips and one streaming-cache timing miss; streaming conformance fixture corrected and focused retry passed.",
   "benchmark_revision_note": "The complete paired/propagation/bulk/mixed session measured 6b3a0d4, before the final pre-admission snapshot ordering correction. It is not claimed as final-build overhead qualification.",
-  "qualification_status": "partial: final-build timing confirmation and latest hosted matrix completion pending",
-  "coverage_gate_note": "99.9808% overall baseline is enforced on reference Python 3.12; existing 90% overall/module gates apply across runtimes. Earlier Python 3.11 suite passed all tests with 100% new-module coverage but 99.62% aggregate async-line coverage."
+  "qualification_status": "partial: functionality and hosted CI pass; final-build paired timing was not rerun after the admission-ordering correction",
+  "coverage_gate_note": "99.9808% overall baseline is enforced on reference Python 3.12; existing 90% overall/module gates apply across runtimes. Earlier Python 3.11 suite passed all tests with 100% new-module coverage but 99.62% aggregate async-line coverage.",
+  "latest_hosted_tests_passed_per_runtime": 1135
 }

@@ -4,7 +4,7 @@ Phase 7B adds cache generations, audited invalidation APIs, tenant-scoped tags,
 English freshness rules and bounded TTL policy. The last complete local suite passed 1,133
 tests with 99.9827% coverage; final focused checks pass. Exact-hit paired overhead is +2.54 ms, with a wide
 95% interval [-12.70, 17.79] ms; a tight overhead bound is not established.
-Final qualification is partial: the latest hosted rerun and final-build paired timing remain pending. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
+Hosted CI passes Python 3.11/3.12/3.13 and Compose (1,135 tests per runtime). Final-build paired timing remains unqualified. See [the qualification report](backend/eval/reports/phase7b/phase7b.md)
 and [implementation and usage](#phase-7b-implementation-progress). Phase 7A's
 semantic quality limitations below remain unchanged.
 
@@ -2702,8 +2702,8 @@ Local Ruff, formatting and strict mypy pass. The last complete local suite passe
 1,133 tests with five manual skips and 99.9827% coverage. The final pre-admission
 snapshot correction passed the focused generation, invalidation and streaming checks;
 its complete local rerun was interrupted to expedite after a test-only timing miss.
-That streaming conformance test passes with its dedicated I/O fixture. The latest
-hosted matrix is rerunning; final acceptance is not claimed complete.
+That streaming conformance test passes with its dedicated I/O fixture. The final hosted matrix passes Python 3.11/3.12/3.13 and Compose, with 1,135 tests
+per runtime. Final-build timing remains unqualified; full acceptance is not claimed.
 The [qualification report](backend/eval/reports/phase7b/phase7b.md) records each
 acceptance criterion, confidence intervals and limitations. The final benchmark
 session has 30 valid latency trials and 600 generation-confirmed propagation
