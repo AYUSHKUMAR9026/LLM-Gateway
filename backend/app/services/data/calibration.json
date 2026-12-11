@@ -7,14 +7,16 @@
   "guard_version": "english-v1",
   "guard_sha256": "a11fdffaa1359db17cf7f619d6ca7bc5a0dbc3f9bdfcf0b67bf5211450fb33c8",
   "candidate_threshold": 0.8,
-  "accept_threshold": 0.82,
+  "accept_threshold": 0.95,
   "target": 0.01,
   "verifier_enabled": false,
   "verifier_selected": null,
-  "status": "synthetic_dev_calibrated",
+  "status": "synthetic_test_target_missed",
   "guard_profile": "strict",
   "guard_overlap": 0.15,
   "guard_pipeline_version": "1",
   "report": "backend/eval/reports/calibration-dev.json",
-  "conservative_fallback_threshold": 0.95
+  "conservative_fallback_threshold": 0.95,
+  "dev_accept_threshold": 0.82,
+  "fallback_reason": "Held-out hard-negative false-hit rate exceeded 1%; runtime retains the predeclared conservative threshold, without test tuning"
 }

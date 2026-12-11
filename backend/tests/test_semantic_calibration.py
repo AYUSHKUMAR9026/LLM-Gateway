@@ -16,7 +16,9 @@ from app.services.match_guards import GuardPipeline
 
 
 @pytest.mark.parametrize("module", ["calibrate", "finalize"])
-def test_offline_cli_help_has_safe_split_controls(module: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_offline_cli_help_has_safe_split_controls(
+    module: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     script = Path(__file__).parents[1] / "app/eval" / f"{module}.py"
     with patch.object(sys, "argv", [str(script), "--help"]), pytest.raises(SystemExit) as result:
         runpy.run_path(str(script), run_name="__main__")
