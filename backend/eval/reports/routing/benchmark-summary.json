@@ -1,0 +1,93 @@
+{
+  "revision": "6a24d0837d476b73812f3e34cdd5bc8d9b5ec652",
+  "baseline_revision": "2f0d380",
+  "topology": "A",
+  "session": [
+    "2026-12-11T17:25:20.056792+00:00",
+    "2026-12-11T17:26:43.070147+00:00"
+  ],
+  "router_us": {
+    "rules": {
+      "mean": 30.3887902,
+      "p50": 25.588,
+      "p95": 47.889,
+      "p99": 76.626,
+      "n": 10000
+    },
+    "ml": {
+      "mean": 141.1333813,
+      "p50": 110.016,
+      "p95": 243.669,
+      "p99": 403.068,
+      "n": 10000
+    }
+  },
+  "paired": {
+    "explicit_off": {
+      "mean_difference_ms": -3.272644015001788,
+      "interval95_ms": [
+        -11.862955952842494,
+        5.317667922838918
+      ],
+      "differences_ms": [
+        -4.705397879943121,
+        7.940935375036133,
+        -6.666786455025431,
+        -10.449959670113458,
+        -2.4820114449630637
+      ],
+      "method": "paired Student t, five pair means, df=4"
+    },
+    "auto_on": {
+      "mean_difference_ms": 2.22446235798634,
+      "interval95_ms": [
+        -2.3287090653796216,
+        6.777633781352302
+      ],
+      "differences_ms": [
+        6.206407539966676,
+        -0.6286620350238081,
+        -1.952615099862669,
+        5.710374605032484,
+        1.7868067798190168
+      ],
+      "method": "paired Student t, five pair means, df=4"
+    }
+  },
+  "all_trials_valid": true,
+  "request_errors": 0,
+  "workloads": {
+    "explicit_off:baseline": {
+      "n": 1000,
+      "mean_ms": 35.83848701903116,
+      "p50_ms": 27.947179499278718,
+      "p95_ms": 92.31984600046417,
+      "throughput": 526.6478173620701,
+      "redis_calls_per_request": 2
+    },
+    "explicit_off:current": {
+      "n": 1000,
+      "mean_ms": 32.565843004029375,
+      "p50_ms": 26.891976000115392,
+      "p95_ms": 75.23347599999397,
+      "throughput": 577.6990149096123,
+      "redis_calls_per_request": 2
+    },
+    "auto_on:baseline": {
+      "n": 1000,
+      "mean_ms": 31.594877073988755,
+      "p50_ms": 26.124871500542213,
+      "p95_ms": 69.0953030007222,
+      "throughput": 590.4987313297917,
+      "redis_calls_per_request": 2
+    },
+    "auto_on:current": {
+      "n": 1000,
+      "mean_ms": 33.819339431975095,
+      "p50_ms": 27.902033500140533,
+      "p95_ms": 74.43306500135805,
+      "throughput": 556.263957087249,
+      "redis_calls_per_request": 2
+    }
+  }
+}

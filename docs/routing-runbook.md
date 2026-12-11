@@ -126,6 +126,11 @@ Verifier alternatives: `{"type":"exact","expected":"text"}`,
 `{"type":"json","fields":{"name":"Ada"},"exact_fields":true}`,
 `{"type":"constraints","count":3,"item_type":"string","unique":true,"keywords":["planet"],"max_words":30}`,
 or `{"type":"regex","pattern":"[A-Z]{3}"}`. Regex specs are trusted local
+input. JSON Schema 2020-12 is available as
+`{"type":"schema","schema":{"type":"array","minItems":2,"items":{"type":"string"}}}`;
+references are rejected so verification never retrieves remote resources. Specs
+must themselves be valid schemas. Structural validity is not semantic correctness.
+Regex specs are trusted local
 input. Preserve group families when importing correlated examples.
 
 ## 3. Dry-run and collect in resumable batches

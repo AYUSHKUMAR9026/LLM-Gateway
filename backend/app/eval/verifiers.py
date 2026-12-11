@@ -73,6 +73,19 @@ def verify(text: str, spec: dict[str, Any]) -> Verification:
         elif kind == "regex":
             # Specs are trusted local input, never supplied by model output.
             passed = re.fullmatch(spec["pattern"], text.strip()) is not None
+        elif kind == "schema":
+            from jsonschema import Draft202012Validator
+            from jsonschema.exceptions import SchemaError
+
+            schema = spec["schema"]
+            # Disable remote references: verifiers and tooling must remain file-only.
+            if any(key in json.dumps(schema) for key in ("$ref", "$dynamicRef", "$recursiveRef")):
+                return Verification(False, "schema_references_not_supported", "weak")
+            try:
+                Draft202012Validator.check_schema(schema)
+            except SchemaError:
+                return Verification(False, "invalid_schema", "weak")
+            passed = Draft202012Validator(schema).is_valid(json.loads(text))
         else:
             return Verification(False, "unknown_verifier", "weak")
     except (ValueError, TypeError, KeyError, OverflowError):

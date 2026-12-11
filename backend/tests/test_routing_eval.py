@@ -234,3 +234,42 @@ def test_artifact_rejects_invalid_metadata(tmp_path: Path, change: str) -> None:
     path = tmp_path / "bad.json"
     path.write_text(model.model_dump_json())
     assert Router(registry(), path).artifact is None
+
+
+def test_json_schema_verifier() -> None:
+    pytest.importorskip("jsonschema")
+    spec = {
+        "type": "schema",
+        "schema": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": True,
+            "items": {"type": "string", "pattern": "planet"},
+        },
+    }
+    assert verify('["planet1","planet2"]', spec).passed
+    assert not verify('["planet1",4]', spec).passed
+    assert not verify('["planet1","planet1"]', spec).passed
+    assert not verify(
+        "[]", {"type": "schema", "schema": {"$ref": "https://example.invalid/schema"}}
+    ).passed
+    assert (
+        verify("[]", {"type": "schema", "schema": {"type": "invalid"}}).reason == "invalid_schema"
+    )
+
+
+def test_router_latency_budget() -> None:
+    import time
+
+    router = Router(registry())
+    router.artifact = artifact()
+    requests = [chat(r.messages[0].text, max_tokens=256) for r in build()]
+    for engine, budget in (("rules", 3000), ("ml", 6000)):
+        timings = []
+        ctx = replace(context(), routing_engine=engine)
+        for request in requests:
+            began = time.perf_counter_ns()
+            router.decide(request, ctx)
+            timings.append((time.perf_counter_ns() - began) / 1000)
+        assert sorted(timings)[int(len(timings) * 0.95)] < budget
