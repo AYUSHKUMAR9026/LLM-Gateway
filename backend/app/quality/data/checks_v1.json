@@ -1,0 +1,11 @@
+{
+  "version": "deterministic-v1",
+  "max_characters": 20000,
+  "small_max_tokens": 128,
+  "repeat_soft": 0.55,
+  "repeat_hard": 0.85,
+  "refusals": ["i cannot assist", "i can't help with", "i cannot help with", "as an ai language model"],
+  "detail_words": ["in detail", "detailed explanation", "comprehensive explanation"],
+  "short_detail_words": 20,
+  "long_brief_words": 200
+}
