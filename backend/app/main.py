@@ -12,6 +12,7 @@ from app.api import (
     health,
     limits_admin,
     models,
+    quality_admin,
     routing_admin,
 )
 from app.core.auth import authenticate
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(admin.router)
     app.include_router(routing_admin.router)
+    app.include_router(quality_admin.router)
     app.include_router(cache_admin.router)
     app.include_router(cache_invalidation.admin_router)
     app.include_router(cache_invalidation.tenant_router)

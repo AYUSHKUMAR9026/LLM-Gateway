@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -65,6 +66,18 @@ class Tenant(Base):
         Text, default="powerful", server_default="powerful"
     )
     routing_engine: Mapped[str] = mapped_column(Text, default="rules", server_default="rules")
+    cascade_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
+    cascade_max_escalations: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    on_uncertain: Mapped[str] = mapped_column(Text, default="accept", server_default="accept")
+    judge_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
+    judge_sample_rate: Mapped[float] = mapped_column(Float, default=0.01, server_default="0.01")
+    judge_model: Mapped[str | None] = mapped_column(Text)
+    judge_max_per_minute: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
+    judge_timeout: Mapped[float] = mapped_column(Float, default=10, server_default="10")
+    quality_sampling_rate: Mapped[float] = mapped_column(Float, default=1, server_default="1")
+    cascade_adaptive_bypass: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
     cache_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
     cache_scope: Mapped[str] = mapped_column(Text, default="tenant", server_default="tenant")
     cache_ttl_seconds: Mapped[int | None] = mapped_column(Integer)
@@ -157,6 +170,20 @@ class RequestLog(Base):
     route_latency_us: Mapped[int | None] = mapped_column(BigInteger)
     route_mode: Mapped[str | None] = mapped_column(Text)
     shadow_tier: Mapped[str | None] = mapped_column(Text)
+    cascade_mode: Mapped[str | None] = mapped_column(Text)
+    cascade_outcome: Mapped[str | None] = mapped_column(Text)
+    cascade_steps: Mapped[int | None] = mapped_column(Integer)
+    escalated_from_tier: Mapped[str | None] = mapped_column(Text)
+    final_tier: Mapped[str | None] = mapped_column(Text)
+    quality_verdict: Mapped[str | None] = mapped_column(Text)
+    quality_score: Mapped[float | None] = mapped_column(Float)
+    quality_failed_checks: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    quality_source: Mapped[str | None] = mapped_column(Text)
+    judge_used: Mapped[bool | None] = mapped_column(Boolean)
+    judge_score: Mapped[int | None] = mapped_column(Integer)
+    evaluation_latency_us: Mapped[int | None] = mapped_column(BigInteger)
+    cost_final_step: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
+    cost_cascade_overhead: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
     resolved_model: Mapped[str | None] = mapped_column(Text)
     provider: Mapped[str | None] = mapped_column(Text)
     deployment_id: Mapped[str | None] = mapped_column(Text)
@@ -206,6 +233,38 @@ class RequestAttempt(Base):
     latency_ms: Mapped[Decimal] = mapped_column(Numeric(18, 3))
     backoff_ms_before: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RequestCascadeStep(Base):
+    __tablename__ = "request_cascade_steps"
+    request_log_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("request_logs.id"), primary_key=True
+    )
+    step_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tier: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    deployment: Mapped[str | None] = mapped_column(Text)
+    tokens: Mapped[int] = mapped_column(BigInteger)
+    cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    latency_ms: Mapped[float] = mapped_column(Float)
+    verdict: Mapped[str] = mapped_column(Text)
+    score: Mapped[float] = mapped_column(Float)
+    failed_checks: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    decision: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+
+
+class JudgeCall(Base):
+    __tablename__ = "judge_calls"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    request_log_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("request_logs.id"), index=True)
+    judge_model: Mapped[str] = mapped_column(Text)
+    tokens: Mapped[int] = mapped_column(BigInteger)
+    cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    latency_ms: Mapped[float] = mapped_column(Float)
+    verdict: Mapped[str | None] = mapped_column(Text)
+    score: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text)
 
 
 class CacheEntry(Base):
@@ -259,6 +318,7 @@ class CacheEntry(Base):
     original_provider: Mapped[str] = mapped_column(Text)
     original_model: Mapped[str] = mapped_column(Text)
     original_deployment: Mapped[str | None] = mapped_column(Text)
+    quality_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     hit_count: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")

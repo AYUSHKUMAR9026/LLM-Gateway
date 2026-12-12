@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.core.keys import key_prefix, verify_key
 from app.db.session import SessionFactory
+from app.quality.settings import QualitySettings
 from app.repositories.keys import KeyRepository
 from app.services.usage_logger import UsageLogger
 
@@ -68,6 +69,7 @@ class Authenticator:
                     routing_policy=tenant.routing_policy,
                     routing_default_tier=tenant.routing_default_tier,
                     routing_engine=tenant.routing_engine,
+                    **{name: getattr(tenant, name) for name in QualitySettings.model_fields},
                 ),
                 key.key_hash,
                 key.status,

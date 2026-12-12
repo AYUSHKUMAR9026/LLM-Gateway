@@ -37,6 +37,16 @@ class AuthContext:
     routing_policy: str = "balanced"
     routing_default_tier: str = "powerful"
     routing_engine: str = "rules"
+    cascade_mode: str = "off"
+    cascade_max_escalations: int = 1
+    on_uncertain: str = "accept"
+    judge_mode: str = "off"
+    judge_sample_rate: float = 0.01
+    judge_model: str | None = None
+    judge_max_per_minute: int = 2
+    judge_timeout: float = 10
+    quality_sampling_rate: float = 1
+    cascade_adaptive_bypass: bool = False
 
 
 async def authenticate(request: Request) -> AuthContext:
