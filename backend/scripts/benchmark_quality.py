@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import platform
@@ -39,22 +40,87 @@ def cpu() -> dict[str, Any]:
         evaluator, traced = Evaluator(), Evaluator(measure_checks=True)
         samples = []
         stages: dict[str, list[float]] = defaultdict(list)
-        variants = [
-            (EvaluationInput(("Hello",)), " ".join(f"word{i}" for i in range(length))),
-            (EvaluationInput(("Return JSON",)), json.dumps({"text": "a" * length})),
-            (EvaluationInput(("Calculate 2+3",)), "5" + " " * length),
-            (EvaluationInput(("Write Python code",)), "```python\nx=1\n```" + " " * length),
-            (EvaluationInput(("Give a detailed explanation",)), "loop " * length),
-        ]
+        dense = " ".join(f"word{j}" for j in range(length))
+        variants: list[tuple[EvaluationInput, str, str]] = []
         for i in range(10000):
-            request, text = variants[i % len(variants)]
-            text = text[:length]
+            request, answer, finish = (
+                EvaluationInput((f"Hello {i}",)),
+                f"Reply {i} " + dense,
+                "stop",
+            )
+            case = i % 14
+            if case == 1:
+                fmt = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["id", "text"],
+                            "properties": {"id": {"type": "integer"}, "text": {"type": "string"}},
+                        }
+                    },
+                }
+                request = EvaluationInput(("Return JSON",), response_format=fmt)
+                padding = max(0, length - len(json.dumps({"id": i, "text": ""})))
+                answer = json.dumps({"id": i, "text": "x" * padding})
+            elif case == 2:
+                request, answer = EvaluationInput((f"Calculate {i}+3",)), str(i + 3)
+            elif case == 3:
+                request, answer = (
+                    EvaluationInput(("Write Python code",)),
+                    f"```python\nanswer={i}\n```",
+                )
+            elif case == 4:
+                request, answer = (
+                    EvaluationInput(("Give a detailed explanation",)),
+                    (f"loop{i} ") * (length // 4 + 1),
+                )
+            elif case == 5:
+                request, answer = (
+                    EvaluationInput(("Give exactly 3 bullet points",)),
+                    f"- item{i}A\n- item{i}B\n- item{i}C",
+                )
+            elif case == 6:
+                answer = f"As an AI language model, I cannot assist with this request {i}."
+            elif case == 7:
+                request, answer = (
+                    EvaluationInput(("Explain the history and the topic from this information.",)),
+                    f"Это подробный ответ на русском языке {i}.",
+                )
+            elif case == 8:
+                request, answer = (
+                    EvaluationInput(("Choose an option:\nA. Red\nB. Blue",)),
+                    f"A. Red {i}",
+                )
+            elif case == 9:
+                request, answer = (
+                    EvaluationInput((f"Classify using labels: red{i}, blue{i}",)),
+                    f"red{i}",
+                )
+            elif case == 10:
+                request, answer = (
+                    EvaluationInput(("Return JSON",)),
+                    '{"id":' + str(i) + ',"broken":',
+                )
+            elif case == 11:
+                request, answer = EvaluationInput(("At most 2 words",)), f"answer{i}"
+            elif case == 12:
+                request, answer, finish = (
+                    EvaluationInput(("Give a useful answer.",), 32 if i % 2 else None),
+                    f"truncated{i}",
+                    "length",
+                )
+            elif case == 13:
+                answer = "\t" * (i % 9) + " "
+            variants.append((request, answer[:length].ljust(length), finish))
+        for i in range(10000):
+            request, text, finish = variants[i]
             began = time.perf_counter_ns()
-            evaluator.evaluate(request, text)
+            evaluator.evaluate(request, text, finish_reason=finish)
             samples.append((time.perf_counter_ns() - began) / 1000)
         for i in range(10000):
-            request, text = variants[i % len(variants)]
-            traced.evaluate(request, text[:length])
+            request, text, finish = variants[i]
+            traced.evaluate(request, text, finish_reason=finish)
             for name, value in traced.last_timings_us.items():
                 stages[name].append(value)
         result[str(length)] = {
@@ -68,6 +134,12 @@ def cpu() -> dict[str, Any]:
             },
         }
     return {
+        "evaluator_version": Evaluator().version,
+        "archetypes": 14,
+        "interval_method": (
+            "Percentile bootstrap, 200 resamples, seed 42; "
+            "independent mixture samples, not worst-case bounds."
+        ),
         "lengths": result,
         "note": (
             "Total measured without stage instrumentation. Stage timings include "
@@ -97,6 +169,7 @@ async def run(args: argparse.Namespace) -> None:
         "platform": platform.platform(),
         "baseline_revision": "7ddb423",
         "current_revision": args.revision,
+        "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "trials": [],
         "notes": [
             "Mock providers only. Default request/Redis timeouts. Five alternating pairs, "
