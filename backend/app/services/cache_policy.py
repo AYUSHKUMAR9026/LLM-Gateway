@@ -12,7 +12,7 @@ from app.core.config import Settings
 from app.schemas.chat import ChatRequest, NormalizedResponse
 from app.services.cache_generations import ZERO_GENERATIONS, GenerationVector
 
-KEY_VERSION = "v2"
+KEY_VERSION = "v3"
 PARAMETERS = (
     "temperature",
     "top_p",
@@ -62,6 +62,9 @@ def keys(
     generations: GenerationVector = ZERO_GENERATIONS,
     tags: tuple[str, ...] = (),
     cache_version: str = "1",
+    routing_policy: str = "",
+    tier_hint: str = "",
+    quality_profile: str = "unevaluated",
 ) -> tuple[str, str]:
     messages = [{"role": m.role, "content": m.content} for m in request.messages]
     canonical = {
@@ -76,7 +79,10 @@ def keys(
         "generations": generations.canonical(),
         "tags": list(tags),
         "cache_version": cache_version,
+        "quality_profile": quality_profile,
     }
+    if request.model == "auto":
+        metadata.update(routing_policy=routing_policy, tier_hint=tier_hint)
     exact = f"{KEY_VERSION}:{tenant}:{digest({**canonical, **metadata})}"
     prior = list(messages)
     for i in range(len(prior) - 1, -1, -1):
@@ -85,7 +91,13 @@ def keys(
             break
     # Existing semantic rows remain candidates at the default generation/version.
     context = {**canonical, "version": "v1", "messages": prior}
-    if generations != GenerationVector() or tags or cache_version != "1":
+    if (
+        generations != GenerationVector()
+        or tags
+        or cache_version != "1"
+        or request.model == "auto"
+        or quality_profile != "unevaluated"
+    ):
         context.update(metadata)
     return exact, digest(context)
 

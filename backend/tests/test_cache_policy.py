@@ -23,6 +23,39 @@ BODY: dict[str, Any] = {
 }
 
 
+def test_auto_routing_and_quality_namespaces() -> None:
+    tenant = uuid4()
+    request = ChatRequest(**{**BODY, "model": "auto"})
+    baseline = keys(request, tenant, "", routing_policy="cost")
+    assert baseline[0].startswith("v3:")
+    for changes in (
+        {"routing_policy": "quality"},
+        {"routing_policy": "balanced"},
+        {"routing_policy": "cost", "tier_hint": "small"},
+        {"routing_policy": "cost", "quality_profile": "on:evaluator-v1:accept:off"},
+        {"routing_policy": "cost", "quality_profile": "on:evaluator-v1:escalate:off"},
+        {"routing_policy": "cost", "quality_profile": "on:evaluator-v1:accept:sampled"},
+    ):
+        changed = keys(
+            request,
+            tenant,
+            "",
+            routing_policy=changes.get("routing_policy", ""),
+            tier_hint=changes.get("tier_hint", ""),
+            quality_profile=changes.get("quality_profile", "unevaluated"),
+        )
+        assert changed[0] != baseline[0]
+        assert changed[1] != baseline[1]  # Semantic candidates must be isolated too.
+
+
+def test_explicit_models_ignore_routing_identity() -> None:
+    tenant = uuid4()
+    request = ChatRequest(**BODY)
+    assert keys(request, tenant, "") == keys(
+        request, tenant, "", routing_policy="quality", tier_hint="powerful"
+    )
+
+
 def test_versioned_keys_and_context() -> None:
     tenant = uuid4()
     original = ChatRequest(**BODY)

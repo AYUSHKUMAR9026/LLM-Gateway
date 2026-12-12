@@ -121,6 +121,15 @@ async def invalidate(
                 vector,
                 tags,
                 model.cache_version,
+                routing_policy=(
+                    request.headers.get("X-Gateway-Route-Policy", "")
+                    if request.headers.get("X-Gateway-Route-Policy", "")
+                    in ("cost", "balanced", "quality")
+                    else tenant.routing_policy
+                )
+                if payload.model == "auto"
+                else "",
+                tier_hint=request.headers.get("X-Gateway-Route-Tier", ""),
             )
         except ValueError:
             raise GatewayError(400, "Cannot compute request key.", "invalid_request") from None

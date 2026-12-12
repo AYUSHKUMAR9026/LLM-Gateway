@@ -1,4 +1,30 @@
-# LLM Gateway - Phase 8 intelligent routing
+# LLM Gateway - Phase 9 implementation in progress
+
+Phase 9 adds quality evaluation and non-streaming cascading in incremental commits.
+Quality evaluation is **not a correctness guarantee**. Deterministic checks miss
+well-formed wrong answers; no real-provider quality results are claimed.
+
+The Phase 9 cache namespace is `cache:v3:<tenant UUID>:<SHA256>`. For `auto`,
+both exact keys and semantic context fingerprints include the effective routing
+policy and the raw tier hint (including ignored hints, conservatively). Requests
+with different policies or hints cannot reuse answers across those namespaces.
+Keys also include a strict `quality_profile` component, initially `unevaluated`.
+Evaluated profiles must encode cascade enablement, evaluator version,
+`on_uncertain`, and judge mode; profiles never share answers. This deliberately
+avoids claiming that one heuristic evaluation profile subsumes another. The key
+bump makes previous exact entries unreachable. Explicit-model unevaluated
+semantic contexts retain their existing compatibility.
+
+Validation commands work in bash and PowerShell from the repository root:
+
+```sh
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen pytest
+```
+
+The following Phase 8 qualification record is historical.
 
 Phase 8 adds opt-in CPU-only routing with rules as the default. Branch:
 `phase8-intelligent-routing`; Phase 7B benchmark baseline: `2f0d380`.

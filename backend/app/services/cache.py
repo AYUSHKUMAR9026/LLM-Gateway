@@ -314,6 +314,9 @@ class CacheService:
         request_ttl: str = "",
         generation_alias: str | None = None,
         generation_snapshot: GenerationSnapshot | None = None,
+        routing_policy: str = "",
+        tier_hint: str = "",
+        quality_profile: str = "unevaluated",
     ) -> CacheResult:
         decision = policy(
             request, context.cache_mode, context.cache_scope, model_cache, control, self.settings
@@ -355,6 +358,9 @@ class CacheService:
                     result.generations,
                     result.tags,
                     result.cache_version,
+                    routing_policy,
+                    tier_hint,
+                    quality_profile,
                 )
             except ValueError:
                 reason = "uncanonicalizable_request"

@@ -208,6 +208,8 @@ class Gateway:
             request_ttl=accounting.cache_ttl,
             generation_alias="auto" if chat.model == "auto" else model.name,
             generation_snapshot=generation_snapshot,
+            routing_policy=accounting.route.policy if accounting.route else "",
+            tier_hint=accounting.route_tier_hint if chat.model == "auto" else "",
         )
         accounting.cache = result
         if not result.policy.lookup:

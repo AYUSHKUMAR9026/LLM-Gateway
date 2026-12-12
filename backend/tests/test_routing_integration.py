@@ -99,7 +99,7 @@ def test_auto_keys_and_admission_prices(settings: Settings) -> None:
     )
 
 
-def test_auto_cache_survives_changed_route(client: TestClient, auth: dict[str, str]) -> None:
+def test_auto_cache_separates_tier_hints(client: TestClient, auth: dict[str, str]) -> None:
     state = app_of(client).state
     service = state.gateway
     # Add a mock powerful alias to the existing provider transport.
@@ -113,6 +113,7 @@ def test_auto_cache_survives_changed_route(client: TestClient, auth: dict[str, s
         }
     )
     service.models.models.append(larger)
+    service.available.update(d.id for d in larger.routes())
     identity = tenant_id(client)
     client.patch(
         f"/admin/tenants/{identity}",
@@ -139,10 +140,15 @@ def test_auto_cache_survives_changed_route(client: TestClient, auth: dict[str, s
     )
     assert second.status_code == 200, second.text
     assert second.headers["X-Gateway-Route-Model"] == "mock-large"
-    assert second.headers["X-Gateway-Cache"] == "hit-exact"
+    assert second.headers["X-Gateway-Cache"] != "hit-exact"
+    flush(client)
+    repeated = client.post(
+        "/v1/chat/completions", headers={**auth, "X-Gateway-Route-Tier": "powerful"}, json=payload
+    )
+    assert repeated.headers["X-Gateway-Cache"] == "hit-exact"
     invalidated = client.post(
         "/admin/cache/invalidate",
-        headers=admin_headers(client),
+        headers={**admin_headers(client), "X-Gateway-Route-Tier": "powerful"},
         json={
             "tenant_id": identity,
             "scope": "request",
@@ -151,7 +157,9 @@ def test_auto_cache_survives_changed_route(client: TestClient, auth: dict[str, s
         },
     )
     assert invalidated.status_code == 200, invalidated.text
-    third = client.post("/v1/chat/completions", headers=auth, json=payload)
+    third = client.post(
+        "/v1/chat/completions", headers={**auth, "X-Gateway-Route-Tier": "powerful"}, json=payload
+    )
     assert third.status_code == 200 and third.headers["X-Gateway-Cache"] != "hit-exact"
 
 

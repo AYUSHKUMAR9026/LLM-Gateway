@@ -181,7 +181,7 @@ def test_key_versions_and_legacy_fingerprint() -> None:
         }
     )
     original = keys(request, tenant, "")
-    assert original[0].startswith("v2:")
+    assert original[0].startswith("v3:")
     assert original[1] == digest(
         {
             "version": "v1",
