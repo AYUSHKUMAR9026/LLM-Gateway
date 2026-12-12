@@ -1,0 +1,40 @@
+{
+  "models": [
+    {
+      "name": "small",
+      "provider": "mock",
+      "upstream_model": "small",
+      "tier": "small",
+      "context_window": 32000,
+      "enabled": true,
+      "input_price_per_1m": 1,
+      "output_price_per_1m": 1,
+      "supports_tools": true,
+      "supports_json_mode": true
+    },
+    {
+      "name": "medium",
+      "provider": "mock",
+      "upstream_model": "medium",
+      "tier": "medium",
+      "context_window": 32000,
+      "enabled": true,
+      "input_price_per_1m": 2,
+      "output_price_per_1m": 2,
+      "supports_tools": true,
+      "supports_json_mode": true
+    },
+    {
+      "name": "powerful",
+      "provider": "mock",
+      "upstream_model": "powerful",
+      "tier": "powerful",
+      "context_window": 32000,
+      "enabled": true,
+      "input_price_per_1m": 3,
+      "output_price_per_1m": 3,
+      "supports_tools": true,
+      "supports_json_mode": true
+    }
+  ]
+}
