@@ -1,15 +1,18 @@
 """Administrative quality controls. Evaluation never calls models or logs content."""
 
+from collections import Counter
 from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import case, func, select
 
 from app.core.auth import authenticate_admin
 from app.core.errors import GatewayError
-from app.db.models import Tenant
+from app.db.models import JudgeCall, RequestCascadeStep, RequestLog, Tenant
 from app.quality.evaluator import EvaluationInput, Evaluator
 from app.quality.settings import QualitySettings
 from app.schemas.chat import Message
@@ -74,3 +77,188 @@ async def patch(tenant_id: UUID, body: dict[str, Any], request: Request) -> dict
             setattr(tenant, name, value)
     await request.app.state.invalidation.invalidate(tenant_id=tenant_id)
     return updated.model_dump()
+
+
+@router.get("/quality/stats")
+async def quality_stats(request: Request, tenant_id: UUID | None = None) -> dict[str, Any]:
+    filters = [RequestLog.created_at >= datetime.now(UTC) - timedelta(days=30)]
+    if tenant_id is not None:
+        filters.append(RequestLog.tenant_id == tenant_id)
+    dimensions = [
+        RequestLog.tenant_id,
+        RequestLog.resolved_model,
+        RequestLog.final_tier,
+        func.date_trunc("day", RequestLog.created_at).label("day"),
+    ]
+    async with request.app.state.database.sessions() as session:
+        groups = (
+            (
+                await session.execute(
+                    select(
+                        *dimensions,
+                        func.count().label("samples"),
+                        func.avg(
+                            case((RequestLog.quality_verdict == "accept", 1.0), else_=0.0)
+                        ).label("heuristic_pass_rate"),
+                        func.avg(
+                            case((RequestLog.quality_verdict == "uncertain", 1.0), else_=0.0)
+                        ).label("uncertain_rate"),
+                    )
+                    .where(*filters, RequestLog.quality_verdict.is_not(None))
+                    .group_by(*dimensions)
+                )
+            )
+            .mappings()
+            .all()
+        )
+        latency = (
+            await session.execute(
+                select(
+                    *[
+                        func.percentile_cont(p).within_group(RequestLog.evaluation_latency_us)
+                        for p in (0.5, 0.95, 0.99)
+                    ]
+                ).where(*filters)
+            )
+        ).one()
+        checks = (
+            (
+                await session.execute(
+                    select(func.unnest(RequestLog.quality_failed_checks)).where(*filters)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        judges = (
+            (
+                await session.execute(
+                    select(
+                        JudgeCall.status,
+                        func.count().label("calls"),
+                        func.sum(JudgeCall.tokens).label("tokens"),
+                        func.sum(JudgeCall.cost).label("cost"),
+                        func.avg(
+                            case((JudgeCall.verdict == RequestLog.quality_verdict, 1.0), else_=0.0)
+                        )
+                        .filter(
+                            RequestLog.quality_verdict.in_(("accept", "reject")),
+                            JudgeCall.status == "ok",
+                        )
+                        .label("agreement"),
+                    )
+                    .join(RequestLog, RequestLog.id == JudgeCall.request_log_id)
+                    .where(*filters)
+                    .group_by(JudgeCall.status)
+                )
+            )
+            .mappings()
+            .all()
+        )
+    monitor = request.app.state.usage_logger.quality
+    return {
+        "data": [dict(row) for row in groups],
+        "failed_checks": dict(Counter(checks)),
+        "evaluation_latency_us": dict(zip(("p50", "p95", "p99"), latency, strict=True)),
+        "judge_usage": [dict(row) for row in judges],
+        "monitoring_queue_drops": monitor.dropped,
+        "evaluator_failures": monitor.evaluator.failures
+        + request.app.state.gateway.cascades.evaluator.failures,
+        "limitation": "Heuristic pass rate is not a correctness guarantee.",
+    }
+
+
+@router.get("/cascade/stats")
+async def cascade_stats(request: Request, tenant_id: UUID | None = None) -> dict[str, Any]:
+    filters = [
+        RequestLog.created_at >= datetime.now(UTC) - timedelta(days=30),
+        RequestLog.cascade_mode.is_not(None),
+    ]
+    if tenant_id is not None:
+        filters.append(RequestLog.tenant_id == tenant_id)
+    async with request.app.state.database.sessions() as session:
+        dimensions = [RequestLog.cascade_outcome, RequestLog.final_tier, RequestLog.route_reasons]
+        rows = (
+            (
+                await session.execute(
+                    select(
+                        *dimensions,
+                        func.count().label("requests"),
+                        func.sum(RequestLog.cost_cascade_overhead).label("cost_overhead"),
+                        func.sum(RequestLog.cost).label("cost"),
+                        func.sum(RequestLog.prompt_tokens).label("prompt_tokens"),
+                        func.sum(RequestLog.completion_tokens).label("completion_tokens"),
+                    )
+                    .where(*filters)
+                    .group_by(*dimensions)
+                )
+            )
+            .mappings()
+            .all()
+        )
+        reasons = (
+            await session.execute(
+                select(RequestCascadeStep.reason, func.count())
+                .join(RequestLog)
+                .where(*filters, RequestCascadeStep.decision.in_(("blocked", "skipped", "final")))
+                .group_by(RequestCascadeStep.reason)
+            )
+        ).all()
+        added = (
+            select(
+                RequestCascadeStep.request_log_id,
+                func.sum(RequestCascadeStep.latency_ms).label("added_ms"),
+            )
+            .join(RequestLog)
+            .where(
+                *filters,
+                RequestLog.cascade_steps > 1,
+                RequestCascadeStep.step_number < RequestLog.cascade_steps,
+            )
+            .group_by(RequestCascadeStep.request_log_id)
+            .subquery()
+        )
+        latency = (
+            await session.execute(
+                select(
+                    *[
+                        func.percentile_cont(p).within_group(added.c.added_ms)
+                        for p in (0.5, 0.95, 0.99)
+                    ]
+                )
+            )
+        ).one()
+    gateway = request.app.state.gateway
+    strongest = max(
+        (m for m in gateway.models.models if m.enabled),
+        key=lambda m: ("small", "medium", "powerful").index(m.tier),
+        default=None,
+    )
+    baseline = (
+        sum(
+            (
+                (
+                    row["prompt_tokens"] * strongest.input_price_per_1m
+                    + row["completion_tokens"] * strongest.output_price_per_1m
+                )
+                / 1000000
+                for row in rows
+            ),
+            0,
+        )
+        if strongest
+        else None
+    )
+    return {
+        "data": [dict(row) for row in rows],
+        "skipped_or_blocked_reasons": dict(reasons),
+        "added_provider_latency_ms": dict(zip(("p50", "p95", "p99"), latency, strict=True)),
+        "always_highest_notional_baseline": baseline,
+        "baseline_note": (
+            "Uses logged attempted tokens and first configured highest-tier alias prices; "
+            "excludes unknown counterfactual output lengths. Judge cost is included in "
+            "charged totals. Not measured savings."
+        ),
+        "monitoring_queue_drops": request.app.state.usage_logger.quality.dropped,
+        "adaptive": dict(gateway.cascades.adaptive.counters),
+    }

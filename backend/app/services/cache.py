@@ -56,6 +56,7 @@ class CacheRecord(BaseModel):
     original_provider: str
     original_model: str
     original_deployment: str | None = None
+    quality_metadata: dict[str, Any] | None = None
     created: float
     expires: float
     source_request_id: UUID
@@ -87,6 +88,7 @@ class CacheRecord(BaseModel):
             original_provider=row.original_provider,
             original_model=row.original_model,
             original_deployment=row.original_deployment,
+            quality_metadata=row.quality_metadata,
             created=row.created_at.timestamp(),
             expires=row.expires_at.timestamp(),
             source_request_id=row.source_request_id,
@@ -138,6 +140,7 @@ class CacheResult:
     ttl_seconds_used: int = 0
     model_ttl: int | None = None
     request_ttl: str = ""
+    quality_metadata: dict[str, Any] | None = None
 
     @property
     def shadow(self) -> bool:
@@ -728,6 +731,7 @@ class CacheService:
             original_provider=producer.provider,
             original_model=producer.upstream_model,
             original_deployment=producer.deployment_id,
+            quality_metadata=result.quality_metadata,
             created=now,
             expires=now + result.ttl_seconds_used,
             source_request_id=source_id,
@@ -805,6 +809,7 @@ class CacheService:
                             "original_cost": record.original_cost,
                             "original_provider": record.original_provider,
                             "original_model": record.original_model,
+                            "quality_metadata": record.quality_metadata,
                             "original_deployment": record.original_deployment,
                             "created_at": datetime.fromtimestamp(record.created, UTC),
                             "expires_at": datetime.fromtimestamp(record.expires, UTC),

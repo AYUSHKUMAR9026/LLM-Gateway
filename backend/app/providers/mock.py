@@ -107,12 +107,14 @@ class MockProvider(LLMProvider):
     def response(self, request: ProviderRequest) -> NormalizedResponse:
         last_user = next((m.text for m in reversed(request.chat.messages) if m.role == "user"), "")
         text = "Mock response: " + last_user
+        if self.script and self.script.outputs:
+            text = self.script.outputs[min(max(0, self.requests - 1), len(self.script.outputs) - 1)]
         stops = request.chat.stop or []
         if isinstance(stops, str):
             stops = [stops]
         for stop in stops:
             text = text.split(stop, 1)[0] if stop else text
-        finish: FinishReason = "stop"
+        finish: FinishReason = self.script.finish_reason if self.script else "stop"
         if request.chat.max_tokens and len(text.split()) > request.chat.max_tokens:
             text = " ".join(text.split()[: request.chat.max_tokens])
             finish = "length"

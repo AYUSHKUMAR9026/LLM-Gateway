@@ -1,4 +1,4 @@
-# Phase 9 cascade runbook (implementation in progress)
+# Phase 9 cascade runbook (qualification in progress)
 
 Quality evaluation is not a correctness guarantee. Deterministic checks detect
 some formatting, syntax and arithmetic failures. They miss well-formed wrong
@@ -50,6 +50,123 @@ uv run --directory backend --frozen pytest
 Real collection, real judge evaluation and real-model quality results: **PENDING**.
 Never start a large real-model job as part of local qualification. Judge execution
 will send both prompt and candidate answer to the configured provider when enabled.
+
+```mermaid
+flowchart TD
+  R[Route auto] --> A[Reserve routed step]
+  A --> C[Strict profile cache lookup]
+  C -->|hit| H[Return cached accepted answer; no evaluation]
+  C -->|miss| E[Execute with retries and failure fallback]
+  E --> Q[Bounded deterministic checks]
+  Q -->|accept or default uncertain| S[Serve answer]
+  Q -->|reject or configured uncertain| T{Higher allowed tier, deadline, escalation cap?}
+  T -->|no| S
+  T -->|yes| B{Atomic incremental reservation}
+  B -->|refused| S
+  B -->|reserved| E
+  S --> L[Settle total attempts; client usage describes served answer]
+```
+
+Streaming, tools/function calls, multiple choices, explicit models and cascade-off
+requests skip cascading. Streaming is never buffered to decide an escalation.
+Text is assembled up to the evaluator bound for post-completion monitoring.
+Non-cascaded responses enter a separate bounded queue (256 jobs); a full queue
+drops quality work, counts the drop and preserves the usage log. Cache hits skip
+evaluation. Monitoring delays log persistence, not response delivery; log flush
+drains monitoring first to avoid races. Shutdown drains for two seconds before
+dropping pending quality work and preserving its usage records.
+
+`request_logs.cost` includes all completed cascade steps and judge calls, including
+discarded answers. `cost_final_step` is the served generation's cost;
+`cost_cascade_overhead` is discarded generations' cost. Judge cost is separately
+available in `judge_calls`. Thus total cost equals final + cascade overhead + judge
+cost. Client-visible `usage` describes the final answer only. Request log tokens
+describe all cascade generations; judge tokens are in `judge_calls`. Judge calls
+have their own reservations, settle separately and bypass every response cache.
+
+The optional judge uses the existing executor, tenant limits and budgets plus a
+tenant Redis RPM bucket. Its strict JSON parser accepts only verdict, integer
+score 1–5 and a bounded reason. Candidate and prompt are encoded as untrusted JSON
+data. This limits instruction mixing; it does not guarantee judge resistance to
+adversarial content. Malformed output, admission failure, timeout or provider
+failure accepts the existing answer and increments status counters. Deterministic
+hard failures are never overridden by a judge. `on_uncertain=judge` is inert while
+`judge_mode=off`. Admins must explicitly enable judging and select an allowed alias.
+
+| Tenant setting | Default | Accepted values |
+| --- | --- | --- |
+| cascade_mode | off | off, shadow, on |
+| cascade_max_escalations | 1 | 0–2 |
+| on_uncertain | accept | accept, escalate, judge |
+| judge_mode | off | off, uncertain, sampled |
+| judge_sample_rate | 0.01 | 0–1 |
+| judge_model | null | Enabled, tenant-allowed registry alias when judge is enabled |
+| judge_max_per_minute | 2 | 0–1000; zero disables calls |
+| judge_timeout | 10 | More than 0, at most 60 seconds |
+| quality_sampling_rate | 1 | 0–1 |
+| cascade_adaptive_bypass | false | Boolean |
+
+Adaptive bypass, when explicitly enabled, tracks tenant/task/tier escalation EWMA
+in process. After 20 observations, rate above 0.8 bypasses the cheap tier for a
+60-second cooldown. The map is bounded to 4096 keys and is inert when disabled.
+The unknown target-latency estimate is conservatively 100 ms until health EWMA
+exists. An escalation uses the original request deadline and one atomic top-up
+when accounting limits are configured; no admission Redis calls are added to the
+accept path. A top-up refusal preserves the cheaper answer. Fail-open initial
+admission cannot authorize an escalation against configured limits. If all limits
+and budgets are disabled, no reservation/top-up is necessary.
+
+Response headers are heuristic signals, not correctness promises:
+`X-Gateway-Cascade`, `X-Gateway-Cascade-Steps`, `X-Gateway-Quality-Verdict` (first
+answer), and route headers describing the served tier/model. The cascade header
+reports accepted, escalated, escalation_blocked, escalation_skipped_deadline,
+skipped_streaming, skipped_tools, disabled, explicit_model or multiple_choices.
+Step rows record would_escalate in shadow mode; shadow never calls a higher tier.
+`X-Gateway-Cascade-Control: off` disables cascading for one request. It cannot
+force-enable tenant settings. Only deterministic-accepted final responses are
+cached; uncertain, rejected and evaluator-error final responses skip storage even
+when returned fail-open. Profiles also include judge alias/rate/timeout/limits,
+escalation cap and adaptive flag, conservatively separating these configurations.
+
+Admin APIs (ADMIN_TOKEN required): PATCH `/admin/tenants/{id}/quality`, POST
+`/admin/quality/evaluate`, GET `/admin/quality/stats`, GET `/admin/cascade/stats`.
+Stats cover 30 days with optional `tenant_id`, exclude content and expose queue
+drops, heuristic pass/uncertain rates, failed checks, latency percentiles, judge
+usage/agreement, outcomes, reasons and discarded costs. Added provider latency
+excludes evaluation/admission time. The online notional baseline uses configured
+highest-tier prices and logged attempted tokens; it is an estimate, not measured
+counterfactual savings. Offline strategies use observed per-tier fixture costs.
+
+Bash:
+
+```bash
+uv run --directory backend --frozen alembic upgrade head
+curl -X PATCH "$BASE/admin/tenants/$TENANT_ID/quality" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"cascade_mode":"on","on_uncertain":"accept","judge_mode":"off"}'
+curl "$BASE/admin/quality/stats?tenant_id=$TENANT_ID" -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -X POST "$BASE/admin/quality/evaluate" -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Calculate 2+3"}],"response_text":"6"}'
+```
+
+PowerShell:
+
+```powershell
+uv run --directory backend --frozen alembic upgrade head
+$headers = @{Authorization="Bearer $env:ADMIN_TOKEN"}
+$body = @{cascade_mode='on'; on_uncertain='accept'; judge_mode='off'} | ConvertTo-Json
+Invoke-RestMethod "$env:BASE/admin/tenants/$env:TENANT_ID/quality" -Method Patch `
+  -Headers $headers -ContentType 'application/json' -Body $body
+Invoke-RestMethod "$env:BASE/admin/quality/stats?tenant_id=$env:TENANT_ID" -Headers $headers
+$body = @{messages=@(@{role='user'; content='Calculate 2+3'}); response_text='6'} | ConvertTo-Json -Depth 8
+Invoke-RestMethod "$env:BASE/admin/quality/evaluate" -Method Post `
+  -Headers $headers -ContentType 'application/json' -Body $body
+```
+
+Escalation adds latency and cost. Quality monitoring is heuristic and can produce
+false positives and miss wrong answers. The final tier is returned without gating.
+Failure-based executor fallbacks remain independent from quality escalation.
 
 Deferred to later phases: observability (10), dashboard (11), system benchmarking
 (12). Streaming cascades, generated-code execution, reward models and human review

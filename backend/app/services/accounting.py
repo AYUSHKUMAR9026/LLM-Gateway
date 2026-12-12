@@ -10,6 +10,8 @@ from uuid import UUID
 from app.core.auth import AuthContext
 from app.core.errors import GatewayError
 from app.providers.errors import ProviderError
+from app.quality.evaluator import EvaluationInput, QualityVerdict
+from app.quality.monitor import verdict_fields
 from app.registry.models import ModelEntry
 from app.routing.router import RouteDecision
 from app.schemas.chat import (
@@ -70,6 +72,24 @@ class RequestAccounting:
         self.route: RouteDecision | None = None
         self.route_policy_hint = ""
         self.route_tier_hint = ""
+        self.cascade_control = ""
+        self.cascade_outcome = "none"
+        self.cascade_steps: list[dict[str, Any]] = []
+        self.quality: QualityVerdict | None = None
+        self.cached_quality_verdict: str | None = None
+        self.judge_rows: list[dict[str, Any]] = []
+        self.monitor_text: list[str] = []
+        self.monitor_characters = 0
+        self.monitor_finish = "stop"
+
+    def quality_headers(self) -> dict[str, str]:
+        return {
+            "X-Gateway-Cascade": self.cascade_outcome,
+            "X-Gateway-Cascade-Steps": str(len(self.cascade_steps) or 1),
+            "X-Gateway-Quality-Verdict": self.quality.verdict
+            if self.quality
+            else self.cached_quality_verdict or "not_evaluated",
+        }
 
     def delivered(self, delivered: bool) -> None:
         if self.cache is None or self.cache_service is None:
@@ -142,9 +162,23 @@ class RequestAccounting:
             model.input_price_per_1m if model else Decimal(0),
             model.output_price_per_1m if model else Decimal(0),
         )
-        await self.limits.finish(self.admission, usage.total_tokens, cost)
+        if self.cascade_steps:
+            cost = sum((s["cost"] for s in self.cascade_steps), Decimal(0))
+            tokens = sum(s["tokens"] for s in self.cascade_steps)
+        else:
+            tokens = usage.total_tokens
+        await self.limits.finish(self.admission, tokens, cost)
 
     def chunk(self, chunk: NormalizedChunk) -> None:
+        for choice in chunk.choices:
+            if choice.index == 0:
+                content = choice.delta.content or ""
+                if self.monitor_characters < 20001:
+                    part = content[: 20001 - self.monitor_characters]
+                    self.monitor_text.append(part)
+                    self.monitor_characters += len(part)
+                if choice.finish_reason:
+                    self.monitor_finish = choice.finish_reason
         if self.cache is not None and self.cache.policy.store and not self.cache.hit:
             self.cache_unsafe |= chunk.cache_unsafe or len(chunk.choices) > 1
             for choice in chunk.choices:
@@ -169,6 +203,8 @@ class RequestAccounting:
             self.chunks.append(chunk.model_dump(mode="json"))
 
     def response(self, response: NormalizedResponse) -> None:
+        self.monitor_text = [(response.choices[0].message.content or "")[:20001]]
+        self.monitor_finish = response.choices[0].finish_reason
         if self.cache is not None and self.cache.policy.store:
             self.cache_response = response
         self.usage = response.usage
@@ -218,58 +254,104 @@ class RequestAccounting:
         bodies = self.writer.settings.log_request_bodies and self.context.routing_mode != "shadow"
         if bodies and self.request.stream:
             self.response_body = {"chunks": self.chunks}
-        self.writer.submit(
+        record = {
+            "id": self.id,
+            "attempts": self.execution.total_attempts if self.execution else 0,
+            "fallback_used": self.execution.fallback_used if self.execution else False,
+            "attempt_rows": [asdict(a) for a in self.execution.attempts] if self.execution else [],
+            "tenant_id": self.context.tenant_id,
+            "api_key_id": self.context.api_key_id,
+            "requested_model": self.request.model,
+            **self.route_fields(),
+            "resolved_model": model.name if model else None,
+            "provider": "cache" if hit else (model.provider if model else None),
+            "upstream_model": model.upstream_model if model else None,
+            "deployment_id": model.deployment_id if model else None,
+            "status": "error" if error is not None else "success",
+            "error_type": error_type,
+            "http_status": 200 if self.response_started else status,
+            **self.usage.model_dump(),
+            "usage_estimated": estimated,
+            "input_price_per_million": input_price,
+            "output_price_per_million": output_price,
+            "cost": calculate_cost(
+                self.usage.prompt_tokens,
+                self.usage.completion_tokens,
+                input_price,
+                output_price,
+            ),
+            "latency_ms": Decimal(str((time.perf_counter() - self.started) * 1000)),
+            "time_to_first_token_ms": self.ttft,
+            "stream": self.request.stream,
+            "cache_status": self.cache.status if self.cache else "skipped",
+            "cache_similarity": self.cache.similarity if self.cache else None,
+            "shadow_outcome": self.cache.shadow_outcome if self.cache else None,
+            "shadow_entry_id": self.cache.shadow_entry_id if self.cache else None,
+            "shadow_saved_cost": self.cache.shadow_saved_cost if self.cache else None,
+            "cache_entry_id": self.cache.entry.id if self.cache and self.cache.entry else None,
+            "cache_skip_reason": (self.cache.reason if self.cache else "request_not_executed")
+            if not hit
+            else None,
+            "saved_cost": self.cache.entry.original_cost
+            if self.cache and self.cache.entry
+            else None,
+            "saved_tokens": self.cache.entry.response.usage.total_tokens
+            if self.cache and self.cache.entry
+            else None,
+            "created_at": self.created_at,
+            "request_body": self.request.model_dump(mode="json") if bodies else None,
+            "response_body": self.response_body if bodies else None,
+        }
+        cost_final = record["cost"]
+        record.update(
             {
-                "id": self.id,
-                "attempts": self.execution.total_attempts if self.execution else 0,
-                "fallback_used": self.execution.fallback_used if self.execution else False,
-                "attempt_rows": [asdict(a) for a in self.execution.attempts]
-                if self.execution
-                else [],
-                "tenant_id": self.context.tenant_id,
-                "api_key_id": self.context.api_key_id,
-                "requested_model": self.request.model,
-                **self.route_fields(),
-                "resolved_model": model.name if model else None,
-                "provider": "cache" if hit else (model.provider if model else None),
-                "upstream_model": model.upstream_model if model else None,
-                "deployment_id": model.deployment_id if model else None,
-                "status": "error" if error is not None else "success",
-                "error_type": error_type,
-                "http_status": 200 if self.response_started else status,
-                **self.usage.model_dump(),
-                "usage_estimated": estimated,
-                "input_price_per_million": input_price,
-                "output_price_per_million": output_price,
-                "cost": calculate_cost(
-                    self.usage.prompt_tokens,
-                    self.usage.completion_tokens,
-                    input_price,
-                    output_price,
-                ),
-                "latency_ms": Decimal(str((time.perf_counter() - self.started) * 1000)),
-                "time_to_first_token_ms": self.ttft,
-                "stream": self.request.stream,
-                "cache_status": self.cache.status if self.cache else "skipped",
-                "cache_similarity": self.cache.similarity if self.cache else None,
-                "shadow_outcome": self.cache.shadow_outcome if self.cache else None,
-                "shadow_entry_id": self.cache.shadow_entry_id if self.cache else None,
-                "shadow_saved_cost": self.cache.shadow_saved_cost if self.cache else None,
-                "cache_entry_id": self.cache.entry.id if self.cache and self.cache.entry else None,
-                "cache_skip_reason": (self.cache.reason if self.cache else "request_not_executed")
-                if not hit
+                "cascade_mode": self.context.cascade_mode,
+                "cascade_outcome": self.cascade_outcome,
+                "cascade_steps": len(self.cascade_steps),
+                "escalated_from_tier": self.cascade_steps[0]["tier"]
+                if len(self.cascade_steps) > 1
                 else None,
-                "saved_cost": self.cache.entry.original_cost
-                if self.cache and self.cache.entry
-                else None,
-                "saved_tokens": self.cache.entry.response.usage.total_tokens
-                if self.cache and self.cache.entry
-                else None,
-                "created_at": self.created_at,
-                "request_body": self.request.model_dump(mode="json") if bodies else None,
-                "response_body": self.response_body if bodies else None,
+                "final_tier": model.tier if model else None,
+                "quality_verdict": None,
+                "quality_score": None,
+                "quality_failed_checks": None,
+                "quality_source": None,
+                "evaluation_latency_us": None,
+                "judge_used": bool(self.judge_rows),
+                "judge_score": None,
+                "cost_final_step": cost_final,
+                "cost_cascade_overhead": Decimal(0),
+                "cascade_rows": self.cascade_steps,
+                "judge_rows": self.judge_rows,
             }
         )
+        if self.cascade_steps:
+            total = sum((s["cost"] for s in self.cascade_steps), Decimal(0))
+            record["cost"] = total
+            record["cost_cascade_overhead"] = total - cost_final
+            record["total_tokens"] = sum(s["tokens"] for s in self.cascade_steps)
+            record["prompt_tokens"] = sum(s["_prompt_tokens"] for s in self.cascade_steps)
+            record["completion_tokens"] = sum(s["_completion_tokens"] for s in self.cascade_steps)
+        if self.quality is not None:
+            record.update(verdict_fields(self.quality, "cascade"))
+        if self.judge_rows:
+            record["cost"] += sum((j["cost"] for j in self.judge_rows), Decimal(0))
+            record["judge_score"] = self.judge_rows[-1]["score"]
+        if self.quality is None and not hit and error is None and self.monitor_text:
+            self.writer.quality.submit(
+                record,
+                EvaluationInput(
+                    tuple(m.text[:20000] for m in self.request.messages[-100:]),
+                    self.request.max_tokens,
+                    self.request.response_format,
+                ),
+                "".join(self.monitor_text),
+                self.monitor_finish,
+                self.context.quality_sampling_rate,
+                self.context,
+            )
+        else:
+            self.writer.submit(record)
 
     def route_fields(self) -> dict[str, Any]:
         route = self.route

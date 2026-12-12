@@ -242,3 +242,45 @@ else
 end
 """
 )
+
+# Escalation uses the original request's reservation. Check every limit before
+# modifying either rate buckets or budget; a refusal leaves both unchanged.
+TOP_UP = (
+    _FUNCTIONS
+    + MONEY
+    + """
+local rk={}; local bk={}; local rates={}; local budget={}
+for i=1,5 do rk[i]=KEYS[i] end
+for i=6,11 do bk[i-5]=KEYS[i] end
+for i=4,15 do rates[i-3]=ARGV[i] end
+for i=16,#ARGV do budget[i-15]=ARGV[i] end
+local has_rate=ARGV[2]=='1'; local has_budget=ARGV[3]=='1'
+local original=redis.call('GET',rk[5])
+if has_rate and not original then return {'expired'} end
+local prior=redis.call('HGET',bk[2],budget[2])
+if has_budget and (not prior or redis.call('EXISTS',bk[1])==0) then
+    return {'expired'}
+end
+rates[2]='check'
+local r={1}
+if has_rate then r=rate(rk,rates) end
+if r[1]==0 then return {'rate_limited',r} end
+if has_budget and budget[5]=='1' then
+    local total=add(redis.call('HGET',bk[1],'spend') or '0',
+        redis.call('HGET',bk[1],'reserved') or '0')
+    local projected=add(total,budget[3])
+    if ge(total,budget[4]) or (ge(projected,budget[4]) and projected~=budget[4]) then
+        return {'budget_exhausted'}
+    end
+end
+if has_rate then
+    rates[2]='reserve'; r=rate(rk,rates)
+    redis.call('SET',rk[5],tonumber(original)+tonumber(rates[3]),'EX',rates[4])
+end
+if has_budget then
+    redis.call('HINCRBY',bk[1],'reserved',budget[3])
+    redis.call('HSET',bk[2],budget[2],add(prior,budget[3]))
+end
+return {'ok',r}
+"""
+)

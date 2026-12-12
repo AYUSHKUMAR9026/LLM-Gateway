@@ -7,6 +7,8 @@ from uuid import UUID
 
 from app.core.config import Settings
 from app.db.session import SessionFactory
+from app.quality.evaluator import Evaluator
+from app.quality.monitor import QualityMonitor
 from app.repositories.keys import KeyRepository
 from app.repositories.usage import UsageRepository
 
@@ -27,8 +29,10 @@ class UsageLogger:
         self.dropped_touches = 0
         self._last_touch: dict[UUID, float] = {}
         self._task: asyncio.Task[None] | None = None
+        self.quality = QualityMonitor(Evaluator(), self.submit)
 
     def start(self) -> None:
+        self.quality.start()
         self._task = asyncio.create_task(self._run(), name="usage-writer")
 
     def submit(self, record: dict[str, Any]) -> None:
@@ -95,10 +99,12 @@ class UsageLogger:
                     self.queue.task_done()
 
     async def flush(self) -> None:
+        await self.quality.queue.join()
         await self.queue.join()
 
     async def close(self) -> None:
         try:
+            await self.quality.close()
             await asyncio.wait_for(self.flush(), self.settings.usage_shutdown_timeout)
         except TimeoutError:
             logging.getLogger("gateway").warning("usage_shutdown_timeout")

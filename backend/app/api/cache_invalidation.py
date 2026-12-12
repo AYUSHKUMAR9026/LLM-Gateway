@@ -12,6 +12,8 @@ from sqlalchemy import delete, func, select, text
 from app.core.auth import AuthContext, authenticate, authenticate_admin
 from app.core.errors import GatewayError
 from app.db.models import CacheEntry, CacheGeneration, CacheInvalidation, Tenant
+from app.quality.cascade import quality_profile
+from app.quality.settings import QualitySettings
 from app.schemas.cache_invalidation import AdminInvalidation, CachePurge, Invalidation
 from app.services.cache import CacheService
 from app.services.cache_generations import ZERO_GENERATIONS
@@ -130,6 +132,18 @@ async def invalidate(
                 if payload.model == "auto"
                 else "",
                 tier_hint=request.headers.get("X-Gateway-Route-Tier", ""),
+                quality_profile=quality_profile(
+                    payload,
+                    AuthContext(
+                        tenant.id,
+                        tenant.slug,
+                        tenant.id,
+                        None,
+                        **{name: getattr(tenant, name) for name in QualitySettings.model_fields},
+                    ),
+                    request.headers.get("X-Gateway-Cascade-Control", ""),
+                    request.app.state.gateway.cascades.evaluator.version,
+                ),
             )
         except ValueError:
             raise GatewayError(400, "Cannot compute request key.", "invalid_request") from None

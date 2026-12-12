@@ -84,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await limits.start()
             app.state.limits = limits
             app.state.gateway.limits = limits
+            writer.quality.judge = app.state.gateway.monitor_judge
             try:
                 yield
             finally:

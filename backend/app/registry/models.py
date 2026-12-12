@@ -16,6 +16,10 @@ class MockScript(BaseModel):
     healthy_requests: int | None = Field(default=None, ge=0)
     unavailable_seconds: float = Field(default=0, ge=0)
     retry_after: float | None = Field(default=None, ge=0)
+    outputs: list[str] | None = Field(default=None, min_length=1, max_length=1000)
+    finish_reason: Literal["stop", "length", "tool_calls", "content_filter", "function_call"] = (
+        "stop"
+    )
 
 
 class Deployment(BaseModel):

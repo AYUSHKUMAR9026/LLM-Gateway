@@ -102,6 +102,7 @@ class LimitService:
         for name, source in (
             ("rate", limit_scripts.RATE),
             ("combined", limit_scripts.COMBINED),
+            ("top_up", limit_scripts.TOP_UP),
             ("budget", limit_scripts.BUDGET),
             ("initialize", limit_scripts.INITIALIZE),
             ("acquire", limit_scripts.ACQUIRE),
@@ -386,6 +387,42 @@ class LimitService:
         if budget and budget[3] != "ok" and self.settings.budget_header_enabled:
             admission.headers["X-Gateway-Budget-State"] = budget[3]
         return admission
+
+    async def top_up(self, admission: Admission, body: ChatRequest, model_name: str) -> str:
+        """One atomic call per extra generation; never reconstruct a lost reservation."""
+        tokens, amount = self.estimate(body, admission.context, model_name)
+        if not any(admission.limits) and admission.context.monthly_budget is None:
+            admission.tokens += tokens
+            admission.estimated_cost += amount
+            return "ok"
+        if not admission.rate_reserved and not admission.budget_reserved:
+            # Fail-open initial admission cannot safely enable extra paid work.
+            return "accounting_unavailable"
+        args = [
+            "top_up",
+            int(admission.rate_reserved),
+            int(admission.budget_reserved),
+            *self.rate_args(admission, "reserve", tokens),
+            *self.budget_args(admission, "reserve", amount),
+        ]
+        try:
+            result = cast(
+                list[Any] | None,
+                await self.redis.script(
+                    "top_up",
+                    self.rate_keys(admission)
+                    + self.budget_keys(admission.context.tenant_id, admission.period),
+                    args,
+                ),
+            )
+        except GatewayError:
+            result = None
+        outcome = str(result[0]) if result else "accounting_unavailable"
+        if outcome == "ok":
+            admission.tokens += tokens
+            admission.estimated_cost += amount
+        self.counters["top_up:" + outcome] += 1
+        return outcome
 
     async def finish(self, admission: Admission, tokens: int, cost: Decimal) -> None:
         # Redis errors after delivery never escape; retries are bounded and observable.

@@ -363,7 +363,7 @@ def test_multiturn_exact_only_and_stats(client: TestClient, auth: dict[str, str]
     headers = {"Authorization": "Bearer " + app.state.settings.admin_token.get_secret_value()}
     stats = client.get("/admin/cache/stats", headers=headers, params={"tenant_id": tenant}).json()
     assert stats["data"][0]["exact_hits"] == 1, stats
-    assert stats["entry_count"] == 1
+    assert stats["entry_count"] == 1, stats
     assert client.get("/admin/usage", headers=headers).json()["data"][0]["cache_hit_rate"] == "0.5"
     assert client.get("/admin/cache/stats", headers=auth).status_code == 401
     assert (

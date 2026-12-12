@@ -6,7 +6,7 @@ from sqlalchemy import Float, Table, case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import RequestAttempt, RequestLog
+from app.db.models import JudgeCall, RequestAttempt, RequestCascadeStep, RequestLog
 
 GroupBy = Literal["day", "model", "provider", "tenant", "deployment"]
 
@@ -20,7 +20,14 @@ class UsageRepository:
             return
         # First occurrence wins, including duplicates within this batch.
         unique = {record["id"]: record for record in reversed(records)}
-        rows = [{k: v for k, v in row.items() if k != "attempt_rows"} for row in unique.values()]
+        rows = [
+            {
+                k: v
+                for k, v in row.items()
+                if k not in ("attempt_rows", "cascade_rows", "judge_rows")
+            }
+            for row in unique.values()
+        ]
         inserted = set(
             await self.session.scalars(
                 insert(cast(Table, RequestLog.__table__))
@@ -37,6 +44,15 @@ class UsageRepository:
         ]
         if attempts:
             await self.session.execute(insert(cast(Table, RequestAttempt.__table__)), attempts)
+        for name, model in (("cascade_rows", RequestCascadeStep), ("judge_rows", JudgeCall)):
+            children = [
+                {**{k: v for k, v in row.items() if not k.startswith("_")}, "request_log_id": key}
+                for key, record in unique.items()
+                if key in inserted
+                for row in record.get(name, [])
+            ]
+            if children:
+                await self.session.execute(insert(cast(Table, model.__table__)), children)
 
     async def attempts(self, request_id: UUID) -> list[RequestAttempt]:
         return list(

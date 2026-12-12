@@ -4,6 +4,7 @@ import time
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from itertools import chain
+from typing import Any
 from uuid import uuid4
 
 import anyio
@@ -14,6 +15,9 @@ from app.core.errors import GatewayError
 from app.providers.base import LLMProvider
 from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
+from app.quality.cascade import CascadeEngine, quality_profile, skip_reason
+from app.quality.evaluator import EvaluationInput, QualityVerdict
+from app.quality.judge import JudgeService
 from app.registry.models import ModelEntry, ModelRegistry
 from app.routing.features import CONFIG as ROUTING_CONFIG
 from app.routing.router import Router
@@ -21,6 +25,7 @@ from app.schemas.chat import (
     ChatRequest,
     ChunkChoice,
     Delta,
+    Message,
     NormalizedChunk,
     NormalizedResponse,
     Usage,
@@ -52,6 +57,8 @@ class Gateway:
     ) -> None:
         self.models = models
         self.router = Router(models)
+        self.cascades = CascadeEngine()
+        self.judge = JudgeService()
         self.providers = providers
         self.limits: LimitService | None = None
         self.cache: CacheService | None = None
@@ -80,6 +87,30 @@ class Gateway:
     async def _candidates(self, chat: ChatRequest, model: ModelEntry) -> list[ModelEntry]:
         result = self.selector.select(chat, model)
         return await result if inspect.isawaitable(result) else result
+
+    async def monitor_judge(
+        self,
+        record: dict[str, Any],
+        request: EvaluationInput,
+        text: str,
+        verdict: QualityVerdict,
+        context: AuthContext,
+    ) -> None:
+        if not self.judge.selected(context, verdict):
+            return
+        chat = ChatRequest(
+            model=record["requested_model"],
+            messages=[Message(role="user", content=m) for m in request.messages],
+            max_tokens=request.max_tokens,
+            response_format=request.response_format,
+        )
+        judged, row = await self.judge.evaluate(
+            self, context, chat, text, time.perf_counter() + context.judge_timeout
+        )
+        record["judge_rows"].append(row)
+        record["judge_used"] = True
+        record["judge_score"] = judged.score if judged else None
+        record["cost"] += row["cost"]
 
     def _model(self, name: str) -> ModelEntry:
         # Disabled primaries remain addressable for their configured fallback chain.
@@ -110,6 +141,19 @@ class Gateway:
                 accounting.route_policy_hint if accounting else "",
                 accounting.route_tier_hint if accounting else "",
             )
+            if (
+                context.cascade_adaptive_bypass
+                and context.cascade_mode == "on"
+                and not skip_reason(chat, context, accounting.cascade_control if accounting else "")
+                and decision.fallback_tiers
+                and self.cascades.adaptive.active(str(context.tenant_id), decision)
+            ):
+                bypass = self.router.decide(
+                    chat, context, decision.policy, decision.fallback_tiers[0]
+                )
+                decision = bypass.model_copy(
+                    update={"reason_codes": [*bypass.reason_codes, "cascade_adaptive_bypass"]}
+                )
             name = decision.routed_model
             if accounting is not None:
                 accounting.route = decision
@@ -210,6 +254,9 @@ class Gateway:
             generation_snapshot=generation_snapshot,
             routing_policy=accounting.route.policy if accounting.route else "",
             tier_hint=accounting.route_tier_hint if chat.model == "auto" else "",
+            quality_profile=quality_profile(
+                chat, context, accounting.cascade_control, self.cascades.evaluator.version
+            ),
         )
         accounting.cache = result
         if not result.policy.lookup:
@@ -234,6 +281,43 @@ class Gateway:
             }
         )
         accounting.response(response)
+        if result.entry.quality_metadata:
+            metadata = result.entry.quality_metadata
+            accounting.cached_quality_verdict = metadata.get("first_verdict")
+            accounting.cascade_outcome = "escalated" if metadata.get("escalated") else "accepted"
+            if accounting.route is not None:
+                accounting.route = accounting.route.model_copy(
+                    update={
+                        "routed_tier": metadata["producing_tier"],
+                        "routed_model": metadata["producing_model"],
+                    }
+                )
+        return response
+
+    async def execute_step(
+        self,
+        chat: ChatRequest,
+        model: ModelEntry,
+        context: AuthContext | None,
+        report: ExecutionReport,
+        failure: str | None = None,
+    ) -> NormalizedResponse:
+        async with aclosing(
+            self.executor.execute(
+                chat.model_copy(update={"stream": False}),
+                await self._candidates(chat, model),
+                report,
+                context=context,
+                mock_failure=failure,
+            )
+        ) as results:
+            provider_started()
+            response = await anext(results)
+            assert isinstance(response, NormalizedResponse)
+            try:
+                await anext(results)
+            except StopAsyncIteration:
+                pass
         return response
 
     async def complete(
@@ -259,23 +343,16 @@ class Gateway:
             report.primary_model = model.name
             if accounting is not None:
                 accounting.execution = report
-            async with aclosing(
-                self.executor.execute(
-                    chat.model_copy(update={"stream": False}),
-                    await self._candidates(chat, model),
-                    report,
-                    context=context,
-                    mock_failure=failure,
+            deadline = time.perf_counter() + (
+                report.budget_seconds
+                if report.budget_seconds is not None
+                else self.executor.settings.request_deadline_seconds
+            )
+            response = await self.execute_step(chat, model, context, report, failure)
+            if accounting is not None and context is not None:
+                response = await self.cascades.run(
+                    self, chat, response, context, accounting, report, deadline
                 )
-            ) as results:
-                provider_started()
-                response = await anext(results)
-                assert isinstance(response, NormalizedResponse)
-                # Exhaust the generator to finalize timing before accounting.
-                try:
-                    await anext(results)
-                except StopAsyncIteration:
-                    pass
             if accounting is not None:
                 accounting.model = report.final_target
                 accounting.response(response)
@@ -310,6 +387,8 @@ class Gateway:
     ) -> AsyncGenerator[NormalizedChunk, None]:
         error: BaseException | None = None
         try:
+            if accounting is not None and context is not None:
+                accounting.cascade_outcome = skip_reason(chat, context, accounting.cascade_control)
             model, failure = self.resolve(chat, mock_failure, context, accounting)
             generation_snapshot = self._generation_snapshot(chat, model, context, accounting)
             await self._admit(chat, model, context, accounting, report)
