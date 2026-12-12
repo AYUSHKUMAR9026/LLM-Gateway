@@ -13,6 +13,7 @@ import pytest
 from conftest import TEST_KEY
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from test_cache_http import enable, flush
 from test_quality_cascade import body, configure, quality_io, rows
 from test_routing import chat, context, registry
 from test_routing_http import tenant_id
@@ -466,3 +467,27 @@ def test_judge_agreement_uses_judged_step(client: TestClient, auth: dict[str, st
     successful = next(row for row in statistics["judge_usage"] if row["status"] == "ok")
     assert float(successful["agreement"]) == 1
     assert successful["agreement_samples"] == 1
+
+
+@pytest.mark.parametrize("maximum", [0, 1])
+def test_judge_rejected_final_answer_never_cached(
+    client: TestClient, auth: dict[str, str], maximum: int
+) -> None:
+    providers = configure(
+        client,
+        [["5"], ["5"], [REJECT]],
+        judge_mode="sampled",
+        judge_sample_rate=1,
+        judge_model="quality-powerful",
+        judge_max_per_minute=10,
+        cascade_max_escalations=maximum,
+    )
+    enable(client, "exact")
+    app_of(client).state.cache.settings.cache_lookup_timeout_ms = 2000
+    for _ in range(2):
+        result = client.post("/v1/chat/completions", headers=auth, json=body())
+        assert result.status_code == 200, result.text
+        assert result.headers["X-Gateway-Cache"] != "hit-exact"
+        flush(client)
+    assert providers[0].requests == 2
+    assert providers[2].requests == 2 * (maximum + 1)

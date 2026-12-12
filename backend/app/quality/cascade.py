@@ -17,6 +17,8 @@ from app.services.executor import ExecutionReport
 if TYPE_CHECKING:
     from app.services.gateway import Gateway
 
+CASCADE_VERSION = "cascade-v1"
+
 
 def skip_reason(chat: ChatRequest, context: AuthContext, control: str) -> str:
     if chat.stream:
@@ -41,6 +43,7 @@ def quality_profile(chat: ChatRequest, context: AuthContext, control: str, versi
         return "unevaluated"
     return digest(
         {
+            "cascade_version": CASCADE_VERSION,
             "cascade_mode": context.cascade_mode,
             "evaluator_version": version,
             "on_uncertain": context.on_uncertain,
@@ -228,8 +231,10 @@ class CascadeEngine:
             # Keep CPU evaluation and admission within the original absolute deadline.
             report.budget_seconds = max(0, deadline - time.perf_counter())
         if accounting.cache is not None:
-            if verdict.verdict != "accept" or any(
-                c.reason == "internal_error_fail_open" for c in verdict.checks
+            if (
+                verdict.verdict != "accept"
+                or reject
+                or any(c.reason == "internal_error_fail_open" for c in verdict.checks)
             ):
                 accounting.cache.policy = replace(accounting.cache.policy, store=False)
             accounting.cache.quality_metadata = {
