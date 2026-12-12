@@ -21,6 +21,7 @@ from scripts.benchmark_phase7b import paired
 from scripts.benchmark_routing import percentiles
 
 ROOT = Path(__file__).resolve().parents[1]
+HARNESS_SHA256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 def intervals(values: list[float]) -> dict[str, list[float]]:
@@ -169,7 +170,7 @@ async def run(args: argparse.Namespace) -> None:
         "platform": platform.platform(),
         "baseline_revision": "7ddb423",
         "current_revision": args.revision,
-        "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "harness_sha256": HARNESS_SHA256,
         "trials": [],
         "notes": [
             "Mock providers only. Default request/Redis timeouts. Five alternating pairs, "
@@ -206,7 +207,7 @@ async def run(args: argparse.Namespace) -> None:
                     "output_price_per_1m": 1 if i == 0 else 4,
                 }
                 if rate is not None:
-                    outputs = ["6" if i == 0 and n % 10 < rate else "5" for n in range(220)]
+                    outputs = ["6" if i == 0 and n % 10 < rate else "5" for n in range(1000)]
                     model["deployments"] = [
                         {
                             "id": "bench-" + tier,
@@ -309,8 +310,46 @@ async def run(args: argparse.Namespace) -> None:
             async def trial(source: Path, escalation: bool = False) -> dict[str, Any]:
                 async with workers.servers(source, settings_path) as clients:
                     client = clients[0]
-                    await load(client, escalation, 20)
-                    await client.post("/_benchmark/drain")
+                    before = (await client.post("/_benchmark/drain")).json()
+                    for attempt in range(20):
+                        warm = await load(client, escalation, 20)
+                        ready = (await client.post("/_benchmark/drain")).json()
+                        warm_ids = {s["id"] for s in warm["samples"]}
+                        requests = {
+                            r["request_id"]: r
+                            for r in ready["metrics"]["recent_requests"]
+                            if r["request_id"] in warm_ids
+                        }
+                        healthy = (
+                            len(requests) == 20
+                            and all(
+                                s["status"] == 200
+                                and requests[s["id"]]["command_count"]
+                                == (3 if s["cascade"] == "escalated" else 2)
+                                and s["cascade"]
+                                not in ("escalation_blocked", "escalation_skipped_deadline")
+                                for s in warm["samples"]
+                            )
+                            and ready["ledger"].get("errors", 0)
+                            == before["ledger"].get("errors", 0)
+                        )
+                        report.setdefault("warmups", []).append(
+                            {
+                                "source": str(source),
+                                "attempt": attempt,
+                                "escalation": escalation,
+                                "healthy": healthy,
+                                "ledger": ready["ledger"],
+                                "samples": warm["samples"],
+                            }
+                        )
+                        before = ready
+                        if healthy:
+                            break
+                        await asyncio.sleep(1)
+                    else:
+                        save()
+                        raise RuntimeError("Accounting did not warm up at default timeouts")
                     measured = await load(client, escalation)
                     diagnostics = (await client.post("/_benchmark/drain")).json()
                     if source == ROOT:
@@ -347,12 +386,15 @@ async def run(args: argparse.Namespace) -> None:
                     attributed_requests=len(rows),
                     valid=len(rows) == 200
                     and len(logged) == 200
-                    and not diagnostics["ledger"].get("errors", 0)
+                    and diagnostics["ledger"].get("errors", 0) == before["ledger"].get("errors", 0)
                     and all(s["status"] == 200 for s in measured["samples"]),
                     quality_observations={
                         source: sum(r.quality_source == source for r in logged)
                         for source in ("cascade", "monitor")
                     },
+                    warmup_attempts=attempt + 1,
+                    measured_redis_errors=diagnostics["ledger"].get("errors", 0)
+                    - before["ledger"].get("errors", 0),
                     diagnostics=diagnostics,
                 )
                 return measured
