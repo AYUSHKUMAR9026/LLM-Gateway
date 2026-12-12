@@ -60,8 +60,12 @@ jobs:
               "freshness_dataset", "freshness_finalize",
               "build_routing_corpus", "collect_routing_data", "routing_dataset",
               "routing_metrics", "evaluate_routing", "verifiers",
+              "evaluate_cascade", "evaluate_judge",
           ))
-          cache_files += ("app/api/routing_admin.py",)
+          cache_files += ("app/api/routing_admin.py", "app/api/quality_admin.py")
+          service_files += tuple(f"app/quality/{name}.py" for name in (
+              "settings", "arithmetic", "evaluator", "cascade", "monitor", "judge", "adaptive",
+          ))
           service_files += tuple(f"app/routing/{name}.py" for name in ("features", "router", "ml"))
           for filename in service_files + cache_files + evaluation_files:
               summary = data["files"][filename]["summary"]

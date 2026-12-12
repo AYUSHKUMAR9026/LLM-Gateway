@@ -5,6 +5,7 @@ import json
 import random
 import time
 from collections import Counter
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
@@ -12,6 +13,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.auth import AuthContext
+from app.providers.errors import ProviderTimeout, RequestDeadlineExceeded
 from app.quality.evaluator import QualityVerdict
 from app.schemas.chat import ChatRequest, Message
 from app.services.auth import model_allowed
@@ -58,6 +60,10 @@ class JudgeService:
         chat: ChatRequest,
         answer: str,
         deadline: float,
+        *,
+        created_at: datetime | None = None,
+        ledger: list[dict[str, Any]] | None = None,
+        deterministic_verdict: str | None = None,
     ) -> tuple[JudgeOutput | None, dict[str, Any]]:
         started = time.perf_counter()
         row: dict[str, Any] = {
@@ -67,10 +73,13 @@ class JudgeService:
             "cost": Decimal(0),
             "latency_ms": 0.0,
             "verdict": None,
+            "deterministic_verdict": deterministic_verdict,
             "score": None,
             "status": "failed_open",
         }
         admission = None
+        if ledger is not None:
+            ledger.append(row)
         limits = gateway.limits
         try:
             model = next(
@@ -90,14 +99,11 @@ class JudgeService:
                 base = limits.base(context.tenant_id) + ":judge"
                 rpm = context.judge_max_per_minute
                 allowed = await limits.redis.script(
-                    "rate",
-                    [
-                        base + suffix
-                        for suffix in (":rpm", ":tpm", ":trpm", ":ttpm", ":reservation")
-                    ],
-                    ["", "reserve", 0, 120, rpm, 0, 0, 0, rpm, 0, 0, 0],
+                    "judge_rate",
+                    [base],
+                    [rpm, str(row["id"])],
                 )
-                if not isinstance(allowed, list) or not allowed[0]:
+                if allowed != 1:
                     row["status"] = "rate_limited"
                     return None, row
                 envelope = json.dumps(
@@ -120,7 +126,9 @@ class JudgeService:
                     max_tokens=128,
                     response_format={"type": "json_object"} if model.supports_json_mode else None,
                 )
-                admission = await limits.admit(context, request, model.name, row["id"])
+                admission = await limits.admit(
+                    context, request, model.name, row["id"], created_at=created_at
+                )
                 report = ExecutionReport(
                     budget_seconds=min(
                         context.judge_timeout, max(0, deadline - time.perf_counter())
@@ -139,13 +147,25 @@ class JudgeService:
                 parsed = JudgeOutput.model_validate_json(response.choices[0].message.content or "")
                 row.update(verdict=parsed.verdict, score=parsed.score, status="ok")
                 return parsed, row
-        except TimeoutError:
+        except (TimeoutError, ProviderTimeout, RequestDeadlineExceeded):
             row["status"] = "timeout_fail_open"
             return None, row
+        except asyncio.CancelledError:
+            row["status"] = "cancelled"
+            raise
         except Exception:
             return None, row
         finally:
-            if admission is not None and limits is not None:
-                await asyncio.shield(limits.finish(admission, row["tokens"], row["cost"]))
-            row["latency_ms"] = (time.perf_counter() - started) * 1000
-            self.counters[row["status"]] += 1
+            try:
+                if admission is not None and limits is not None:
+                    settlement = asyncio.create_task(
+                        limits.finish(admission, row["tokens"], row["cost"])
+                    )
+                    try:
+                        await asyncio.shield(settlement)
+                    except asyncio.CancelledError:
+                        await settlement
+                        raise
+            finally:
+                row["latency_ms"] = (time.perf_counter() - started) * 1000
+                self.counters[row["status"]] += 1

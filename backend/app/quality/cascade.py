@@ -96,8 +96,8 @@ class CascadeEngine:
                 "model": target.name,
                 "deployment": target.deployment_id,
                 "tokens": response.usage.total_tokens,
-                "_prompt_tokens": response.usage.prompt_tokens,
-                "_completion_tokens": response.usage.completion_tokens,
+                "prompt_tokens": response.usage.prompt_tokens,
+                "completion_tokens": response.usage.completion_tokens,
                 "cost": calculate_cost(
                     response.usage.prompt_tokens,
                     response.usage.completion_tokens,
@@ -117,13 +117,28 @@ class CascadeEngine:
             )
             if gateway.judge.selected(context, verdict):
                 judged, row = await gateway.judge.evaluate(
-                    gateway, context, chat, response.choices[0].message.content or "", deadline
+                    gateway,
+                    context,
+                    chat,
+                    response.choices[0].message.content or "",
+                    deadline,
+                    created_at=accounting.created_at,
+                    ledger=accounting.judge_rows,
+                    deterministic_verdict=verdict.verdict,
                 )
-                accounting.judge_rows.append(row)
                 # Failed/malformed/timed-out judging accepts the answer already produced.
                 reject = judged is not None and judged.verdict == "reject"
             if context.cascade_adaptive_bypass and len(accounting.cascade_steps) == 1:
                 self.adaptive.observe(str(context.tenant_id), route, reject)
+            if not route.fallback_tiers:
+                step["decision"], step["reason"] = "skipped", "no_higher_tier"
+                accounting.cascade_outcome = "none"
+                break
+            if not reject:
+                if context.cascade_mode == "shadow":
+                    step["decision"], step["reason"] = "skipped", "would_accept"
+                    accounting.cascade_outcome = "none"
+                break
             # Failure fallbacks may already have served a stronger tier.
             candidates = [
                 m
@@ -148,16 +163,23 @@ class CascadeEngine:
                 > ("small", "medium", "powerful").index(target.tier)
             ]
             if context.cascade_mode == "shadow":
+                accounting.cascade_outcome = "none"
                 step["decision"] = "skipped"
-                step["reason"] = "would_escalate" if reject and higher else "would_accept"
-                break
-            if not reject:
+                step["reason"] = (
+                    "would_escalate"
+                    if higher and context.cascade_max_escalations
+                    else "max_escalations"
+                    if higher
+                    else "no_higher_tier"
+                )
                 break
             if len(accounting.cascade_steps) > context.cascade_max_escalations or not higher:
                 step["decision"], step["reason"] = (
                     "final",
                     "max_escalations" if higher else "no_higher_tier",
                 )
+                if len(accounting.cascade_steps) == 1:
+                    accounting.cascade_outcome = "none"
                 break
             next_model = higher[0]
             estimates = [
@@ -175,6 +197,10 @@ class CascadeEngine:
                 if outcome != "ok":
                     step["decision"], step["reason"] = "blocked", "escalation_blocked:" + outcome
                     accounting.cascade_outcome = "escalation_blocked"
+                    break
+                if (deadline - time.perf_counter()) * 1000 < estimated_ms:
+                    step["decision"], step["reason"] = "skipped", "escalation_skipped_deadline"
+                    accounting.cascade_outcome = "escalation_skipped_deadline"
                     break
             step["decision"] = "escalate"
             next_report = ExecutionReport(
@@ -210,6 +236,7 @@ class CascadeEngine:
                 "producing_tier": target.tier,
                 "producing_model": target.name,
                 "escalated": len(accounting.cascade_steps) > 1,
+                "steps": len(accounting.cascade_steps),
                 "evaluator_version": verdict.evaluator_version,
                 "verdict": verdict.verdict,
                 "first_verdict": accounting.quality.verdict,
@@ -217,7 +244,7 @@ class CascadeEngine:
                 "failed_checks": verdict.failed_checks,
             }
         if accounting.route is not None:
-            accounting.route = accounting.route.model_copy(
+            accounting.served_route = accounting.route.model_copy(
                 update={"routed_tier": target.tier, "routed_model": target.name}
             )
         return response

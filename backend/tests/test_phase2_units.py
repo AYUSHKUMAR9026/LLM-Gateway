@@ -74,6 +74,8 @@ def test_estimate() -> None:
         "cache_entries",
         "cache_generations",
         "cache_invalidations",
+        "request_cascade_steps",
+        "judge_calls",
     }
 
 

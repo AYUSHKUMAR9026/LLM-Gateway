@@ -188,9 +188,11 @@ def test_stream_exceeding_cache_limit_is_still_delivered(
     assert client.portal.call(reason) == {"response_too_large"}
 
 
-def test_hit_settlement_and_rpm(client: TestClient, auth: dict[str, str]) -> None:
+@pytest.mark.usefixtures("cache_hit_io_budget")
+def test_hit_settlement_and_rpm(phase5_client: TestClient, auth: dict[str, str]) -> None:
     from decimal import Decimal
 
+    client = phase5_client
     tenant = enable(client)
     app = cast(Starlette, client.app)
     admin = {"Authorization": "Bearer " + app.state.settings.admin_token.get_secret_value()}
@@ -341,6 +343,7 @@ def test_tenant_isolation_every_path(client: TestClient, auth: dict[str, str]) -
     assert response.headers["X-Gateway-Cache"] == "miss"
 
 
+@pytest.mark.usefixtures("cache_hit_io_budget")
 def test_multiturn_exact_only_and_stats(client: TestClient, auth: dict[str, str]) -> None:
     tenant = enable(client)
     body = {

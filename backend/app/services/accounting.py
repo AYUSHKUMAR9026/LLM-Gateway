@@ -70,6 +70,7 @@ class RequestAccounting:
         self.cache_finish: FinishReason | None = None
         self.cache_unsafe = False
         self.route: RouteDecision | None = None
+        self.served_route: RouteDecision | None = None
         self.route_policy_hint = ""
         self.route_tier_hint = ""
         self.cascade_control = ""
@@ -77,6 +78,8 @@ class RequestAccounting:
         self.cascade_steps: list[dict[str, Any]] = []
         self.quality: QualityVerdict | None = None
         self.cached_quality_verdict: str | None = None
+        self.cached_cascade_steps: int | None = None
+        self.cached_quality: dict[str, Any] | None = None
         self.judge_rows: list[dict[str, Any]] = []
         self.monitor_text: list[str] = []
         self.monitor_characters = 0
@@ -84,12 +87,22 @@ class RequestAccounting:
 
     def quality_headers(self) -> dict[str, str]:
         return {
-            "X-Gateway-Cascade": self.cascade_outcome,
-            "X-Gateway-Cascade-Steps": str(len(self.cascade_steps) or 1),
+            "X-Gateway-Cascade": "none"
+            if self.cascade_outcome in ("explicit_model", "multiple_choices")
+            else self.cascade_outcome,
+            "X-Gateway-Cascade-Steps": str(
+                self.cached_cascade_steps
+                if self.cached_cascade_steps is not None
+                else len(self.cascade_steps) or 1
+            ),
             "X-Gateway-Quality-Verdict": self.quality.verdict
             if self.quality
             else self.cached_quality_verdict or "not_evaluated",
         }
+
+    def route_headers(self) -> dict[str, str]:
+        route = self.served_route or self.route
+        return route.headers() if route is not None else {}
 
     def delivered(self, delivered: bool) -> None:
         if self.cache is None or self.cache_service is None:
@@ -175,7 +188,8 @@ class RequestAccounting:
                 content = choice.delta.content or ""
                 if self.monitor_characters < 20001:
                     part = content[: 20001 - self.monitor_characters]
-                    self.monitor_text.append(part)
+                    if part:
+                        self.monitor_text.append(part)
                     self.monitor_characters += len(part)
                 if choice.finish_reason:
                     self.monitor_finish = choice.finish_reason
@@ -330,14 +344,28 @@ class RequestAccounting:
             record["cost"] = total
             record["cost_cascade_overhead"] = total - cost_final
             record["total_tokens"] = sum(s["tokens"] for s in self.cascade_steps)
-            record["prompt_tokens"] = sum(s["_prompt_tokens"] for s in self.cascade_steps)
-            record["completion_tokens"] = sum(s["_completion_tokens"] for s in self.cascade_steps)
+            record["prompt_tokens"] = sum(s["prompt_tokens"] for s in self.cascade_steps)
+            record["completion_tokens"] = sum(s["completion_tokens"] for s in self.cascade_steps)
         if self.quality is not None:
             record.update(verdict_fields(self.quality, "cascade"))
+        elif self.cached_quality:
+            record.update(
+                {
+                    "quality_verdict": self.cached_quality["verdict"],
+                    "quality_score": self.cached_quality["score"],
+                    "quality_failed_checks": self.cached_quality["failed_checks"],
+                    "quality_source": "cascade",
+                }
+            )
         if self.judge_rows:
             record["cost"] += sum((j["cost"] for j in self.judge_rows), Decimal(0))
             record["judge_score"] = self.judge_rows[-1]["score"]
-        if self.quality is None and not hit and error is None and self.monitor_text:
+        if (
+            self.quality is None
+            and not hit
+            and error is None
+            and (self.monitor_text or self.request.stream)
+        ):
             self.writer.quality.submit(
                 record,
                 EvaluationInput(

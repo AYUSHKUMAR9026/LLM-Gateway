@@ -1,5 +1,15 @@
 """Atomic scripts. Injected time is supplied only by tests; production uses Redis TIME."""
 
+JUDGE_RATE = """
+local clock=redis.call('TIME')
+local now=tonumber(ARGV[3]) or tonumber(clock[1])+tonumber(clock[2])/1000000
+redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',now-60)
+if redis.call('ZCARD',KEYS[1]) >= tonumber(ARGV[1]) then return 0 end
+redis.call('ZADD',KEYS[1],now,ARGV[2])
+redis.call('EXPIRE',KEYS[1],61)
+return 1
+"""
+
 RATE = """
 local clock = redis.call('TIME')
 local now = tonumber(ARGV[1]) or (tonumber(clock[1]) + tonumber(clock[2])/1000000)

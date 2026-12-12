@@ -7,7 +7,7 @@ from sqlalchemy import Table, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import BudgetEvent, RequestLog, Tenant
+from app.db.models import BudgetEvent, JudgeCall, RequestLog, Tenant
 
 
 class BudgetRepository:
@@ -16,7 +16,12 @@ class BudgetRepository:
 
     async def has_request(self, request_id: UUID) -> bool:
         return (
-            await self.session.scalar(select(RequestLog.id).where(RequestLog.id == request_id))
+            await self.session.scalar(
+                select(RequestLog.id)
+                .where(RequestLog.id == request_id)
+                .union_all(select(JudgeCall.id).where(JudgeCall.id == request_id))
+                .limit(1)
+            )
             is not None
         )
 

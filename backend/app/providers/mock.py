@@ -69,13 +69,14 @@ class MockProvider(LLMProvider):
         self.requests = 0
         self.incident_started: float | None = None
 
-    async def scripted(self) -> None:
+    async def scripted(self) -> int:
         script = self.script
         if script is None:
-            return
+            return 0
         self.requests += 1
+        sequence = self.requests
         await self.sleep((script.latency_ms + self.rng.uniform(0, script.random_latency_ms)) / 1000)
-        if script.healthy_requests is not None and self.requests > script.healthy_requests:
+        if script.healthy_requests is not None and sequence > script.healthy_requests:
             if self.incident_started is None:
                 self.incident_started = self.clock()
             if self.clock() - self.incident_started < script.unavailable_seconds:
@@ -84,6 +85,7 @@ class MockProvider(LLMProvider):
             raise ProviderRateLimited(429, script.retry_after)
         if self.rng.random() < script.failure_probability:
             raise ProviderUnavailable()
+        return sequence
 
     def check_failure(self, request: ProviderRequest, *, streaming: bool) -> None:
         suffix = request.upstream_model.partition(":")[2]
@@ -104,11 +106,12 @@ class MockProvider(LLMProvider):
         if failure:
             raise FAILURES.get(failure, ProviderBadRequest)()
 
-    def response(self, request: ProviderRequest) -> NormalizedResponse:
+    def response(self, request: ProviderRequest, sequence: int | None = None) -> NormalizedResponse:
         last_user = next((m.text for m in reversed(request.chat.messages) if m.role == "user"), "")
         text = "Mock response: " + last_user
         if self.script and self.script.outputs:
-            text = self.script.outputs[min(max(0, self.requests - 1), len(self.script.outputs) - 1)]
+            index = self.requests if sequence is None else sequence
+            text = self.script.outputs[min(max(0, index - 1), len(self.script.outputs) - 1)]
         stops = request.chat.stop or []
         if isinstance(stops, str):
             stops = [stops]
@@ -132,18 +135,18 @@ class MockProvider(LLMProvider):
 
     async def complete(self, request: ProviderRequest) -> NormalizedResponse:
         await self.sleep(self.delay)
-        await self.scripted()
+        sequence = await self.scripted()
         self.check_failure(request, streaming=False)
-        return self.response(request)
+        return self.response(request, sequence)
 
     async def stream(self, request: ProviderRequest) -> AsyncGenerator[NormalizedChunk, None]:
         failure = request.mock_failure or request.upstream_model.partition(":")[2]
         if failure.startswith("slow_first_"):
             await self.sleep(float(failure.removeprefix("slow_first_")) / 1000)
         await self.sleep(self.delay)
-        await self.scripted()
+        sequence = await self.scripted()
         self.check_failure(request, streaming=True)
-        response = self.response(request)
+        response = self.response(request, sequence)
         common: ChunkMetadata = {
             "id": response.id,
             "model": response.model,

@@ -1,7 +1,7 @@
 """Tenant quality controls, cascade steps and judge accounting; reversible."""
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from alembic import op
 
@@ -68,6 +68,8 @@ def upgrade() -> None:
         sa.Column("model", sa.Text(), nullable=False),
         sa.Column("deployment", sa.Text()),
         sa.Column("tokens", sa.BigInteger(), nullable=False),
+        sa.Column("prompt_tokens", sa.BigInteger(), nullable=False),
+        sa.Column("completion_tokens", sa.BigInteger(), nullable=False),
         sa.Column("cost", sa.Numeric(18, 8), nullable=False),
         sa.Column("latency_ms", sa.Float(), nullable=False),
         sa.Column("verdict", sa.Text(), nullable=False),
@@ -95,10 +97,11 @@ def upgrade() -> None:
         sa.Column("cost", sa.Numeric(18, 8), nullable=False),
         sa.Column("latency_ms", sa.Float(), nullable=False),
         sa.Column("verdict", sa.Text()),
+        sa.Column("deterministic_verdict", sa.Text()),
         sa.Column("score", sa.Integer()),
         sa.Column("status", sa.Text(), nullable=False),
     )
-    op.add_column("cache_entries", sa.Column("quality_metadata", sa.JSON(), nullable=True))
+    op.add_column("cache_entries", sa.Column("quality_metadata", JSONB(), nullable=True))
 
 
 def downgrade() -> None:

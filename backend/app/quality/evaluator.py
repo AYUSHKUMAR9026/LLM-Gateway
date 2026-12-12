@@ -71,10 +71,21 @@ def strip_fence(text: str) -> str:
 
 
 def parse_json(text: str) -> Any:
-    # Depth cap prevents recursion exhaustion. Braces inside strings may overcount
-    # and conservatively skip deep documents, never execute their content.
+    # Scan JSON string/escape state so braces inside quoted data do not count.
     depth = maximum = 0
+    quoted = escaped = False
     for char in text:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+            continue
+        if char == '"':
+            quoted = True
+            continue
         if char in "[{":
             depth += 1
             maximum = max(maximum, depth)
@@ -135,7 +146,8 @@ def constraints(prompt: str, text: str) -> tuple[bool, bool]:
     if options:
         results.append(text.strip().lower() in [v.strip() for v in options[1].split(",")])
     for match in re.finditer(
-        r'\b(must include|must avoid) (?:the )?(?:keyword|word) ["\']([^"\'\n]{1,80})["\']', lower
+        r'\b(must include|must avoid) (?:(?:the )?(?:keyword|word) )?["\']([^"\'\n]{1,80})["\']',
+        lower,
     ):
         found = bool(re.search(r"(?<!\w)" + re.escape(match[2]) + r"(?!\w)", text.lower()))
         results.append(found == (match[1] == "must include"))
@@ -149,6 +161,7 @@ class Evaluator:
         disabled: frozenset[str] = frozenset(),
         max_characters: int = 20000,
         refusal_escalates: bool = False,
+        measure_checks: bool = False,
     ) -> None:
         if disabled - set(CHECKS) or not 1 <= max_characters <= 20000:
             raise ValueError("invalid_evaluator_configuration")
@@ -156,6 +169,8 @@ class Evaluator:
         self.maximum = max_characters
         self.refusal_escalates = refusal_escalates
         self.failures = 0
+        self.measure_checks = measure_checks
+        self.last_timings_us: dict[str, float] = {}
 
     @property
     def version(self) -> str:
@@ -200,6 +215,9 @@ class Evaluator:
         response_text: str,
         finish_reason: str,
     ) -> tuple[CheckResult, ...]:
+        stage_started = time.perf_counter_ns() if self.measure_checks else 0
+        if self.measure_checks:
+            self.last_timings_us.clear()
         text = response_text[: self.maximum]
         # Bound before joining: arbitrarily many client messages do not expand work.
         parts, remaining = [], self.maximum
@@ -211,8 +229,16 @@ class Evaluator:
         prompt = "\n".join(reversed(parts))[: self.maximum]
         lower = prompt.lower()
         results: list[CheckResult] = []
+        if self.measure_checks:
+            self.last_timings_us["prepare"] = (time.perf_counter_ns() - stage_started) / 1000
+            stage_started = time.perf_counter_ns()
 
         def add(name: str, passed: bool | None, severity: Severity, reason: str) -> None:
+            nonlocal stage_started
+            if self.measure_checks:
+                now = time.perf_counter_ns()
+                self.last_timings_us[name] = (now - stage_started) / 1000
+                stage_started = now
             results.append(
                 CheckResult(
                     name,
@@ -234,14 +260,17 @@ class Evaluator:
             if finish_reason == "length"
             else "complete",
         )
-        tokens = re.findall(r"\w+|[^\w\s]", text.lower())
+        tokens = (
+            re.findall(r"\w+|[^\w\s]", text.lower()) if "degeneration" not in self.disabled else []
+        )
         ratios = []
-        if len(tokens) >= 24:
-            grams = [tuple(tokens[i : i + 3]) for i in range(len(tokens) - 2)]
+        if len(tokens) >= RULES["repeat_min_tokens"]:
+            size = RULES["repeat_gram_size"]
+            grams = [tuple(tokens[i : i + size]) for i in range(len(tokens) - size + 1)]
             ratios.append(1 - len(set(grams)) / len(grams))
             ratios.append(max(Counter(tokens).values()) / len(tokens))
         lines = [line.strip() for line in text.splitlines() if line.strip()]
-        if len(lines) >= 5:
+        if len(lines) >= RULES["repeat_min_lines"]:
             ratios.append(1 - len(set(lines)) / len(lines))
         repetition = max(ratios, default=0)
         add(
@@ -265,18 +294,57 @@ class Evaluator:
                 for c in value
                 if c.isalpha()
             )
-            if not counts or sum(counts.values()) < 12:
+            if not counts or sum(counts.values()) < RULES["script_min_letters"]:
                 return "unknown"
             key, count = counts.most_common(1)[0]
-            return key if count / sum(counts.values()) > 0.8 else "unknown"
+            return key if count / sum(counts.values()) > RULES["script_min_fraction"] else "unknown"
 
         source, target = script(prompt), script(text)
+
+        def detect_language(value: str) -> str:
+            words = set(re.findall(r"\b\w+\b", value.lower()))
+            scores = sorted(
+                (
+                    (len(words.intersection(lexicon)), name)
+                    for name, lexicon in RULES["languages"].items()
+                ),
+                reverse=True,
+            )
+            return (
+                scores[0][1]
+                if scores[0][0] >= RULES["language_min_markers"]
+                and scores[0][0] >= RULES["language_dominance_ratio"] * scores[1][0]
+                else "unknown"
+            )
+
+        prompt_language, response_language = detect_language(prompt), detect_language(text)
         language_request = bool(
             re.search(r"\b(?:translate|translation|respond in|answer in)\b", lower)
         )
+        requested_language = re.search(
+            r"\b(?:respond in|answer in|translate .{0,100} (?:to|into)) "
+            r"(english|spanish|french|german|hindi|russian|chinese)\b",
+            lower,
+        )
+        if requested_language:
+            prompt_language = requested_language[1]
+            source = RULES["scripts"][prompt_language]
+        comparable_script = (
+            source != "unknown"
+            and target != "unknown"
+            and (not language_request or requested_language is not None)
+        )
+        comparable_language = "unknown" not in (prompt_language, response_language) and (
+            not language_request or requested_language is not None
+        )
         add(
             "language",
-            None if language_request or "unknown" in (source, target) else source == target,
+            (
+                (source == target if comparable_script else True)
+                and (prompt_language == response_language if comparable_language else True)
+            )
+            if comparable_script or comparable_language
+            else None,
             "soft",
             "script_heuristic",
         )
@@ -290,17 +358,20 @@ class Evaluator:
         fmt = request.response_format or {}
         json_required = fmt.get("type") in ("json_object", "json_schema") or bool(
             re.search(
-                r"\b(?:return|output|respond (?:only )?with|answer (?:only )?with) "
+                r"(?:^|[\n.!?]\s*)(?:please )?"
+                r"(?:return|output|respond (?:only )?with|answer (?:only )?with) "
                 r"(?:only |valid |a )?json\b",
                 lower,
             )
         )
-        if json_required:
+        if json_required and "structured" not in self.disabled:
             if len(response_text) > self.maximum:
                 add("structured", None, "hard", "output_exceeds_scan_bound")
             else:
                 try:
                     parsed = parse_json(strip_fence(text))
+                    if fmt.get("type") == "json_object" and not isinstance(parsed, dict):
+                        raise ValueError("json_object_required")
                     schema = fmt.get("json_schema", {}).get("schema")
                     if schema is not None:
                         if not safe_schema(schema):
@@ -318,11 +389,20 @@ class Evaluator:
                             )
                     else:
                         add("structured", True, "hard", "json_valid")
-                except (ValueError, RecursionError):
-                    add("structured", False, "hard", "json_invalid")
+                except (ValueError, RecursionError) as exc:
+                    add(
+                        "structured",
+                        False,
+                        "hard",
+                        "json_object_required"
+                        if str(exc) == "json_object_required"
+                        else "json_invalid",
+                    )
         else:
             add("structured", None, "hard", "not_requested")
-        applicable, passed = constraints(prompt, text)
+        applicable, passed = (
+            constraints(prompt, text) if "constraints" not in self.disabled else (False, True)
+        )
         add(
             "constraints",
             passed if applicable else None,
@@ -330,24 +410,30 @@ class Evaluator:
             "explicit_constraint" if applicable else "not_confident",
         )
         task_results: list[bool] = []
-        options = re.findall(r"(?m)^\s*([A-H])[.)]\s+\S", prompt)
+        options = (
+            re.findall(r"(?m)^\s*([A-H])[.)]\s+\S", prompt) if "task" not in self.disabled else []
+        )
         if len(options) >= 2:
-            answer = re.fullmatch(r"\s*(?:Answer:\s*)?([A-H])[.)]?\s*", text, re.I)
+            answer = re.match(
+                r"\s*(?:Answer:\s*|The answer is\s*)?\(?([A-H])\)?(?:[.)]|\s|$)", text, re.I
+            )
             task_results.append(bool(answer and answer[1].upper() in options))
         labels = re.search(
             r"\bclassify .{0,200}?\b(?:labels|categories): ([\w -]+(?:, [\w -]+)+)\.?$", lower
         )
-        if labels:
+        if labels and "task" not in self.disabled:
             task_results.append(text.strip().lower() in [v.strip() for v in labels[1].split(",")])
         code_requested = bool(
             re.search(
-                r"\b(?:write|generate|provide) (?:a |some )?(?:python |javascript )?code\b", lower
+                r"\b(?:write|generate|provide) (?:a |some )?"
+                r"(?:code|(?:python|javascript) (?:code|function|class|program|script))\b",
+                lower,
             )
         )
         blocks = re.findall(r"```([\w]*)\s*\n(.*?)\n```", text, re.DOTALL)
-        if code_requested:
+        if code_requested and "task" not in self.disabled:
             task_results.append(bool(blocks))
-        for language, code in blocks[:20]:
+        for language, code in blocks[:20] if "task" not in self.disabled else []:
             try:
                 if language.lower() in ("py", "python"):
                     ast.parse(code)  # Syntax only. Never compile, eval or execute.
@@ -357,15 +443,33 @@ class Evaluator:
                     task_results.append(True)
             except (ValueError, SyntaxError, RecursionError):
                 task_results.append(False)
-        expression = extract_expression(prompt)
+        expression = extract_expression(
+            request.messages[-1][: self.maximum] if request.messages else prompt
+        )
+        numbers = (
+            re.findall(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", text)
+            if expression is not None
+            else []
+        )
         if expression is not None:
-            numbers = re.findall(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", text)
             task_results.append(bool(numbers))
+        add(
+            "task",
+            all(task_results) if task_results else None,
+            "hard",
+            "task_format" if task_results else "not_confident",
+        )
+        if expression is not None and "arithmetic" not in self.disabled:
             try:
                 expected = compute(expression)
                 # Multiple numbers are ambiguous (steps, units); no guess is made.
                 correct = (
-                    math.isclose(float(numbers[0]), expected, rel_tol=1e-6, abs_tol=1e-8)
+                    math.isclose(
+                        float(numbers[0]),
+                        expected,
+                        rel_tol=0,
+                        abs_tol=RULES["arithmetic_abs_tolerance"],
+                    )
                     if len(numbers) == 1
                     else None
                 )
@@ -383,12 +487,6 @@ class Evaluator:
                 add("arithmetic", None, "hard", "unsupported_expression")
         else:
             add("arithmetic", None, "hard", "not_confident")
-        add(
-            "task",
-            all(task_results) if task_results else None,
-            "hard",
-            "task_format" if task_results else "not_confident",
-        )
         words = len(text.split())
         detail = any(phrase in lower for phrase in RULES["detail_words"])
         brief = bool(re.search(r"\b(?:briefly|one word|short answer)\b", lower))

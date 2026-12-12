@@ -122,6 +122,10 @@ answer), and route headers describing the served tier/model. The cascade header
 reports accepted, escalated, escalation_blocked, escalation_skipped_deadline,
 skipped_streaming, skipped_tools, disabled, explicit_model or multiple_choices.
 Step rows record would_escalate in shadow mode; shadow never calls a higher tier.
+Explicit models and multiple choices use the header value `none` and keep their
+specific skip reason in request logs. Evaluated cache hits report `none`, zero
+new steps, and the stored final accepted verdict. Their request log reuses that
+summary without recording a new evaluation latency or judge call.
 `X-Gateway-Cascade-Control: off` disables cascading for one request. It cannot
 force-enable tenant settings. Only deterministic-accepted final responses are
 cached; uncertain, rejected and evaluator-error final responses skip storage even
@@ -134,7 +138,7 @@ Stats cover 30 days with optional `tenant_id`, exclude content and expose queue
 drops, heuristic pass/uncertain rates, failed checks, latency percentiles, judge
 usage/agreement, outcomes, reasons and discarded costs. Added provider latency
 excludes evaluation/admission time. The online notional baseline uses configured
-highest-tier prices and logged attempted tokens; it is an estimate, not measured
+highest-tier prices and final-answer tokens; it is an estimate, not measured
 counterfactual savings. Offline strategies use observed per-tier fixture costs.
 
 Bash:
@@ -167,6 +171,64 @@ Invoke-RestMethod "$env:BASE/admin/quality/evaluate" -Method Post `
 Escalation adds latency and cost. Quality monitoring is heuristic and can produce
 false positives and miss wrong answers. The final tier is returned without gating.
 Failure-based executor fallbacks remain independent from quality escalation.
+
+Offline fixture evaluation (the same commands work in bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen python -m app.eval.evaluate_cascade --split dev --out eval/reports/cascade/dev.json
+uv run --directory backend --frozen python -m app.eval.evaluate_cascade --split test --out eval/reports/cascade/test.json
+```
+
+DEV is repeatable. TEST reserves an exclusive receipt before evaluation and checks
+the frozen DEV fingerprint, settings, corpus, outputs, evaluator/routing code and
+lexicons. The TEST command intentionally refuses after its first run; do not
+change receipt paths to rescore the same held-out data or tune on TEST. The
+committed fixture has 80 original generator prompts, preserving Phase 8 group IDs
+and 40/16/24 train/dev/test membership. Outputs are fabricated, not model results.
+The oracle knows external verifier labels; the runtime evaluator never sees them.
+The evaluator is called before labels are joined. Failure-type classification is
+independent of evaluator predictions, using strict numeric/choice/JSON shape
+parsing, empty/truncated output and repeated-token detection. This taxonomy is
+itself limited; it does not turn verifier labels into general correctness claims.
+
+Real collected-data DEV, then TEST once after reviewing DEV:
+
+```sh
+uv run --directory backend --frozen python -m app.eval.evaluate_cascade --corpus eval/data/routing/corpus.jsonl --results eval/data/routing/results.jsonl --models models.yaml --engine ml --artifact eval/data/routing/artifact.json --selection eval/reports/cascade/real-selection.json --out eval/reports/cascade/real-dev.json
+uv run --directory backend --frozen python -m app.eval.evaluate_cascade --corpus eval/data/routing/corpus.jsonl --results eval/data/routing/results.jsonl --models models.yaml --engine ml --artifact eval/data/routing/artifact.json --selection eval/reports/cascade/real-selection.json --split test --test-receipt eval/reports/cascade/real-test-receipt.json --out eval/reports/cascade/real-test.json
+```
+
+These commands make **zero provider calls**. Costs include discarded generations.
+Reports include six strategies, category breakdowns, sample sizes, Wilson pass/
+recall/false-reject intervals and paired bootstrap quality ratios. Inspect
+`detection.failure_type:well_formed_wrong.missed_wrong_fraction` explicitly; a
+high heuristic pass rate cannot establish answer correctness. Real results remain
+**PENDING** until complete collected data exists.
+
+Optional judge collection (start with a dry run; bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen python -m app.eval.evaluate_judge --judge-model YOUR_ALLOWED_ALIAS --n 20 --max-calls 5 --daily-cap 20 --rpm 2 --tpm 2000 --dry-run
+uv run --directory backend --frozen python -m app.eval.evaluate_judge --judge-model YOUR_ALLOWED_ALIAS --n 20 --max-calls 5 --daily-cap 20 --rpm 2 --tpm 2000
+```
+
+Set `GATEWAY_TENANT_KEY` in the environment; never put it in arguments. Add
+`--corpus`, `--results`, `--models` for real data. The tool samples DEV only,
+resumes by candidate identity, bypasses caches, paces RPM/TPM, and applies the
+Phase 8 shared daily ledger and per-run call cap to every HTTP retry. Keep one
+collector per provider account/ledger. Use a tenant with `judge_mode=off` during
+judge collection to avoid additionally judging these explicit model requests.
+Twenty calls at 2 RPM take at least ten minutes, longer if TPM or retries bind;
+the dry run gives the actual selected count/token/time estimate. Five calls take
+at least 2.5 minutes at 2 RPM. Provider-internal retries can add upstream attempts;
+gateway limits/budgets still apply. Review DEV judge agreement, incremental recall
+over deterministic checks, malformed/failure counts and notional cost before
+spending more free-tier quota. No real judge calls are part of qualification.
+
+Paste back: DEV strategy tables, detection by failure type and category (including
+sample sizes/intervals), the missed well-formed-wrong fraction, judge dry-run
+estimate if considering it, and the final TEST report/receipt after the frozen
+run. Keep raw prompts/answers private and share aggregate reports first.
 
 Deferred to later phases: observability (10), dashboard (11), system benchmarking
 (12). Streaming cascades, generated-code execution, reward models and human review

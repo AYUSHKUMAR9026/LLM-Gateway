@@ -1,11 +1,76 @@
 {
-  "version": "deterministic-v1",
+  "version": "deterministic-v1.2",
   "max_characters": 20000,
   "small_max_tokens": 128,
   "repeat_soft": 0.55,
   "repeat_hard": 0.85,
-  "refusals": ["i cannot assist", "i can't help with", "i cannot help with", "as an ai language model"],
-  "detail_words": ["in detail", "detailed explanation", "comprehensive explanation"],
+  "repeat_min_tokens": 24,
+  "repeat_gram_size": 3,
+  "repeat_min_lines": 5,
+  "script_min_letters": 12,
+  "script_min_fraction": 0.8,
+  "language_min_markers": 3,
+  "language_dominance_ratio": 2,
+  "arithmetic_abs_tolerance": 1e-08,
+  "refusals": [
+    "i cannot assist",
+    "i can't help with",
+    "i cannot help with",
+    "as an ai language model"
+  ],
+  "detail_words": [
+    "in detail",
+    "detailed explanation",
+    "comprehensive explanation"
+  ],
   "short_detail_words": 20,
-  "long_brief_words": 200
+  "long_brief_words": 200,
+  "languages": {
+    "english": [
+      "the",
+      "and",
+      "with",
+      "that",
+      "this",
+      "from",
+      "are"
+    ],
+    "spanish": [
+      "el",
+      "la",
+      "los",
+      "las",
+      "que",
+      "para",
+      "una",
+      "es"
+    ],
+    "french": [
+      "le",
+      "les",
+      "des",
+      "avec",
+      "est",
+      "une",
+      "pour"
+    ],
+    "german": [
+      "der",
+      "die",
+      "das",
+      "und",
+      "ist",
+      "mit",
+      "ein"
+    ]
+  },
+  "scripts": {
+    "english": "latin",
+    "spanish": "latin",
+    "french": "latin",
+    "german": "latin",
+    "hindi": "devanagari",
+    "russian": "cyrillic",
+    "chinese": "cjk"
+  }
 }

@@ -103,6 +103,7 @@ class LimitService:
             ("rate", limit_scripts.RATE),
             ("combined", limit_scripts.COMBINED),
             ("top_up", limit_scripts.TOP_UP),
+            ("judge_rate", limit_scripts.JUDGE_RATE),
             ("budget", limit_scripts.BUDGET),
             ("initialize", limit_scripts.INITIALIZE),
             ("acquire", limit_scripts.ACQUIRE),

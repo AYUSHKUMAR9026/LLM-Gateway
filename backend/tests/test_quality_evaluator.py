@@ -74,6 +74,14 @@ def test_structured(index: int) -> None:
     assert check("structured", "Return JSON", answer)[0] == ("pass" if index < 10 else "fail")
 
 
+@pytest.mark.parametrize("answer", ["[]", "true", "null", "12", '"text"'])
+def test_json_object_requires_object(answer: str) -> None:
+    request = EvaluationInput(("Hello",), response_format={"type": "json_object"})
+    verdict = Evaluator().evaluate(request, answer)
+    assert verdict.verdict == "reject"
+    assert verdict.failed_checks == ["structured:json_object_required"]
+
+
 @pytest.mark.parametrize("index", range(20))
 def test_constraints(index: int) -> None:
     count = index + 1
@@ -186,6 +194,9 @@ def test_other_constraints_and_syntax_only() -> None:
     assert extract_expression("What is the sum of 3 and 4?") == "3+4"
     assert extract_expression("Alice has some apples") is None
     assert compute("-(2+3)*4/2") == -10
+    assert check("arithmetic", "Calculate 1000000+1", "1000002")[0] == "fail"
+    assert check("task", "Write a Python function", "Missing the code block")[0] == "fail"
+    assert check("task", "Choose\nA. red\nB. blue", "A. Red is correct.")[0] == "pass"
 
 
 def test_toggles_and_bounds() -> None:
@@ -197,6 +208,22 @@ def test_toggles_and_bounds() -> None:
     for config in ({"disabled": frozenset({"unknown"})}, {"max_characters": 20001}):
         with pytest.raises(ValueError):
             Evaluator(**config)
+
+
+def test_disabled_checks_cannot_fail_open_over_enabled_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("disabled syntax/arithmetic check ran")
+
+    monkeypatch.setattr(ast, "parse", forbidden)
+    evaluator = Evaluator(disabled=frozenset(set(CHECKS) - {"empty"}))
+    request = EvaluationInput(
+        ("Calculate 2+3",),
+        response_format={"type": "json_schema", "json_schema": {"schema": {"type": "invalid"}}},
+    )
+    assert evaluator.evaluate(request, " ").verdict == "reject"
+    assert evaluator.failures == 0
 
 
 def test_bounded_skips_and_errors() -> None:
@@ -213,3 +240,23 @@ def test_bounded_skips_and_errors() -> None:
     assert verdict.failed_checks == ["structured:json_invalid"]
     with pytest.raises(ValueError):
         compute("9999999999999999")
+    profiled = Evaluator(measure_checks=True)
+    profiled.evaluate(EvaluationInput(("Calculate 2+3",)), "5")
+    assert set(profiled.last_timings_us) == {"prepare", *CHECKS}
+    assert all(value >= 0 for value in profiled.last_timings_us.values())
+    assert check("structured", "Do not return JSON", "Plain text")[0] == "skipped"
+    assert check("structured", 'Explain the phrase "return JSON"', "Plain text")[0] == "skipped"
+    assert (
+        Evaluator().evaluate(EvaluationInput(("System instructions", "Calculate 2+3")), "6").verdict
+        == "reject"
+    )
+    assert parse_json('{"text": "' + "{" * 40 + '"}') == {"text": "{" * 40}
+    assert parse_json('{"text":"a\\"{b"}') == {"text": 'a"{b'}
+    assert (
+        check("language", "Answer in Spanish", "The book and this text are from the library.")[0]
+        == "fail"
+    )
+    assert (
+        check("language", "Answer in Hindi", "This is an English answer with enough letters.")[0]
+        == "fail"
+    )

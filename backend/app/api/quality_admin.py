@@ -8,7 +8,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, select
+from sqlalchemy.orm import aliased
 
 from app.core.auth import authenticate_admin
 from app.core.errors import GatewayError
@@ -98,7 +99,16 @@ async def quality_stats(request: Request, tenant_id: UUID | None = None) -> dict
                         *dimensions,
                         func.count().label("samples"),
                         func.avg(
-                            case((RequestLog.quality_verdict == "accept", 1.0), else_=0.0)
+                            case(
+                                (
+                                    and_(
+                                        RequestLog.quality_verdict == "accept",
+                                        RequestLog.quality_score > 0,
+                                    ),
+                                    1.0,
+                                ),
+                                else_=0.0,
+                            )
                         ).label("heuristic_pass_rate"),
                         func.avg(
                             case((RequestLog.quality_verdict == "uncertain", 1.0), else_=0.0)
@@ -139,13 +149,22 @@ async def quality_stats(request: Request, tenant_id: UUID | None = None) -> dict
                         func.sum(JudgeCall.tokens).label("tokens"),
                         func.sum(JudgeCall.cost).label("cost"),
                         func.avg(
-                            case((JudgeCall.verdict == RequestLog.quality_verdict, 1.0), else_=0.0)
+                            case(
+                                (JudgeCall.verdict == JudgeCall.deterministic_verdict, 1.0),
+                                else_=0.0,
+                            )
                         )
                         .filter(
-                            RequestLog.quality_verdict.in_(("accept", "reject")),
+                            JudgeCall.deterministic_verdict.in_(("accept", "reject")),
                             JudgeCall.status == "ok",
                         )
                         .label("agreement"),
+                        func.count()
+                        .filter(
+                            JudgeCall.deterministic_verdict.in_(("accept", "reject")),
+                            JudgeCall.status == "ok",
+                        )
+                        .label("agreement_samples"),
                     )
                     .join(RequestLog, RequestLog.id == JudgeCall.request_log_id)
                     .where(*filters)
@@ -178,6 +197,7 @@ async def cascade_stats(request: Request, tenant_id: UUID | None = None) -> dict
         filters.append(RequestLog.tenant_id == tenant_id)
     async with request.app.state.database.sessions() as session:
         dimensions = [RequestLog.cascade_outcome, RequestLog.final_tier, RequestLog.route_reasons]
+        final_step = aliased(RequestCascadeStep)
         rows = (
             (
                 await session.execute(
@@ -186,8 +206,21 @@ async def cascade_stats(request: Request, tenant_id: UUID | None = None) -> dict
                         func.count().label("requests"),
                         func.sum(RequestLog.cost_cascade_overhead).label("cost_overhead"),
                         func.sum(RequestLog.cost).label("cost"),
-                        func.sum(RequestLog.prompt_tokens).label("prompt_tokens"),
-                        func.sum(RequestLog.completion_tokens).label("completion_tokens"),
+                        func.sum(
+                            func.coalesce(final_step.prompt_tokens, RequestLog.prompt_tokens)
+                        ).label("prompt_tokens"),
+                        func.sum(
+                            func.coalesce(
+                                final_step.completion_tokens, RequestLog.completion_tokens
+                            )
+                        ).label("completion_tokens"),
+                    )
+                    .outerjoin(
+                        final_step,
+                        and_(
+                            final_step.request_log_id == RequestLog.id,
+                            final_step.step_number == RequestLog.cascade_steps,
+                        ),
                     )
                     .where(*filters)
                     .group_by(*dimensions)
@@ -202,6 +235,19 @@ async def cascade_stats(request: Request, tenant_id: UUID | None = None) -> dict
                 .join(RequestLog)
                 .where(*filters, RequestCascadeStep.decision.in_(("blocked", "skipped", "final")))
                 .group_by(RequestCascadeStep.reason)
+            )
+        ).all()
+        initial_tier = RequestLog.routed_tier
+        rates = (
+            await session.execute(
+                select(
+                    initial_tier,
+                    RequestLog.route_reasons,
+                    func.count(),
+                    func.sum(case((RequestLog.cascade_steps > 1, 1), else_=0)),
+                )
+                .where(*filters, RequestLog.requested_model == "auto")
+                .group_by(initial_tier, RequestLog.route_reasons)
             )
         ).all()
         added = (
@@ -249,13 +295,32 @@ async def cascade_stats(request: Request, tenant_id: UUID | None = None) -> dict
         if strongest
         else None
     )
+    grouped: dict[tuple[str, str], list[int]] = {}
+    for tier, codes, count, escalations in rates:
+        key = str(tier), next((r for r in codes or [] if r.startswith("task_")), "other")
+        values = grouped.setdefault(key, [0, 0])
+        values[0] += count
+        values[1] += escalations
     return {
         "data": [dict(row) for row in rows],
         "skipped_or_blocked_reasons": dict(reasons),
         "added_provider_latency_ms": dict(zip(("p50", "p95", "p99"), latency, strict=True)),
         "always_highest_notional_baseline": baseline,
+        "estimated_notional_savings": baseline - sum((row["cost"] for row in rows), 0)
+        if baseline is not None
+        else None,
+        "escalation_rates": [
+            {
+                "initial_tier": key[0],
+                "route_reason_class": key[1],
+                "n": value[0],
+                "escalations": value[1],
+                "rate": value[1] / value[0],
+            }
+            for key, value in grouped.items()
+        ],
         "baseline_note": (
-            "Uses logged attempted tokens and first configured highest-tier alias prices; "
+            "Uses final-answer tokens and first configured highest-tier alias prices; "
             "excludes unknown counterfactual output lengths. Judge cost is included in "
             "charged totals. Not measured savings."
         ),

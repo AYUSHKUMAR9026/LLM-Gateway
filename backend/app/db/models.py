@@ -32,6 +32,22 @@ class Base(DeclarativeBase):
 class Tenant(Base):
     __tablename__ = "tenants"
     __table_args__ = (
+        CheckConstraint("cascade_mode IN ('off','shadow','on')", name="tenant_cascade_mode"),
+        CheckConstraint(
+            "cascade_max_escalations BETWEEN 0 AND 2", name="tenant_cascade_max_escalations"
+        ),
+        CheckConstraint(
+            "on_uncertain IN ('accept','escalate','judge')", name="tenant_on_uncertain"
+        ),
+        CheckConstraint("judge_mode IN ('off','uncertain','sampled')", name="tenant_judge_mode"),
+        CheckConstraint("judge_sample_rate BETWEEN 0 AND 1", name="tenant_judge_sample_rate"),
+        CheckConstraint(
+            "judge_max_per_minute BETWEEN 0 AND 1000", name="tenant_judge_max_per_minute"
+        ),
+        CheckConstraint("judge_timeout > 0 AND judge_timeout <= 60", name="tenant_judge_timeout"),
+        CheckConstraint(
+            "quality_sampling_rate BETWEEN 0 AND 1", name="tenant_quality_sampling_rate"
+        ),
         CheckConstraint("routing_mode IN ('off','shadow','on')", name="tenant_routing_mode"),
         CheckConstraint(
             "routing_policy IN ('cost','balanced','quality')", name="tenant_routing_policy"
@@ -237,6 +253,12 @@ class RequestAttempt(Base):
 
 class RequestCascadeStep(Base):
     __tablename__ = "request_cascade_steps"
+    __table_args__ = (
+        CheckConstraint(
+            "decision IN ('accept','escalate','blocked','skipped','final')",
+            name="cascade_step_decision",
+        ),
+    )
     request_log_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("request_logs.id"), primary_key=True
     )
@@ -245,6 +267,8 @@ class RequestCascadeStep(Base):
     model: Mapped[str] = mapped_column(Text)
     deployment: Mapped[str | None] = mapped_column(Text)
     tokens: Mapped[int] = mapped_column(BigInteger)
+    prompt_tokens: Mapped[int] = mapped_column(BigInteger)
+    completion_tokens: Mapped[int] = mapped_column(BigInteger)
     cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
     latency_ms: Mapped[float] = mapped_column(Float)
     verdict: Mapped[str] = mapped_column(Text)
@@ -263,6 +287,7 @@ class JudgeCall(Base):
     cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
     latency_ms: Mapped[float] = mapped_column(Float)
     verdict: Mapped[str | None] = mapped_column(Text)
+    deterministic_verdict: Mapped[str | None] = mapped_column(Text)
     score: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text)
 

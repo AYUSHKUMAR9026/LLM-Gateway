@@ -1,14 +1,16 @@
 import asyncio
+import random
 from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from conftest import TEST_KEY
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from test_cache_http import enable, flush
-from test_limits import limits
+from test_limits import client_of, limits
 from test_routing_http import set_routing, tenant_id
 from test_tenants import admin_headers, app_of
 
@@ -19,7 +21,9 @@ from app.providers.mock import MockProvider
 from app.registry.models import Deployment, MockScript, ModelEntry, ModelRegistry
 from app.routing.features import TIERS
 from app.schemas.chat import ChatRequest
+from app.services.accounting import RequestAccounting
 from app.services.gateway import Gateway
+from app.services.health import Health
 from app.services.limits import LimitService
 
 __all__ = ["limits"]
@@ -117,7 +121,8 @@ def rows(client: TestClient) -> tuple[list[RequestLog], list[RequestCascadeStep]
         ("6", "on", "escalated", 2),
         ("", "on", "escalated", 2),
         ("loop " * 100, "on", "escalated", 2),
-        ("6", "shadow", "accepted", 1),
+        ("6", "shadow", "none", 1),
+        ("5", "shadow", "none", 1),
         ("6", "off", "disabled", 1),
     ],
 )
@@ -141,6 +146,7 @@ def test_cascade_outputs(
     else:
         assert logs[0].quality_source == "monitor"
     if count == 2:
+        assert logs[0].routed_tier == "small" and logs[0].final_tier == "medium"
         assert response.headers["X-Gateway-Route-Tier"] == "medium"
         assert response.headers["X-Gateway-Quality-Verdict"] == "reject"
         assert response.json()["choices"][0]["message"]["content"] == "5"
@@ -177,7 +183,9 @@ def test_skips(
     providers = configure(client, [["6"], ["5"], ["5"]])
     result = client.post("/v1/chat/completions", headers={**auth, **headers}, json=body(**extra))
     assert result.status_code == 200, result.text
-    assert result.headers["X-Gateway-Cascade"] == outcome
+    assert result.headers["X-Gateway-Cascade"] == (
+        "none" if outcome in ("explicit_model", "multiple_choices") else outcome
+    )
     assert sum(p.requests for p in providers) == 1
     logs, steps = rows(client)
     assert not steps and logs[0].quality_source == "monitor"
@@ -199,9 +207,92 @@ def test_final_cache_and_skip_evaluation(client: TestClient, auth: dict[str, str
     assert hit.status_code == 200, hit.text
     assert hit.headers["X-Gateway-Cache"] == "hit-exact"
     assert hit.headers["X-Gateway-Route-Tier"] == "medium"
-    assert hit.headers["X-Gateway-Quality-Verdict"] == "reject"
+    assert hit.headers["X-Gateway-Quality-Verdict"] == "accept"
+    assert hit.headers["X-Gateway-Cascade"] == "none"
+    assert hit.headers["X-Gateway-Cascade-Steps"] == "0"
     assert hit.json()["choices"][0]["message"]["content"] == "5"
     assert sum(p.requests for p in providers) == 2
+    invalidated = client.post(
+        "/admin/cache/invalidate",
+        headers=admin_headers(client),
+        json={"tenant_id": tenant_id(client), "scope": "request", "request": body()},
+    )
+    assert invalidated.status_code == 200, invalidated.text
+    assert invalidated.json()["entries_removed"] >= 1
+
+
+def test_unevaluated_profile_never_serves_cascade(client: TestClient, auth: dict[str, str]) -> None:
+    providers = configure(client, [["6"], ["5"], ["5"]], cascade_mode="off")
+    enable(client, "exact")
+    state = app_of(client).state
+    state.cache.settings.cache_lookup_timeout_ms = 2000
+    initial = client.post("/v1/chat/completions", headers=auth, json=body())
+    assert initial.json()["choices"][0]["message"]["content"] == "6"
+    flush(client)
+    path = f"/admin/tenants/{tenant_id(client)}/quality"
+    client.patch(path, headers=admin_headers(client), json={"cascade_mode": "on"})
+    qualified = client.post("/v1/chat/completions", headers=auth, json=body())
+    assert qualified.headers["X-Gateway-Cache"] != "hit-exact"
+    assert qualified.json()["choices"][0]["message"]["content"] == "5"
+    flush(client)
+    assert sum(p.requests for p in providers) == 3
+    for changes in (
+        {"on_uncertain": "escalate"},
+        {"judge_mode": "uncertain", "judge_model": "quality-powerful"},
+    ):
+        assert client.patch(path, headers=admin_headers(client), json=changes).status_code == 200
+        response = client.post("/v1/chat/completions", headers=auth, json=body())
+        assert response.status_code == 200 and response.headers["X-Gateway-Cache"] != "hit-exact"
+        flush(client)
+
+
+def test_streaming_cache_still_reports_skip(client: TestClient, auth: dict[str, str]) -> None:
+    providers = configure(client, [["5"], ["5"], ["5"]])
+    enable(client, "exact")
+    app_of(client).state.cache.settings.cache_lookup_timeout_ms = 2000
+    payload = body(stream=True)
+    first = client.post("/v1/chat/completions", headers=auth, json=payload)
+    assert first.status_code == 200
+    flush(client)
+    second = client.post("/v1/chat/completions", headers=auth, json=payload)
+    assert second.headers["X-Gateway-Cache"] == "hit-exact"
+    assert second.headers["X-Gateway-Cascade"] == "skipped_streaming"
+    assert second.headers["X-Gateway-Cascade-Steps"] == "0"
+    assert sum(p.requests for p in providers) == 1
+
+
+def test_empty_stream_is_monitored(client: TestClient, auth: dict[str, str]) -> None:
+    configure(client, [[""], ["5"], ["5"]])
+    result = client.post("/v1/chat/completions", headers=auth, json=body(stream=True))
+    assert result.status_code == 200
+    logged, _ = rows(client)
+    assert logged[0].quality_source == "monitor" and logged[0].quality_verdict == "reject"
+
+
+def test_policy_cache_and_rejected_final_not_stored(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    providers = configure(client, [["5"], ["5"], ["5"]])
+    enable(client, "exact")
+    state = app_of(client).state
+    state.cache.settings.cache_lookup_timeout_ms = 2000
+    for policy in ("cost", "quality"):
+        response = client.post(
+            "/v1/chat/completions",
+            headers={**auth, "X-Gateway-Route-Policy": policy, "X-Gateway-Route-Tier": "small"},
+            json=body(),
+        )
+        assert response.status_code == 200 and response.headers["X-Gateway-Cache"] != "hit-exact"
+        flush(client)
+    assert sum(p.requests for p in providers) == 2
+    providers[0].script = MockScript(outputs=["6"])
+    providers[1].script = MockScript(outputs=["7"])
+    wrong = body(messages=[{"role": "user", "content": "Calculate 2+2"}])
+    for _ in range(2):
+        response = client.post("/v1/chat/completions", headers=auth, json=wrong)
+        assert response.status_code == 200 and response.headers["X-Gateway-Cache"] != "hit-exact"
+        flush(client)
+    assert providers[1].requests == 2
 
 
 @pytest.mark.parametrize("blocked", [True, False])
@@ -213,7 +304,8 @@ def test_block_and_deadline(client: TestClient, auth: dict[str, str], blocked: b
             result = client.post("/v1/chat/completions", headers=auth, json=body())
         expected = "escalation_blocked"
     else:
-        state.settings.request_deadline_seconds = 0.05
+        state.settings.request_deadline_seconds = 5
+        state.gateway.health.states["quality-medium"] = Health(latency_ewma=10000)
         result = client.post("/v1/chat/completions", headers=auth, json=body())
         expected = "escalation_skipped_deadline"
     assert result.status_code == 200, result.text
@@ -262,3 +354,120 @@ async def test_concurrent_top_up_rate_refusals(limits: LimitService) -> None:
     assert results.count("ok") == 4 and results.count("rate_limited") == 16
     assert int(await limits.redis.client.get(limits.rate_keys(admitted)[4])) == admitted.tokens
     await limits.finish(admitted, 20, Decimal(0))
+
+
+@pytest.mark.parametrize("enforcement,expected", [("hard", 1), ("soft", 20)])
+async def test_concurrent_budget_top_ups(
+    limits: LimitService, enforcement: str, expected: int
+) -> None:
+    context = AuthContext(
+        uuid4(),
+        "quality",
+        uuid4(),
+        None,
+        key_rpm=100,
+        key_tpm=1000,
+        tenant_rpm=100,
+        tenant_tpm=1000,
+        monthly_budget=Decimal(1),
+        budget_enforcement=enforcement,
+    )
+    request = ChatRequest(**body(model="mock-echo"))
+    with patch.object(limits, "estimate", return_value=(10, 40_000_000)):
+        admitted = await limits.admit(context, request, "mock-echo", uuid4())
+        results = await asyncio.gather(
+            *(limits.top_up(admitted, request, "mock-echo") for _ in range(20))
+        )
+    assert results.count("ok") == expected
+    assert admitted.tokens == (expected + 1) * 10
+    keys = limits.budget_keys(context.tenant_id, admitted.period)
+    assert await client_of(limits).hget(keys[0], "reserved") == str((expected + 1) * 40_000_000)
+    await limits.finish(admitted, 5, Decimal("0.1"))
+    assert await client_of(limits).hget(keys[0], "reserved") == "0"
+    assert await client_of(limits).hget(keys[0], "spend") == "10000000"
+    assert await client_of(limits).hlen(keys[1]) == 0
+
+
+async def test_top_up_accounting_failure_open_blocks_extra_work(limits: LimitService) -> None:
+    from app.core.errors import GatewayError
+
+    context = AuthContext(uuid4(), "quality", uuid4(), None, key_rpm=100, tenant_rpm=100)
+    request = ChatRequest(**body(model="mock-echo"))
+    admitted = await limits.admit(context, request, "mock-echo", uuid4())
+    before = admitted.tokens
+    with patch.object(
+        limits.redis,
+        "script",
+        new=AsyncMock(side_effect=GatewayError(503, "unavailable", "redis_unavailable")),
+    ):
+        assert await limits.top_up(admitted, request, "mock-echo") == "accounting_unavailable"
+    assert admitted.tokens == before
+    await limits.finish(admitted, 1, Decimal(0))
+    admitted.rate_reserved = False
+    assert await limits.top_up(admitted, request, "mock-echo") == "accounting_unavailable"
+
+
+async def test_judge_minute_limit_is_atomic_sliding_window(limits: LimitService) -> None:
+    key = limits.base(uuid4()) + ":judge"
+    results = await asyncio.gather(
+        *(limits.redis.script("judge_rate", [key], [3, str(uuid4()), "100"]) for _ in range(20))
+    )
+    assert results.count(1) == 3 and results.count(0) == 17
+    assert await limits.redis.script("judge_rate", [key], [3, str(uuid4()), "159.99"]) == 0
+    assert await limits.redis.script("judge_rate", [key], [3, str(uuid4()), "160"]) == 1
+
+
+def test_many_cascades_reconcile(client: TestClient, auth: dict[str, str]) -> None:
+    rng = random.Random(42)
+    outputs = [rng.choice(["5", "6"]) for _ in range(60)]
+    providers = configure(client, [outputs, ["5"], ["5"]])
+    providers[0].script = MockScript(outputs=outputs, latency_ms=1, random_latency_ms=1)
+    identity = tenant_id(client)
+    headers = admin_headers(client)
+    assert (
+        client.put(
+            f"/admin/tenants/{identity}/rate-limits",
+            headers=headers,
+            json={"rpm_limit": 1000, "tpm_limit": 100000},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.put(
+            f"/admin/tenants/{identity}/budget",
+            headers=headers,
+            json={"monthly_budget": "1", "enforcement": "hard"},
+        ).status_code
+        == 200
+    )
+    state = app_of(client).state
+
+    async def execute() -> None:
+        context = await state.authenticator.authenticate(TEST_KEY)
+        gate = asyncio.Semaphore(20)
+
+        async def one() -> None:
+            async with gate:
+                request = ChatRequest(**body())
+                accounting = RequestAccounting(state.usage_logger, context, uuid4(), request)
+                response = await state.gateway.complete(
+                    request, context=context, accounting=accounting
+                )
+                assert response.choices[0].message.content == "5"
+                assert accounting.admission is not None
+                assert (
+                    await state.redis.client.get(state.limits.rate_keys(accounting.admission)[4])
+                    is None
+                )
+
+        await asyncio.gather(*(one() for _ in outputs))
+        await state.usage_logger.flush()
+
+    assert client.portal is not None
+    client.portal.call(execute)
+    logged, _ = rows(client)
+    assert len(logged) == len(outputs)
+    assert providers[1].requests == outputs.count("6")
+    assert sum(row.total_tokens for row in logged) == sum(
+        row.prompt_tokens + row.completion_tokens for row in logged
+    )

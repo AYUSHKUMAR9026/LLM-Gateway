@@ -104,13 +104,22 @@ class Gateway:
             max_tokens=request.max_tokens,
             response_format=request.response_format,
         )
-        judged, row = await self.judge.evaluate(
-            self, context, chat, text, time.perf_counter() + context.judge_timeout
-        )
-        record["judge_rows"].append(row)
-        record["judge_used"] = True
-        record["judge_score"] = judged.score if judged else None
-        record["cost"] += row["cost"]
+        try:
+            await self.judge.evaluate(
+                self,
+                context,
+                chat,
+                text,
+                time.perf_counter() + context.judge_timeout,
+                created_at=record["created_at"],
+                ledger=record["judge_rows"],
+                deterministic_verdict=verdict.verdict,
+            )
+        finally:
+            row = record["judge_rows"][-1]
+            record["judge_used"] = True
+            record["judge_score"] = row["score"]
+            record["cost"] += row["cost"]
 
     def _model(self, name: str) -> ModelEntry:
         # Disabled primaries remain addressable for their configured fallback chain.
@@ -256,7 +265,9 @@ class Gateway:
             tier_hint=accounting.route_tier_hint if chat.model == "auto" else "",
             quality_profile=quality_profile(
                 chat, context, accounting.cascade_control, self.cascades.evaluator.version
-            ),
+            )
+            if context.cache_mode != "off"
+            else "unevaluated",
         )
         accounting.cache = result
         if not result.policy.lookup:
@@ -281,12 +292,39 @@ class Gateway:
             }
         )
         accounting.response(response)
+        accounting.cascade_outcome = "skipped_streaming" if chat.stream else "none"
+        accounting.cached_cascade_steps = 0
+        producer = next(
+            (
+                m
+                for m in self.models.models
+                if any(
+                    d.provider == result.entry.original_provider
+                    and d.upstream_model == result.entry.original_model
+                    and (
+                        result.entry.original_deployment is None
+                        or d.id == result.entry.original_deployment
+                    )
+                    for d in m.routes()
+                )
+            ),
+            None,
+        )
+        if chat.model == "auto" and producer is not None and accounting.route is not None:
+            accounting.model = producer
+            accounting.served_route = accounting.route.model_copy(
+                update={"routed_tier": producer.tier, "routed_model": producer.name}
+            )
         if result.entry.quality_metadata:
             metadata = result.entry.quality_metadata
-            accounting.cached_quality_verdict = metadata.get("first_verdict")
-            accounting.cascade_outcome = "escalated" if metadata.get("escalated") else "accepted"
+            accounting.cached_quality = metadata
+            accounting.cached_quality_verdict = metadata["verdict"]
+            accounting.model = next(
+                (m for m in self.models.models if m.name == metadata.get("producing_model")),
+                accounting.model,
+            )
             if accounting.route is not None:
-                accounting.route = accounting.route.model_copy(
+                accounting.served_route = accounting.route.model_copy(
                     update={
                         "routed_tier": metadata["producing_tier"],
                         "routed_model": metadata["producing_model"],
@@ -302,22 +340,31 @@ class Gateway:
         report: ExecutionReport,
         failure: str | None = None,
     ) -> NormalizedResponse:
-        async with aclosing(
-            self.executor.execute(
-                chat.model_copy(update={"stream": False}),
-                await self._candidates(chat, model),
-                report,
-                context=context,
-                mock_failure=failure,
-            )
-        ) as results:
-            provider_started()
-            response = await anext(results)
-            assert isinstance(response, NormalizedResponse)
-            try:
-                await anext(results)
-            except StopAsyncIteration:
-                pass
+        budget = report.budget_seconds
+        started = time.perf_counter()
+        try:
+            async with asyncio.timeout(budget):
+                candidates = await self._candidates(chat, model)
+                if budget is not None:
+                    report.budget_seconds = max(0, budget - (time.perf_counter() - started))
+                async with aclosing(
+                    self.executor.execute(
+                        chat.model_copy(update={"stream": False}),
+                        candidates,
+                        report,
+                        context=context,
+                        mock_failure=failure,
+                    )
+                ) as results:
+                    provider_started()
+                    response = await anext(results)
+                    assert isinstance(response, NormalizedResponse)
+                    try:
+                        await anext(results)
+                    except StopAsyncIteration:
+                        pass
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
         return response
 
     async def complete(
@@ -355,6 +402,17 @@ class Gateway:
                 )
             if accounting is not None:
                 accounting.model = report.final_target
+                if (
+                    chat.model == "auto"
+                    and accounting.route is not None
+                    and report.final_target is not None
+                ):
+                    accounting.served_route = accounting.route.model_copy(
+                        update={
+                            "routed_tier": report.final_target.tier,
+                            "routed_model": report.final_target.name,
+                        }
+                    )
                 accounting.response(response)
             return response.model_copy(update={"model": chat.model})
         except BaseException as exc:
@@ -444,6 +502,19 @@ class Gateway:
                     assert isinstance(chunk, NormalizedChunk)
                     if accounting is not None:
                         accounting.model = report.final_target
+                        if (
+                            chat.model == "auto"
+                            and accounting.route is not None
+                            and report.final_target is not None
+                            and (accounting.served_route or accounting.route).routed_model
+                            != report.final_target.name
+                        ):
+                            accounting.served_route = accounting.route.model_copy(
+                                update={
+                                    "routed_tier": report.final_target.tier,
+                                    "routed_model": report.final_target.name,
+                                }
+                            )
                         accounting.chunk(chunk)
                     yield chunk.model_copy(update={"model": chat.model})
         except BaseException as exc:

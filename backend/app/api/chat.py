@@ -142,7 +142,7 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
         headers = report.headers()
         headers.update(accounting.quality_headers())
         if body.model == "auto" and accounting.route is not None:
-            headers.update(accounting.route.headers())
+            headers.update(accounting.route_headers())
         if accounting.admission is not None:
             headers.update(accounting.admission.headers)
         if accounting.cache is not None:
@@ -180,7 +180,7 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
     response.headers.update(report.headers())
     response.headers.update(accounting.quality_headers())
     if body.model == "auto" and accounting.route is not None:
-        response.headers.update(accounting.route.headers())
+        response.headers.update(accounting.route_headers())
     if accounting.admission is not None:
         response.headers.update(accounting.admission.headers)
     if accounting.cache is not None:

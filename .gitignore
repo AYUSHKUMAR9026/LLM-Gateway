@@ -11,6 +11,10 @@ coverage.json
 
 backend/.benchmark-phase3/
 backend/eval/data/routing/
+backend/eval/data/judge/
+backend/*-baseline.tar
+backend/*-support.tar
+backend/eval/reports/cascade/raw/
 backend/eval/reports/routing/raw/
 backend/eval/reports/routing/*-test-receipt.json
 backend/eval/reports/routing-current.zip

@@ -1,15 +1,95 @@
-# LLM Gateway - Phase 9 implementation in progress
+# LLM Gateway - Phase 9 qualification in progress
 
 Phase 9 adds quality evaluation and non-streaming cascading in incremental commits.
 Quality evaluation is **not a correctness guarantee**. Deterministic checks miss
 well-formed wrong answers; no real-provider quality results are claimed.
 
+The runtime includes deterministic evaluation, tenant quality settings, quality
+cascades through the existing executor, atomic incremental reservations, total
+step billing, bounded background monitoring, an optional judge (off by default),
+scripted mock outputs, and admin evaluation/statistics APIs. The offline tools
+simulate six strategies on committed synthetic fixtures and protect the held-out
+split. See the [cascade runbook](docs/cascade-runbook.md) for the checks table,
+configuration reference, exact bash/PowerShell commands, privacy implications,
+accounting, cache design and limitations. Final acceptance and performance results
+are pending qualification; earlier Phase 8 results below remain historical.
+
+```mermaid
+flowchart LR
+  R[Route non-streaming auto] --> A[Reserve routed step]
+  A --> C[Strict-profile cache lookup]
+  C -->|miss| E[Execute with retries and failure fallback]
+  E --> Q[Deterministic quality checks]
+  Q -->|accepted| S[Serve final answer]
+  Q -->|reject or configured uncertain| B{Deadline, cap, atomic top-up}
+  B -->|allowed| H[Execute next eligible tier]
+  H --> Q
+  B -->|blocked or final tier| S
+  C -->|hit; no evaluation| S
+```
+
+Any hard failure rejects; a soft failure yields uncertain; passing and skipped
+checks accept. Uncertain defaults to accept. Refusal detection is recorded and
+neutral by default. The final tier is returned without gating. The score is a
+heuristic check-pass fraction, not a probability of correctness.
+
+| Check | Severity |
+| --- | --- |
+| Empty output; unrequested truncation | Hard |
+| Repeated n-grams, token loops and lines | Soft, hard above the high threshold |
+| Language/script mismatch | Soft |
+| Refusal boilerplate | Soft, neutral by default |
+| Requested JSON and supported bounded JSON schemas | Hard |
+| High-confidence explicit counts, labels and keywords | Hard |
+| Multiple choice, classification, code/JSON syntax and numeric presence | Hard |
+| Strict arithmetic self-check | Hard |
+| Extreme detail/brevity mismatch | Soft |
+
+No model-generated code is executed. All checks scan at most 20,000 characters.
+Streaming requests, tools/function calls, multiple choices and explicit models
+never cascade. They receive sampled post-hoc checks in a bounded queue; the
+default deterministic sampling rate is 1.0. `X-Gateway-Cascade-Control: off` can
+disable cascading, never force-enable it. Shadow mode records would-escalate
+decisions and serves the routed answer.
+
+Tenant quality defaults: `cascade_mode=off`, `cascade_max_escalations=1`,
+`on_uncertain=accept`, `judge_mode=off`, `judge_sample_rate=0.01`,
+`judge_model=null`, `judge_max_per_minute=2`, `judge_timeout=10`,
+`quality_sampling_rate=1`, `cascade_adaptive_bypass=false`. Change these through
+`PATCH /admin/tenants/{id}/quality` with ADMIN_TOKEN. The optional judge sends
+both prompt and answer to its configured provider, uses tenant limits/budgets,
+bypasses caches, parses strict JSON, and fails open on failure or timeout.
+
+`request_logs.cost` totals completed generations, including discarded answers,
+plus judge calls. `cost_final_step` and `cost_cascade_overhead` separate served and
+discarded generation cost; judge cost is in `judge_calls`. The response's `usage`
+describes the final answer only. Cascades use the original request deadline, and
+top-up refusal serves the cheaper answer. Accept paths add no admission Redis
+calls. Actual performance and confidence intervals must be measured, not assumed.
+
+`X-Gateway-Cascade`, `X-Gateway-Cascade-Steps` and
+`X-Gateway-Quality-Verdict` describe this request's behavior and first deterministic
+verdict. Route headers describe the served tier/model. Evaluated cache hits use
+the stored final verdict, report zero new cascade steps, and skip evaluation.
+Monitoring and report pass rates are heuristic signals, not correctness guarantees.
+
+Admin APIs also include `POST /admin/quality/evaluate` (deterministic only, no
+provider calls/content logs), `GET /admin/quality/stats`, and
+`GET /admin/cascade/stats`. Migration `0010` is reversible and adds tenant controls,
+request summaries, cascade-step and judge-call tables, and cache provenance.
+
+Limitations include missed well-formed wrong answers, English-oriented prompt
+heuristics, a bounded safe subset of JSON Schema, judge mistakes/injection risk,
+and extra latency/cost when escalating. Deferred to later phases: observability
+(10), dashboard (11), and system benchmarking (12). Streaming cascades, learned
+evaluators, executing generated code and human review UI remain out of scope.
+
 The Phase 9 cache namespace is `cache:v3:<tenant UUID>:<SHA256>`. For `auto`,
 both exact keys and semantic context fingerprints include the effective routing
 policy and the raw tier hint (including ignored hints, conservatively). Requests
 with different policies or hints cannot reuse answers across those namespaces.
-Keys also include a strict `quality_profile` component, initially `unevaluated`.
-Evaluated profiles must encode cascade enablement, evaluator version,
+Keys also include a strict `quality_profile` component (`unevaluated` for requests
+without cascade evaluation). Evaluated profiles encode cascade enablement, evaluator version,
 `on_uncertain`, and judge mode; profiles never share answers. This deliberately
 avoids claiming that one heuristic evaluation profile subsumes another. The key
 bump makes previous exact entries unreachable. Explicit-model unevaluated
