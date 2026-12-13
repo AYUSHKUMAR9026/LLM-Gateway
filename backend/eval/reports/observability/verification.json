@@ -1,0 +1,75 @@
+{
+  "local_full": {
+    "revision": "6e9764a",
+    "passed": 2133,
+    "skipped": 7,
+    "runtime_coverage_percent": 99.49,
+    "observability_modules_coverage_percent": 100
+  },
+  "local_focused": [
+    {
+      "revision": "206dd74",
+      "passed": 107,
+      "scope": "observability, Redis, cascade"
+    },
+    {
+      "revision": "206dd74",
+      "passed": 56,
+      "scope": "observability and quality runtime"
+    },
+    {
+      "revision": "206dd74-plus-exposure-fixes",
+      "passed": 39,
+      "scope": "observability, streams, two-process aggregation/dead-worker cleanup, listener restart, token misconfiguration",
+      "observability_modules_coverage_percent": 100
+    }
+  ],
+  "lint": "pass",
+  "format": "pass",
+  "strict_mypy": "pass",
+  "promtool": {
+    "rules": 30,
+    "alerts": 21,
+    "firing_and_idle_expectations": 44,
+    "result": "pass"
+  },
+  "compose_smoke": {
+    "result": "pass",
+    "api_target": "up",
+    "grafana": "healthy",
+    "dashboards": 6,
+    "panel_promql": "parsed",
+    "mock_requests": 3
+  },
+  "hosted_ci": {
+    "id": 49119699598,
+    "sha": "206dd74b74338ed93425563d7a12b1743e9cecf8",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/49119699598",
+    "combined_coverage_gate": 99.9808
+  },
+  "notes": [
+    "Local optional sklearn wheel download was cancelled; offline coverage is supplied by the hosted routing-offline job.",
+    "Local Grafana initial password is in the current user TEMP directory, llmgw-phase10-grafana-password.txt; never committed."
+  ],
+  "benchmark": {
+    "runtime_revision": "206dd74",
+    "primary_valid": 60,
+    "primary_total": 60,
+    "scrape_valid": 40,
+    "scrape_total": 40,
+    "scenarios": 4,
+    "requests_per_trial": 200,
+    "concurrency": 20,
+    "pairs": 5,
+    "timeouts": "defaults",
+    "topology": "A"
+  },
+  "exposure_fixes_after_measurement": [
+    "Deny unconfigured route tokens unconditionally.",
+    "Reuse the separate listener socket on restart.",
+    "Restrict stage timers and timing headers to chat requests; diagnostic stage data already excluded control requests."
+  ],
+  "final_branch_status_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions?query=branch%3Aphase10-observability"
+}

@@ -156,7 +156,21 @@ def test_route_exposure(settings: Settings, token: str | None, status: int) -> N
             assert "llmgw_build_info" in response.text
 
 
-def test_real_request_metrics(settings: Settings, auth: dict[str, str]) -> None:
+def test_unconfigured_route_cannot_be_unlocked(settings: Settings) -> None:
+    settings.metrics_enabled = True
+    settings.metrics_mode = "route"
+    settings.metrics_token = None
+    with TestClient(create_app(settings)) as client:
+        assert (
+            client.get(
+                "/metrics", headers={"Authorization": "Bearer disabled-unconfigured-token"}
+            ).status_code
+            == 401
+        )
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_real_request_metrics(settings: Settings, auth: dict[str, str], stream: bool) -> None:
     settings.metrics_enabled = True
     settings.metrics_mode = "route"
     settings.metrics_tenant_label = True
@@ -166,7 +180,11 @@ def test_real_request_metrics(settings: Settings, auth: dict[str, str]) -> None:
         response = client.post(
             "/v1/chat/completions",
             headers=auth,
-            json={"model": "mock-echo", "messages": [{"role": "user", "content": "hello"}]},
+            json={
+                "model": "mock-echo",
+                "messages": [{"role": "user", "content": "hello"}],
+                "stream": stream,
+            },
         )
         assert response.status_code == 200
         assert "Server-Timing" in response.headers
@@ -183,6 +201,12 @@ def test_real_request_metrics(settings: Settings, auth: dict[str, str]) -> None:
         )
         assert value(metrics, "http_inflight") == 0
         assert value(metrics, "gateway_overhead_seconds_count", model="mock-echo") == 1
+        assert value(metrics, "ttft_seconds_count", model="mock-echo") == int(stream)
+        assert value(metrics, "ttft_overhead_seconds_count", model="mock-echo") == int(stream)
+        assert value(metrics, "stage_duration_seconds_count", stage="auth") == 1
+        health = client.get("/healthz")
+        assert "Server-Timing" not in health.headers
+        assert value(metrics, "stage_duration_seconds_count", stage="auth") == 1
         assert value(metrics, "metrics_errors_total") == 0
         response = client.post("/v1/chat/completions", json={"model": "mock-echo", "messages": []})
         assert response.status_code >= 400
@@ -222,7 +246,13 @@ def test_bounded_unknown_models_and_tenants() -> None:
     assert reason("secret prompt") == "other"
     for index in range(1000):
         a = SimpleNamespace(
-            request=SimpleNamespace(model=f"unknown-{index}", stream=False),
+            request=SimpleNamespace(
+                model=f"unknown-{index}",
+                stream=False,
+                user=f"user-{index}",
+                tags=[f"tag-{index}"],
+                prompt=f"secret-prompt-{index}",
+            ),
             model=None,
             cache=None,
             error=None,
@@ -246,6 +276,7 @@ def test_bounded_unknown_models_and_tenants() -> None:
     payload = generate_latest(metrics.registry)
     assert b"unknown-" not in payload
     assert b"secret prompt" not in payload
+    assert all(prefix not in payload for prefix in (b"user-", b"tag-", b"secret-prompt-"))
     observer.configure_tenants([], 50)
     observer.request(a)
     assert value(metrics, "tenant_requests_total", tenant="other") == 951
@@ -254,6 +285,8 @@ def test_bounded_unknown_models_and_tenants() -> None:
 def test_multiprocess(tmp_path: Path) -> None:
     script = """
 import asyncio
+import os
+from pathlib import Path
 import httpx
 from app.observability.metrics import Metrics
 from app.observability.runtime import Exposure
@@ -264,15 +297,27 @@ async def run():
     async with httpx.AsyncClient(transport=transport, base_url='http://test') as c:
         r = await c.get('/metrics')
         assert r.status_code == 200
-        assert 'llmgw_http_inflight 1.0' in r.text
+        assert 'llmgw_http_inflight ' + os.environ['EXPECTED'] + '.0' in r.text
 asyncio.run(run())
+Path(os.environ["PROMETHEUS_MULTIPROC_DIR"], "pid-"+os.environ["EXPECTED"]).write_text(
+    str(os.getpid())
+)
 """
-    subprocess.run(
-        [sys.executable, "-c", script],
-        env={**os.environ, "PROMETHEUS_MULTIPROC_DIR": str(tmp_path)},
-        check=True,
-        timeout=20,
-    )
+    for expected in ("1", "2"):
+        subprocess.run(
+            [sys.executable, "-c", script],
+            env={**os.environ, "PROMETHEUS_MULTIPROC_DIR": str(tmp_path), "EXPECTED": expected},
+            check=True,
+            timeout=20,
+        )
+    from prometheus_client import CollectorRegistry, multiprocess
+
+    registry = CollectorRegistry()
+    multiprocess.MultiProcessCollector(registry, path=str(tmp_path))  # type: ignore[no-untyped-call]
+    assert registry.get_sample_value("llmgw_http_inflight") == 2
+    first_pid = int((tmp_path / "pid-1").read_text())
+    multiprocess.mark_process_dead(first_pid, path=str(tmp_path))  # type: ignore[no-untyped-call]
+    assert registry.get_sample_value("llmgw_http_inflight") == 1
 
 
 def test_catalog_serializable() -> None:
@@ -477,6 +522,7 @@ async def test_middleware_defensive_paths(settings: Settings) -> None:
     await MetricsMiddleware(application)({"type": "websocket"}, receive, send)
     await Exposure(m)({"type": "websocket"}, receive, send)
     await MetricsMiddleware(application)(scope, receive, send)
+    scope["path"] = "/v1/chat/completions"
     with patch("app.observability.middleware.Timing.finish", side_effect=RuntimeError):
         await MetricsMiddleware(application)(scope, receive, send)
     assert value(m, "metrics_errors_total") == 1
@@ -700,6 +746,33 @@ async def test_empty_multiprocess_exposition(tmp_path: Path) -> None:
             transport=httpx.ASGITransport(app=Exposure(metrics)), base_url="http://test"
         ) as client:
             assert (await client.get("/metrics")).status_code == 200
+
+
+async def test_separate_listener_restarts_with_keepalive_client() -> None:
+    first = Runtime(Metrics(), Settings(metrics_port=0))
+    await first.start()
+    assert first.socket is not None
+    port = first.socket.getsockname()[1]
+    second = Runtime(Metrics(), Settings(metrics_port=port))
+    async with httpx.AsyncClient() as client:
+        try:
+            for _ in range(100):
+                if first.server and first.server.started:
+                    break
+                await asyncio.sleep(0.01)
+            assert (await client.get(f"http://127.0.0.1:{port}/metrics")).status_code == 200
+            # Server closes first, while the client retains its idle connection.
+            await first.close()
+            await second.start()
+            for _ in range(100):
+                if second.server and second.server.started:
+                    break
+                await asyncio.sleep(0.01)
+            assert (await client.get(f"http://127.0.0.1:{port}/metrics")).status_code == 200
+            assert value(second.metrics, "metrics_errors_total") == 0
+        finally:
+            await first.close()
+            await second.close()
 
 
 def test_timing_header_failure_is_contained(settings: Settings, auth: dict[str, str]) -> None:

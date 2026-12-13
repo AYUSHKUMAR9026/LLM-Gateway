@@ -80,6 +80,15 @@ serves `/metrics` on the main port and requires `Authorization: Bearer
 <METRICS_TOKEN>`, compared in constant time. Missing configuration denies access.
 HTTP request metrics exclude scrapes.
 
+Compose pins both the API listener and scrape target to internal port 9100.
+If changing that port, change both configurations. For route mode in Compose,
+change the target to `api:8000` and configure Prometheus `authorization` with
+`type: Bearer` and a `credentials_file` mounted read-only into Prometheus. Its
+contents must match the API's `METRICS_TOKEN`. Prometheus does not interpolate
+that API environment variable into its YAML configuration automatically.
+An absent or empty API token always denies route access, including a guessed
+fallback credential.
+
 Set `GIT_SHA` to `git rev-parse HEAD` before Compose startup to include the revision
 in build info; it is `unknown` when not supplied. Router, evaluator, feature and
 freshness versions and calibration dataset hash come from packaged runtime data.
@@ -105,6 +114,14 @@ bucket. Size histograms use bytes; attempts use count buckets. Configured aliase
 providers and deployments have bounded startup domains. Unknown values fold into
 `other`. Reasons, outcomes, policies, tiers, layers and queues use enumerations.
 No request ID, key, user, prompt, response, tag value or cache entry is a label.
+
+HTTP endpoint buckets are chat completions, models, health, readiness and `other`
+(including admin and unmatched paths). Request counters retain method and status
+class; duration/size histograms use endpoint only to keep the collector heap small.
+Exact cache lookup results describe Redis retrieval; served hits are the gateway
+request `cache_status`. The entries gauge counts PostgreSQL cache metadata, not
+all Redis keys. `combined` lookup duration includes validation and guard work;
+`exact` lookup duration measures the Redis read.
 
 Circuit state is 0 closed, 1 half-open, 2 open. Deployment EWMA and all timing
 families use seconds. Budget ratio can exceed 1 under soft enforcement. Costs
@@ -144,13 +161,15 @@ as quantiles, because a rare pause can hide behind a good p95.
 `llmgw_stage_duration_seconds{stage}` uses one slotted context and exclusive
 `perf_counter` marks for auth, route, admission, cache_lookup, execute, evaluate,
 settle and log_enqueue. Unvisited stages record zero. Repeated visits accumulate.
+Only chat completions receive stage timers; health checks and admin operations
+do not contaminate authentication timing. HTTP metrics still cover all endpoints.
 Stages include intervening Python work until the next mark; they are wall-time
 attribution, not tracing spans. Settlement can finish after response delivery.
 HTTP duration includes ASGI completion, so client wall time can be shorter.
 
 `SERVER_TIMING_ENABLED=false` by default. Enabled headers report only timing known
 before response headers, and omit later stream/settlement work. This is an operator
-debug setting; no tenant-controlled debug flag is implemented. Gateway overhead
+debug setting for chat requests; no tenant-controlled debug flag is implemented. Gateway overhead
 subtracts all measured provider-attempt durations from gateway wall duration,
 clamped at zero. See [SLO definitions](slo.md) for boundaries and limitations.
 
@@ -168,6 +187,11 @@ Earlier opt-in database body logging is independent: leave
 are logged. Repeated warning event names are limited to one per second with a
 bounded 128-event cache. Error logs are never throttled.
 
+Background quality jobs restore correlation from the durable gateway request ID,
+tenant context and requested model. Their `request_id` is the gateway UUID
+returned in `X-Gateway-Request-ID`; a caller-supplied `X-Request-ID` is available
+on foreground logs. Batch-wide storage events have no single request identity.
+
 ## Services, dashboards and alerts
 
 Use the bash or PowerShell commands in the README. Grafana refuses to start with
@@ -175,6 +199,8 @@ an empty `GRAFANA_ADMIN_PASSWORD`; anonymous access and signup are disabled.
 Ports 3000 and 9090 bind to localhost. Named volumes retain configuration and
 samples. `PROMETHEUS_RETENTION=15d` is configurable. Prometheus and Grafana each
 have a 512 MiB limit; size retention and series count to suit the host.
+Prometheus's local UI has no authentication and retains optional tenant metadata;
+use an authenticated proxy before exposing it beyond a trusted network.
 
 Add `--profile exporters` to start exporters for both Redis instances and
 PostgreSQL. Their Prometheus targets show down while that profile is stopped.
@@ -218,6 +244,54 @@ smoke. With the profile running and password in the environment, run:
 
 ```sh
 uv run --directory backend --frozen python scripts/smoke_observability.py
+```
+
+## Reproducing qualification
+
+Stop the development API and monitoring services while measuring, and run no test
+jobs or other benchmark workloads. The generator and API subprocess must run in
+the same Linux container on native storage (Topology A), not on the Windows
+source bind mount. Default request and Redis timeouts remain unchanged.
+
+The following Docker commands work in both bash and PowerShell, from the
+repository root. A fresh test database is needed; create `gateway_test` if it
+does not already exist. The benchmark creates and removes its own schema and
+uses isolated Redis prefixes. The baseline revision is the final Phase 9 tree.
+
+```sh
+docker compose up -d --wait postgres redis redis-cache
+docker compose --profile observability stop api prometheus grafana
+docker compose build --build-arg WITH_SEMANTIC=false tests
+git archive --format=tar -o backend/phase10-baseline.tar 18881e9 backend
+docker compose run --name llmgw-observability-bench -d --entrypoint sleep tests infinity
+docker exec -u root llmgw-observability-bench sh -c 'mkdir -p /tmp/current /tmp/baseline; cp -r /workspace/app /workspace/scripts /workspace/models.yaml /tmp/current/; tar xf /workspace/phase10-baseline.tar -C /tmp/baseline --strip-components=1; chown -R gateway:gateway /tmp/current /tmp/baseline'
+docker exec -w /tmp/current llmgw-observability-bench python -m scripts.benchmark_metrics
+docker exec -w /tmp/current llmgw-observability-bench python -m scripts.benchmark_observability --baseline /tmp/baseline --revision 206dd74 --output /tmp/benchmark-final.json
+docker exec -w /tmp/current llmgw-observability-bench python -m scripts.benchmark_quality --baseline /tmp/baseline --revision 206dd74 --part escalation --escalation-tenths 1 --output /tmp/step0-escalation-final.json
+docker cp llmgw-observability-bench:/tmp/benchmark-final.json backend/eval/reports/observability/benchmark-final.json
+docker cp llmgw-observability-bench:/tmp/current/eval/reports/observability/scrape-micro.json backend/eval/reports/observability/scrape-micro-final.json
+docker stop llmgw-observability-bench
+docker rm llmgw-observability-bench
+```
+
+Use the revision actually being measured if repeating on a different runtime.
+Capture `redis_evidence.py` before and after the run. The default scrape comparison
+uses the configured 15-second interval; `--scrape-interval 0.05` enables an explicit
+20 Hz stress experiment. Five primary triples and five scrape/control pairs are
+saved per case, plus diagnostic stage samples and operation counts. Warm-up must
+clear Redis errors and the health guard before traffic can be considered valid.
+
+The local initial Grafana smoke password is stored in the current Windows user's
+`%TEMP%/llmgw-phase10-grafana-password.txt`, outside the repository. Keep or reset
+that initial password when reusing its named volume. Follow the README to restart
+the profile after measurements. Optional exporters are excluded from the paired
+qualification; their service overhead remains unmeasured.
+
+Regenerate the qualification tables after raw artifacts and `verification.json`
+are present (same command in bash and PowerShell):
+
+```sh
+uv run --directory backend --frozen python scripts/report_observability.py
 ```
 
 ## Deferred to later phases

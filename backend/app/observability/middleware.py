@@ -4,6 +4,7 @@ from time import perf_counter
 from typing import Any
 
 from starlette.datastructures import MutableHeaders
+from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.observability.context import METRICS
@@ -27,8 +28,10 @@ class MetricsMiddleware:
         metrics: Metrics = state.prometheus
         if scope["path"] == "/metrics" and config.metrics_mode == "route":
             token = config.metrics_token.get_secret_value() if config.metrics_token else ""
-            # Missing configuration never enables public route exposition.
-            await Exposure(metrics, token or "disabled-unconfigured-token")(scope, receive, send)
+            if not token:
+                await Response(status_code=401 if metrics.enabled else 404)(scope, receive, send)
+            else:
+                await Exposure(metrics, token)(scope, receive, send)
             return
         if not metrics.enabled:
             await self.app(scope, receive, send)
@@ -38,7 +41,7 @@ class MetricsMiddleware:
         children = state.http_metrics[endpoint, method]
         inflight = state.http_inflight
         inflight.inc()
-        timing = Timing(metrics)
+        timing = Timing(metrics) if scope["path"] == "/v1/chat/completions" else None
         token_context = CURRENT.set(timing)
         metrics_context = METRICS.set(metrics)
         started, status, received, sent = perf_counter(), 500, 0, 0
@@ -54,7 +57,7 @@ class MetricsMiddleware:
             nonlocal status, sent
             if message["type"] == "http.response.start":
                 status = message["status"]
-                if config.server_timing_enabled:
+                if config.server_timing_enabled and timing is not None:
                     try:
                         timing.mark("settle")
                         MutableHeaders(scope=message)["Server-Timing"] = timing.header()
@@ -72,7 +75,8 @@ class MetricsMiddleware:
                 children[1].observe(perf_counter() - started)
                 children[2].observe(received)
                 children[3].observe(sent)
-                timing.finish()
+                if timing is not None:
+                    timing.finish()
                 state.observer.request(scope.get("state", {}).get("accounting"))
             except Exception:
                 metrics.bind("metrics_errors").inc()

@@ -1,0 +1,54 @@
+{
+  "captured_at": "2026-12-13T14:20:16.809271+00:00",
+  "persistence": "# Persistence\nloading:0\nasync_loading:0\ncurrent_cow_peak:0\ncurrent_cow_size:0\ncurrent_cow_size_age:0\ncurrent_fork_perc:0.00\ncurrent_save_keys_processed:0\ncurrent_save_keys_total:0\nrdb_changes_since_last_save:0\nrdb_bgsave_in_progress:0\nrdb_last_save_time:1797171616\nrdb_last_bgsave_status:ok\nrdb_last_bgsave_time_sec:0\nrdb_current_bgsave_time_sec:-1\nrdb_saves:39\nrdb_last_cow_size:1187840\nrdb_last_load_keys_expired:0\nrdb_last_load_keys_loaded:3558\naof_enabled:1\naof_rewrite_in_progress:0\naof_rewrite_scheduled:0\naof_last_rewrite_time_sec:0\naof_current_rewrite_time_sec:-1\naof_last_bgrewrite_status:ok\naof_rewrites:3\naof_rewrites_consecutive_failures:0\naof_last_write_status:ok\naof_last_cow_size:1679360\nmodule_fork_in_progress:0\nmodule_fork_last_cow_size:0\naof_current_size:53971796\naof_base_size:5535552\naof_pending_rewrite:0\naof_buffer_length:0\naof_pending_bio_fsync:0\naof_delayed_fsync:0\n",
+  "stats": "# Stats\ntotal_connections_received:50200\ntotal_commands_processed:2916592\ninstantaneous_ops_per_sec:0\ntotal_net_input_bytes:270168563\ntotal_net_output_bytes:33729558\ntotal_net_repl_input_bytes:0\ntotal_net_repl_output_bytes:0\ninstantaneous_input_kbps:0.00\ninstantaneous_output_kbps:0.00\ninstantaneous_input_repl_kbps:0.00\ninstantaneous_output_repl_kbps:0.00\nrejected_connections:0\nsync_full:0\nsync_partial_ok:0\nsync_partial_err:0\nexpired_subkeys:0\nexpired_keys:275\nexpired_stale_perc:0.00\nexpired_time_cap_reached_count:0\nexpire_cycle_cpu_milliseconds:486\nevicted_keys:0\nevicted_clients:0\nevicted_scripts:0\ntotal_eviction_exceeded_time:0\ncurrent_eviction_exceeded_time:0\nkeyspace_hits:988068\nkeyspace_misses:6947\npubsub_channels:0\npubsub_patterns:0\npubsubshard_channels:0\nlatest_fork_usec:666\ntotal_forks:42\nmigrate_cached_sockets:0\nslave_expires_tracked_keys:0\nactive_defrag_hits:0\nactive_defrag_misses:0\nactive_defrag_key_hits:0\nactive_defrag_key_misses:0\ntotal_active_defrag_time:0\ncurrent_active_defrag_time:0\ntracking_total_keys:0\ntracking_total_items:0\ntracking_total_prefixes:0\nunexpected_error_replies:0\ntotal_error_replies:8\ndump_payload_sanitizations:0\ntotal_reads_processed:216229\ntotal_writes_processed:166704\nio_threaded_reads_processed:0\nio_threaded_writes_processed:0\nclient_query_buffer_limit_disconnections:0\nclient_output_buffer_limit_disconnections:0\nreply_buffer_shrinks:12899\nreply_buffer_expands:78\neventloop_cycles:280896\neventloop_duration_sum:60855917\neventloop_duration_cmd_sum:14648896\ninstantaneous_eventloop_cycles_per_sec:9\ninstantaneous_eventloop_duration_usec:495\nacl_access_denied_auth:0\nacl_access_denied_cmd:0\nacl_access_denied_key:0\nacl_access_denied_channel:0\n",
+  "slowlog": [
+    {
+      "id": 3,
+      "timestamp": 1797171218,
+      "duration_us": 18716,
+      "command": "EVALSHA"
+    },
+    {
+      "id": 2,
+      "timestamp": 1797170515,
+      "duration_us": 20869,
+      "command": "CLIENT"
+    },
+    {
+      "id": 1,
+      "timestamp": 1797169652,
+      "duration_us": 10294,
+      "command": "EVALSHA"
+    },
+    {
+      "id": 0,
+      "timestamp": 1797168837,
+      "duration_us": 10793,
+      "command": "EVALSHA"
+    }
+  ],
+  "mounts": [
+    {
+      "Type": "volume",
+      "Name": "llm-gateway_redis_data",
+      "Source": "/var/lib/docker/volumes/llm-gateway_redis_data/_data",
+      "Destination": "/data",
+      "Driver": "local",
+      "Mode": "rw",
+      "RW": true,
+      "Propagation": ""
+    }
+  ],
+  "persistence_config": {
+    "auto-aof-rewrite-percentage": "100",
+    "appendfsync": "everysec",
+    "appenddirname": "appendonlydir",
+    "auto-aof-rewrite-min-size": "67108864",
+    "appendonly": "yes",
+    "appendfilename": "appendonly.aof",
+    "no-appendfsync-on-rewrite": "yes"
+  },
+  "latency_history": "0 0 0.00 1\n0 0 0.00 2\n0 0 0.00 3\n0 1 0.25 4\n0 1 0.20 5\n0 1 0.17 6\n0 1 0.29 7\n0 1 0.25 8\n0 1 0.33 9\n0 1 0.30 10\n0 1 0.36 11\n0 1 0.33 12\n0 1 0.38 13\n0 1 0.36 14\n0 1 0.40 15\n0 1 0.38 16\n0 1 0.35 17\n0 1 0.33 18\n0 1 0.37 19\n0 1 0.35 20\n0 1 0.38 21\n0 1 0.36 22\n0 1 0.35 23\n0 1 0.33 24\n0 1 0.36 25\n0 1 0.35 26\n0 1 0.33 27\n0 1 0.36 28\n0 1 0.34 29\n0 1 0.33 30\n0 1 0.32 31\n0 1 0.31 32\n0 1 0.33 33\n0 1 0.32 34\n0 1 0.31 35\n0 1 0.31 36\n0 1 0.30 37\n0 1 0.29 38\n0 1 0.28 39\n0 1 0.28 40\n0 1 0.27 41\n0 1 0.26 42\n0 1 0.26 43\n0 1 0.25 44\n0 1 0.24 45\n0 1 0.24 46\n0 1 0.23 47\n0 1 0.25 48\n0 1 0.24 49\n0 1 0.26 50\n0 1 0.25 51\n0 1 0.25 52\n0 1 0.25 53\n0 1 0.24 54\n0 1 0.25 55\n0 1 0.25 56\n0 1 0.25 57\n0 1 0.24 58\n0 1 0.24 59\n0 1 0.23 60\n0 1 0.23 61\n0 1 0.23 62\n0 1 0.22 63\n0 1 0.22 64\n0 1 0.22 65\n0 1 0.21 66\n0 1 0.21 67\n0 1 0.21 68\n0 1 0.20 69\n0 1 0.20 70\n0 1 0.21 71\n0 1 0.21 72\n0 1 0.22 73\n0 1 0.22 74\n0 1 0.21 75\n0 1 0.21 76\n0 1 0.22 77\n0 1 0.22 78\n0 1 0.23 79\n0 1 0.23 80\n0 1 0.23 81\n0 1 0.23 82\n0 1 0.23 83\n0 1 0.23 84\n0 1 0.22 85\n0 1 0.22 86\n0 1 0.22 87\n0 1 0.23 88\n0 1 0.22 89\n0 1 0.23 90\n0 1 0.23 91\n0 1 0.24 92\n0 1 0.24 93\n0 1 0.24 94\n0 1 0.24 95\n0 1 0.24 96\n0 1 0.24 97\n -- 1.01 seconds range\n0 0 0.00 1\n0 1 0.50 2\n0 1 0.33 3\n0 1 0.25 4\n0 1 0.20 5\n0 1 0.17 6\n0 1 0.29 7\n0 1 0.25 8\n0 1 0.33 9\n0 1 0.30 10\n0 1 0.36 11\n0 1 0.33 12\n0 1 0.31 13\n0 1 0.29 14\n0 1 0.27 15\n0 1 0.31 16\n0 1 0.29 17\n0 1 0.33 18\n0 1 0.32 19\n0 1 0.30 20\n0 1 0.29 21\n0 1 0.27 22\n0 1 0.26 23\n0 1 0.25 24\n0 1 0.28 25\n0 1 0.27 26\n0 1 0.30 27\n0 1 0.29 28\n0 1 0.28 29\n0 1 0.30 30\n0 1 0.29 31\n0 1 0.31 32\n0 1 0.30 33\n0 1 0.29 34\n0 1 0.29 35\n0 1 0.28 36\n0 1 0.27 37\n0 1 0.26 38\n0 1 0.26 39\n0 1 0.25 40\n0 1 0.24 41\n0 1 0.24 42\n0 1 0.26 43\n0 1 0.25 44\n0 1 0.27 45\n0 1 0.26 46\n0 1 0.26 47\n0 1 0.25 48\n0 1 0.24 49\n0 1 0.24 50\n0 1 0.24 51\n0 1 0.25 52\n0 1 0.25 53\n0 1 0.26 54\n0 1 0.25 55\n0 1 0.25 56\n0 1 0.25 57\n0 1 0.24 58\n0 1 0.24 59\n0 1 0.23 60\n0 1 0.23 61\n0 1 0.23 62\n0 1 0.22 63\n0 1 0.22 64\n0 1 0.23 65\n0 1 0.23 66\n0 1 0.24 67\n0 1 0.24 68\n0 1 0.23 69\n0 1 0.23 70\n0 1 0.23 71\n0 1 0.22 72\n0 1 0.23 73\n0 1 0.23 74\n0 1 0.24 75\n0 1 0.24 76\n0 1 0.25 77\n0 1 0.24 78\n0 1 0.24 79\n0 1 0.25 80\n0 1 0.25 81\n0 1 0.24 82\n0 1 0.24 83\n0 1 0.24 84\n0 1 0.25 85\n0 1 0.24 86\n0 1 0.25 87\n0 1 0.25 88\n0 1 0.26 89\n0 1 0.26 90\n0 1 0.26 91\n0 1 0.26 92\n0 1 0.26 93\n0 1 0.26 94\n0 1 0.26 95\n0 1 0.26 96\n -- 1.00 seconds range\n1 1 1.00 1\n0 1 0.50 2\n0 1 0.67 3\n0 1 0.75 4\n0 1 0.60 5\n0 1 0.50 6\n0 1 0.57 7\n0 1 0.50 8\n0 1 0.56 9\n0 1 0.50 10\n0 1 0.55 11\n0 1 0.50 12\n0 1 0.54 13\n0 1 0.50 14\n0 1 0.53 15\n0 1 0.50 16\n0 1 0.53 17\n0 1 0.50 18\n0 1 0.47 19\n0 1 0.50 20\n0 1 0.48 21\n0 1 0.45 22\n0 1 0.48 23\n0 1 0.46 24\n0 1 0.48 25\n0 1 0.46 26\n0 1 0.44 27\n0 1 0.43 28\n0 1 0.41 29\n0 1 0.40 30\n0 1 0.39 31\n0 1 0.38 32\n0 1 0.36 33\n0 1 0.35 34\n0 1 0.34 35\n0 1 0.33 36\n0 1 0.32 37\n0 1 0.32 38\n0 1 0.31 39\n0 1 0.30 40\n0 1 0.29 41\n0 1 0.29 42\n0 1 0.28 43\n0 1 0.27 44\n0 1 0.27 45\n0 1 0.28 46\n0 1 0.28 47\n0 1 0.29 48\n0 1 0.29 49\n0 1 0.30 50\n0 1 0.29 51\n0 1 0.31 52\n0 1 0.30 53\n0 1 0.31 54\n0 1 0.31 55\n0 1 0.30 56\n0 1 0.32 57\n0 1 0.31 58\n0 1 0.32 59\n0 1 0.32 60\n0 1 0.33 61\n0 1 0.32 62\n0 1 0.32 63\n0 1 0.31 64\n0 1 0.31 65\n0 1 0.32 66\n0 1 0.31 67\n0 1 0.31 68\n0 1 0.30 69\n0 1 0.31 70\n0 1 0.31 71\n0 1 0.32 72\n0 1 0.32 73\n0 1 0.32 74\n0 1 0.32 75\n0 1 0.32 76\n0 1 0.31 77\n0 1 0.31 78\n0 1 0.30 79\n0 1 0.30 80\n0 1 0.31 81\n0 1 0.30 82\n0 1 0.30 83\n0 1 0.31 84\n0 1 0.31 85\n0 1 0.31 86\n0 1 0.31 87\n0 1 0.32 88\n0 1 0.31 89\n0 1 0.32 90\n0 1 0.32 91\n0 1 0.33 92\n0 1 0.32 93\n0 1 0.33 94\n0 1 0.33 95\n0 1 0.32 96\n -- 1.00 seconds range\n0 0 0.00 1\n0 0 0.00 2\n0 0 0.00 3\n0 0 0.00 4\n0 1 0.20 5\n0 1 0.17 6\n0 1 0.29 7\n0 1 0.25 8\n0 1 0.22 9\n0 1 0.30 10\n0 1 0.27 11\n0 1 0.33 12\n0 1 0.31 13\n0 1 0.36 14\n0 1 0.33 15\n0 1 0.31 16\n0 1 0.29 17\n0 1 0.28 18\n0 1 0.26 19\n0 1 0.30 20\n0 1 0.29 21\n0 1 0.32 22\n0 1 0.30 23\n0 1 0.29 24\n0 1 0.28 25\n0 1 0.27 26\n0 1 0.26 27\n0 1 0.25 28\n0 1 0.28 29\n0 1 0.27 30\n0 1 0.29 31\n0 1 0.28 32\n0 1 0.30 33\n0 1 0.29 34\n0 1 0.31 35\n0 1 0.31 36\n0 1 0.30 37\n0 1 0.29 38\n0 1 0.28 39\n0 1 0.28 40\n0 1 0.29 41\n0 1 0.29 42\n0 1 0.30 43\n0 1 0.30 44\n0 1 0.29 45\n0 1 0.30 46\n0 1 0.30 47\n0 1 0.31 48\n0 1 0.31 49\n0 1 0.32 50\n0 1 0.31 51\n0 1 0.33 52\n0 1 0.32 53\n0 1 0.33 54\n0 1 0.33 55\n0 1 0.32 56\n0 1 0.32 57\n0 1 0.31 58\n0 1 0.31 59\n0 1 0.30 60\n0 1 0.30 61\n0 1 0.31 62\n0 1 0.30 63\n0 1 0.30 64\n0 1 0.29 65\n0 1 0.29 66\n0 1 0.28 67\n0 1 0.28 68\n0 1 0.28 69\n0 1 0.27 70\n0 1 0.27 71\n0 1 0.26 72\n0 1 0.27 73\n0 1 0.27 74\n0 1 0.28 75\n0 1 0.28 76\n0 1 0.27 77\n0 1 0.27 78\n0 1 0.27 79\n0 1 0.26 80\n0 1 0.26 81\n0 1 0.26 82\n0 1 0.25 83\n0 1 0.25 84\n0 1 0.26 85\n0 1 0.26 86\n0 1 0.26 87\n0 1 0.26 88\n0 1 0.26 89\n0 1 0.26 90\n0 1 0.25 91\n0 1 0.26 92\n0 1 0.26 93\n0 1 0.27 94\n0 1 0.26 95\n0 1 0.27 96\n -- 1.01 seconds range\n0 0 0.00 1\n0 1 0.50 2\n0 1 0.33 3\n0 1 0.25 4\n0 1 0.40 5\n0 1 0.33 6\n0 1 0.43 7\n0 1 0.38 8\n0 1 0.33 9\n0 1 0.30 10\n0 1 0.27 11\n0 1 0.33 12\n0 1 0.31 13\n0 1 0.36 14\n0 1 0.33 15\n0 1 0.31 16\n0 1 0.29 17\n0 1 0.28 18\n0 1 0.32 19\n0 1 0.30 20\n0 1 0.33 21\n0 1 0.32 22\n0 1 0.30 23\n0 1 0.29 24\n0 1 0.28 25\n0 1 0.31 26\n0 1 0.30 27\n0 1 0.29 28\n0 1 0.28 29\n0 3 0.37 30\n0 3 0.35 31\n0 3 0.38 32\n0 3 0.36 33\n0 3 0.35 34\n0 3 0.37 35\n0 3 0.36 36\n0 3 0.35 37\n0 3 0.34 38\n0 3 0.33 39\n0 ",
+  "latency_history_exit": 143
+}

@@ -3,6 +3,8 @@
 These are initial operating targets, not measured guarantees. Evaluate over a
 rolling 30 days, and calibrate against the paired mock qualification before
 using them for a production service commitment.
+Set `PROMETHEUS_RETENTION` to at least `30d` (for example `35d`) to retain a full
+30-day SLO window; the Compose default is 15 days for local use.
 
 | SLI | Definition | Initial SLO |
 | --- | --- | --- |
@@ -15,6 +17,8 @@ denominator, so health checks cannot dilute failures. Client errors and limit
 refusals count as served responses; separately inspect rejection ratios.
 In-process crashes and network failures require an external availability
 probe; these metrics cannot observe requests that never reach the process.
+The HTTP SLI also misses provider failures after streaming headers have been
+sent. Inspect `llmgw_requests_total{status="error",stream="true"}` alongside it.
 
 Gateway overhead includes authentication, routing, cache, admission, retry
 backoff, evaluation, settlement and logging. Every measured retry, fallback and

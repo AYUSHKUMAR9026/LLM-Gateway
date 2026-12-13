@@ -94,6 +94,7 @@ class Runtime:
             self.tasks.append(asyncio.create_task(self.probe(), name="metrics-loop-probe"))
             if self.settings.metrics_mode == "separate_port":
                 self.socket = socket.socket()
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 self.socket.bind(("0.0.0.0", self.settings.metrics_port))
                 self.socket.listen(128)
                 self.socket.setblocking(False)
