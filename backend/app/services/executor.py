@@ -67,6 +67,7 @@ class ExecutionReport:
     primary_model: str | None = None
     rejected_context_window: int = 0
     upstream_ttft_seconds: float | None = None
+    all_deployments_open: bool = False
 
     @property
     def total_attempts(self) -> int:
@@ -448,6 +449,9 @@ class Executor:
                     snapshots = [
                         await self.health.snapshot(t.deployment_id or "") for _, t in eligible
                     ]
+                    report.all_deployments_open = all(
+                        h["circuit_state"] == "OPEN" for h in snapshots
+                    )
                     retry_after = min(h["time_until_next_state_change"] for h in snapshots)
                     raise ProviderUnavailable(retry_after=max(1, retry_after)) from None
 

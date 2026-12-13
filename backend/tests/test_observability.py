@@ -159,6 +159,7 @@ def test_route_exposure(settings: Settings, token: str | None, status: int) -> N
 def test_real_request_metrics(settings: Settings, auth: dict[str, str]) -> None:
     settings.metrics_enabled = True
     settings.metrics_mode = "route"
+    settings.metrics_tenant_label = True
     settings.server_timing_enabled = True
     app = create_app(settings)
     with TestClient(app) as client:
@@ -382,10 +383,10 @@ def test_observer_complete_metadata() -> None:
     assert value(m, "retries_total", reason="provider_timeout") == 1
     assert value(m, "saved_cost_total", model="mock") == 0.1
     assert value(m, "escalations_total") == 1
-    assert value(m, "judge_calls_total", result="error") == 1
     assert value(m, "metrics_errors_total") == 0
     a.error = SimpleNamespace(status_code=503)
     a.execution.attempts = []
+    a.execution.all_deployments_open = True
     observer.request(a)
     assert value(m, "all_open_total", model="mock") == 1
     assert value(m, "tenant_rejections_total", tenant="tenant") == 1
@@ -399,3 +400,268 @@ def test_bind_rejects_unbounded_values() -> None:
         m.bind("quality_verdicts", str(index), str(index), str(index)).inc()
     assert value(m, "failed_checks_total", reason="other") == 1000
     assert len(m.children) < 20
+
+
+def test_context_facade_defensive_paths() -> None:
+    from app.observability.context import METRICS, child, gauge, inc, observe
+
+    metrics = Metrics()
+    token = METRICS.set(metrics)
+    try:
+        gauge("http_inflight", 3)
+        inc("metrics_errors", amount=0)
+        observe("db_acquire_seconds", 0.01)
+        with patch.object(metrics, "bind", side_effect=RuntimeError):
+            assert child("anything", ()) is NULL
+        assert value(metrics, "metrics_errors_total") == 1
+    finally:
+        METRICS.reset(token)
+
+
+async def test_observer_sampling_failures() -> None:
+    from unittest.mock import AsyncMock
+
+    m = Metrics()
+    observer = Observer(m, ["mock"], [])
+    await observer.select_tenants(object(), 50)
+    await observer.sample_entries(object())
+    with (
+        patch.object(observer, "sample"),
+        patch.object(observer, "sample_entries", new=AsyncMock()),
+    ):
+        with patch("app.observability.observer.asyncio.sleep", side_effect=asyncio.CancelledError):
+            with pytest.raises(asyncio.CancelledError):
+                await observer.run(object())
+    assert value(m, "metrics_errors_total") == 2
+
+
+async def test_middleware_defensive_paths(settings: Settings) -> None:
+    from app.observability.middleware import MetricsMiddleware, bind_http
+
+    m = Metrics()
+    state = SimpleNamespace(
+        settings=settings,
+        prometheus=m,
+        metrics_endpoints={"other"},
+        http_metrics=bind_http(m, {"other"}),
+        http_inflight=m.bind("http_inflight"),
+        observer=SimpleNamespace(request=lambda a: None),
+    )
+    scope = {
+        "type": "http",
+        "path": "/unknown/123",
+        "method": "custom",
+        "app": SimpleNamespace(state=state),
+        "headers": [],
+    }
+
+    async def receive() -> dict[str, object]:
+        return {"type": "http.request", "body": b""}
+
+    async def send(message: object) -> None:
+        pass
+
+    async def application(scope: object, receive: object, send: object) -> None:
+        pass
+
+    # No HTTP state is required for non-HTTP scopes.
+    await MetricsMiddleware(application)({"type": "websocket"}, receive, send)
+    await Exposure(m)({"type": "websocket"}, receive, send)
+    await MetricsMiddleware(application)(scope, receive, send)
+    with patch("app.observability.middleware.Timing.finish", side_effect=RuntimeError):
+        await MetricsMiddleware(application)(scope, receive, send)
+    assert value(m, "metrics_errors_total") == 1
+
+
+async def test_runtime_shutdown_timeout() -> None:
+    runtime = Runtime(Metrics(), Settings(metrics_mode="route"))
+    runtime.server = SimpleNamespace(started=True, should_exit=False)  # type: ignore[assignment]
+    task = asyncio.create_task(asyncio.sleep(100), name="metrics-server")
+    runtime.tasks.append(task)
+    with patch("app.observability.runtime.asyncio.wait_for", side_effect=TimeoutError):
+        await runtime.close()
+    assert task.cancelled()
+
+
+def test_sample_all_background_counters() -> None:
+    from collections import Counter
+
+    from app.services.health import Health
+
+    m = Metrics()
+    observer = Observer(m, ["mock"], [("mock", "mock", "mock")])
+    queue: asyncio.Queue[object] = asyncio.Queue()
+    queue.put_nowait(object())
+    counters = Counter({"queue_drops": 2, "semantic_shed": 3, "lookup_timeouts": 4})
+    redis = SimpleNamespace(
+        counters=Counter({"errors:timeout": 1, "fail_open": 1}), blocked_until=0
+    )
+    state = SimpleNamespace(
+        usage_logger=SimpleNamespace(
+            queue=queue, dropped_records=1, quality=SimpleNamespace(queue=queue, dropped=1)
+        ),
+        cache=SimpleNamespace(
+            queue=queue,
+            counters=counters,
+            raw_embedder=SimpleNamespace(scheduler=SimpleNamespace(queued=1)),
+            semantic_guard=SimpleNamespace(open_fraction=lambda: 0.5),
+        ),
+        limits=SimpleNamespace(
+            pending=[1],
+            background=None,
+            counters=Counter(
+                {"top_up:ok": 2, "top_up:rate_limited": 1, "top_up:skipped_redis_error": 1}
+            ),
+        ),
+        redis=redis,
+        database=SimpleNamespace(
+            engine=SimpleNamespace(pool=SimpleNamespace(checkedout=lambda: 2))
+        ),
+        gateway=SimpleNamespace(
+            health=SimpleNamespace(
+                states={
+                    "mock": Health(
+                        state="OPEN", counters=Counter({"CLOSED->OPEN": 1, "last_resort": 1})
+                    )
+                }
+            )
+        ),
+    )
+    observer.sample(state)
+    assert value(m, "top_up_total", result="granted") == 2
+    assert value(m, "top_up_total", result="blocked_limit") == 1
+    assert value(m, "top_up_total", result="skipped_redis_error") == 1
+    assert value(m, "redis_errors_total", reason="timeout") == 1
+    assert value(m, "queue_drops_total", queue="cache") == 2
+    assert value(m, "circuit_transitions_total", deployment="mock") == 1
+    state.gateway.health.states.clear()
+    state.limits.background = redis
+    state.cache.raw_embedder.scheduler = None
+    observer.sample(state)
+    assert value(m, "metrics_errors_total") == 0
+
+
+@pytest.mark.parametrize(
+    "failure", ["timeout", "rate_limit", "unavailable", "bad_request", "auth_error"]
+)
+def test_mock_error_flow_metrics(settings: Settings, auth: dict[str, str], failure: str) -> None:
+    settings.metrics_enabled = True
+    settings.metrics_mode = "route"
+    settings.retry_base_delay_ms = 0
+    app = create_app(settings)
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/chat/completions",
+            headers={**auth, "X-Mock-Failure": failure},
+            json={"model": "mock-echo", "messages": [{"role": "user", "content": "hello"}]},
+        )
+        assert response.status_code >= 400
+        m = app.state.prometheus
+        assert (
+            value(
+                m,
+                "requests_total",
+                model="mock-echo",
+                provider="mock",
+                status="error",
+                stream="false",
+                cache_status="skipped",
+            )
+            == 1
+        )
+        assert value(m, "metrics_errors_total") == 0
+
+
+@pytest.mark.parametrize("fail_open", [True, False])
+def test_top_up_real_flow_metrics(
+    settings: Settings, auth: dict[str, str], fail_open: bool
+) -> None:
+    from test_quality_cascade import test_top_up_redis_error_headers_and_rows
+
+    settings.metrics_enabled = True
+    settings.metrics_mode = "route"
+    settings.redis_command_timeout = 1
+    app = create_app(settings)
+    with TestClient(app) as client:
+        test_top_up_redis_error_headers_and_rows(client, auth, fail_open)
+        app.state.observer.sample(app.state)
+        expected = "escalated_unreserved" if fail_open else "escalation_blocked"
+        assert value(app.state.prometheus, "cascade_outcomes_total", result=expected) == 1
+        assert (
+            value(
+                app.state.prometheus,
+                "top_up_total",
+                result=("skipped_redis_error" if fail_open else "blocked_redis_error"),
+            )
+            == 1
+        )
+
+
+@pytest.mark.parametrize("judgment", ['{"verdict":"accept","score":5,"reason":"ok"}', "invalid"])
+def test_judge_real_flow_metrics(settings: Settings, auth: dict[str, str], judgment: str) -> None:
+    from test_quality_runtime import test_judge_outcomes_and_injection
+
+    settings.metrics_enabled = True
+    settings.metrics_mode = "route"
+    settings.redis_command_timeout = 1
+    app = create_app(settings)
+    with TestClient(app) as client:
+        test_judge_outcomes_and_injection(client, auth, judgment, "accepted")
+        result = "error" if judgment == "invalid" else "success"
+        assert value(app.state.prometheus, "judge_calls_total", result=result) >= 1
+
+
+async def test_budget_observation_and_rejections(settings: Settings) -> None:
+    from collections import Counter
+    from decimal import Decimal
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+
+    from app.core.auth import AuthContext
+    from app.core.errors import GatewayError
+    from app.observability.context import METRICS
+    from app.schemas.chat import ChatRequest
+    from app.services.limits import LimitService
+
+    metrics = Metrics()
+    observer = Observer(metrics, ["mock-echo"], [])
+    observer.configure_tenants(["test"], 50)
+    settings.metrics_tenant_label = True
+    service = object.__new__(LimitService)
+    service.settings = settings
+    service.counters = Counter()
+    ctx = AuthContext(uuid4(), "test", uuid4(), None, monthly_budget=Decimal(1))
+    request = ChatRequest.model_validate(
+        {"model": "mock-echo", "messages": [{"role": "user", "content": "hi"}]}
+    )
+    token = METRICS.set(metrics)
+    try:
+        for spent in (50000000, "invalid"):
+            with (
+                patch.object(service, "estimate", return_value=(10, 1)),
+                patch.object(
+                    service,
+                    "combined",
+                    new=AsyncMock(
+                        return_value=["ok", [1, 0, 0, [[0, 0, 0]] * 4], ["ok", spent, 0, "warning"]]
+                    ),
+                ),
+            ):
+                await service.admit(ctx, request, "mock-echo", uuid4())
+        assert value(metrics, "budget_ratio", tenant="test") == 0.5
+        assert value(metrics, "metrics_errors_total") == 1
+        for outcome, code in (("blocked", 0), ("rate_limited", 1)):
+            with (
+                patch.object(service, "estimate", return_value=(10, 1)),
+                patch.object(
+                    service,
+                    "combined",
+                    new=AsyncMock(return_value=[outcome, [0, code, 1, [[0, 0, 0]] * 4], []]),
+                ),
+            ):
+                with pytest.raises(GatewayError):
+                    await service.admit(ctx, request, "mock-echo", uuid4())
+        assert value(metrics, "budget_events_total", reason="budget_exceeded") == 1
+        assert value(metrics, "rate_limit_rejections_total", scope="key", limit_type="rpm") == 1
+    finally:
+        METRICS.reset(token)

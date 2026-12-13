@@ -82,7 +82,10 @@ class Observer:
                 if not labels:
                     metrics.bind(name)
                 elif all(label in metrics.domains for label in labels) and "tenant" not in labels:
-                    metrics.prebind(name, product(*(metrics.domains[label] for label in labels)))
+                    domains = [metrics.domains[label] for label in labels]
+                    if name == "quality_verdicts":
+                        domains[-1] = frozenset(("accept", "reject", "uncertain"))
+                    metrics.prebind(name, product(*domains))
             for name in (
                 "prompt_tokens",
                 "completion_tokens",
@@ -204,7 +207,7 @@ class Observer:
             m.bind("tenant_requests", tenant).inc()
             if error:
                 m.bind("tenant_rejections", tenant).inc()
-        if error and getattr(a.error, "status_code", None) == 503 and not reports:
+        if error and a.execution and getattr(a.execution, "all_deployments_open", False):
             m.bind("all_open", alias).inc()
         if a.usage:
             prompt, completion = a.usage.prompt_tokens, a.usage.completion_tokens
@@ -259,11 +262,6 @@ class Observer:
             for check in a.quality.checks:
                 if check.status == "fail":
                     m.bind("failed_checks", check.name).inc()
-        for judge in a.judge_rows:
-            m.bind("judge_calls", "success" if judge.get("score") is not None else "error").inc()
-            m.bind("judge_cost").inc(float(judge["cost"]))
-            if judge.get("score") is None:
-                m.bind("judge_failures", "other").inc()
 
     def delta(self, name: str, key: str, value: float, *labels: str) -> None:
         previous = self.previous.get((name, key), 0)

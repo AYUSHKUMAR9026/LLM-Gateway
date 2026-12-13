@@ -13,6 +13,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.auth import AuthContext
+from app.observability.context import inc
 from app.providers.errors import ProviderTimeout, RequestDeadlineExceeded
 from app.quality.evaluator import QualityVerdict
 from app.schemas.chat import ChatRequest, Message
@@ -169,3 +170,7 @@ class JudgeService:
             finally:
                 row["latency_ms"] = (time.perf_counter() - started) * 1000
                 self.counters[row["status"]] += 1
+                inc("judge_calls", "success" if row["score"] is not None else "error")
+                inc("judge_cost", amount=float(row["cost"]))
+                if row["score"] is None:
+                    inc("judge_failures", "other")

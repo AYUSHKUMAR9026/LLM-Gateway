@@ -4,10 +4,12 @@ No network I/O is performed by this module. Labels come from configuration or bo
 enums, never request bodies. Registry ownership is per application, including tests.
 """
 
+from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
+from prometheus_client.core import Metric
 
 BUCKETS = (0.001, 0.003, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60)
 STAGES = (
@@ -161,10 +163,11 @@ _catalog(
 
 
 class Child:
-    __slots__ = ("raw", "errors")
+    __slots__ = ("raw", "errors", "active")
 
     def __init__(self, raw: Any = None, errors: Any = None) -> None:
         self.raw, self.errors = raw, errors
+        self.active = False
 
     def _error(self) -> None:
         try:
@@ -175,24 +178,28 @@ class Child:
     def inc(self, value: float = 1) -> None:
         try:
             self.raw.inc(value)
+            self.active = True
         except Exception:
             self._error()
 
     def dec(self) -> None:
         try:
             self.raw.dec()
+            self.active = True
         except Exception:
             self._error()
 
     def set(self, value: float) -> None:
         try:
             self.raw.set(value)
+            self.active = True
         except Exception:
             self._error()
 
     def observe(self, value: float) -> None:
         try:
             self.raw.observe(value)
+            self.active = True
         except Exception:
             self._error()
 
@@ -214,11 +221,47 @@ class NullChild(Child):
 NULL = NullChild()
 
 
+class ActiveCollector:
+    """Expose used children through the public collector API, avoiding zero bucket expansion.
+
+    Binding still allocates children at startup. Unused labeled series retain their
+    HELP/TYPE family but do not expand into thousands of zero-valued samples.
+    """
+
+    def __init__(self, metrics: "Metrics") -> None:
+        self.metrics = metrics
+
+    def collect(self) -> Iterable[Metric]:
+        groups: dict[str, list[tuple[tuple[str, ...], Child]]] = defaultdict(list)
+        for (name, labels), child in self.metrics.children.copy().items():
+            if child.active:
+                groups[name].append((labels, child))
+        for name, raw in self.metrics.families.items():
+            kind, labels = CATALOG[name]
+            if not labels:
+                yield from raw.collect()
+                continue
+            output = Metric("llmgw_" + name, name.replace("_", " "), kind)
+            for values, child in groups[name]:
+                fixed = dict(zip(labels, values, strict=True))
+                for family in child.raw.collect():
+                    for sample in family.samples:
+                        output.add_sample(
+                            sample.name,
+                            fixed | sample.labels,
+                            sample.value,
+                            sample.timestamp,
+                            sample.exemplar,
+                        )
+            yield output
+
+
 class Metrics:
     def __init__(self, enabled: bool = True, *, series_budget: int = 50000) -> None:
         self.enabled = enabled
         self.domains = DOMAINS.copy()
         self.registry = CollectorRegistry()
+        self.exposition_registry = CollectorRegistry()
         self.families: dict[str, Any] = {}
         self.children: dict[tuple[str, tuple[str, ...]], Child] = {}
         self.series_budget, self.series = series_budget, 0
@@ -242,6 +285,7 @@ class Metrics:
                 )
             self.errors = self.families["metrics_errors"]
         self.stage_children = tuple(self.bind("stage_duration_seconds", stage) for stage in STAGES)
+        self.exposition_registry.register(ActiveCollector(self))
 
     def bind(self, name: str, *labels: str) -> Child:
         if not self.enabled:

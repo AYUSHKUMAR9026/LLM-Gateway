@@ -42,7 +42,7 @@ class Exposure:
             response = Response(status_code=401)
         else:
             try:
-                registry = self.metrics.registry
+                registry = self.metrics.exposition_registry
                 if os.getenv("PROMETHEUS_MULTIPROC_DIR"):
                     registry = CollectorRegistry()
                     multiprocess.MultiProcessCollector(registry)  # type: ignore[no-untyped-call]
@@ -86,8 +86,10 @@ class Runtime:
             return
         try:
             if not os.getenv("PROMETHEUS_MULTIPROC_DIR"):
-                ProcessCollector(registry=self.metrics.registry)
-                PlatformCollector(registry=self.metrics.registry)
+                process = ProcessCollector(registry=self.metrics.registry)
+                platform = PlatformCollector(registry=self.metrics.registry)
+                self.metrics.exposition_registry.register(process)
+                self.metrics.exposition_registry.register(platform)
             gc.callbacks.append(self.gc_callback)
             self.tasks.append(asyncio.create_task(self.probe(), name="metrics-loop-probe"))
             if self.settings.metrics_mode == "separate_port":
