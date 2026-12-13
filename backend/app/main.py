@@ -12,6 +12,7 @@ from app.api import (
     cache_admin,
     cache_invalidation,
     chat,
+    dashboard,
     health,
     limits_admin,
     models,
@@ -165,6 +166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(admin.router)
     app.include_router(admin_auth.router)
+    app.include_router(dashboard.router)
     app.include_router(routing_admin.router)
     app.include_router(quality_admin.router)
     app.include_router(cache_admin.router)

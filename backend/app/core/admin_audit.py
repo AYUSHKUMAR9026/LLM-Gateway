@@ -29,7 +29,12 @@ class AdminAuditMiddleware:
                 params = scope.get("path_params", {})
                 target = next((str(v) for v in params.values()), None)
                 tenant = params.get("tenant_id")
-                tenant_id = tenant if isinstance(tenant, UUID) else None
+                if tenant is None and template.startswith("/admin/tenants/"):
+                    tenant = params.get("identity")
+                try:
+                    tenant_id = UUID(str(tenant)) if tenant is not None else None
+                except ValueError:
+                    tenant_id = None
                 headers = dict(scope.get("headers", []))
                 reason = headers.get(b"x-admin-reason", b"").decode("utf-8", errors="replace")[:500]
                 async with scope["app"].state.database.sessions.begin() as db:

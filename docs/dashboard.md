@@ -62,6 +62,67 @@ endpoints. The audit middleware immediately passes through non-admin requests.
 
 ## Milestone gates
 
+### Dashboard read APIs
+
+The backend exposes `/admin/overview`, `/admin/savings`, `/admin/timeseries`,
+`/admin/distribution`, `/admin/requests`, `/admin/requests/{id}`, and `/admin/audit`.
+All accept either backend administrator sessions or the existing static token.
+The overview includes previous-period KPIs and relative percentage deltas (null
+when the previous value is zero or absent), and flags demo-prefixed tenants.
+
+Analytics use hourly rollups only. Their `from` and `to` timestamps must include a
+timezone and align to UTC hours, with a positive range of at most 93 days. Ranges
+are half-open: `from <= hour < to`. Defaults cover the preceding 24 complete UTC
+hours. Returned window metadata identifies the source and eventual consistency.
+Timeseries support hour/day intervals, a metric and optional grouping; distribution
+supports model, provider, tier, cache status, outcome, tenant and route engine.
+Both support `limit` (1–100), `offset`, and `has_more`. Timeseries omit empty buckets;
+clients must distinguish missing data from measured zero.
+
+The request browser and audit viewer instead use keyset pagination ordered by
+`created_at DESC, id DESC`. Pass the opaque `next_cursor` as `cursor`; there is no
+offset. Newer inserts do not shift subsequent pages or duplicate existing rows.
+This is a live browser, not a database snapshot across pages: backdated inserts,
+deletes and updates may change the visible set. Request filtering supports tenant,
+requested model alias, provider, final/routed tier, status, cache status, cascade
+outcome, route engine, error type, minimum latency and arbitrary timezone-aware
+time ranges. Request projections never select prompt or response columns, even
+if content logging was enabled previously. Details include attempts, cascade
+steps, judge calls, routing and cache metadata; historical limit/budget snapshots
+are explicitly null because earlier phases did not retain them.
+
+### Savings and rate definitions
+
+The savings response also returns these definitions. Costs are decimal currency
+amounts with eight decimal places. The notional baseline sums the cost of each
+request's final prompt/completion tokens using the first enabled model
+alphabetically at the highest tier allowed for that tenant. Per-request baseline
+cost is rounded to eight decimal places. Prices and allowed models are read when
+rolling up; registry or policy changes do not reconstruct historical prices.
+
+- `cache_saved_cost`: sum of recorded `saved_cost` on hits only.
+- `routing_cascade_savings`: baseline minus cache savings minus actual total cost,
+  including discarded cascade attempts and judge calls.
+- `total_savings`: cache savings plus routing/cascade savings, equal to baseline
+  minus actual total cost. This decomposition avoids counting cache savings twice.
+- `savings_percent`: total savings divided by baseline, multiplied by 100. Null
+  when the baseline is zero; negative savings are retained.
+- `quality_pass_rate`: recorded accepted verdicts divided by all recorded accept,
+  reject and uncertain verdicts. This is not a correctness probability.
+- `cache_hit_rate`: hits divided by hits plus misses (cache-eligible requests).
+  `cache_hit_rate_all` divides hits by all logged requests; skips are included only
+  in this second denominator.
+- `escalation_rate`: logs with more than one cascade step divided by all logs.
+- `error_rate`: logs with error status divided by all logs, including persisted
+  admission rejections. Existing rejection sampling means this is not a count of
+  every rejected inbound request.
+- Latency percentiles interpolate within cumulative histogram buckets. Error is
+  bounded by the containing bucket's width, not a fixed relative tolerance.
+  Quantiles falling in the overflow bucket above 60 seconds are null.
+
+Example: a baseline of 1.40, cache savings of 0.20 and total actual cost of 0.45
+produce routing/cascade savings of 0.75 and total savings of 0.95 (67.86%).
+
 The rollup schema and CLI are available for backend development (no periodic job
 is enabled yet). Apply migration 0013 for reconciliation of changed logs. In bash
 or PowerShell, after upgrading migrations:
