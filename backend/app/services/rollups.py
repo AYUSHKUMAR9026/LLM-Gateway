@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import text
 
@@ -40,18 +40,26 @@ COUNTERS = (
 )
 
 
-def statement() -> str:
+def statement(*, rebuild: bool = False) -> str:
     buckets = ",".join(
         f"count(*) FILTER (WHERE latency_ms <= {bound})" for bound in LATENCY_BUCKETS_MS
     )
     dimensions = ",".join(DIMENSIONS)
     updates = ",".join(f"{name}=usage_rollups_hourly.{name}+excluded.{name}" for name in COUNTERS)
+    predicate = (
+        "r.created_at >= :hour AND r.created_at < :until"
+        if rebuild
+        else """
+          (CAST(:since AS timestamptz) IS NULL OR r.created_at >= CAST(:since AS timestamptz))
+          AND NOT EXISTS (SELECT 1 FROM rollup_processed_logs p WHERE p.request_log_id=r.id)
+        """
+    )
+    limit = "" if rebuild else "LIMIT :batch"
     return f"""
     WITH pending AS (
       SELECT r.* FROM request_logs r
-      WHERE (CAST(:since AS timestamptz) IS NULL OR r.created_at >= CAST(:since AS timestamptz))
-      AND NOT EXISTS (SELECT 1 FROM rollup_processed_logs p WHERE p.request_log_id=r.id)
-      ORDER BY r.created_at,r.id LIMIT :batch
+      WHERE {predicate}
+      ORDER BY r.created_at,r.id {limit}
     ), marked AS (
       INSERT INTO rollup_processed_logs(request_log_id) SELECT id FROM pending
       ON CONFLICT DO NOTHING RETURNING request_log_id
@@ -78,7 +86,8 @@ def statement() -> str:
     )
     INSERT INTO usage_rollups_hourly({dimensions},{",".join(COUNTERS)},latency_buckets)
     SELECT {dimensions},count(*),sum(prompt_tokens),sum(completion_tokens),sum(cost),
-      sum(saved_cost),sum(baseline_cost),sum(latency_ms),
+      sum(CASE WHEN cache_status LIKE 'hit%' THEN saved_cost ELSE 0 END),
+      sum(baseline_cost),sum(latency_ms),
       count(*) FILTER (WHERE status='error'),
       count(*) FILTER (WHERE quality_verdict='accept'),
       count(*) FILTER (WHERE quality_verdict IN ('accept','reject','uncertain')),
@@ -117,6 +126,23 @@ class RollupJob:
             acquired = await db.scalar(text("SELECT pg_try_advisory_xact_lock(1100110011)"))
             if not acquired:
                 return False
+            hour = await db.scalar(
+                text("SELECT hour FROM rollup_dirty_hours ORDER BY hour LIMIT 1 FOR UPDATE")
+            )
+            if hour is not None:
+                until = hour + timedelta(hours=1)
+                params = {"hour": hour, "until": until, "prices": self.prices}
+                await db.execute(text("DELETE FROM usage_rollups_hourly WHERE hour=:hour"), params)
+                await db.execute(
+                    text("""
+                        DELETE FROM rollup_processed_logs p USING request_logs r
+                        WHERE p.request_log_id=r.id AND r.created_at>=:hour AND r.created_at<:until
+                    """),
+                    params,
+                )
+                await db.execute(text(statement(rebuild=True)), params)
+                await db.execute(text("DELETE FROM rollup_dirty_hours WHERE hour=:hour"), params)
+                return True
             result = await db.execute(
                 text(statement()), {"prices": self.prices, "since": since, "batch": size}
             )

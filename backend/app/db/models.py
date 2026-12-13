@@ -110,6 +110,11 @@ class RollupProcessedLog(Base):
     request_log_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
 
 
+class RollupDirtyHour(Base):
+    __tablename__ = "rollup_dirty_hours"
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+
+
 class Tenant(Base):
     __tablename__ = "tenants"
     __table_args__ = (

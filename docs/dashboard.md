@@ -63,7 +63,8 @@ endpoints. The audit middleware immediately passes through non-admin requests.
 ## Milestone gates
 
 The rollup schema and CLI are available for backend development (no periodic job
-is enabled yet). In bash or PowerShell, after upgrading migrations:
+is enabled yet). Apply migration 0013 for reconciliation of changed logs. In bash
+or PowerShell, after upgrading migrations:
 
 ```sh
 uv run --directory backend python -m app.cli rollup --since 2026-12-01T00:00:00+00:00
@@ -73,7 +74,13 @@ The job commits batches of at most 10,000 source rows. A transaction-scoped
 PostgreSQL advisory lock serializes workers; a processed-ID ledger is committed
 atomically with counter updates. It discovers late inserts without a timestamp
 watermark. Repeating the command does not add the same source row twice. Raw logs
-remain unchanged. Histogram buckets are cumulative and measured in milliseconds:
+remain unchanged. Updates and deletes enqueue affected UTC hours through a database
+trigger; the worker rebuilds each affected hour atomically before processing new
+rows. Moving a log between hours queues both hours. The queue upsert locks an
+existing notification so a writer racing a rebuild leaves another notification
+after the rebuild commits. These triggers run in the asynchronous usage writer's
+transaction, without any new proxy Redis calls or synchronous aggregation.
+Histogram buckets are cumulative and measured in milliseconds:
 1, 5, 10, 25, 50, 100, 200, 300, 500, 1000, 2500, 5000, 10000, 30000, 60000, infinity.
 Counts, tokens and source costs use exact integer/decimal sums.
 
@@ -81,10 +88,9 @@ The initial baseline calculation uses the lexicographically first enabled model
 at the highest allowed tier, with the registry's model-level notional prices at
 rollup time. It does not reconstruct historical registry changes. Cache-eligible
 requests are recorded cache hits and misses; cache skips are excluded from this
-denominator. These semantics still require API exposure, savings fixtures and
-qualification before the milestone is complete. In particular, background quality
-updates to already processed logs are not reflected yet; periodic aggregation is
-disabled until that correction mechanism is implemented.
+denominator. Only hits contribute recorded saved cost. These semantics still
+require API exposure, savings fixtures and qualification before the milestone is
+complete. Periodic aggregation remains disabled until backend qualification.
 
 1. Backend sessions and audit; incremental, idempotent hourly rollups under a
    PostgreSQL advisory lock; typed analytics and keyset request-browser APIs;
