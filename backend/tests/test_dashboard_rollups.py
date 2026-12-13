@@ -79,6 +79,27 @@ def test_rebuild_racing_writer_keeps_dirty_notification(
     run(client, check())
 
 
+def test_dirty_hours_are_utc_for_external_writers(client: TestClient, auth: dict[str, str]) -> None:
+    request(client, auth)
+
+    async def check() -> None:
+        await install_triggers(client)
+        app = cast(FastAPI, client.app)
+        job = RollupJob(app.state.database.sessions, app.state.gateway.models)
+        await job.backfill()
+        async with app.state.database.sessions.begin() as db:
+            await db.execute(text("SET LOCAL TIME ZONE 'Asia/Kolkata'"))
+            await db.execute(update(RequestLog).values(quality_verdict="accept"))
+        async with app.state.database.sessions() as db:
+            hour = await db.scalar(select(RollupDirtyHour.hour))
+            assert hour is not None and hour.minute == 0
+        assert await job.backfill() == 1
+        async with app.state.database.sessions() as db:
+            assert await db.scalar(select(func.sum(UsageRollupHourly.quality_pass))) == 1
+
+    run(client, check())
+
+
 @pytest.mark.parametrize("failure", [False, True])
 def test_worker_loop_recovers_and_cancels(client: TestClient, failure: bool) -> None:
     async def check() -> None:

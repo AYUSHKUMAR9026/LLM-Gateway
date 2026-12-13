@@ -18,11 +18,11 @@ def upgrade() -> None:
         CREATE FUNCTION queue_rollup_hour() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
           INSERT INTO rollup_dirty_hours(hour)
-            VALUES (date_trunc('hour', OLD.created_at))
+            VALUES (date_trunc('hour', OLD.created_at, 'UTC'))
             ON CONFLICT (hour) DO UPDATE SET hour=excluded.hour;
           IF TG_OP = 'UPDATE' AND NEW.created_at IS DISTINCT FROM OLD.created_at THEN
             INSERT INTO rollup_dirty_hours(hour)
-              VALUES (date_trunc('hour', NEW.created_at))
+              VALUES (date_trunc('hour', NEW.created_at, 'UTC'))
               ON CONFLICT (hour) DO UPDATE SET hour=excluded.hour;
           END IF;
           IF TG_OP = 'DELETE' THEN

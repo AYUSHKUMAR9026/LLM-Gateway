@@ -157,6 +157,9 @@ rows. Moving a log between hours queues both hours. The queue upsert locks an
 existing notification so a writer racing a rebuild leaves another notification
 after the rebuild commits. These triggers run in the asynchronous usage writer's
 transaction, without any new proxy Redis calls or synchronous aggregation.
+Queued hours use UTC even when an external database writer uses another timezone.
+The `--since` bound applies to unprocessed source rows; queued corrections are
+always reconciled, including corrections older than that bound.
 Histogram buckets are cumulative and measured in milliseconds:
 1, 5, 10, 25, 50, 100, 200, 300, 500, 1000, 2500, 5000, 10000, 30000, 60000, infinity.
 Counts, tokens and source costs use exact integer/decimal sums.
