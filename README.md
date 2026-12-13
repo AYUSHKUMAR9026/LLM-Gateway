@@ -5,6 +5,9 @@ The backend milestone is in progress: sessions, mutation auditing, reconciled
 hourly rollups, typed analytics and a content-free keyset request browser are
 available. The admin console and tenant portal are not available yet. The guide
 includes interactive administrator creation commands and savings definitions.
+The [backend checkpoint report](backend/eval/reports/dashboard/qualification.md)
+records acceptance gaps and the million-row endpoint measurements; it does not
+certify completion of a dashboard milestone.
 
 Phase 10 adds bounded Prometheus metrics, request stage timing, correlated JSON
 logs, SLO alerts, and six provisioned Grafana dashboards. See the

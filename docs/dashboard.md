@@ -3,6 +3,34 @@
 Phase 11 is in progress. Milestone 1 is not yet complete; there is no dashboard
 service or tenant portal to start yet.
 
+The current backend implementation and acceptance evidence are tracked in the
+[checkpoint report](../backend/eval/reports/dashboard/qualification.md). It does
+not certify completion of Milestone 1. The million-row read-endpoint samples are
+saved in [aggregation.json](../backend/eval/reports/dashboard/aggregation.json).
+
+## Start the backend checkpoint
+
+From the repository root in bash (build again to install the Argon2 dependency):
+
+```bash
+WITH_SEMANTIC=false docker compose up -d --build postgres redis redis-cache api
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+```
+
+In PowerShell:
+
+```powershell
+$env:WITH_SEMANTIC = 'false'
+docker compose up -d --build postgres redis redis-cache api
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+```
+
+The API is at http://localhost:8000 and OpenAPI documentation at
+http://localhost:8000/docs. There is no dashboard web service yet. These commands
+do not create demo traffic; the requested `demo-data` CLI is still pending.
+
 ## Backend authentication
 
 Apply migration 0011 before using session authentication. Existing static

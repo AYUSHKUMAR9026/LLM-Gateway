@@ -1,0 +1,70 @@
+{
+  "status": "milestone_1_incomplete",
+  "source_steps": [
+    "325c62e",
+    "ce78fd5",
+    "22e8871",
+    "28f8942",
+    "347a47b"
+  ],
+  "initial_full_windows": {
+    "passed": 2184,
+    "failed": 4,
+    "skipped": 7,
+    "seconds": 957.74
+  },
+  "final_focused_windows": {
+    "passed": 322,
+    "failed": 1,
+    "seconds": 136.45,
+    "remaining_failure": "test_cache_http.py::test_stats_filters_and_cache_validation; intermittent"
+  },
+  "standalone_cache_followup_passes": 2,
+  "final_focused_compose": {
+    "passed": 323,
+    "failed": 0,
+    "seconds": 67.9
+  },
+  "offline_training": {
+    "passed": 2,
+    "failed": 0
+  },
+  "coverage": {
+    "combined_percent": 99.92542083954827,
+    "modules": {
+      "app/api/admin_auth.py": 100.0,
+      "app/api/dashboard.py": 100.0,
+      "app/cli.py": 100.0,
+      "app/core/admin_audit.py": 100.0,
+      "app/schemas/dashboard.py": 100.0,
+      "app/services/admin_auth.py": 100.0,
+      "app/services/dashboard.py": 100.0,
+      "app/services/rollups.py": 100.0
+    },
+    "fresh_final_full_suite": false
+  },
+  "checks": {
+    "lint": true,
+    "format": true,
+    "strict_types": true,
+    "openapi_drift": true
+  },
+  "compose_smoke": {
+    "migration": "0013",
+    "readyz": 200,
+    "admin_reads": {
+      "overview": 200,
+      "timeseries": 200,
+      "distribution": 200,
+      "savings": 200,
+      "requests": 200,
+      "audit": 200
+    }
+  },
+  "benchmark": "aggregation.json",
+  "proxy_impact_benchmark": null,
+  "milestone_2": "not_started",
+  "milestone_3": "not_started",
+  "pushed": false,
+  "hosted_ci": null
+}
