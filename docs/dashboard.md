@@ -123,6 +123,22 @@ rolling up; registry or policy changes do not reconstruct historical prices.
 Example: a baseline of 1.40, cache savings of 0.20 and total actual cost of 0.45
 produce routing/cascade savings of 0.75 and total savings of 0.95 (67.86%).
 
+### API schema
+
+The committed contract is [openapi.json](openapi.json). The common gateway error
+envelope is documented for validation, authentication, missing resources,
+throttling and server failures. CI checks schema drift on every Python runtime.
+From the repository root, the same commands work in bash and PowerShell:
+
+```sh
+uv run --directory backend --frozen python -m scripts.export_openapi
+uv run --directory backend --frozen python -m scripts.export_openapi --check
+```
+
+Commit a regenerated schema with every API contract change. Existing generic
+dictionary responses in older admin endpoints still require typed-contract
+refinement before the backend milestone can be declared complete.
+
 The rollup schema and CLI are available for backend development (no periodic job
 is enabled yet). Apply migration 0013 for reconciliation of changed logs. In bash
 or PowerShell, after upgrading migrations:

@@ -4,9 +4,21 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
 from app.providers.errors import ProviderError
+
+
+class ErrorDetails(BaseModel):
+    message: str
+    type: str
+    param: None = None
+    code: str
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorDetails
 
 
 class GatewayError(Exception):

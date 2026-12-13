@@ -23,7 +23,7 @@ from app.core.admin_audit import AdminAuditMiddleware
 from app.core.auth import authenticate
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings
-from app.core.errors import register_error_handlers
+from app.core.errors import ErrorEnvelope, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import RequestIDMiddleware
 from app.db.session import Database
@@ -156,7 +156,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await database.close()
                 METRICS.reset(metrics_context)
 
-    app = FastAPI(title="LLM Gateway", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(
+        title="LLM Gateway",
+        version="0.2.0",
+        lifespan=lifespan,
+        responses={
+            code: {"model": ErrorEnvelope} for code in (400, 401, 403, 404, 422, 429, 500, 503)
+        },
+    )
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(AdminAuditMiddleware)
     app.add_middleware(RequestIDMiddleware)

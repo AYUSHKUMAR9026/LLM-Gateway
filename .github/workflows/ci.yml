@@ -19,6 +19,8 @@ jobs:
           cache-dependency-glob: backend/uv.lock
       - run: uv python install ${{ matrix.python }}
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
+      - name: Check committed OpenAPI schema
+        run: uv run --directory backend --frozen python -m scripts.export_openapi --check
       - run: |
           for attempt in 1 2 3; do
             if docker compose up --detach --wait postgres redis redis-cache; then break; fi
