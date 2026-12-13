@@ -1,0 +1,400 @@
+rule_files:
+- alerts.yml
+evaluation_interval: 1m
+tests:
+- interval: 1m
+  input_series:
+  - series: llmgw_redis_fail_open_total
+    values: 0+1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RedisFailOpen
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations: &id001
+        summary: RedisFailOpen
+        runbook: Accounting was skipped. Inspect Redis persistence, latency, transport
+          and reconciliation.
+- interval: 1m
+  input_series:
+  - series: llmgw_budget_events_total{reason="budget_exceeded"}
+    values: 0+1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: BudgetExceeded
+    exp_alerts:
+    - exp_labels:
+        severity: info
+      exp_annotations: &id002
+        summary: BudgetExceeded
+        runbook: Inspect tenant budget and usage ledger; adjust only through the authenticated
+          admin API.
+- interval: 1m
+  input_series:
+  - series: llmgw_http_requests_total{endpoint="/v1/chat/completions",status_class="5xx"}
+    values: 0+20x480
+  - series: llmgw_http_requests_total{endpoint="/v1/chat/completions",status_class="2xx"}
+    values: 0+80x480
+  - series: llmgw_gateway_overhead_seconds_count
+    values: 0+100x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="0.025"}
+    values: 0+50x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="0.1"}
+    values: 0+100x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="+Inf"}
+    values: 0+100x480
+  - series: llmgw_requests_total{provider="mock",status="error"}
+    values: 0+20x480
+  - series: llmgw_requests_total{provider="mock",status="success"}
+    values: 0+80x480
+  - series: llmgw_circuit_state{deployment="dep",model="mock"}
+    values: 2+0x480
+  - series: llmgw_redis_fail_open_total
+    values: 0+1x480
+  - series: llmgw_redis_errors_total
+    values: 0+100x480
+  - series: llmgw_redis_duration_seconds_bucket{le="0.001"}
+    values: 0+0x480
+  - series: llmgw_redis_duration_seconds_bucket{le="0.1"}
+    values: 0+100x480
+  - series: llmgw_redis_duration_seconds_bucket{le="+Inf"}
+    values: 0+100x480
+  - series: llmgw_queue_drops_total{queue="usage"}
+    values: 0+1x480
+  - series: llmgw_embedder_shed_total
+    values: 0+100x480
+  - series: llmgw_cache_lookups_total
+    values: 0+200x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="0.5"}
+    values: 0+100x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="+Inf"}
+    values: 0+100x480
+  - series: llmgw_gc_pause_seconds_count
+    values: 0+100x480
+  - series: llmgw_gc_pause_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_db_pool_waiting
+    values: 1+0x480
+  - series: llmgw_escalations_total
+    values: 0+100x480
+  - series: llmgw_cascade_outcomes_total
+    values: 0+100x480
+  - series: llmgw_quality_verdicts_total{result="accept"}
+    values: 0+100x480
+  - series: llmgw_quality_verdicts_total{result="reject"}
+    values: 0+100x480
+  - series: llmgw_rate_limit_rejections_total
+    values: 0+100x480
+  - series: llmgw_budget_events_total{reason="budget_exceeded"}
+    values: 0+1x480
+  alert_rule_test:
+  - eval_time: 8h
+    alertname: Elevated5xx
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: Elevated5xx
+        runbook: Inspect request IDs and provider errors; check deployments and Redis
+          fail-closed mode.
+  - eval_time: 8h
+    alertname: GatewayOverheadHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: GatewayOverheadHigh
+        runbook: Inspect stages, queue depths, DB acquisition, loop lag and GC pauses.
+  - eval_time: 8h
+    alertname: AvailabilityFastBurn
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: AvailabilityFastBurn
+        runbook: 99.9% SLO burns at 14.4x. Check providers, circuits and accounting
+          availability.
+  - eval_time: 8h
+    alertname: AvailabilitySlowBurn
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: AvailabilitySlowBurn
+        runbook: 99.9% SLO burns at 6x. Inspect deployment and DB trends.
+  - eval_time: 8h
+    alertname: LatencyFastBurn
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: LatencyFastBurn
+        runbook: 99% overhead SLO burns at 14.4x. Inspect stage timing and runtime
+          pauses.
+  - eval_time: 8h
+    alertname: LatencySlowBurn
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: LatencySlowBurn
+        runbook: 99% overhead SLO burns at 6x. Inspect DB waits and background work.
+  - eval_time: 8h
+    alertname: ProviderErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        provider: mock
+      exp_annotations:
+        summary: ProviderErrors
+        runbook: Check provider status, credentials, throttling and retry counters.
+  - eval_time: 8h
+    alertname: CircuitOpen
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        deployment: dep
+        model: mock
+      exp_annotations:
+        summary: CircuitOpen
+        runbook: Inspect deployment failures; confirm credentials and upstream connectivity
+          before resetting.
+  - eval_time: 8h
+    alertname: AllModelCircuitsOpen
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        model: mock
+      exp_annotations:
+        summary: AllModelCircuitsOpen
+        runbook: Every configured deployment is open. Restore an upstream or route
+          to a healthy model.
+  - eval_time: 8h
+    alertname: RedisFailOpen
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations: *id001
+  - eval_time: 8h
+    alertname: RedisErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: RedisErrors
+        runbook: Inspect reason codes, SLOWLOG without arguments, INFO persistence
+          and native volume placement.
+  - eval_time: 8h
+    alertname: RedisLatency
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: RedisLatency
+        runbook: Compare the 25 ms command timeout to SLOWLOG, fsync and event loop
+          lag; do not hide stalls with larger defaults.
+  - eval_time: 8h
+    alertname: WriterDrops
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        queue: usage
+      exp_annotations:
+        summary: WriterDrops
+        runbook: Check queue saturation, insert errors and storage. Dropped usage
+          requires accounting investigation.
+  - eval_time: 8h
+    alertname: EmbedderShed
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: EmbedderShed
+        runbook: Inspect embedder queue, wait and inference latency; reduce semantic
+          load.
+  - eval_time: 8h
+    alertname: EventLoopLag
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: EventLoopLag
+        runbook: Inspect synchronous CPU work, GC and host contention.
+  - eval_time: 8h
+    alertname: GCPause
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: GCPause
+        runbook: A pause exceeded 100 ms. Inspect retained objects and allocation
+          pressure; a p95 can hide this.
+  - eval_time: 8h
+    alertname: DBPoolExhausted
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: DBPoolExhausted
+        runbook: Inspect pool acquisition, long transactions, locks and query plans
+          before increasing pool size.
+  - eval_time: 8h
+    alertname: EscalationSpike
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: EscalationSpike
+        runbook: Compare routing policy, evaluator version, tier verdicts and top-up
+          outcomes.
+  - eval_time: 8h
+    alertname: QualityPassDrop
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: QualityPassDrop
+        runbook: Inspect failed checks and model changes. Heuristic acceptance does
+          not prove correctness.
+  - eval_time: 8h
+    alertname: RateLimitSpike
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: RateLimitSpike
+        runbook: Inspect scope and limit type; investigate traffic changes before
+          raising limits.
+  - eval_time: 8h
+    alertname: BudgetExceeded
+    exp_alerts:
+    - exp_labels:
+        severity: info
+      exp_annotations: *id002
+- interval: 1m
+  input_series:
+  - series: llmgw_http_requests_total{endpoint="/v1/chat/completions",status_class="5xx"}
+    values: 0+0x480
+  - series: llmgw_http_requests_total{endpoint="/v1/chat/completions",status_class="2xx"}
+    values: 0+0x480
+  - series: llmgw_gateway_overhead_seconds_count
+    values: 0+0x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="0.025"}
+    values: 0+0x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_gateway_overhead_seconds_bucket{le="+Inf"}
+    values: 0+0x480
+  - series: llmgw_requests_total{provider="mock",status="error"}
+    values: 0+0x480
+  - series: llmgw_requests_total{provider="mock",status="success"}
+    values: 0+0x480
+  - series: llmgw_circuit_state{deployment="dep",model="mock"}
+    values: 0+0x480
+  - series: llmgw_redis_fail_open_total
+    values: 0+0x480
+  - series: llmgw_redis_errors_total
+    values: 0+0x480
+  - series: llmgw_redis_duration_seconds_bucket{le="0.001"}
+    values: 0+0x480
+  - series: llmgw_redis_duration_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_redis_duration_seconds_bucket{le="+Inf"}
+    values: 0+0x480
+  - series: llmgw_queue_drops_total{queue="usage"}
+    values: 0+0x480
+  - series: llmgw_embedder_shed_total
+    values: 0+0x480
+  - series: llmgw_cache_lookups_total
+    values: 0+0x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="0.5"}
+    values: 0+0x480
+  - series: llmgw_event_loop_lag_seconds_bucket{le="+Inf"}
+    values: 0+0x480
+  - series: llmgw_gc_pause_seconds_count
+    values: 0+0x480
+  - series: llmgw_gc_pause_seconds_bucket{le="0.1"}
+    values: 0+0x480
+  - series: llmgw_db_pool_waiting
+    values: 0+0x480
+  - series: llmgw_escalations_total
+    values: 0+0x480
+  - series: llmgw_cascade_outcomes_total
+    values: 0+0x480
+  - series: llmgw_quality_verdicts_total{result="accept"}
+    values: 0+0x480
+  - series: llmgw_quality_verdicts_total{result="reject"}
+    values: 0+0x480
+  - series: llmgw_rate_limit_rejections_total
+    values: 0+0x480
+  - series: llmgw_budget_events_total{reason="budget_exceeded"}
+    values: 0+0x480
+  alert_rule_test:
+  - eval_time: 8h
+    alertname: Elevated5xx
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: GatewayOverheadHigh
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: AvailabilityFastBurn
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: AvailabilitySlowBurn
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: LatencyFastBurn
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: LatencySlowBurn
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: ProviderErrors
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: CircuitOpen
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: AllModelCircuitsOpen
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: RedisFailOpen
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: RedisErrors
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: RedisLatency
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: WriterDrops
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: EmbedderShed
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: EventLoopLag
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: GCPause
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: DBPoolExhausted
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: EscalationSpike
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: QualityPassDrop
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: RateLimitSpike
+    exp_alerts: []
+  - eval_time: 8h
+    alertname: BudgetExceeded
+    exp_alerts: []

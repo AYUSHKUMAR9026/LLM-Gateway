@@ -14,47 +14,60 @@ from sqlalchemy import func, select
 from app.db.models import CacheEntry, RequestLog, Tenant
 from app.observability.metrics import CATALOG, DOMAINS, STAGES, Metrics
 
-REASONS = (
-    "timeout",
-    "connection",
-    "script",
-    "other",
-    "guard",
-    "provider_timeout",
-    "provider_unavailable",
-    "provider_rate_limited",
-    "provider_auth_error",
-    "provider_bad_request",
-    "context_window_exceeded",
-    "request_deadline_exceeded",
-    "off",
-    "not_found",
-    "request_not_executed",
-    "semantic_shed",
-    "lookup_timeout",
-    "queue_full",
-    "budget_exceeded",
-    "warning",
-    "skipped_redis_error",
-    "accounting_unavailable",
-)
-OUTCOMES = (
-    "none",
-    "disabled",
-    "accepted",
-    "escalated",
-    "escalated_unreserved",
-    "escalation_blocked",
-    "explicit_model",
-    "multiple_choices",
-    "skipped_streaming",
-    "skipped_tools",
-    "shadow",
-    "deadline",
-    "cap",
-    "final_tier",
-    "other",
-)
+FIXED_VALUES: dict[str, tuple[str, ...]] = {
+    "quality_verdicts": ("accept", "reject", "uncertain", "other"),
+    "cache_lookups": ("hit_exact", "hit_semantic", "miss", "skipped", "other"),
+    "top_up": ("granted", "blocked_limit", "expired", "skipped_redis_error", "blocked_redis_error"),
+    "freshness": ("stable", "semi_dynamic", "dynamic", "unknown", "other"),
+    "cascade_outcomes": (
+        "none",
+        "disabled",
+        "accepted",
+        "escalated",
+        "escalated_unreserved",
+        "escalation_blocked",
+        "explicit_model",
+        "multiple_choices",
+        "skipped_streaming",
+        "skipped_tools",
+        "shadow",
+        "escalation_skipped_deadline",
+        "other",
+    ),
+    "shadow_agreement": ("agree", "disagree"),
+    "judge_calls": ("success", "error"),
+    "judge_failures": ("other",),
+    "embedder_shed": ("other",),
+    "embedder_lookup_timeouts": ("other",),
+    "db_errors": ("other",),
+    "budget_events": ("budget_exceeded", "warning"),
+    "redis_errors": ("timeout", "connection", "script", "other"),
+    "redis_fail_open": ("other",),
+    "redis_fail_closed": ("other",),
+    "retries": (
+        "provider_timeout",
+        "provider_unavailable",
+        "provider_rate_limited",
+        "provider_auth_error",
+        "provider_bad_request",
+        "context_window_exceeded",
+        "request_deadline_exceeded",
+        "other",
+    ),
+    "failed_checks": (
+        "empty",
+        "truncation",
+        "degeneration",
+        "language",
+        "refusal",
+        "structured",
+        "constraints",
+        "task",
+        "arithmetic",
+        "plausibility",
+        "other",
+    ),
+}
 
 
 def reason(value: str | None) -> str:
@@ -76,6 +89,7 @@ class Observer:
             deployment=frozenset((*self.deployment_labels, "other")),
         )
         self.tenants: frozenset[str] = frozenset()
+        self.tenant_labels = False
         self.previous: dict[tuple[str, str], float] = {}
         if metrics.enabled:
             for name, (_kind, labels) in CATALOG.items():
@@ -83,8 +97,8 @@ class Observer:
                     metrics.bind(name)
                 elif all(label in metrics.domains for label in labels) and "tenant" not in labels:
                     domains = [metrics.domains[label] for label in labels]
-                    if name == "quality_verdicts":
-                        domains[-1] = frozenset(("accept", "reject", "uncertain"))
+                    if name in FIXED_VALUES:
+                        domains[-1] = frozenset(FIXED_VALUES[name])
                     metrics.prebind(name, product(*domains))
             for name in (
                 "prompt_tokens",
@@ -112,8 +126,12 @@ class Observer:
             )
             metrics.prebind("upstream_duration_seconds", deployments)
             metrics.prebind("stage_duration_seconds", ((s,) for s in STAGES))
+            # An unused deployment starts closed; absence must not look like all-open.
+            for _provider, model, deployment in deployments:
+                metrics.bind("circuit_state", deployment, model).set(0)
 
     def configure_tenants(self, slugs: list[str], maximum: int) -> None:
+        self.tenant_labels = True
         self.tenants = frozenset(slugs[:maximum])
         self.metrics.domains["tenant"] = self.tenants | {"other"}
         for name in (
@@ -202,7 +220,7 @@ class Observer:
                 m.bind("ttft_overhead_seconds", alias).observe(
                     max(0, float(a.ttft) / 1000 - a.execution.upstream_ttft_seconds)
                 )
-        if self.tenants:
+        if self.tenant_labels:
             tenant = a.context.tenant_slug if a.context.tenant_slug in self.tenants else "other"
             m.bind("tenant_requests", tenant).inc()
             if error:
@@ -225,7 +243,7 @@ class Observer:
             if a.cascade_steps:
                 cost = sum(float(s["cost"]) for s in a.cascade_steps)
             m.bind("notional_cost", alias).inc(cost)
-            if self.tenants:
+            if self.tenant_labels:
                 tenant = a.context.tenant_slug if a.context.tenant_slug in self.tenants else "other"
                 m.bind("tenant_tokens", tenant).inc(prompt + completion)
                 m.bind("tenant_cost", tenant).inc(cost)

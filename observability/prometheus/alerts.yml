@@ -1,0 +1,231 @@
+groups:
+- name: llmgw-recording
+  rules:
+  - record: llmgw:availability_error_ratio:5m
+    expr: sum(rate(llmgw_http_requests_total{status_class="5xx",endpoint="/v1/chat/completions"}[5m]))
+      / clamp_min(sum(rate(llmgw_http_requests_total{endpoint="/v1/chat/completions"}[5m])),
+      0.001)
+  - record: llmgw:overhead_error_ratio:5m
+    expr: (sum(rate(llmgw_gateway_overhead_seconds_count[5m])) - sum(rate(llmgw_gateway_overhead_seconds_bucket{le="0.025"}[5m])))
+      / clamp_min(sum(rate(llmgw_gateway_overhead_seconds_count[5m])), 0.001)
+  - record: llmgw:availability_error_ratio:30m
+    expr: sum(rate(llmgw_http_requests_total{status_class="5xx",endpoint="/v1/chat/completions"}[30m]))
+      / clamp_min(sum(rate(llmgw_http_requests_total{endpoint="/v1/chat/completions"}[30m])),
+      0.001)
+  - record: llmgw:overhead_error_ratio:30m
+    expr: (sum(rate(llmgw_gateway_overhead_seconds_count[30m])) - sum(rate(llmgw_gateway_overhead_seconds_bucket{le="0.025"}[30m])))
+      / clamp_min(sum(rate(llmgw_gateway_overhead_seconds_count[30m])), 0.001)
+  - record: llmgw:availability_error_ratio:1h
+    expr: sum(rate(llmgw_http_requests_total{status_class="5xx",endpoint="/v1/chat/completions"}[1h]))
+      / clamp_min(sum(rate(llmgw_http_requests_total{endpoint="/v1/chat/completions"}[1h])),
+      0.001)
+  - record: llmgw:overhead_error_ratio:1h
+    expr: (sum(rate(llmgw_gateway_overhead_seconds_count[1h])) - sum(rate(llmgw_gateway_overhead_seconds_bucket{le="0.025"}[1h])))
+      / clamp_min(sum(rate(llmgw_gateway_overhead_seconds_count[1h])), 0.001)
+  - record: llmgw:availability_error_ratio:6h
+    expr: sum(rate(llmgw_http_requests_total{status_class="5xx",endpoint="/v1/chat/completions"}[6h]))
+      / clamp_min(sum(rate(llmgw_http_requests_total{endpoint="/v1/chat/completions"}[6h])),
+      0.001)
+  - record: llmgw:overhead_error_ratio:6h
+    expr: (sum(rate(llmgw_gateway_overhead_seconds_count[6h])) - sum(rate(llmgw_gateway_overhead_seconds_bucket{le="0.025"}[6h])))
+      / clamp_min(sum(rate(llmgw_gateway_overhead_seconds_count[6h])), 0.001)
+  - record: llmgw:gateway_overhead:p95
+    expr: histogram_quantile(0.95, sum by (le)(rate(llmgw_gateway_overhead_seconds_bucket[5m])))
+- name: llmgw-alerts
+  rules:
+  - alert: Elevated5xx
+    expr: llmgw:availability_error_ratio:5m > 0.01
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: Elevated5xx
+      runbook: Inspect request IDs and provider errors; check deployments and Redis
+        fail-closed mode.
+  - alert: GatewayOverheadHigh
+    expr: llmgw:gateway_overhead:p95 > 0.025
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: GatewayOverheadHigh
+      runbook: Inspect stages, queue depths, DB acquisition, loop lag and GC pauses.
+  - alert: AvailabilityFastBurn
+    expr: llmgw:availability_error_ratio:1h > 0.0144 and llmgw:availability_error_ratio:5m
+      > 0.0144
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: AvailabilityFastBurn
+      runbook: 99.9% SLO burns at 14.4x. Check providers, circuits and accounting
+        availability.
+  - alert: AvailabilitySlowBurn
+    expr: llmgw:availability_error_ratio:6h > 0.006 and llmgw:availability_error_ratio:30m
+      > 0.006
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: AvailabilitySlowBurn
+      runbook: 99.9% SLO burns at 6x. Inspect deployment and DB trends.
+  - alert: LatencyFastBurn
+    expr: llmgw:overhead_error_ratio:1h > 0.144 and llmgw:overhead_error_ratio:5m
+      > 0.144
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: LatencyFastBurn
+      runbook: 99% overhead SLO burns at 14.4x. Inspect stage timing and runtime pauses.
+  - alert: LatencySlowBurn
+    expr: llmgw:overhead_error_ratio:6h > 0.06 and llmgw:overhead_error_ratio:30m
+      > 0.06
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: LatencySlowBurn
+      runbook: 99% overhead SLO burns at 6x. Inspect DB waits and background work.
+  - alert: ProviderErrors
+    expr: sum by(provider)(rate(llmgw_requests_total{status="error"}[5m])) / clamp_min(sum
+      by(provider)(rate(llmgw_requests_total[5m])),0.001) > 0.05
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: ProviderErrors
+      runbook: Check provider status, credentials, throttling and retry counters.
+  - alert: CircuitOpen
+    expr: llmgw_circuit_state == 2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: CircuitOpen
+      runbook: Inspect deployment failures; confirm credentials and upstream connectivity
+        before resetting.
+  - alert: AllModelCircuitsOpen
+    expr: min by(model)(llmgw_circuit_state) == 2
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: AllModelCircuitsOpen
+      runbook: Every configured deployment is open. Restore an upstream or route to
+        a healthy model.
+  - alert: RedisFailOpen
+    expr: sum(increase(llmgw_redis_fail_open_total[5m])) > 0
+    for: 0m
+    labels:
+      severity: warning
+    annotations:
+      summary: RedisFailOpen
+      runbook: Accounting was skipped. Inspect Redis persistence, latency, transport
+        and reconciliation.
+  - alert: RedisErrors
+    expr: sum(rate(llmgw_redis_errors_total[5m])) > 0.1
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: RedisErrors
+      runbook: Inspect reason codes, SLOWLOG without arguments, INFO persistence and
+        native volume placement.
+  - alert: RedisLatency
+    expr: histogram_quantile(0.95, sum by (le)(rate(llmgw_redis_duration_seconds_bucket[5m])))
+      > 0.02
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: RedisLatency
+      runbook: Compare the 25 ms command timeout to SLOWLOG, fsync and event loop
+        lag; do not hide stalls with larger defaults.
+  - alert: WriterDrops
+    expr: sum by(queue)(increase(llmgw_queue_drops_total{queue=~"usage|cache|monitor|settlement"}[5m]))
+      > 0
+    for: 0m
+    labels:
+      severity: critical
+    annotations:
+      summary: WriterDrops
+      runbook: Check queue saturation, insert errors and storage. Dropped usage requires
+        accounting investigation.
+  - alert: EmbedderShed
+    expr: sum(rate(llmgw_embedder_shed_total[5m])) / clamp_min(sum(rate(llmgw_cache_lookups_total[5m])),0.001)
+      > 0.1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: EmbedderShed
+      runbook: Inspect embedder queue, wait and inference latency; reduce semantic
+        load.
+  - alert: EventLoopLag
+    expr: histogram_quantile(0.99, sum by (le)(rate(llmgw_event_loop_lag_seconds_bucket[5m])))
+      > 0.1
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: EventLoopLag
+      runbook: Inspect synchronous CPU work, GC and host contention.
+  - alert: GCPause
+    expr: sum(increase(llmgw_gc_pause_seconds_count[5m])) - sum(increase(llmgw_gc_pause_seconds_bucket{le="0.1"}[5m]))
+      > 0
+    for: 0m
+    labels:
+      severity: warning
+    annotations:
+      summary: GCPause
+      runbook: A pause exceeded 100 ms. Inspect retained objects and allocation pressure;
+        a p95 can hide this.
+  - alert: DBPoolExhausted
+    expr: llmgw_db_pool_waiting > 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: DBPoolExhausted
+      runbook: Inspect pool acquisition, long transactions, locks and query plans
+        before increasing pool size.
+  - alert: EscalationSpike
+    expr: sum(rate(llmgw_escalations_total[5m])) / clamp_min(sum(rate(llmgw_cascade_outcomes_total[5m])),0.001)
+      > 0.5
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: EscalationSpike
+      runbook: Compare routing policy, evaluator version, tier verdicts and top-up
+        outcomes.
+  - alert: QualityPassDrop
+    expr: sum(rate(llmgw_quality_verdicts_total{result="accept"}[5m])) / clamp_min(sum(rate(llmgw_quality_verdicts_total[5m])),0.001)
+      < 0.8 and sum(rate(llmgw_quality_verdicts_total[5m])) > 0.01
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: QualityPassDrop
+      runbook: Inspect failed checks and model changes. Heuristic acceptance does
+        not prove correctness.
+  - alert: RateLimitSpike
+    expr: sum(rate(llmgw_rate_limit_rejections_total[5m])) > 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: RateLimitSpike
+      runbook: Inspect scope and limit type; investigate traffic changes before raising
+        limits.
+  - alert: BudgetExceeded
+    expr: sum(increase(llmgw_budget_events_total{reason="budget_exceeded"}[5m])) >
+      0
+    for: 0m
+    labels:
+      severity: info
+    annotations:
+      summary: BudgetExceeded
+      runbook: Inspect tenant budget and usage ledger; adjust only through the authenticated
+        admin API.

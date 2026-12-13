@@ -89,9 +89,9 @@ def bind_http(metrics: Metrics, endpoints: set[str]) -> dict[tuple[str, str], An
                 metrics.bind("http_requests", endpoint, method, code)
                 for code in ("1xx", "2xx", "3xx", "4xx", "5xx")
             ),
-            metrics.bind("http_duration_seconds", endpoint, method),
-            metrics.bind("http_request_bytes", endpoint, method),
-            metrics.bind("http_response_bytes", endpoint, method),
+            metrics.bind("http_duration_seconds", endpoint),
+            metrics.bind("http_request_bytes", endpoint),
+            metrics.bind("http_response_bytes", endpoint),
         )
         for endpoint in endpoints
         for method in METHODS

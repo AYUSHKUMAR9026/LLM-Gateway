@@ -211,6 +211,12 @@ def test_disabled_request(settings: Settings, auth: dict[str, str]) -> None:
 def test_bounded_unknown_models_and_tenants() -> None:
     metrics = Metrics()
     observer = Observer(metrics, ["mock"], [("mock", "mock", "mock")])
+    assert (
+        metrics.exposition_registry.get_sample_value(
+            "llmgw_circuit_state", {"deployment": "mock", "model": "mock"}
+        )
+        == 0
+    )
     observer.configure_tenants([f"tenant-{i}" for i in range(1000)], 50)
     assert len(observer.tenants) == 50
     assert reason("secret prompt") == "other"
@@ -240,6 +246,9 @@ def test_bounded_unknown_models_and_tenants() -> None:
     payload = generate_latest(metrics.registry)
     assert b"unknown-" not in payload
     assert b"secret prompt" not in payload
+    observer.configure_tenants([], 50)
+    observer.request(a)
+    assert value(metrics, "tenant_requests_total", tenant="other") == 951
 
 
 def test_multiprocess(tmp_path: Path) -> None:
@@ -665,3 +674,28 @@ async def test_budget_observation_and_rejections(settings: Settings) -> None:
         assert value(metrics, "rate_limit_rejections_total", scope="key", limit_type="rpm") == 1
     finally:
         METRICS.reset(token)
+
+
+async def test_empty_multiprocess_exposition(tmp_path: Path) -> None:
+    metrics = Metrics()
+    with patch.dict(os.environ, {"PROMETHEUS_MULTIPROC_DIR": str(tmp_path)}):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=Exposure(metrics)), base_url="http://test"
+        ) as client:
+            assert (await client.get("/metrics")).status_code == 200
+
+
+def test_timing_header_failure_is_contained(settings: Settings, auth: dict[str, str]) -> None:
+    settings.metrics_enabled = True
+    settings.metrics_mode = "route"
+    settings.server_timing_enabled = True
+    app = create_app(settings)
+    with TestClient(app) as client, patch.object(Timing, "header", side_effect=RuntimeError):
+        response = client.post(
+            "/v1/chat/completions",
+            headers=auth,
+            json={"model": "mock-echo", "messages": [{"role": "user", "content": "hello"}]},
+        )
+        assert response.status_code == 200
+        assert "Server-Timing" not in response.headers
+        assert value(app.state.prometheus, "metrics_errors_total") == 1

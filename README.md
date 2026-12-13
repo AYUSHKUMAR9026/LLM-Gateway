@@ -1,6 +1,32 @@
-# LLM Gateway - Phase 9
+# LLM Gateway - Phase 10
 
-Phase 10 observability work is in progress. The
+Phase 10 adds bounded Prometheus metrics, request stage timing, correlated JSON
+logs, SLO alerts, and six provisioned Grafana dashboards. See the
+[observability guide](docs/observability.md), [SLO definitions](docs/slo.md), and
+[qualification evidence](backend/eval/reports/observability/qualification.md).
+The admin dashboard application remains Phase 11; k6 and hardening remain Phase 12.
+
+From the repository root, bash:
+
+```bash
+export GRAFANA_ADMIN_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+WITH_SEMANTIC=false docker compose --profile observability up -d --build
+```
+
+PowerShell:
+
+```powershell
+$env:GRAFANA_ADMIN_PASSWORD = python -c 'import secrets; print(secrets.token_urlsafe(32))'
+$env:WITH_SEMANTIC = 'false'
+docker compose --profile observability up -d --build
+```
+
+Keep the generated password in a password manager. Grafana is at
+http://localhost:3000 (user `admin`); Prometheus is at http://localhost:9090.
+Initialize a fresh database with `docker compose exec api alembic upgrade head`.
+Stop without removing volumes with `docker compose --profile observability down`.
+
+The
 [Redis carry-over notes](docs/observability.md) describe infrastructure-error
 classification, escalation fail modes and counters-Redis durability settings.
 Infrastructure failure during cascade top-up follows `REDIS_FAIL_OPEN` (default
@@ -99,8 +125,8 @@ request summaries, cascade-step and judge-call tables, and cache provenance.
 
 Limitations include missed well-formed wrong answers, English-oriented prompt
 heuristics, a bounded safe subset of JSON Schema, judge mistakes/injection risk,
-and extra latency/cost when escalating. Deferred to later phases: observability
-(10), dashboard (11), and system benchmarking (12). Streaming cascades, learned
+and extra latency/cost when escalating. Deferred to later phases: dashboard
+(11) and system benchmarking (12). Streaming cascades, learned
 evaluators, executing generated code and human review UI remain out of scope.
 
 The Phase 9 cache namespace is `cache:v3:<tenant UUID>:<SHA256>`. For `auto`,

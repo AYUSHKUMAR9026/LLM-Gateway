@@ -56,7 +56,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         observer = Observer(
             prometheus,
             [m.name for m in registry.models],
-            [(d.provider, m.name, d.id) for m in registry.models for d in m.routes()],
+            [
+                (d.provider, m.name, d.id)
+                for m in registry.models
+                if m.enabled
+                for d in m.routes()
+                if d.enabled
+            ],
         )
         app.state.prometheus = prometheus
         app.state.observer = observer

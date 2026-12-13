@@ -64,3 +64,164 @@ service, so its SLOWLOG cannot corroborate the earlier 33,411 microsecond entry.
 Its `aof_delayed_fsync=0`, no rewrite and `latest_fork_usec=0` describe that new
 process only. Historical errors remain unclassified; new failures are classified
 at their exception boundary.
+
+## Exposure, security and workers
+
+`METRICS_ENABLED=true` by default. Disabled mode bypasses HTTP measurement,
+creates no Prometheus families and starts no probe or sampling tasks. Existing
+instrumentation hooks still perform a context lookup; disabled mode does not
+literally execute zero CPU instructions. Benchmark both modes.
+
+`METRICS_MODE=separate_port` starts a dedicated ASGI listener on
+`METRICS_PORT=9100`. Exposition rendering runs in a worker thread. Compose
+exposes that port only inside its network. Restrict it to scrapers: this listener
+has no authentication and reveals operational metadata. `METRICS_MODE=route`
+serves `/metrics` on the main port and requires `Authorization: Bearer
+<METRICS_TOKEN>`, compared in constant time. Missing configuration denies access.
+HTTP request metrics exclude scrapes.
+
+Set `GIT_SHA` to `git rev-parse HEAD` before Compose startup to include the revision
+in build info; it is `unknown` when not supplied. Router, evaluator, feature and
+freshness versions and calibration dataset hash come from packaged runtime data.
+Grafana stores the initial admin password in its volume; changing the environment
+does not reset an existing admin account.
+
+One process per container is the default. For multiple workers, set
+`PROMETHEUS_MULTIPROC_DIR` before Python imports, use route mode, and share a
+writable directory between workers. Clear it once before the supervisor starts,
+never at individual worker startup. The supervisor must call
+`prometheus_client.multiprocess.mark_process_dead(pid)` when a worker exits.
+Gauges use `livesum`: per-worker sampling gauges add across workers. Standard
+process collectors are single-process only. Prefer one process per container
+for deployment state and budget gauges. Multiple separate-port listeners cannot
+independently bind the same port.
+
+## Cardinality and performance
+
+The complete [metric catalog](metrics-catalog.md) lists every family and label.
+
+All names start with `llmgw_`. Seconds histograms span 1 ms to 60 s, with a +Inf
+bucket. Size histograms use bytes; attempts use count buckets. Configured aliases,
+providers and deployments have bounded startup domains. Unknown values fold into
+`other`. Reasons, outcomes, policies, tiers, layers and queues use enumerations.
+No request ID, key, user, prompt, response, tag value or cache entry is a label.
+
+Circuit state is 0 closed, 1 half-open, 2 open. Deployment EWMA and all timing
+families use seconds. Budget ratio can exceed 1 under soft enforcement. Costs
+and cache savings are notional configured prices, not provider invoices.
+
+Tenant labels default off. `METRICS_TENANT_LABEL=true` selects at most
+`METRICS_TENANT_LABEL_MAX=50` tenants by the previous 30 days' traffic at startup;
+others fold into `other`. Selection stays fixed for the process lifetime so churn
+cannot accumulate series. Restart to refresh it. Budget ratio updates on admission
+only for selected capped tenants; there is no aggregate ratio for `other`.
+Tenant rejections describe completed accounting records, not authentication
+failures that cannot be attributed to a tenant.
+
+`METRICS_SERIES_BUDGET=50000` bounds children using conservative family costs
+including histogram buckets/count/sum/created. A binding beyond the budget returns
+a no-op child and increments `llmgw_metrics_errors_total`. A very large configured
+model registry can exhaust the budget: inspect that counter before interpreting
+missing series. Fixed children are pre-bound; hot-path operations reuse cached
+children with tuple lookups, without label dictionaries or network calls.
+Instrumentation exceptions are swallowed and counted.
+
+Single-process exposition emits samples only for children that have been used;
+untouched labeled families still have HELP/TYPE declarations. This keeps startup
+prebinding from expanding thousands of unused histogram buckets at every scrape.
+The full registry retains those bindings for budget checks. Multiprocess
+exposition uses the Prometheus multiprocess collector and does not apply this
+single-process sparsity optimization.
+
+Queues, circuits and Redis counters are sampled each second; cache inventory each
+minute. Gauges can miss brief spikes, while counter deltas retain failures between
+samples. Inventory queries have a 500 ms deadline. GC callbacks measure pauses;
+the 100 ms loop probe measures scheduling lag. Inspect bucket exceedances as well
+as quantiles, because a rare pause can hide behind a good p95.
+
+## Stage timing and SLIs
+
+`llmgw_stage_duration_seconds{stage}` uses one slotted context and exclusive
+`perf_counter` marks for auth, route, admission, cache_lookup, execute, evaluate,
+settle and log_enqueue. Unvisited stages record zero. Repeated visits accumulate.
+Stages include intervening Python work until the next mark; they are wall-time
+attribution, not tracing spans. Settlement can finish after response delivery.
+HTTP duration includes ASGI completion, so client wall time can be shorter.
+
+`SERVER_TIMING_ENABLED=false` by default. Enabled headers report only timing known
+before response headers, and omit later stream/settlement work. This is an operator
+debug setting; no tenant-controlled debug flag is implemented. Gateway overhead
+subtracts all measured provider-attempt durations from gateway wall duration,
+clamped at zero. See [SLO definitions](slo.md) for boundaries and limitations.
+
+## JSON log schema
+
+Request log lines contain `timestamp`, `level`, `event`, `request_id`, and, when
+known, `tenant_slug`, `model_alias`, `route_outcome`, `cascade_outcome`. Completion
+events add `method`, numeric `status` and `duration_ms`. Failure events can add
+`exception_type`, provider/deployment, bounded reason and circuit transition fields.
+Secrets are redacted. Operational JSON logs never add prompt or answer content.
+Earlier opt-in database body logging is independent: leave
+`LOG_REQUEST_BODIES=false` for content-free database storage.
+
+`ACCESS_LOG_SAMPLE_RATE=1.0` samples successful completions; all statuses >=400
+are logged. Repeated warning event names are limited to one per second with a
+bounded 128-event cache. Error logs are never throttled.
+
+## Services, dashboards and alerts
+
+Use the bash or PowerShell commands in the README. Grafana refuses to start with
+an empty `GRAFANA_ADMIN_PASSWORD`; anonymous access and signup are disabled.
+Ports 3000 and 9090 bind to localhost. Named volumes retain configuration and
+samples. `PROMETHEUS_RETENTION=15d` is configurable. Prometheus and Grafana each
+have a 512 MiB limit; size retention and series count to suit the host.
+
+Add `--profile exporters` to start exporters for both Redis instances and
+PostgreSQL. Their Prometheus targets show down while that profile is stopped.
+Exporters publish no host ports. Alerts appear in Prometheus and the Grafana
+Overview panel; Alertmanager delivery is out of scope.
+
+| Dashboard | Contents |
+| --- | --- |
+| Overview | Traffic, errors, latency percentiles, tokens, cost, TTFT, alerts |
+| Providers and Deployments | Provider latency, circuits and deployments |
+| Cache | Hits, savings, freshness, embedder and writer |
+| Routing and Quality | Decisions, verdicts, cascade and judge |
+| Reliability Internals | Redis, DB, queues, GC, loop lag and stages |
+| Tenants | Usage, budget ratio and rejections |
+
+Variables select model, provider and tenant where applicable. Tenant panels are
+empty when tenant labels are off. Rules include severity and runbook hints.
+Recording rules compute expensive quantiles and multi-window SLO error ratios.
+Regenerate dashboards, rules and test fixtures with:
+
+```sh
+uv run --directory backend --frozen python scripts/build_observability.py
+```
+
+Validate from the repository root, bash:
+
+```bash
+docker run --rm --entrypoint promtool -v "$PWD/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 check rules alerts.yml
+docker run --rm --entrypoint promtool -v "$PWD/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 test rules rules.test.yml
+```
+
+PowerShell:
+
+```powershell
+docker run --rm --entrypoint promtool -v "${PWD}/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 check rules alerts.yml
+docker run --rm --entrypoint promtool -v "${PWD}/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 test rules rules.test.yml
+```
+
+CI validates alert syntax/firing fixtures, catalog references, JSON, and profile
+smoke. With the profile running and password in the environment, run:
+
+```sh
+uv run --directory backend --frozen python scripts/smoke_observability.py
+```
+
+## Deferred to later phases
+
+Dashboard application (11), k6 and hardening (12), OpenTelemetry, log aggregation,
+Alertmanager delivery, SaaS integrations, tenant-controlled Server-Timing, periodic
+top-K reselection and shared multi-process circuit state.

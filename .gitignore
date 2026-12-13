@@ -19,3 +19,5 @@ backend/eval/reports/routing/raw/
 backend/eval/reports/routing/*-test-receipt.json
 backend/eval/reports/routing-current.zip
 backend/eval/reports/routing-baseline.zip
+backend/phase10-*.txt
+backend/step0-*.txt

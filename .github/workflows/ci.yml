@@ -26,6 +26,11 @@ jobs:
             sleep 10
           done
           docker compose exec -T postgres createdb -U gateway gateway_test
+      - name: Validate Prometheus alert rules and fixtures
+        if: matrix.python == '3.12'
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 check rules alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/observability/prometheus:/rules:ro" -w /rules prom/prometheus:v3.2.1 test rules rules.test.yml
       - run: make lint typecheck test
         env:
           PYTEST_ADDOPTS: "-o faulthandler_timeout=60"
@@ -67,7 +72,10 @@ jobs:
               "settings", "arithmetic", "evaluator", "cascade", "monitor", "judge", "adaptive",
           ))
           service_files += tuple(f"app/routing/{name}.py" for name in ("features", "router", "ml"))
-          for filename in service_files + cache_files + evaluation_files:
+          observability_files = tuple(
+              name for name in data["files"] if name.startswith("app/observability/")
+          )
+          for filename in service_files + cache_files + evaluation_files + observability_files:
               summary = data["files"][filename]["summary"]
               assert summary["percent_covered"] >= 90, (filename, summary)
           # The recorded overall baseline uses Python 3.12; asynchronous line
@@ -143,6 +151,11 @@ jobs:
         env:
           UV_PYTHON: "3.12"
           GATEWAY_MODEL: mock-primary
+      - name: Observability profile smoke
+        run: |
+          echo "GRAFANA_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" >> "$GITHUB_ENV"
+      - run: docker compose --profile observability up -d --wait prometheus grafana
+      - run: uv run --directory backend --frozen python scripts/smoke_observability.py
       - if: failure()
         run: docker compose logs
       - if: always()

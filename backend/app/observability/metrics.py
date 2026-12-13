@@ -103,9 +103,7 @@ def _catalog(kind: str, labels: str, names: str) -> None:
 
 _catalog("counter", "", "metrics_errors")
 _catalog("counter", "endpoint method status_class", "http_requests")
-_catalog(
-    "histogram", "endpoint method", "http_duration_seconds http_request_bytes http_response_bytes"
-)
+_catalog("histogram", "endpoint", "http_duration_seconds http_request_bytes http_response_bytes")
 _catalog(
     "gauge",
     "",
@@ -299,8 +297,6 @@ class Metrics:
                 value if label not in self.domains or value in self.domains[label] else "other"
                 for label, value in zip(names, labels, strict=True)
             )
-            if len(labels) != len(names):
-                raise ValueError("Invalid label count")
             labels = normalized
             key = (name, labels)
             if key in self.children:
