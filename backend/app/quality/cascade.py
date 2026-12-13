@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from app.core.auth import AuthContext
+from app.observability.context import inc, observe
 from app.observability.timing import mark
 from app.providers.errors import ProviderError
 from app.quality.adaptive import AdaptiveBypass
@@ -93,6 +94,11 @@ class CascadeEngine:
                 response.choices[0].message.content or "",
                 finish_reason=response.choices[0].finish_reason,
             )
+            inc("quality_verdicts", target.tier, target.name, verdict.verdict)
+            observe("evaluator_duration_seconds", verdict.latency_us / 1000000)
+            for check in verdict.checks:
+                if check.status == "fail":
+                    inc("failed_checks", check.name)
             if accounting.quality is None:
                 accounting.quality = verdict
             step = {

@@ -113,7 +113,13 @@ class RedisRuntime:
                     try:
                         return await self.batcher.execute(sha, keys, args)
                     finally:
-                        self.metrics.record("EVALSHA", (time.perf_counter() - started) * 1000)
+                        self.metrics.record(
+                            "EVALSHA",
+                            (time.perf_counter() - started) * 1000,
+                            "admission"
+                            if name == "top_up" or (args and args[0] == "reserve")
+                            else "settle",
+                        )
                 return await cast(
                     Awaitable[object],
                     self.client.evalsha(sha, len(keys), *keys, *map(str, args)),

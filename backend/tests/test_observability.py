@@ -599,6 +599,23 @@ def test_top_up_real_flow_metrics(
         assert (
             value(
                 app.state.prometheus,
+                "quality_verdicts_total",
+                tier="small",
+                model="other",
+                result="reject",
+            )
+            == 1
+        )
+        assert value(
+            app.state.prometheus,
+            "quality_verdicts_total",
+            tier="medium",
+            model="other",
+            result="accept",
+        ) == int(fail_open)
+        assert (
+            value(
+                app.state.prometheus,
                 "top_up_total",
                 result=("skipped_redis_error" if fail_open else "blocked_redis_error"),
             )
@@ -699,3 +716,40 @@ def test_timing_header_failure_is_contained(settings: Settings, auth: dict[str, 
         assert response.status_code == 200
         assert "Server-Timing" not in response.headers
         assert value(app.state.prometheus, "metrics_errors_total") == 1
+
+
+def test_redis_admission_and_settlement_are_distinct() -> None:
+    from app.observability.context import METRICS
+    from app.services.redis_metrics import OPERATION, RedisMetrics
+
+    metrics = Metrics()
+    token = METRICS.set(metrics)
+    operation = OPERATION.set("combined")
+    try:
+        diagnostics = RedisMetrics()
+        diagnostics.record("EVALSHA", 1, "admission")
+        diagnostics.record("EVALSHA", 2, "settle")
+        assert value(metrics, "redis_duration_seconds_sum", stage="admission") == 0.001
+        assert value(metrics, "redis_duration_seconds_sum", stage="settle") == 0.002
+        assert diagnostics.commands["combined:EVALSHA"] == 2
+    finally:
+        OPERATION.reset(operation)
+        METRICS.reset(token)
+
+
+async def test_monitor_restores_request_correlation() -> None:
+    from app.observability.correlation import CONTEXT
+    from app.quality.evaluator import EvaluationInput, Evaluator
+    from app.quality.monitor import QualityMonitor
+
+    seen: list[dict[str, str]] = []
+    monitor = QualityMonitor(Evaluator(), lambda row: seen.append((CONTEXT.get() or {}).copy()))
+    monitor.start()
+    monitor.submit(
+        {"id": "job", "requested_model": "mock"}, EvaluationInput(("Hi",)), "Hello", "stop", 1
+    )
+    await monitor.queue.join()
+    await monitor.close()
+    assert seen[0]["request_id"] == "job"
+    assert seen[0]["model_alias"] == "mock"
+    assert CONTEXT.get() is None

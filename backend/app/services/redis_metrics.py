@@ -68,9 +68,11 @@ class RedisMetrics:
         self.commands: Counter[str] = Counter()
         self.wait_ms = 0.0
 
-    def record(self, command: str, elapsed_ms: float) -> None:
+    def record(self, command: str, elapsed_ms: float, accounting_stage: str | None = None) -> None:
         operation = OPERATION.get() or command.lower()
-        stage = "admission" if operation in ("combined", "rate", "budget") else "settle"
+        stage = accounting_stage or (
+            "admission" if operation in ("combined", "top_up", "rate", "budget") else "settle"
+        )
         observe("redis_duration_seconds", elapsed_ms / 1000, stage)
         self.commands[operation + ":" + command] += 1
         self.wait_ms += elapsed_ms

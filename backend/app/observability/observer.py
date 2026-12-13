@@ -269,17 +269,6 @@ class Observer:
                     "shadow_agreement",
                     "agree" if target and target.tier == route.routed_tier else "disagree",
                 ).inc()
-        if a.quality:
-            m.bind(
-                "quality_verdicts",
-                target.tier or "other" if target else "other",
-                alias,
-                a.quality.verdict,
-            ).inc()
-            m.bind("evaluator_duration_seconds").observe(a.quality.latency_us / 1000000)
-            for check in a.quality.checks:
-                if check.status == "fail":
-                    m.bind("failed_checks", check.name).inc()
 
     def delta(self, name: str, key: str, value: float, *labels: str) -> None:
         previous = self.previous.get((name, key), 0)

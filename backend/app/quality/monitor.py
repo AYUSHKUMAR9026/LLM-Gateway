@@ -7,6 +7,7 @@ from typing import Any
 
 from app.core.auth import AuthContext
 from app.observability.context import inc, observe
+from app.observability.correlation import CONTEXT
 from app.quality.evaluator import EvaluationInput, Evaluator, QualityVerdict
 
 
@@ -69,6 +70,14 @@ class QualityMonitor:
     async def _run(self) -> None:
         while True:
             record, request, text, finish, context = await self.queue.get()
+            correlation = CONTEXT.set(
+                {
+                    "request_id": str(record.get("id", "unknown")),
+                    "tenant_slug": context.tenant_slug if context else "unknown",
+                    "model_alias": record.get("requested_model", "unknown"),
+                    "cascade_outcome": record.get("cascade_outcome") or "none",
+                }
+            )
             try:
                 try:
                     verdict = self.evaluator.evaluate(request, text, finish_reason=finish)
@@ -89,8 +98,11 @@ class QualityMonitor:
                 except Exception:
                     self.failures += 1
             finally:
-                self.submit_record(record)
-                self.queue.task_done()
+                try:
+                    self.submit_record(record)
+                    self.queue.task_done()
+                finally:
+                    CONTEXT.reset(correlation)
 
     async def close(self) -> None:
         try:
