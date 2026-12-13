@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI
 
 from app.api import (
     admin,
+    admin_auth,
     cache_admin,
     cache_invalidation,
     chat,
@@ -17,6 +18,7 @@ from app.api import (
     quality_admin,
     routing_admin,
 )
+from app.core.admin_audit import AdminAuditMiddleware
 from app.core.auth import authenticate
 from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import Settings
@@ -33,6 +35,7 @@ from app.providers.registry import build_providers
 from app.quality.evaluator import EVALUATOR_VERSION
 from app.registry.models import ModelRegistry
 from app.routing.features import CONFIG
+from app.services.admin_auth import AdminAuth
 from app.services.auth import Authenticator
 from app.services.cache import CacheService
 from app.services.calibration import CALIBRATION
@@ -117,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.redis = redis
             app.state.redis_metrics = metrics
             app.state.database = database
+            app.state.admin_auth = AdminAuth(database.sessions, config, background_redis)
             app.state.usage_logger = writer
             app.state.authenticator = Authenticator(database.sessions, config, writer)
             invalidation = AuthInvalidation(background_redis, app.state.authenticator)
@@ -153,12 +157,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="LLM Gateway", version="0.2.0", lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(AdminAuditMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(RedisMetricsMiddleware)
     app.add_middleware(MetricsMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(admin.router)
+    app.include_router(admin_auth.router)
     app.include_router(routing_admin.router)
     app.include_router(quality_admin.router)
     app.include_router(cache_admin.router)

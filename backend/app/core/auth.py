@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import Request
 
 from app.core.config import Settings
-from app.core.errors import GatewayError
 from app.observability.correlation import update
 from app.observability.timing import mark
 from app.providers.errors import RequestDeadlineExceeded
@@ -77,6 +76,9 @@ async def authenticate_admin(request: Request) -> None:
     parts = request.headers.get("Authorization", "").split()
     token = parts[1] if len(parts) == 2 and parts[0].lower() == "bearer" else ""
     if not secrets.compare_digest(token.encode(), settings.admin_token.get_secret_value().encode()):
-        raise GatewayError(
-            401, "Invalid or missing admin token.", "invalid_admin_token", "authentication_error"
-        )
+        principal = await request.app.state.admin_auth.authenticate(token)
+        request.state.admin_actor = principal.username
+        request.state.admin_actor_type = "session"
+    else:
+        request.state.admin_actor = "static-admin-token"
+        request.state.admin_actor_type = "token"

@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     server_timing_enabled: bool = False
     access_log_sample_rate: float = Field(default=1, ge=0, le=1)
     admin_token: SecretStr = SecretStr("dev-admin-token")
+    admin_session_idle_seconds: int = Field(default=1800, ge=60, le=86400)
+    admin_session_lifetime_seconds: int = Field(default=43200, ge=60, le=2592000)
+    admin_login_per_ip: int = Field(default=30, ge=1, le=1000)
+    admin_login_per_username: int = Field(default=10, ge=1, le=1000)
     key_hash_secret: SecretStr = SecretStr("dev-key-hash-secret")
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:55432/gateway"

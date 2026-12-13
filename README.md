@@ -1,5 +1,9 @@
 # LLM Gateway - Phase 10
 
+Phase 11 dashboard development is tracked in the [dashboard guide](docs/dashboard.md).
+The backend milestone is in progress; the admin console and tenant portal are not
+available yet. The guide includes interactive administrator creation commands.
+
 Phase 10 adds bounded Prometheus metrics, request stage timing, correlated JSON
 logs, SLO alerts, and six provisioned Grafana dashboards. See the
 [observability guide](docs/observability.md), [SLO definitions](docs/slo.md), and

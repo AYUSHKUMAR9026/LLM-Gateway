@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import sys
+from getpass import getpass
 from uuid import UUID
 
 from app.core.config import Settings
@@ -9,6 +10,8 @@ from app.db.session import Database
 from app.registry.models import ModelRegistry
 from app.schemas.admin import KeyCreate, TenantCreate
 from app.services.admin import AdminService
+from app.services.admin_auth import AdminAuth
+from app.services.redis_runtime import RedisRuntime
 
 
 async def execute(args: argparse.Namespace) -> None:
@@ -16,7 +19,20 @@ async def execute(args: argparse.Namespace) -> None:
     database = Database(settings)
     admin = AdminService(database.sessions, settings, ModelRegistry.load(settings.models_path))
     try:
-        if args.command == "create-tenant":
+        if args.command == "create-admin":
+            password = await asyncio.to_thread(getpass, "Password (minimum 12 characters): ")
+            confirmation = await asyncio.to_thread(getpass, "Confirm password: ")
+            if password != confirmation:
+                raise GatewayError(400, "Passwords do not match.", "password_mismatch")
+            redis = RedisRuntime(settings)
+            try:
+                user = await AdminAuth(database.sessions, settings, redis).create(
+                    args.username, password
+                )
+                print(f"Created admin: {user.username}")
+            finally:
+                await redis.close()
+        elif args.command == "create-tenant":
             tenant = await admin.create_tenant(TenantCreate(name=args.name, slug=args.slug))
             print(tenant.model_dump_json())
         else:
@@ -37,6 +53,8 @@ async def execute(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="LLM Gateway administration")
     commands = parser.add_subparsers(dest="command", required=True)
+    administrator = commands.add_parser("create-admin")
+    administrator.add_argument("--username", required=True)
     tenant = commands.add_parser("create-tenant")
     tenant.add_argument("--name", required=True)
     tenant.add_argument("--slug", required=True)
