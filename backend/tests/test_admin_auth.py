@@ -2,15 +2,17 @@ import asyncio
 from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
 from typing import Any, TypeVar, cast
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.errors import GatewayError
 from app.db.models import AdminAuditLog, AdminSession, AdminUser
 from app.services.admin_auth import AdminAuth, digest, verify
 
@@ -188,3 +190,32 @@ def test_mutations_audit_authenticated_actor_and_never_secrets(client: TestClien
             assert token not in repr(entry.__dict__) and PASSWORD not in repr(entry.__dict__)
 
     run(client, check())
+
+
+@pytest.mark.parametrize("counts", [[0], [1, 0]])
+def test_login_rate_limit_rejects_ip_and_username_uniformly(
+    client: TestClient, counts: list[int]
+) -> None:
+    with patch.object(auth(client), "redis") as redis:
+        redis.call = AsyncMock(side_effect=counts)
+        response = client.post(
+            "/auth/admin/login", json={"username": "unknown", "password": PASSWORD}
+        )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "invalid_admin_token"
+
+
+def test_password_change_fails_closed_on_bad_password_and_removed_user(client: TestClient) -> None:
+    seed(client)
+    token = login(client)
+    principal = run(client, auth(client).authenticate(token))
+    with pytest.raises(GatewayError, match="Password must"):
+        run(client, auth(client).change_password(principal, PASSWORD, "short"))
+    with pytest.raises(GatewayError):
+        run(client, auth(client).change_password(principal, "wrong", "new-password-long-enough"))
+    # Simulate deletion between verifying the old password and acquiring the update lock.
+    with (
+        patch.object(AsyncSession, "scalar", new=AsyncMock(return_value=None)),
+        pytest.raises(GatewayError),
+    ):
+        run(client, auth(client).change_password(principal, PASSWORD, "new-password-long-enough"))

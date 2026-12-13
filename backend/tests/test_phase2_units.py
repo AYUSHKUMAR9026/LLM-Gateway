@@ -76,6 +76,12 @@ def test_estimate() -> None:
         "cache_invalidations",
         "request_cascade_steps",
         "judge_calls",
+        "admin_users",
+        "admin_sessions",
+        "admin_audit_log",
+        "usage_rollups_hourly",
+        "rollup_processed_logs",
+        "rollup_dirty_hours",
     }
 
 

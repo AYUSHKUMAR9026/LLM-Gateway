@@ -424,7 +424,7 @@ def test_stats_filters_and_cache_validation(client: TestClient, auth: dict[str, 
                 "group_by": group,
             },
         )
-        assert response.status_code == 200 and response.json()["entry_count"] == 1
+        assert response.status_code == 200 and response.json()["entry_count"] == 1, response.text
     for patch_body in (
         {"mode": None},
         {"scope": None},

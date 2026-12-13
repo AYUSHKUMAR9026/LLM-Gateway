@@ -54,6 +54,7 @@ services:
     volumes:
       - ./backend:/workspace
       - ./examples:/examples:ro
+      - ./docs:/docs:ro
     working_dir: /workspace
     entrypoint: ["/app/.venv/bin/python", "-u", "-m", "pytest"]
     command: ["-p", "no:cacheprovider", "--cov-report=term-missing", "--cov-report=json:/tmp/coverage.json"]

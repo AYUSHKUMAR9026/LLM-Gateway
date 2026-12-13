@@ -1,7 +1,7 @@
 import base64
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,10 +10,10 @@ from test_admin_auth import headers, login, run, seed
 from test_tenants import admin_headers, app_of
 
 from app.core.errors import GatewayError
-from app.db.models import APIKey, RequestLog
+from app.db.models import APIKey, JudgeCall, RequestAttempt, RequestCascadeStep, RequestLog
 from app.schemas.dashboard import AnalyticsFilters
-from app.services.dashboard import decode_cursor, encode_cursor, percentile
-from app.services.rollups import RollupJob
+from app.services.dashboard import decode_cursor, encode_cursor, metrics, percentile
+from app.services.rollups import COUNTERS, LATENCY_BUCKETS_MS, RollupJob
 
 START = datetime(2026, 12, 1, tzinfo=UTC)
 RANGE = {"from": START.isoformat(), "to": (START + timedelta(days=1)).isoformat()}
@@ -267,6 +267,74 @@ def test_cursor_and_percentile_edges() -> None:
     assert AnalyticsFilters().start < AnalyticsFilters().end
 
 
+def test_savings_retain_negative_amounts_without_double_counting() -> None:
+    row = {name: Decimal(0) for name in COUNTERS}
+    row.update({f"bucket_{i}": Decimal(0) for i in range(len(LATENCY_BUCKETS_MS) + 1)})
+    row.update(cost=Decimal(2), baseline_cost=Decimal(1), saved_cost=Decimal(".1"))
+    result = metrics(row)
+    assert result.total_savings == Decimal(-1)
+    assert result.routing_cascade_savings == Decimal("-1.1")
+    assert result.savings_percent == -100
+
+
+def test_request_detail_includes_attempts_cascade_and_judge(client: TestClient) -> None:
+    identity = UUID(populate(client)[0])
+
+    async def children() -> None:
+        async with app_of(client).state.database.sessions.begin() as db:
+            db.add(
+                RequestAttempt(
+                    request_log_id=identity,
+                    attempt_number=1,
+                    provider="mock",
+                    upstream_model="echo",
+                    status="success",
+                    http_status=200,
+                    latency_ms=20,
+                )
+            )
+            db.add(
+                RequestCascadeStep(
+                    request_log_id=identity,
+                    step_number=1,
+                    tier="small",
+                    model="mock-echo",
+                    tokens=50,
+                    prompt_tokens=30,
+                    completion_tokens=20,
+                    cost=Decimal(".2"),
+                    latency_ms=20,
+                    verdict="accept",
+                    score=1,
+                    failed_checks=[],
+                    decision="accept",
+                    reason="checks_passed",
+                )
+            )
+            db.add(
+                JudgeCall(
+                    request_log_id=identity,
+                    judge_model="mock-echo",
+                    tokens=10,
+                    cost=Decimal(".1"),
+                    latency_ms=5,
+                    verdict="accept",
+                    deterministic_verdict="accept",
+                    score=1,
+                    status="success",
+                )
+            )
+
+    run(client, children())
+    response = client.get(f"/admin/requests/{identity}", headers=admin_headers(client))
+    assert response.status_code == 200, response.text
+    detail = response.json()
+    assert detail["attempts"][0]["upstream_model"] == "echo"
+    assert detail["cascade_steps"][0]["decision"] == "accept"
+    assert detail["judge_calls"][0]["judge_model"] == "mock-echo"
+    assert "PROMPT-MUST-NOT" not in response.text
+
+
 def test_browser_validation_and_audit_filters(client: TestClient) -> None:
     auth = admin_headers(client)
     for endpoint in ("requests", "audit"):
@@ -309,6 +377,10 @@ def test_browser_validation_and_audit_filters(client: TestClient) -> None:
     naive = base64.urlsafe_b64encode(f'["2026-01-01", "{uuid4()}"]'.encode()).decode()
     with pytest.raises(GatewayError):
         decode_cursor(naive)
+    invalid = client.patch("/admin/tenants/not-a-uuid", headers=auth, json={"name": "Invalid"})
+    assert invalid.status_code == 400
+    rejected = client.get("/admin/audit", headers=auth, params={"outcome": "error"}).json()
+    assert rejected["data"][0]["tenant_id"] is None
 
 
 def test_previous_period_deltas_and_grouped_series(client: TestClient) -> None:

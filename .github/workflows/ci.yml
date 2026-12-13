@@ -55,11 +55,14 @@ jobs:
               "embedding_queue", "semantic_guard",
               "match_guards", "verifier", "calibration",
               "cache_generations", "freshness",
+              "admin_auth", "dashboard", "rollups",
           )
           cache_files = (
               "app/api/cache_admin.py", "app/db/vector.py",
               "app/repositories/cache.py", "app/repositories/cache_stats.py",
               "app/api/cache_invalidation.py", "app/schemas/cache_invalidation.py",
+              "app/api/admin_auth.py", "app/api/dashboard.py", "app/schemas/dashboard.py",
+              "app/core/admin_audit.py", "app/cli.py",
           )
           service_files = tuple(f"app/services/{name}.py" for name in services)
           evaluation_files = tuple(f"app/eval/{name}.py" for name in (
