@@ -77,6 +77,39 @@ class AdminAuditLog(Base):
     outcome: Mapped[str] = mapped_column(Text)
 
 
+class UsageRollupHourly(Base):
+    __tablename__ = "usage_rollups_hourly"
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    model_alias: Mapped[str] = mapped_column(Text, primary_key=True)
+    resolved_model: Mapped[str] = mapped_column(Text, primary_key=True)
+    provider: Mapped[str] = mapped_column(Text, primary_key=True)
+    tier: Mapped[str] = mapped_column(Text, primary_key=True)
+    route_engine: Mapped[str] = mapped_column(Text, primary_key=True)
+    cache_status: Mapped[str] = mapped_column(Text, primary_key=True)
+    outcome: Mapped[str] = mapped_column(Text, primary_key=True)
+    cascade_outcome: Mapped[str] = mapped_column(Text, primary_key=True)
+    requests: Mapped[int] = mapped_column(BigInteger)
+    prompt_tokens: Mapped[int] = mapped_column(BigInteger)
+    completion_tokens: Mapped[int] = mapped_column(BigInteger)
+    cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
+    saved_cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
+    baseline_cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
+    latency_sum: Mapped[Decimal] = mapped_column(Numeric(28, 3))
+    latency_buckets: Mapped[list[int]] = mapped_column(ARRAY(BigInteger))
+    error_count: Mapped[int] = mapped_column(BigInteger)
+    quality_pass: Mapped[int] = mapped_column(BigInteger)
+    quality_evaluated: Mapped[int] = mapped_column(BigInteger)
+    cache_eligible: Mapped[int] = mapped_column(BigInteger)
+    cache_hits: Mapped[int] = mapped_column(BigInteger)
+    escalations: Mapped[int] = mapped_column(BigInteger)
+
+
+class RollupProcessedLog(Base):
+    __tablename__ = "rollup_processed_logs"
+    request_log_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+
+
 class Tenant(Base):
     __tablename__ = "tenants"
     __table_args__ = (
@@ -216,6 +249,8 @@ class RequestLog(Base):
         Index("ix_logs_tenant_created", "tenant_id", "created_at"),
         Index("ix_logs_tenant_model_created", "tenant_id", "resolved_model", "created_at"),
         Index("ix_logs_key_created", "api_key_id", "created_at"),
+        Index("ix_logs_created_id", "created_at", "id"),
+        Index("ix_logs_tenant_created_id", "tenant_id", "created_at", "id"),
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"))

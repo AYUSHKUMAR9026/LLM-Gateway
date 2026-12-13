@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import sys
+from datetime import datetime
 from getpass import getpass
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.schemas.admin import KeyCreate, TenantCreate
 from app.services.admin import AdminService
 from app.services.admin_auth import AdminAuth
 from app.services.redis_runtime import RedisRuntime
+from app.services.rollups import RollupJob
 
 
 async def execute(args: argparse.Namespace) -> None:
@@ -19,7 +21,12 @@ async def execute(args: argparse.Namespace) -> None:
     database = Database(settings)
     admin = AdminService(database.sessions, settings, ModelRegistry.load(settings.models_path))
     try:
-        if args.command == "create-admin":
+        if args.command == "rollup":
+            count = await RollupJob(
+                database.sessions, ModelRegistry.load(settings.models_path)
+            ).backfill(args.since)
+            print(f"Completed {count} rollup batches.")
+        elif args.command == "create-admin":
             password = await asyncio.to_thread(getpass, "Password (minimum 12 characters): ")
             confirmation = await asyncio.to_thread(getpass, "Confirm password: ")
             if password != confirmation:
@@ -53,6 +60,8 @@ async def execute(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="LLM Gateway administration")
     commands = parser.add_subparsers(dest="command", required=True)
+    rollup = commands.add_parser("rollup")
+    rollup.add_argument("--since", type=datetime.fromisoformat)
     administrator = commands.add_parser("create-admin")
     administrator.add_argument("--username", required=True)
     tenant = commands.add_parser("create-tenant")
