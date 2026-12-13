@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, select, text
 from app.core.auth import AuthContext, authenticate, authenticate_admin
 from app.core.errors import GatewayError
 from app.db.models import CacheEntry, CacheGeneration, CacheInvalidation, Tenant
+from app.observability.context import inc
 from app.quality.cascade import quality_profile
 from app.quality.settings import QualitySettings
 from app.schemas.cache_invalidation import AdminInvalidation, CachePurge, Invalidation
@@ -59,6 +60,7 @@ async def invalidate(
     actor_id: str,
 ) -> dict[str, Any]:
     cache: CacheService = request.app.state.cache
+    inc("cache_invalidations", data.scope)
     tenant = await tenant_exists(request, tenant_id) if tenant_id else None
     value = data.model or (data.tag or "").lower()
     alias = data.model or (data.request.model if data.request else None)

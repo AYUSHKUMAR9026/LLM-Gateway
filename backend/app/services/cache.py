@@ -20,6 +20,7 @@ from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.db.models import CacheEntry, Tenant
 from app.db.session import Database, SessionFactory
+from app.observability.context import inc, observe
 from app.repositories.cache import CacheRepository
 from app.schemas.chat import ChatRequest, NormalizedResponse
 from app.services.cache_generations import CacheGenerations, GenerationSnapshot, GenerationVector
@@ -607,7 +608,12 @@ class CacheService:
         outcome: bool | None = None
         try:
             async with asyncio.timeout_at(deadline):
-                blob = await self.redis.command("GET", self.redis_key(result.key))
+                exact_started = time.perf_counter()
+                try:
+                    blob = await self.redis.command("GET", self.redis_key(result.key))
+                finally:
+                    observe("cache_lookup_seconds", time.perf_counter() - exact_started, "exact")
+                inc("cache_lookups", "exact", "hit_exact" if blob is not None else "miss")
                 if loop.time() >= deadline:
                     raise TimeoutError
                 if blob is not None and not result.shadow:
@@ -634,7 +640,20 @@ class CacheService:
                         self.counters["semantic_guard_skips"] += 1
                         result.reason = "embedder_guard_open"
                         return result
-                    await self._lookup_semantic(result, deadline)
+                    semantic_started = time.perf_counter()
+                    try:
+                        await self._lookup_semantic(result, deadline)
+                    finally:
+                        observe(
+                            "cache_lookup_seconds",
+                            time.perf_counter() - semantic_started,
+                            "semantic",
+                        )
+                        inc(
+                            "cache_lookups",
+                            "semantic",
+                            "hit_semantic" if result.status == "hit_semantic" else "miss",
+                        )
                     self.counters["semantic_completed"] += 1
                     outcome = True
         except TimeoutError:
@@ -863,10 +882,13 @@ class CacheService:
                 except asyncio.QueueEmpty:
                     break
             try:
+                began = time.perf_counter()
                 await self._persist(batch)
             except Exception:
+                inc("batch_insert_failures", "cache")
                 self.counters["writer_errors"] += len(batch)
             finally:
+                observe("batch_insert_seconds", time.perf_counter() - began, "cache")
                 for _ in batch:
                     self.queue.task_done()
 

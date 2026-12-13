@@ -7,6 +7,7 @@ from uuid import UUID
 
 from app.core.config import Settings
 from app.db.session import SessionFactory
+from app.observability.context import inc, observe
 from app.quality.evaluator import Evaluator
 from app.quality.monitor import QualityMonitor
 from app.repositories.keys import KeyRepository
@@ -60,10 +61,19 @@ class UsageLogger:
     async def _write(self, batch: list[dict[str, Any] | KeyTouch]) -> None:
         records = [item for item in batch if isinstance(item, dict)]
         touches = list({item.key_id for item in batch if isinstance(item, KeyTouch)})
-        async with self.sessions.begin() as session:
-            await UsageRepository(session).insert(records)
-            if touches:
-                await KeyRepository(session).touch(touches, self.settings.key_last_used_interval)
+        started = time.perf_counter()
+        try:
+            async with self.sessions.begin() as session:
+                await UsageRepository(session).insert(records)
+                if touches:
+                    await KeyRepository(session).touch(
+                        touches, self.settings.key_last_used_interval
+                    )
+        except Exception:
+            inc("batch_insert_failures", "usage")
+            raise
+        finally:
+            observe("batch_insert_seconds", time.perf_counter() - started, "usage")
 
     async def _run(self) -> None:
         while True:

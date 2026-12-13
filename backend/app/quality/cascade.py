@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from app.core.auth import AuthContext
+from app.observability.timing import mark
 from app.providers.errors import ProviderError
 from app.quality.adaptive import AdaptiveBypass
 from app.quality.evaluator import EvaluationInput, Evaluator
@@ -84,6 +85,7 @@ class CascadeEngine:
             tuple(m.text for m in chat.messages), chat.max_tokens, chat.response_format
         )
         while True:
+            mark("evaluate")
             target = report.final_target
             assert target is not None
             verdict = self.evaluator.evaluate(

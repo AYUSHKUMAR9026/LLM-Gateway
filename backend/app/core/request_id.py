@@ -1,4 +1,5 @@
 import logging
+import random
 import re
 import time
 import uuid
@@ -9,6 +10,7 @@ from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import error_body, error_response
+from app.observability.correlation import CONTEXT
 
 
 class RequestIDMiddleware:
@@ -24,6 +26,7 @@ class RequestIDMiddleware:
             candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else uuid.uuid4().hex
         )
         scope.setdefault("state", {})["request_id"] = request_id
+        context_token = CONTEXT.set({"request_id": request_id})
         try:
             gateway_id = uuid.UUID(Headers(scope=scope).get("x-gateway-request-id", ""))
         except ValueError:
@@ -59,12 +62,15 @@ class RequestIDMiddleware:
                 )
                 await response(scope, receive, send_with_id)
         finally:
-            logging.getLogger("gateway").info(
-                "request_complete",
-                extra={
-                    "request_id": request_id,
-                    "method": scope["method"],
-                    "status": status,
-                    "duration_ms": round((time.monotonic() - started) * 1000, 2),
-                },
-            )
+            rate = scope["app"].state.settings.access_log_sample_rate
+            if status >= 400 or random.random() < rate:
+                logging.getLogger("gateway").info(
+                    "request_complete",
+                    extra={
+                        "request_id": request_id,
+                        "method": scope["method"],
+                        "status": status,
+                        "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                    },
+                )
+            CONTEXT.reset(context_token)

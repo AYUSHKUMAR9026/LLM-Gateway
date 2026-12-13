@@ -13,6 +13,7 @@ from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.db.session import SessionFactory
+from app.observability.context import gauge, inc
 from app.registry.models import ModelRegistry
 from app.repositories.budgets import BudgetRepository
 from app.schemas.chat import ChatRequest
@@ -372,12 +373,14 @@ class LimitService:
                 3: ("tenant", "rpm"),
                 4: ("tenant", "tpm"),
             }[int(result[1])]
+            inc("rate_limit_rejections", scope, kind)
             error = GatewayError(
                 429, f"{scope} {kind} limit exceeded.", "rate_limited", "rate_limit_exceeded"
             )
             error.headers = {**admission.headers, "Retry-After": str(result[2])}
             raise error
         if outcome == "blocked":
+            inc("budget_events", "budget_exceeded")
             raise GatewayError(
                 429,
                 "The tenant monthly budget is exhausted.",
@@ -385,6 +388,20 @@ class LimitService:
                 "insufficient_quota",
             )
         admission.rate_reserved = any(admission.limits)
+        try:
+            if budget and context.monthly_budget:
+                from app.observability.context import METRICS
+
+                metrics = METRICS.get()
+                if metrics is not None and self.settings.metrics_tenant_label:
+                    # Only startup-selected tenants may create a labeled budget series.
+                    slug = context.tenant_slug
+                    if ("budget_ratio", (slug,)) in metrics.children:
+                        gauge("budget_ratio", int(budget[1]) / units(context.monthly_budget), slug)
+                if budget[3] != "ok":
+                    inc("budget_events", "warning")
+        except Exception:
+            inc("metrics_errors")
         admission.budget_reserved = bool(budget)
         if budget and budget[3] != "ok" and self.settings.budget_header_enabled:
             admission.headers["X-Gateway-Budget-State"] = budget[3]

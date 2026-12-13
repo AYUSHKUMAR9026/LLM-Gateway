@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.core.config import Settings
 from app.db.models import CacheGeneration, CacheInvalidation
 from app.db.session import SessionFactory
+from app.observability.context import inc
 
 ScopeKey = tuple[UUID | None, str, str]
 
@@ -85,6 +86,7 @@ class CacheGenerations:
         # Measure validity from query START: an overlapping bump may not be visible.
         self.refreshed_at = began
         self.counters["refreshes"] += 1
+        inc("generation_refreshes", "all")
 
     async def start(self) -> None:
         await self.safe_refresh()

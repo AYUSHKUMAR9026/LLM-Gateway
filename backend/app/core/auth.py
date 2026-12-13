@@ -9,6 +9,8 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.core.errors import GatewayError
+from app.observability.correlation import update
+from app.observability.timing import mark
 from app.providers.errors import RequestDeadlineExceeded
 
 
@@ -65,6 +67,8 @@ async def authenticate(request: Request) -> AuthContext:
     else:
         context = await request.app.state.authenticator.authenticate(token)
     request.state.auth_context = context
+    update(tenant_slug=context.tenant_slug)
+    mark("route")
     return context
 
 

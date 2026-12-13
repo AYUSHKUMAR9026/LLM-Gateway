@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from app.core.auth import AuthContext
+from app.observability.context import inc, observe
 from app.quality.evaluator import EvaluationInput, Evaluator, QualityVerdict
 
 
@@ -72,6 +73,16 @@ class QualityMonitor:
                 try:
                     verdict = self.evaluator.evaluate(request, text, finish_reason=finish)
                     record.update(verdict_fields(verdict, "monitor"))
+                    inc(
+                        "quality_verdicts",
+                        record.get("final_tier") or "other",
+                        record.get("resolved_model") or "other",
+                        verdict.verdict,
+                    )
+                    observe("evaluator_duration_seconds", verdict.latency_us / 1000000)
+                    for check in verdict.checks:
+                        if check.status == "fail":
+                            inc("failed_checks", check.name)
                     self.sampled += 1
                     if self.judge is not None and context is not None:
                         await self.judge(record, request, text, verdict, context)

@@ -1,9 +1,11 @@
 import json
 import logging
 import re
+import time
 from datetime import UTC, datetime
 
 from app.core.config import Settings
+from app.observability.correlation import CONTEXT
 
 
 class JsonFormatter(logging.Formatter):
@@ -17,8 +19,15 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "event": record.getMessage(),
         }
+        context = CONTEXT.get()
+        if context:
+            data.update(context)
         for key in (
             "request_id",
+            "tenant_slug",
+            "model_alias",
+            "route_outcome",
+            "cascade_outcome",
             "method",
             "status",
             "duration_ms",
@@ -48,6 +57,26 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(data)
 
 
+class WarningThrottle(logging.Filter):
+    """One repeated warning event per second; bounded fixed event-name cache."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.recent: dict[str, float] = {}
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno != logging.WARNING:
+            return True
+        event = str(record.msg)
+        now = time.monotonic()
+        if now - self.recent.get(event, float("-inf")) < 1:
+            return False
+        if len(self.recent) >= 128:
+            self.recent.clear()
+        self.recent[event] = now
+        return True
+
+
 def configure_logging(settings: Settings) -> None:
     keys = [
         settings.admin_token,
@@ -59,6 +88,7 @@ def configure_logging(settings: Settings) -> None:
         settings.gemini_api_key,
     ]
     handler = logging.StreamHandler()
+    handler.addFilter(WarningThrottle())
     handler.setFormatter(JsonFormatter([key.get_secret_value() for key in keys if key]))
     logger = logging.getLogger("gateway")
     logger.handlers = [handler]

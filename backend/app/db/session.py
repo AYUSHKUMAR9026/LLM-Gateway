@@ -4,6 +4,8 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
+from app.observability.context import inc
+from app.observability.database import MeasuredPool
 from app.services.redis_metrics import CURRENT
 
 
@@ -21,6 +23,7 @@ class Database:
             max_overflow=settings.db_max_overflow,
             pool_timeout=settings.db_pool_timeout,
             pool_pre_ping=True,
+            poolclass=MeasuredPool,
             connect_args={
                 "timeout": settings.db_connect_timeout,
                 "command_timeout": settings.db_command_timeout,
@@ -29,6 +32,9 @@ class Database:
         )
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
         event.listen(self.engine.sync_engine, "before_cursor_execute", count_query)
+        event.listen(
+            self.engine.sync_engine, "handle_error", lambda context: inc("db_errors", "other")
+        )
 
     async def ready(self) -> bool:
         try:

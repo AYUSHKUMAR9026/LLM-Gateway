@@ -11,6 +11,7 @@ from starlette.responses import Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from app.core.errors import GatewayError, error_body
+from app.observability.correlation import update
 from app.providers.errors import ProviderError
 from app.schemas.chat import ChatRequest, NormalizedChunk
 from app.services.accounting import RequestAccounting
@@ -102,6 +103,7 @@ def event(data: dict[str, Any]) -> str:
 
 @router.post("/chat/completions", response_model=None)
 async def chat_completions(body: ChatRequest, request: Request) -> Response:
+    update(model_alias=body.model)
     gateway: Gateway = request.app.state.gateway
     failure = request.headers.get("X-Mock-Failure")
     accounting = RequestAccounting(

@@ -10,6 +10,8 @@ from typing import Any
 
 import anyio
 
+from app.observability.context import observe
+
 
 @dataclass
 class RequestRedisMetrics:
@@ -68,6 +70,8 @@ class RedisMetrics:
 
     def record(self, command: str, elapsed_ms: float) -> None:
         operation = OPERATION.get() or command.lower()
+        stage = "admission" if operation in ("combined", "rate", "budget") else "settle"
+        observe("redis_duration_seconds", elapsed_ms / 1000, stage)
         self.commands[operation + ":" + command] += 1
         self.wait_ms += elapsed_ms
         current = CURRENT.get()

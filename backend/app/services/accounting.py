@@ -9,6 +9,8 @@ from uuid import UUID
 
 from app.core.auth import AuthContext
 from app.core.errors import GatewayError
+from app.observability.correlation import update
+from app.observability.timing import mark
 from app.providers.errors import ProviderError
 from app.quality.evaluator import EvaluationInput, QualityVerdict
 from app.quality.monitor import verdict_fields
@@ -86,6 +88,7 @@ class RequestAccounting:
         self.monitor_finish = "stop"
 
     def quality_headers(self) -> dict[str, str]:
+        update(cascade_outcome=self.cascade_outcome)
         return {
             "X-Gateway-Cascade": "none"
             if self.cascade_outcome in ("explicit_model", "multiple_choices")
@@ -102,6 +105,8 @@ class RequestAccounting:
 
     def route_headers(self) -> dict[str, str]:
         route = self.served_route or self.route
+        if route is not None:
+            update(route_outcome=route.routed_tier)
         return route.headers() if route is not None else {}
 
     def delivered(self, delivered: bool) -> None:
@@ -137,6 +142,7 @@ class RequestAccounting:
         )
 
     async def settle(self) -> None:
+        mark("settle")
         async with self._settle_lock:
             if self.finished:
                 return
@@ -226,6 +232,7 @@ class RequestAccounting:
             self.response_body = response.model_dump(mode="json")
 
     def finish(self, error: BaseException | None = None) -> None:
+        mark("log_enqueue")
         if self.finished:
             return
         self.finished = True

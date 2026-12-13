@@ -17,6 +17,15 @@ class Settings(BaseSettings):
     )
 
     app_env: Literal["dev", "test", "production"] = "dev"
+    metrics_enabled: bool = True
+    metrics_mode: Literal["separate_port", "route"] = "separate_port"
+    metrics_port: int = Field(default=9100, ge=0, le=65535)
+    metrics_token: SecretStr | None = None
+    metrics_tenant_label: bool = False
+    metrics_tenant_label_max: int = Field(default=50, ge=1, le=500)
+    metrics_series_budget: int = Field(default=50000, ge=100)
+    server_timing_enabled: bool = False
+    access_log_sample_rate: float = Field(default=1, ge=0, le=1)
     admin_token: SecretStr = SecretStr("dev-admin-token")
     key_hash_secret: SecretStr = SecretStr("dev-key-hash-secret")
     database_url: SecretStr = SecretStr(

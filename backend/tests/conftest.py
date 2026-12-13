@@ -66,6 +66,8 @@ def settings() -> Iterator[Settings]:
         groq_api_key=None,
         gemini_api_key=None,
         mock_latency_ms=0,
+        metrics_port=0,
+        metrics_enabled=False,
         cache_embedder="fake",
     )
 

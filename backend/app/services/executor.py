@@ -66,6 +66,7 @@ class ExecutionReport:
     budget_seconds: float | None = None
     primary_model: str | None = None
     rejected_context_window: int = 0
+    upstream_ttft_seconds: float | None = None
 
     @property
     def total_attempts(self) -> int:
@@ -279,6 +280,9 @@ class Executor:
                                 byte_count += content_bytes
                                 if content_bytes and ttft is None:
                                     ttft = (self.clock() - attempt_started) * 1000
+                                    report.upstream_ttft_seconds = (
+                                        sum(a.latency_ms for a in report.attempts[:-1]) + ttft
+                                    ) / 1000
                                 emitted = True
                                 yield chunk
                     except TimeoutError:

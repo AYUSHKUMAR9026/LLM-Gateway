@@ -1,3 +1,5 @@
+import asyncio
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -22,10 +24,19 @@ from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import RequestIDMiddleware
 from app.db.session import Database
+from app.observability.context import METRICS
+from app.observability.metrics import Metrics
+from app.observability.middleware import MetricsMiddleware, bind_http
+from app.observability.observer import Observer
+from app.observability.runtime import Runtime
 from app.providers.registry import build_providers
+from app.quality.evaluator import EVALUATOR_VERSION
 from app.registry.models import ModelRegistry
+from app.routing.features import CONFIG
 from app.services.auth import Authenticator
 from app.services.cache import CacheService
+from app.services.calibration import CALIBRATION
+from app.services.freshness import FreshnessClassifier
 from app.services.gateway import Gateway
 from app.services.invalidation import AuthInvalidation
 from app.services.limits import LimitService
@@ -40,7 +51,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         config = settings or Settings()
         configure_logging(config)
         registry = ModelRegistry.load(config.models_path, config.fallback_max_chain_length)
+        prometheus = Metrics(config.metrics_enabled, series_budget=config.metrics_series_budget)
+        metrics_context = METRICS.set(prometheus if prometheus.enabled else None)
+        observer = Observer(
+            prometheus,
+            [m.name for m in registry.models],
+            [(d.provider, m.name, d.id) for m in registry.models for d in m.routes()],
+        )
+        app.state.prometheus = prometheus
+        app.state.observer = observer
+        app.state.metrics_endpoints = {
+            "/v1/chat/completions",
+            "/v1/models",
+            "/healthz",
+            "/readyz",
+            "other",
+        }
+        app.state.http_metrics = bind_http(prometheus, app.state.metrics_endpoints)
+        app.state.http_inflight = prometheus.bind("http_inflight")
+        runtime = Runtime(prometheus, config)
+        prometheus.bind(
+            "build_info",
+            "0.2.0",
+            os.getenv("GIT_SHA", "unknown"),
+            CONFIG.router_version,
+            EVALUATOR_VERSION,
+            CONFIG.feature_version + "," + FreshnessClassifier().version,
+            config.cache_embedding_model,
+            str(CALIBRATION.get("dataset_sha256", "uncalibrated")),
+        ).set(1)
         database = Database(config)
+        if prometheus.enabled and config.metrics_tenant_label:
+            await observer.select_tenants(database, config.metrics_tenant_label_max)
         writer = UsageLogger(database.sessions, config)
         writer.start()
         metrics = RedisMetrics()
@@ -85,9 +127,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.limits = limits
             app.state.gateway.limits = limits
             writer.quality.judge = app.state.gateway.monitor_judge
+            await runtime.start()
+            sampling = asyncio.create_task(observer.run(app.state)) if prometheus.enabled else None
             try:
                 yield
             finally:
+                if sampling is not None:
+                    sampling.cancel()
+                    await asyncio.gather(sampling, return_exceptions=True)
+                await runtime.close()
                 await cache.close()
                 await limits.close()
                 await invalidation.close()
@@ -95,11 +143,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await redis.close()
                 await background_redis.close()
                 await database.close()
+                METRICS.reset(metrics_context)
 
     app = FastAPI(title="LLM Gateway", version="0.2.0", lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.add_middleware(RedisMetricsMiddleware)
+    app.add_middleware(MetricsMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(admin.router)

@@ -8,6 +8,8 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from app.observability.context import observe
+
 
 class EmbedderBusy(Exception):
     """The pending work is unlikely to fit in this lookup's budget."""
@@ -226,10 +228,12 @@ class EmbeddingQueue:
                     duration, len(active), completed=any(job.abandoned_at is None for job in active)
                 )
                 self.inference_ms.append(duration)
+                observe("embedder_inference_seconds", duration / 1000)
                 self.inference_cpu_ms.append((cpu[1] - cpu[0]) * 1000)
                 self.counters["batches"] += 1
                 self.counters["texts"] += len(active)
                 for job in active:
+                    observe("embedder_wait_seconds", began - job.queued_perf)
                     self.queue_wait_ms.append((began - job.queued_perf) * 1000)
                     self.latencies.append((ended - job.queued_perf) * 1000)
                     if job.abandoned_at is not None and ended > job.abandoned_at:

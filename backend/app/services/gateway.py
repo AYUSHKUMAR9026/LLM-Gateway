@@ -12,6 +12,8 @@ import anyio
 from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
+from app.observability.context import observe
+from app.observability.timing import mark
 from app.providers.base import LLMProvider
 from app.providers.errors import RequestDeadlineExceeded
 from app.providers.mock import valid_script
@@ -208,6 +210,7 @@ class Gateway:
         accounting: RequestAccounting | None,
         report: ExecutionReport | None,
     ) -> None:
+        mark("admission")
         if self.limits is None or context is None or accounting is None:
             return
         accounting.limits = self.limits
@@ -245,6 +248,7 @@ class Gateway:
         report: ExecutionReport | None,
         generation_snapshot: GenerationSnapshot | None = None,
     ) -> NormalizedResponse | None:
+        mark("cache_lookup")
         if self.cache is None or context is None or accounting is None:
             return None
         accounting.cache_service = self.cache
@@ -280,6 +284,7 @@ class Gateway:
         except TimeoutError:
             raise RequestDeadlineExceeded() from None
         finally:
+            observe("cache_lookup_seconds", time.perf_counter() - started, "combined")
             if report is not None and report.budget_seconds is not None:
                 report.budget_seconds -= time.perf_counter() - started
         if result.entry is None:
@@ -340,6 +345,7 @@ class Gateway:
         report: ExecutionReport,
         failure: str | None = None,
     ) -> NormalizedResponse:
+        mark("execute")
         budget = report.budget_seconds
         started = time.perf_counter()
         try:
