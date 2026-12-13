@@ -78,6 +78,7 @@ class Admission:
     headers: dict[str, str] = field(default_factory=dict)
     rate_reserved: bool = False
     budget_reserved: bool = False
+    unreserved_top_ups: int = 0
 
 
 class LimitService:
@@ -397,8 +398,7 @@ class LimitService:
             admission.estimated_cost += amount
             return "ok"
         if not admission.rate_reserved and not admission.budget_reserved:
-            # Fail-open initial admission cannot safely enable extra paid work.
-            return "accounting_unavailable"
+            return self._top_up_unavailable(admission)
         args = [
             "top_up",
             int(admission.rate_reserved),
@@ -418,12 +418,25 @@ class LimitService:
             )
         except GatewayError:
             result = None
-        outcome = str(result[0]) if result else "accounting_unavailable"
+        if result is None:
+            return self._top_up_unavailable(admission)
+        outcome = str(result[0])
         if outcome == "ok":
             admission.tokens += tokens
             admission.estimated_cost += amount
         self.counters["top_up:" + outcome] += 1
         return outcome
+
+    def _top_up_unavailable(self, admission: Admission) -> str:
+        if not self.settings.redis_fail_open:
+            self.counters["top_up:blocked_redis_error"] += 1
+            return "accounting_unavailable"
+        # Keep the original reservation amount intact. Settlement uses actual total
+        # usage, and the durable request/cascade rows feed the existing DB-led repair.
+        admission.unreserved_top_ups += 1
+        self.counters["top_up:skipped_redis_error"] += 1
+        self.counters["skipped_budget_accounting"] += 1
+        return "skipped_redis_error"
 
     async def finish(self, admission: Admission, tokens: int, cost: Decimal) -> None:
         # Redis errors after delivery never escape; retries are bounded and observable.

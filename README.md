@@ -1,5 +1,20 @@
 # LLM Gateway - Phase 9
 
+Phase 10 observability work is in progress. The
+[Redis carry-over notes](docs/observability.md) describe infrastructure-error
+classification, escalation fail modes and counters-Redis durability settings.
+Infrastructure failure during cascade top-up follows `REDIS_FAIL_OPEN` (default
+true); unreserved escalations return `X-Gateway-Cascade: escalated_unreserved`
+and retain that outcome in request logs. Limit and hard-budget refusals still
+block escalation. The default 25 ms Redis timeout is unchanged.
+
+Capture content-free Redis evidence from the repository root (bash or PowerShell):
+
+```sh
+docker compose up -d postgres redis redis-cache
+uv run --directory backend --frozen python scripts/redis_evidence.py --output eval/reports/observability/redis-before.json
+```
+
 Phase 9 adds quality evaluation and non-streaming cascading.
 Quality evaluation is **not a correctness guarantee**. Deterministic checks miss
 well-formed wrong answers; no real-provider quality results are claimed.

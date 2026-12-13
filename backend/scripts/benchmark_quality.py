@@ -431,7 +431,7 @@ async def run(args: argparse.Namespace) -> None:
                     )
                     save()
             if args.part in ("escalation", "all"):
-                for rate in (1, 3, 6):
+                for rate in args.escalation_tenths:
                     models.write_text(json.dumps(model_data(rate)))
                     modes = {}
                     order = ("off", "on") if rate != 3 else ("on", "off")
@@ -519,4 +519,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--part", choices=("cpu", "paired", "escalation", "all"), default="all")
+    parser.add_argument(
+        "--escalation-tenths", type=int, nargs="+", choices=(1, 3, 6), default=[1, 3, 6]
+    )
     asyncio.run(run(parser.parse_args()))

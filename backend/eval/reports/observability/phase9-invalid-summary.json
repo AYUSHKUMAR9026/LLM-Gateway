@@ -1,0 +1,14 @@
+{
+  "escalation_rate": 0.1,
+  "observed_escalation_rate": 0.075,
+  "valid": false,
+  "measured_redis_errors": 37,
+  "escalated": 15,
+  "top_up_calls": 17,
+  "ledger": {
+    "errors": 38,
+    "guard_skipped": 18
+  },
+  "source": "eval/reports/cascade/benchmark.json.gz",
+  "classification": "Historical exceptions were not recorded; cannot classify retrospectively"
+}

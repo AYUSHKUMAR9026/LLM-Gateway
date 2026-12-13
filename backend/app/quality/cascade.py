@@ -197,10 +197,12 @@ class CascadeEngine:
                 break
             if gateway.limits is not None and accounting.admission is not None:
                 outcome = await gateway.limits.top_up(accounting.admission, chat, next_model.name)
-                if outcome != "ok":
+                if outcome not in ("ok", "skipped_redis_error"):
                     step["decision"], step["reason"] = "blocked", "escalation_blocked:" + outcome
                     accounting.cascade_outcome = "escalation_blocked"
                     break
+                if outcome == "skipped_redis_error":
+                    step["reason"] = "escalated_unreserved:redis_error"
                 if (deadline - time.perf_counter()) * 1000 < estimated_ms:
                     step["decision"], step["reason"] = "skipped", "escalation_skipped_deadline"
                     accounting.cascade_outcome = "escalation_skipped_deadline"
@@ -226,7 +228,11 @@ class CascadeEngine:
                 report.fallback_used |= next_report.fallback_used
             report.final_target = next_report.final_target
             report.total_elapsed = next_report.total_elapsed
-            accounting.cascade_outcome = "escalated"
+            accounting.cascade_outcome = (
+                "escalated_unreserved"
+                if accounting.admission and accounting.admission.unreserved_top_ups
+                else "escalated"
+            )
             tiers = [t for t in tiers if t != next_model.tier]
             # Keep CPU evaluation and admission within the original absolute deadline.
             report.budget_seconds = max(0, deadline - time.perf_counter())

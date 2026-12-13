@@ -388,23 +388,32 @@ async def test_concurrent_budget_top_ups(
     assert await client_of(limits).hlen(keys[1]) == 0
 
 
-async def test_top_up_accounting_failure_open_blocks_extra_work(limits: LimitService) -> None:
+@pytest.mark.parametrize("fail_open", [True, False])
+async def test_top_up_accounting_failure_follows_fail_mode(
+    limits: LimitService, fail_open: bool
+) -> None:
     from app.core.errors import GatewayError
 
     context = AuthContext(uuid4(), "quality", uuid4(), None, key_rpm=100, tenant_rpm=100)
     request = ChatRequest(**body(model="mock-echo"))
     admitted = await limits.admit(context, request, "mock-echo", uuid4())
     before = admitted.tokens
+    limits.settings.redis_fail_open = fail_open
+    expected = "skipped_redis_error" if fail_open else "accounting_unavailable"
     with patch.object(
         limits.redis,
         "script",
         new=AsyncMock(side_effect=GatewayError(503, "unavailable", "redis_unavailable")),
     ):
-        assert await limits.top_up(admitted, request, "mock-echo") == "accounting_unavailable"
+        assert await limits.top_up(admitted, request, "mock-echo") == expected
     assert admitted.tokens == before
     await limits.finish(admitted, 1, Decimal(0))
     admitted.rate_reserved = False
-    assert await limits.top_up(admitted, request, "mock-echo") == "accounting_unavailable"
+    assert await limits.top_up(admitted, request, "mock-echo") == expected
+    assert admitted.unreserved_top_ups == (2 if fail_open else 0)
+    counter = "top_up:skipped_redis_error" if fail_open else "top_up:blocked_redis_error"
+    assert limits.counters[counter] == 2
+    assert limits.counters["skipped_budget_accounting"] == (2 if fail_open else 0)
 
 
 async def test_judge_minute_limit_is_atomic_sliding_window(limits: LimitService) -> None:
@@ -415,6 +424,43 @@ async def test_judge_minute_limit_is_atomic_sliding_window(limits: LimitService)
     assert results.count(1) == 3 and results.count(0) == 17
     assert await limits.redis.script("judge_rate", [key], [3, str(uuid4()), "159.99"]) == 0
     assert await limits.redis.script("judge_rate", [key], [3, str(uuid4()), "160"]) == 1
+
+
+@pytest.mark.parametrize("fail_open", [True, False])
+def test_top_up_redis_error_headers_and_rows(
+    client: TestClient, auth: dict[str, str], fail_open: bool
+) -> None:
+    configure(client, [["6"], ["5"], ["5"]])
+    assert (
+        client.put(
+            f"/admin/tenants/{tenant_id(client)}/rate-limits",
+            headers=admin_headers(client),
+            json={"rpm_limit": 1000, "tpm_limit": 100000},
+        ).status_code
+        == 200
+    )
+    state = app_of(client).state
+    state.settings.redis_fail_open = fail_open
+    # Admission remains healthy; only the top-up fails.
+    script = state.redis.script
+
+    async def failed_top_up(name: str, keys: list[str], args: list[str | int]) -> object:
+        if name == "top_up":
+            return None
+        return await script(name, keys, args)
+
+    with patch.object(state.redis, "script", new=failed_top_up):
+        response = client.post("/v1/chat/completions", headers=auth, json=body())
+    expected = "escalated_unreserved" if fail_open else "escalation_blocked"
+    assert response.status_code == 200
+    assert response.headers["X-Gateway-Cascade"] == expected
+    logs, steps = rows(client)
+    assert logs[-1].cascade_outcome == expected
+    assert (
+        "redis_error" in steps[0].reason
+        if fail_open
+        else "accounting_unavailable" in steps[0].reason
+    )
 
 
 def test_many_cascades_reconcile(client: TestClient, auth: dict[str, str]) -> None:

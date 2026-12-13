@@ -9,7 +9,9 @@ from typing import Any, TypeVar, cast
 
 from redis.asyncio import ConnectionPool, Redis
 from redis.asyncio.connection import Connection
-from redis.exceptions import NoScriptError, RedisError
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import NoScriptError, RedisError, ResponseError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.core.config import Settings
 from app.core.errors import GatewayError
@@ -67,10 +69,21 @@ class RedisRuntime:
             self.connected = True
             self.errors = 0
             return result
-        except (RedisError, TimeoutError, OSError):
+        except (RedisError, TimeoutError, OSError) as error:
             self.connected = False
             self.errors += 1
             self.counters["errors"] += 1
+            kind = (
+                "timeout"
+                if isinstance(error, (TimeoutError, RedisTimeoutError))
+                else "connection"
+                if isinstance(error, (RedisConnectionError, OSError))
+                else "script"
+                if isinstance(error, ResponseError)
+                else "other"
+            )
+            self.counters["errors:" + kind] += 1
+            self.counters["fail_open" if self.settings.redis_fail_open else "fail_closed"] += 1
             if self.errors >= self.settings.redis_error_threshold:
                 self.blocked_until = time.monotonic() + self.settings.redis_cooldown_seconds
             if time.monotonic() - self._last_log >= self.settings.redis_cooldown_seconds:
@@ -95,7 +108,7 @@ class RedisRuntime:
 
         async def invoke() -> object:
             try:
-                if name == "combined":
+                if name in ("combined", "top_up"):
                     started = time.perf_counter()
                     try:
                         return await self.batcher.execute(sha, keys, args)
@@ -118,7 +131,7 @@ class RedisRuntime:
             # The batch owns its 25 ms transport deadline, starting when dispatched.
             # Starting another timer before call_soon runs counts HTTP scheduling as
             # Redis failure, even when the command itself completes within its deadline.
-            return await self.call(invoke, command_timeout=name != "combined")
+            return await self.call(invoke, command_timeout=name not in ("combined", "top_up"))
         finally:
             OPERATION.reset(token)
 
