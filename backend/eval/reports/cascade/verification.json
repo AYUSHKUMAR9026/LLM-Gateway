@@ -1,0 +1,23 @@
+{
+  "source_revision": "4a0e069c49de68e586525a0c19f7e40a298d1ac8",
+  "passed": 2086,
+  "skipped": 5,
+  "duration_seconds": 462.0,
+  "coverage_percent": 99.98736097067746,
+  "ci_conclusion": "success",
+  "ci_url": "https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/49003958082",
+  "benchmark": {
+    "status": "partial",
+    "paired_valid_trials": 40,
+    "paired_total_trials": 40,
+    "paired_measured_redis_errors": 0,
+    "paired_monitoring_queue_drops": 0,
+    "escalation_valid_trials": 2,
+    "escalation_total_trials": 3,
+    "invalid_target_rate": 0.1,
+    "invalid_observed_rate": 0.075,
+    "invalid_measured_redis_errors": 37,
+    "invalid_blocked_escalations": 5
+  },
+  "container_matching_python_files": 138
+}

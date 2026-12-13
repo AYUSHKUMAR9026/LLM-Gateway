@@ -1,6 +1,6 @@
-# LLM Gateway - Phase 9 qualification in progress
+# LLM Gateway - Phase 9
 
-Phase 9 adds quality evaluation and non-streaming cascading in incremental commits.
+Phase 9 adds quality evaluation and non-streaming cascading.
 Quality evaluation is **not a correctness guarantee**. Deterministic checks miss
 well-formed wrong answers; no real-provider quality results are claimed.
 
@@ -11,8 +11,12 @@ scripted mock outputs, and admin evaluation/statistics APIs. The offline tools
 simulate six strategies on committed synthetic fixtures and protect the held-out
 split. See the [cascade runbook](docs/cascade-runbook.md) for the checks table,
 configuration reference, exact bash/PowerShell commands, privacy implications,
-accounting, cache design and limitations. Final acceptance and performance results
-are pending qualification; earlier Phase 8 results below remain historical.
+accounting, cache design and limitations. See the
+[qualification report](backend/eval/reports/cascade/qualification.md) for acceptance
+evidence, paired mock benchmarks and raw artifacts. Earlier Phase 8 results below
+remain historical. Real-model cascade and judge results are **PENDING**.
+The final mock benchmark includes an invalid 10% escalation trial after measured
+Redis errors; the report retains it and separates it from valid results.
 
 ```mermaid
 flowchart LR
@@ -89,11 +93,15 @@ both exact keys and semantic context fingerprints include the effective routing
 policy and the raw tier hint (including ignored hints, conservatively). Requests
 with different policies or hints cannot reuse answers across those namespaces.
 Keys also include a strict `quality_profile` component (`unevaluated` for requests
-without cascade evaluation). Evaluated profiles encode cascade enablement, evaluator version,
-`on_uncertain`, and judge mode; profiles never share answers. This deliberately
+without cascade evaluation). Evaluated profiles encode cascade enablement,
+cascade acceptance version, evaluator version, `on_uncertain`, and judge mode;
+profiles never share answers. This deliberately
 avoids claiming that one heuristic evaluation profile subsumes another. The key
 bump makes previous exact entries unreachable. Explicit-model unevaluated
 semantic contexts retain their existing compatibility.
+Only a final deterministic-accepted answer without a judge rejection or evaluator
+error enters the evaluated cache. A rejected answer returned because escalation
+stops remains uncached.
 
 Validation commands work in bash and PowerShell from the repository root:
 
