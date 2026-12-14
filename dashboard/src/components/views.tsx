@@ -4,7 +4,8 @@ import { display } from "@/lib/format";
 
 export type Query = { [key: string]: string | string[] | undefined };
 export function value(query: Query, key: string) {
-  return typeof query[key] === "string" ? query[key] : undefined;
+  const entry = query[key];
+  return typeof entry === "string" ? entry.trim() || undefined : undefined;
 }
 export function withQuery(path: string, query: Query, updates: Record<string, string | null>) {
   const params = new URLSearchParams();

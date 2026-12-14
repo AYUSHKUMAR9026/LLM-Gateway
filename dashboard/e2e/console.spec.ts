@@ -33,7 +33,7 @@ test("login, browser token isolation, CSRF, expired session and logout", async (
   await page.getByLabel("Username").fill(credential("DASHBOARD_E2E_USERNAME"));
   await page.getByLabel("Password", { exact: true }).fill("deliberately incorrect password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Username or password is incorrect.");
+  await expect(page.getByRole("alert").filter({ hasText: "Username or password is incorrect." })).toBeVisible();
   await signIn(page);
 
   const cookies = await context.cookies();
@@ -59,7 +59,7 @@ test("login, browser token isolation, CSRF, expired session and logout", async (
     httpOnly: true, secure: true, sameSite: "Strict",
   }]);
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText("Your session expired. Sign in to continue.");
+  await expect(page.getByRole("status").filter({ hasText: "Your session expired. Sign in to continue." })).toBeVisible();
   await signIn(page);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -92,7 +92,7 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
   await page.getByRole("link", { name: "Tenants", exact: true }).click();
   const slug = `e2e-${Date.now()}`;
   await page.getByLabel("Tenant name").fill(slug);
-  await page.getByLabel("Slug").fill(slug);
+  await page.getByLabel("Slug", { exact: true }).fill(slug);
   await page.getByRole("button", { name: "Create tenant" }).click();
   await expect(page.getByRole("heading", { name: slug })).toBeVisible();
 
@@ -129,8 +129,16 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
   await page.getByRole("button", { name: "Invalidate cache" }).click();
   await reason(page, "Verify cache generation change");
   await expect(page.getByText("Action completed.").nth(1)).toBeVisible();
+  await page.getByRole("link", { name: "Routing and Quality", exact: true }).click();
+  await page.getByLabel("Sample prompt").fill("Classify this synthetic example.");
+  await page.getByRole("button", { name: "Simulate", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Simulation result" })).toBeVisible();
   await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Audit", exact: true }).click();
-  await expect(page.getByRole("row", { name: /Verify cache generation change/ })).toContainText(credential("DASHBOARD_E2E_USERNAME"));
+  const actor = credential("DASHBOARD_E2E_USERNAME");
+  await page.getByLabel("Actor", { exact: true }).fill(actor);
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(new RegExp(`[?&]actor=${actor}(?:&|$)`));
+  await expect(page.getByRole("row", { name: /Verify cache generation change/ }).filter({ hasText: actor })).toBeVisible();
 
   await page.getByRole("link", { name: "Models and Providers" }).click();
   const row = page.getByRole("row", { name: /^mock-east/ });
@@ -147,16 +155,19 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
 test("account session revocation and password rotation", async ({ browser, page }) => {
   test.setTimeout(100_000);
   await signIn(page);
-  const sibling = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  const secondaryAgent = "Dashboard E2E secondary session";
+  const sibling = await browser.newContext({ baseURL: new URL(page.url()).origin, userAgent: secondaryAgent });
   try {
     const otherPage = await sibling.newPage();
     await signIn(otherPage);
     await page.goto("/account");
     await expect(page.getByRole("heading", { name: "Active sessions" })).toBeVisible();
-    await page.getByRole("button", { name: "Revoke session" }).first().click();
+    const secondarySession = page.getByRole("row", { name: new RegExp(secondaryAgent) });
+    await secondarySession.getByRole("button", { name: "Revoke session" }).click();
     await reason(page, "Close the secondary browser session");
+    await expect(secondarySession).toHaveCount(0);
     await otherPage.goto("/");
-    await expect(otherPage.getByRole("status")).toHaveText("Your session expired. Sign in to continue.");
+    await expect(otherPage.getByRole("status").filter({ hasText: "Your session expired. Sign in to continue." })).toBeVisible();
 
     const original = credential("DASHBOARD_E2E_PASSWORD");
     const rotated = `${original}-rotated`;

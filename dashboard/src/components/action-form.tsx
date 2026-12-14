@@ -100,8 +100,8 @@ export function ActionForm({ action, label, fields = [], fixed = {}, confirm, co
         const value = typeof field.value === "boolean" ? undefined : field.value ?? undefined;
         const describedBy = field.help ? `${id}-help` : undefined;
         const common = { id, name: field.name, required: field.required, "aria-describedby": describedBy };
-        return <label key={field.name} htmlFor={id}>
-          <span>{field.label}</span>
+        return <div key={field.name} className="field">
+          <label htmlFor={id}>{field.label}</label>
           {field.options ? <select {...common} defaultValue={value}>
             {field.options.map((option) => {
               const [key, name] = typeof option === "string" ? [option, option] : option;
@@ -113,7 +113,7 @@ export function ActionForm({ action, label, fields = [], fixed = {}, confirm, co
             : <input {...common} type={field.type ?? "text"} defaultValue={value}
                 autoComplete={field.name === "current_password" ? "current-password" : field.type === "password" ? "new-password" : undefined} />}
           {field.help && <small id={describedBy}>{field.help}</small>}
-        </label>;
+        </div>;
       })}
       <button type="submit" disabled={pending}>{pending ? "Working…" : label}</button>
     </form>

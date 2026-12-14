@@ -1,5 +1,6 @@
 import "server-only";
 import createClient from "openapi-fetch";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sessionCookie } from "./cookies";
@@ -54,3 +55,8 @@ export function successful<T>(result: { data?: T; response: Response }): T {
   } as Record<number, string>)[status] ?? "The gateway could not complete the operation.";
   throw new GatewayError(status, message);
 }
+
+export const adminIdentity = cache(async () => {
+  const client = await adminGateway();
+  return unwrap(client.GET("/auth/admin/me"));
+});

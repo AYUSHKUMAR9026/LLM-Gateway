@@ -13,7 +13,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     if (action === "login") {
       const form = loginSchema.parse(await request.json());
-      const result = await gateway().POST("/auth/admin/login", { body: form });
+      const userAgent = request.headers.get("user-agent")?.slice(0, 256);
+      const result = await gateway().POST("/auth/admin/login", {
+        body: form, headers: userAgent ? { "User-Agent": userAgent } : undefined,
+      });
       if (result.response.status === 401) throw new GatewayError(401, "Username or password is incorrect.");
       const { token } = successful(result);
       response.cookies.set(sessionCookie, token, privateCookie());

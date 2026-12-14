@@ -1,22 +1,12 @@
 import Link from "next/link";
 import { Chart } from "@/components/chart";
 import { Heading, Panel, value, type Query } from "@/components/views";
-import { adminGateway, unwrap } from "@/lib/gateway";
-import { date, display, hourRange, money, number, percent } from "@/lib/format";
+import { overviewSnapshot, rangePreset } from "@/lib/overview-snapshot";
+import { date, display, money, number, percent } from "@/lib/format";
 
 export default async function Overview({ searchParams }: { searchParams: Promise<Query> }) {
-  const range = value(await searchParams, "range");
-  const { interval, ...query } = hourRange(range);
-  const client = await adminGateway();
-  const [overview, requests, cost, models, tiers, cache, deployments] = await Promise.all([
-    unwrap(client.GET("/admin/overview", { params: { query } })),
-    unwrap(client.GET("/admin/timeseries", { params: { query: { ...query, interval, metric: "requests" } } })),
-    unwrap(client.GET("/admin/timeseries", { params: { query: { ...query, interval, metric: "cost" } } })),
-    unwrap(client.GET("/admin/distribution", { params: { query: { ...query, by: "model", limit: 12 } } })),
-    unwrap(client.GET("/admin/distribution", { params: { query: { ...query, by: "tier", limit: 12 } } })),
-    unwrap(client.GET("/admin/distribution", { params: { query: { ...query, by: "cache_status", limit: 12 } } })),
-    unwrap(client.GET("/admin/deployments")),
-  ]);
+  const range = rangePreset(value(await searchParams, "range"));
+  const [overview, requests, cost, models, tiers, cache, deployments] = await overviewSnapshot(range);
   const metrics = overview.current;
   const cards = [
     ["Requests", number(metrics.requests), "requests"],
@@ -31,7 +21,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   return <div className="stack">
     <Heading title="Overview"><p className="muted">{date(overview.window.start)} to {date(overview.window.end)} UTC</p>
       <nav className="actions ranges" aria-label="Time range">{[["24h", "24 hours"], ["7d", "7 days"], ["30d", "30 days"]].map(([key, title]) =>
-        <Link key={key} aria-current={(range ?? "24h") === key ? "true" : undefined} href={`/?range=${key}`}>{title}</Link>
+        <Link key={key} aria-current={range === key ? "true" : undefined} href={`/?range=${key}`}>{title}</Link>
       )}</nav>
     </Heading>
     {overview.demo_tenants_present && <p className="notice" role="status">Demo tenants are present. This view may include synthetic traffic.</p>}
