@@ -7,10 +7,10 @@ function credential(name: string) {
   return value;
 }
 
-async function signIn(page: Page) {
+async function signIn(page: Page, password = credential("DASHBOARD_E2E_PASSWORD")) {
   await page.goto("/login");
   await page.getByLabel("Username").fill(credential("DASHBOARD_E2E_USERNAME"));
-  await page.getByLabel("Password", { exact: true }).fill(credential("DASHBOARD_E2E_PASSWORD"));
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
 }
@@ -142,4 +142,34 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
   await row.getByRole("button", { name: "Apply action" }).click();
   await reason(page, "Restore the deployment");
   await expect(row.getByRole("cell", { name: "Available", exact: true })).toBeVisible();
+});
+
+test("account session revocation and password rotation", async ({ browser, page }) => {
+  test.setTimeout(100_000);
+  await signIn(page);
+  const sibling = await browser.newContext({ baseURL: new URL(page.url()).origin });
+  try {
+    const otherPage = await sibling.newPage();
+    await signIn(otherPage);
+    await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "Active sessions" })).toBeVisible();
+    await page.getByRole("button", { name: "Revoke session" }).first().click();
+    await reason(page, "Close the secondary browser session");
+    await otherPage.goto("/");
+    await expect(otherPage.getByRole("status")).toHaveText("Your session expired. Sign in to continue.");
+
+    const original = credential("DASHBOARD_E2E_PASSWORD");
+    const rotated = `${original}-rotated`;
+    for (const [current, next] of [[original, rotated], [rotated, original]]) {
+      await page.goto("/account");
+      await page.getByLabel("Current password").fill(current);
+      await page.getByLabel("New password").fill(next);
+      await page.getByRole("button", { name: "Change password" }).click();
+      await reason(page, "Exercise password rotation");
+      await expect(page).toHaveURL(/\/login$/);
+      await signIn(page, next);
+    }
+  } finally {
+    await sibling.close();
+  }
 });
