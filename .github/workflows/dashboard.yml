@@ -1,0 +1,43 @@
+name: Dashboard
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  console:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      WITH_SEMANTIC: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      COMPOSE_PROJECT_NAME: dashboard-ci
+      ADMIN_TOKEN: dashboard-build-secret-canary
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: dashboard/.node-version
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm install --global npm@12.2.3
+      - working-directory: dashboard
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run check:api
+          npm run build
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Start the Compose stack
+        run: docker compose --profile dashboard up -d --build --wait
+      - name: Seed and exercise the console
+        working-directory: dashboard
+        run: node scripts/run-compose-e2e.mjs
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile dashboard down

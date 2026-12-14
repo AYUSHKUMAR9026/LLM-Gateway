@@ -1,13 +1,59 @@
-# LLM Gateway - Phase 10
+# LLM Gateway
 
-Phase 11 dashboard development is tracked in the [dashboard guide](docs/dashboard.md).
-The backend milestone is in progress: sessions, mutation auditing, reconciled
-hourly rollups, typed analytics and a content-free keyset request browser are
-available. The admin console and tenant portal are not available yet. The guide
-includes interactive administrator creation commands and savings definitions.
-The [backend checkpoint report](backend/eval/reports/dashboard/qualification.md)
-records acceptance gaps and the million-row endpoint measurements; it does not
-certify completion of a dashboard milestone.
+## Phase 11 admin console
+
+Start the dashboard from the repository root. Its production session cookie is
+Secure. Use `http://localhost:3100` for local testing and terminate TLS in front
+of the console in a deployed environment. Set `DASHBOARD_ORIGIN` to the exact
+public origin, including its port when applicable.
+
+Bash:
+
+```bash
+export WITH_SEMANTIC=false
+docker compose --profile dashboard up -d --build
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+```
+
+PowerShell:
+
+```powershell
+$env:WITH_SEMANTIC = 'false'
+docker compose --profile dashboard up -d --build
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+```
+
+The CLI prompts twice for a password of at least 12 characters. Open
+http://localhost:3100 and sign in with that account. There are no default
+dashboard credentials.
+
+```mermaid
+flowchart LR
+    B[Admin browser] -->|Login or verified mutation| N[Next.js route handlers]
+    B -->|Page navigation| S[Next.js server components]
+    N -->|Login and bearer-authenticated mutations| A[Gateway admin API]
+    S -->|Bearer-authenticated reads| A
+    N -->|HttpOnly Strict session cookie| B
+    A --> D[(Admin sessions, audit, and usage rollups)]
+```
+
+The dashboard uses backend-owned sessions. Scripts that use the static admin
+token can continue to invoke the gateway directly. Mutations require a matching
+origin and double-submit CSRF token. Admin responses use a nonce-based script
+policy and are served without shared caching. Request details use the gateway's
+metadata-only projection.
+
+Savings compare actual cost with a notional baseline priced at the first enabled
+model in the highest tier available to each tenant. Total savings are baseline
+cost minus actual cost, including cascade and judge usage. The displayed
+percentage divides savings by the baseline and is unavailable for a zero
+baseline.
+
+See the [dashboard guide](docs/dashboard.md) for demo traffic, validation
+commands, observability links, and known contract gaps.
+Tenant portal and provider-key editing are deferred to later phases.
 
 Phase 10 adds bounded Prometheus metrics, request stage timing, correlated JSON
 logs, SLO alerts, and six provisioned Grafana dashboards. See the

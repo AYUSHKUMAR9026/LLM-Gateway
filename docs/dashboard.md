@@ -1,35 +1,17 @@
-# Dashboard implementation
+# Phase 11 admin dashboard
 
-Phase 11 is in progress. Milestone 1 is not yet complete; there is no dashboard
-service or tenant portal to start yet.
+Follow the [README](../README.md#phase-11-admin-console) for Compose startup,
+migration, and interactive administrator creation. The dashboard listens on
+localhost port 3100 by default. If changing the published port with
+`DASHBOARD_PORT`, also set `DASHBOARD_ORIGIN` to the browser-facing origin.
+`DASHBOARD_PROMETHEUS_URL` and `DASHBOARD_GRAFANA_URL` configure the System page
+links. Start the `observability` profile separately using the README commands.
 
-The current backend implementation and acceptance evidence are tracked in the
-[checkpoint report](../backend/eval/reports/dashboard/qualification.md). It does
-not certify completion of Milestone 1. The million-row read-endpoint samples are
-saved in [aggregation.json](../backend/eval/reports/dashboard/aggregation.json).
-
-## Start the backend checkpoint
-
-From the repository root in bash (build again to install the Argon2 dependency):
-
-```bash
-WITH_SEMANTIC=false docker compose up -d --build postgres redis redis-cache api
-docker compose exec api alembic upgrade head
-docker compose exec api python -m app.cli create-admin --username administrator
-```
-
-In PowerShell:
-
-```powershell
-$env:WITH_SEMANTIC = 'false'
-docker compose up -d --build postgres redis redis-cache api
-docker compose exec api alembic upgrade head
-docker compose exec api python -m app.cli create-admin --username administrator
-```
-
-The API is at http://localhost:8000 and OpenAPI documentation at
-http://localhost:8000/docs. There is no dashboard web service yet. These commands
-do not create demo traffic; the requested `demo-data` CLI is still pending.
+The dashboard's model view reads display fields from the same read-only
+`backend/models.yaml` mounted by the API. Provider deployment state and
+runtime overrides are loaded from the gateway. Keep provider credentials in
+the gateway's environment. Apply model and credential changes by restarting
+the gateway.
 
 ## Backend authentication
 
@@ -54,8 +36,8 @@ Passwords are prompted twice and cannot be passed as command-line arguments.
 They must contain 12–1024 characters and are hashed with Argon2id. Password
 verification and hashing use worker threads. Login returns a 256-bit opaque
 bearer credential; PostgreSQL stores only its SHA-256 hash. Never expose these
-credentials in browser JavaScript. Milestone 2 will keep them in an httpOnly
-cookie through server-side Next.js handlers.
+credentials in browser JavaScript. The Next.js BFF keeps them in an HttpOnly, SameSite=Strict cookie with
+the Secure flag on production builds.
 
 Sessions expire after `ADMIN_SESSION_IDLE_SECONDS` (1800 by default) or
 `ADMIN_SESSION_LIFETIME_SECONDS` (43200), whichever occurs first. Password
@@ -71,8 +53,8 @@ applies during Redis failures: after five failures the delay doubles from one
 second to a maximum of fifteen minutes. Unknown users and locked or disabled
 users receive the same credential failure response; non-throttled requests
 always run password verification. Source IP is the direct peer address; forwarded
-headers are not trusted. A future BFF shares a peer-IP allowance unless deployed
-behind explicitly configured trusted proxy handling.
+headers are not trusted. The BFF shares a gateway peer-IP allowance. The backend uses the direct
+peer address to rate-limit login.
 
 Authenticated mutations under `/admin/*` and session mutations under
 `/auth/admin/*` are audited before response headers are sent. Audit records use
@@ -88,40 +70,67 @@ mutation. The console must not automatically retry a non-idempotent mutation.
 These additions do not call Redis or authenticate dashboard sessions on proxy
 endpoints. The audit middleware immediately passes through non-admin requests.
 
-## Milestone gates
+## Demo data
 
-### Dashboard read APIs
+The product checkout does not implement `python -m app.cli demo-data`. To
+exercise the console with synthetic traffic, run the test fixture against an
+isolated Compose project. It creates a randomly named administrator and demo
+tenant, sends mock requests, moves only that tenant's test rows into completed
+hours, and runs the supported `rollup` command. The test suite also performs
+audited tenant and deployment mutations. Use only a disposable project.
 
-The backend exposes `/admin/overview`, `/admin/savings`, `/admin/timeseries`,
-`/admin/distribution`, `/admin/requests`, `/admin/requests/{id}`, and `/admin/audit`.
-All accept either backend administrator sessions or the existing static token.
-The overview includes previous-period KPIs and relative percentage deltas (null
-when the previous value is zero or absent), and flags demo-prefixed tenants.
+Use bash:
 
-Analytics use hourly rollups only. Their `from` and `to` timestamps must include a
-timezone and align to UTC hours, with a positive range of at most 93 days. Ranges
-are half-open: `from <= hour < to`. Defaults cover the preceding 24 complete UTC
-hours. Returned window metadata identifies the source and eventual consistency.
-Timeseries support hour/day intervals, a metric and optional grouping; distribution
-supports model, provider, tier, cache status, outcome, tenant and route engine.
-Both support `limit` (1–100), `offset`, and `has_more`. Timeseries omit empty buckets;
-clients must distinguish missing data from measured zero.
+```bash
+export COMPOSE_PROJECT_NAME=dashboard-e2e WITH_SEMANTIC=false
+docker compose --profile dashboard up -d --build --wait
+cd dashboard
+npm ci
+npx --no-install playwright install chromium
+node scripts/run-compose-e2e.mjs
+```
 
-The request browser and audit viewer instead use keyset pagination ordered by
-`created_at DESC, id DESC`. Pass the opaque `next_cursor` as `cursor`; there is no
-offset. Newer inserts do not shift subsequent pages or duplicate existing rows.
-This is a live browser, not a database snapshot across pages: backdated inserts,
-deletes and updates may change the visible set. Request filtering supports tenant,
-requested model alias, provider, final/routed tier, status, cache status, cascade
-outcome, route engine, error type, minimum latency and arbitrary timezone-aware
-time ranges. Request projections never select prompt or response columns, even
-if content logging was enabled previously. Details include attempts, cascade
-steps, judge calls, routing and cache metadata; historical limit/budget snapshots
-are explicitly null because earlier phases did not retain them.
+Use PowerShell:
 
-### Savings and rate definitions
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'dashboard-e2e'
+$env:WITH_SEMANTIC = 'false'
+docker compose --profile dashboard up -d --build --wait
+Set-Location dashboard
+npm ci
+npx --no-install playwright install chromium
+node scripts/run-compose-e2e.mjs
+```
 
-The savings response also returns these definitions. Costs are decimal currency
+Use separate published ports for the dashboard, API, PostgreSQL, and both
+Redis instances when another Compose stack is already running. Set `DASHBOARD_E2E_API` and `DASHBOARD_E2E_URL` to match the
+published gateway and console URLs.
+
+## Verify the frontend
+
+The dashboard requires Node 26.15.0 and npm 12.2.3. TypeScript 5.9.3
+satisfies the OpenAPI generator's TypeScript 5 peer dependency. ESLint
+9.39.5 is pinned because the full Next.js lint preset still includes plugins
+that declare ESLint 9 compatibility. From
+`dashboard`, run these commands in bash or PowerShell.
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run check:api
+npm run build
+```
+
+After changing the committed API contract, run `npm run generate:api` and
+commit the regenerated file. The bundle check scans static assets for server
+authentication material. Playwright also verifies browser storage, cookie
+flags, origin and CSRF validation, session expiry handling, and the CSP.
+
+## Savings and rate definitions
+
+The savings response documents these definitions. Costs are decimal currency
 amounts with eight decimal places. The notional baseline sums the cost of each
 request's final prompt/completion tokens using the first enabled model
 alphabetically at the highest tier allowed for that tenant. Per-request baseline
@@ -151,29 +160,10 @@ rolling up; registry or policy changes do not reconstruct historical prices.
 Example: a baseline of 1.40, cache savings of 0.20 and total actual cost of 0.45
 produce routing/cascade savings of 0.75 and total savings of 0.95 (67.86%).
 
-### API schema
+## Backend rollup maintenance
 
-The committed contract is [openapi.json](openapi.json). The common gateway error
-envelope is documented for validation, authentication, missing resources,
-throttling and server failures. CI checks schema drift on every Python runtime.
-From the repository root, the same commands work in bash and PowerShell:
-
-```sh
-uv run --directory backend --frozen python -m scripts.export_openapi
-uv run --directory backend --frozen python -m scripts.export_openapi --check
-```
-
-Commit a regenerated schema with every API contract change. Existing generic
-dictionary responses in older admin endpoints still require typed-contract
-refinement before the backend milestone can be declared complete.
-
-The rollup schema and CLI are available for backend development (no periodic job
-is enabled yet). Apply migration 0013 for reconciliation of changed logs. In bash
-or PowerShell, after upgrading migrations:
-
-```sh
-uv run --directory backend python -m app.cli rollup --since 2026-12-01T00:00:00+00:00
-```
+Apply migrations and use `docker compose exec api python -m app.cli rollup`
+to refresh complete hours. The checkout has no periodic rollup scheduler.
 
 The job commits batches of at most 10,000 source rows. A transaction-scoped
 PostgreSQL advisory lock serializes workers; a processed-ID ledger is committed
@@ -192,21 +182,33 @@ Histogram buckets are cumulative and measured in milliseconds:
 1, 5, 10, 25, 50, 100, 200, 300, 500, 1000, 2500, 5000, 10000, 30000, 60000, infinity.
 Counts, tokens and source costs use exact integer/decimal sums.
 
-The initial baseline calculation uses the lexicographically first enabled model
-at the highest allowed tier, with the registry's model-level notional prices at
-rollup time. It does not reconstruct historical registry changes. Cache-eligible
-requests are recorded cache hits and misses; cache skips are excluded from this
-denominator. Only hits contribute recorded saved cost. These semantics still
-require API exposure, savings fixtures and qualification before the milestone is
-complete. Periodic aggregation remains disabled until backend qualification.
+## Performance measurements
 
-1. Backend sessions and audit; incremental, idempotent hourly rollups under a
-   PostgreSQL advisory lock; typed analytics and keyset request-browser APIs;
-   synthetic demo data; committed OpenAPI; million-row endpoint measurements.
-2. Next.js admin console with BFF authentication, CSRF checks, exact dependency
-   pins, generated client, complete admin pages and Compose integration;
-   component/security tests, Playwright, accessibility and production measurements.
-3. Optional tenant portal only after both prior milestones are fully green.
+Run the paired check on an idle, isolated Compose project. Enable
+`DASHBOARD_MEASURE=1` and run `node scripts/run-compose-e2e.mjs e2e/measure.spec.ts`.
+It records five Overview navigations and axe rule counts, then alternates
+idle and loaded proxy windows with two concurrent Overview pollers. The
+reported intervals bootstrap paired differences in p50 and p95 latency.
 
-No milestone is considered complete until its required checks and measurements
-pass or measured shortfalls are explicitly reported. The portal is not started.
+Use `DASHBOARD_SCREENSHOTS=1` with
+`node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts` to capture the
+main pages in `docs/images`.
+
+## Contract limitations
+
+The committed [OpenAPI schema](openapi.json) provides hourly analytics, request
+and audit keyset pagination, and the administrator session endpoints. Existing
+cache, quality, deployments, budget, and routing statistics responses include
+some generic objects.
+
+Overview shows the baseline cost. The schema does not report the number of
+requests included in that baseline. Tenant filtering applies to the visible
+page because the listing API exposes only offset and limit. Quality settings
+can be updated, but the API has no read operation for the current settings.
+System displays available version metadata and rollup window guidance. The
+gateway does not publish a rollup completion timestamp. Request-scoped invalidation requires the original request JSON and any
+cache or routing headers used to build its cache key.
+
+## Deferred to later phases
+
+Tenant portal, provider-key editing, public signup, email, billing, and SSO.

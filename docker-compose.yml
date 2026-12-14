@@ -1,5 +1,22 @@
 name: llm-gateway
 services:
+  dashboard:
+    profiles: [dashboard]
+    build:
+      context: ./dashboard
+    environment:
+      GATEWAY_URL: http://api:8000
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3100}
+      DASHBOARD_MODELS_PATH: /config/models.yaml
+      DASHBOARD_PROMETHEUS_URL: ${DASHBOARD_PROMETHEUS_URL:-http://localhost:9090}
+      DASHBOARD_GRAFANA_URL: ${DASHBOARD_GRAFANA_URL:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-3100}:3100"
+    volumes:
+      - ./backend/models.yaml:/config/models.yaml:ro
+    depends_on:
+      api:
+        condition: service_healthy
   api:
     build:
       context: ./backend
