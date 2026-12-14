@@ -86,7 +86,7 @@ export COMPOSE_PROJECT_NAME=dashboard-e2e WITH_SEMANTIC=false
 docker compose --profile dashboard up -d --build --wait
 cd dashboard
 npm ci
-npx --no-install playwright install chromium
+npx --no-install playwright install --only-shell chromium
 node scripts/run-compose-e2e.mjs
 ```
 
@@ -98,7 +98,7 @@ $env:WITH_SEMANTIC = 'false'
 docker compose --profile dashboard up -d --build --wait
 Set-Location dashboard
 npm ci
-npx --no-install playwright install chromium
+npx --no-install playwright install --only-shell chromium
 node scripts/run-compose-e2e.mjs
 ```
 
@@ -182,6 +182,13 @@ Histogram buckets are cumulative and measured in milliseconds:
 1, 5, 10, 25, 50, 100, 200, 300, 500, 1000, 2500, 5000, 10000, 30000, 60000, infinity.
 Counts, tokens and source costs use exact integer/decimal sums.
 
+## Screenshots
+
+[Overview](images/dashboard-overview.png) ? [Tenants](images/dashboard-tenants.png) ?
+[Models and Providers](images/dashboard-models.png) ? [Insights](images/dashboard-insights.png) ?
+[Requests](images/dashboard-requests.png) ? [Audit](images/dashboard-audit.png) ?
+[System](images/dashboard-system.png) ? [Account](images/dashboard-account.png)
+
 ## Performance measurements
 
 Run the paired check on an idle, isolated Compose project. Enable
@@ -190,9 +197,39 @@ It records five Overview navigations and axe rule counts, then alternates
 idle and loaded proxy windows with two concurrent Overview pollers. The
 reported intervals bootstrap paired differences in p50 and p95 latency.
 
+Overview coalesces concurrent reads for each of its three range presets and
+keeps the gateway-wide snapshot in the dashboard process for up to 10 seconds.
+The BFF still verifies the session on every Overview render. Mutations,
+the request browser, the audit viewer and tenant-specific reads use the live API.
+
 Use `DASHBOARD_SCREENSHOTS=1` with
 `node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts` to capture the
 main pages in `docs/images`.
+
+### Local qualification
+
+The production Linux build used Node 26.15.0 and npm 12.2.3. The dashboard
+image runs as the non-root `node` user. The standalone application, including
+static assets, occupies about 34.6 MiB in the container. Static assets occupy
+1.09 MiB. Docker reported approximately 92.6 MiB for the runtime image.
+
+Five Chromium Overview navigations against the seeded Compose stack had a
+median TTFB of 38 ms, a median load event of 81 ms, and a median Largest
+Contentful Paint of 80 ms. The accessibility run passed 20 applicable axe
+rules with zero violations. Browser timings and axe rule counts are reported
+directly without a composite Lighthouse score.
+
+| Overview workload | Idle proxy p50 | Loaded proxy p50 | Paired p50 change, 95% interval | Idle proxy p95 | Loaded proxy p95 | Paired p95 change, 95% interval |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| Live reads on every Overview load | 3.66 ms | 13.00 ms | +9.59 ms [7.21, 12.02] | 9.36 ms | 44.84 ms | +30.58 ms [20.83, 40.71] |
+| Shared Overview snapshot | 3.35 ms | 4.83 ms | +1.57 ms [1.18, 2.00] | 6.50 ms | 9.59 ms | +2.02 ms [?0.30, 4.40] |
+
+The paired estimate is the mean of the percentile differences within ten
+alternating idle/load pairs. Each window used 25 sequential mock requests.
+Loaded windows ran two continuous Overview readers on the same Docker Desktop
+stack. The snapshot reduced the observed latency increase. The optimized
+median still shows an increase in this test. The optimized p95 interval
+includes zero. These measurements describe this local topology and workload.
 
 ## Contract limitations
 

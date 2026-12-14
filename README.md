@@ -53,6 +53,10 @@ baseline.
 
 See the [dashboard guide](docs/dashboard.md) for demo traffic, validation
 commands, observability links, and known contract gaps.
+[See screenshots of the main pages](docs/dashboard.md#screenshots). The
+checkout lacks the product `demo-data` command. The guide shows how to seed
+an isolated Compose stack with mock requests and hourly rollups.
+
 Tenant portal and provider-key editing are deferred to later phases.
 
 Phase 10 adds bounded Prometheus metrics, request stage timing, correlated JSON
