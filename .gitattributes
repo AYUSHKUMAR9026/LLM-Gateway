@@ -1,3 +1,4 @@
 backend/eval/*.jsonl text eol=lf
 backend/eval/reports/**/*.json text eol=lf
 backend/app/services/data/*.json text eol=lf
+dashboard/src/lib/openapi.ts text eol=lf

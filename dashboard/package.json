@@ -1,0 +1,50 @@
+{
+  "name": "llm-gateway-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "26.15.0"
+  },
+  "packageManager": "npm@12.2.3",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "start": "next start --port 3100",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "build": "next build && npm run check:bundle",
+    "generate:api": "openapi-typescript ../docs/openapi.json -o src/lib/openapi.ts",
+    "check:api": "openapi-typescript ../docs/openapi.json -o src/lib/openapi.ts --check",
+    "check:bundle": "node scripts/check-client-bundle.mjs",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "recharts": "3.11.3",
+    "server-only": "0.0.1",
+    "tailwindcss": "4.3.5",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
