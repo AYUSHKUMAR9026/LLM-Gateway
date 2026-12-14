@@ -19,6 +19,8 @@ export function LoginForm() {
     setPending(true);
     try {
       await mutate("/api/auth/login", form.data);
+      // Start a fresh router cache after the identity changes.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to sign in.");

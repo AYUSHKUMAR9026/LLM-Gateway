@@ -9,6 +9,8 @@ export async function mutate(path: string, body: unknown) {
   });
   const result: unknown = await response.json();
   if (response.status === 401 && path !== "/api/auth/login") {
+    // Discard cached authenticated pages when the gateway rejects the session.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login?expired=1");
     throw new Error("Your session has expired.");
   }
