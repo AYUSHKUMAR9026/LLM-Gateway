@@ -6,26 +6,24 @@ import { adminGateway, unwrap } from "@/lib/gateway";
 
 export default async function Tenants({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
-  const search = value(query, "search")?.trim().toLowerCase();
-  const status = value(query, "status");
+  const search = value(query, "search")?.slice(0, 200);
+  const statusFilter = value(query, "status");
+  const status = statusFilter === "active" || statusFilter === "suspended" ? statusFilter : undefined;
   const rawOffset = Number(value(query, "offset"));
   const offset = Number.isSafeInteger(rawOffset) && rawOffset > 0 ? rawOffset : 0;
   const limit = 100;
   const client = await adminGateway();
-  const page = await unwrap(client.GET("/admin/tenants", { params: { query: { offset, limit } } }));
-  const rows = page.data.filter((row) => (!status || row.status === status) &&
-    (!search || `${row.name} ${row.slug}`.toLowerCase().includes(search)));
+  const page = await unwrap(client.GET("/admin/tenants", { params: { query: { offset, limit, status, search } } }));
   return <div className="stack"><Heading title="Tenants" />
     <Panel title="Tenant directory">
       <form className="filters" action="/tenants">
-        <label>Name or slug<input name="search" defaultValue={search} /></label>
+        <label>Name or slug<input name="search" maxLength={200} defaultValue={search} /></label>
         <label>Status<select name="status" defaultValue={status}>
           <option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option>
         </select></label>
         <div className="actions"><button>Apply filters</button><Link href="/tenants">Clear</Link></div>
       </form>
-      <p className="muted">Filters apply to the current page of tenants.</p>
-      <Table caption="Tenants" columns={["Name", "Slug", "Status", "Created (UTC)"]} rows={rows.map((row) => ({
+      <Table caption="Tenants" columns={["Name", "Slug", "Status", "Created (UTC)"]} rows={page.data.map((row) => ({
         id: row.id, cells: [<Link key={row.id} href={`/tenants/${row.id}`}>{row.name}</Link>, row.slug, row.status, date(row.created_at)],
       }))} />
       <nav className="actions" aria-label="Tenant pages">

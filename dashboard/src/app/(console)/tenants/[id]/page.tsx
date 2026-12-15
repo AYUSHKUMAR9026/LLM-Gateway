@@ -99,8 +99,9 @@ const qualityFields: Field[] = [
   { name: "cascade_adaptive_bypass", label: "Adaptive bypass", options: [["", "Keep current"], ["true", "Enabled"], ["false", "Disabled"]] },
 ];
 
-function Routing({ tenant }: { tenant: Tenant }) {
+async function Routing({ client, tenant }: { client: Client; tenant: Tenant }) {
   const id = tenant.id;
+  const quality = await unwrap(client.GET("/admin/tenants/{tenant_id}/quality", { params: { path: { tenant_id: id } } }));
   return <div className="grid-two"><Panel title="Routing policy">
     <ActionForm action="routing" label="Save routing" fixed={{ id }} fields={[
       { name: "mode", label: "Routing mode", options: ["off", "shadow", "on"], value: tenant.routing_mode },
@@ -109,8 +110,10 @@ function Routing({ tenant }: { tenant: Tenant }) {
       { name: "default_tier", label: "Default tier", options: ["small", "medium", "powerful"], value: tenant.routing_default_tier },
     ]} />
   </Panel><Panel title="Cascade and judge">
-    <p className="muted">Blank values keep existing settings. The gateway contract does not provide current quality settings.</p>
-    <ActionForm action="quality" label="Save quality settings" fixed={{ id }} fields={qualityFields} />
+    <p className="muted">Blank values keep existing settings.</p>
+    <ActionForm action="quality" label="Save quality settings" fixed={{ id }} fields={qualityFields.map((field) => ({
+      ...field, value: String(quality[field.name as keyof typeof quality] ?? ""),
+    }))} />
   </Panel><Panel title="Simulate routing">
     <ActionForm action="simulate" label="Simulate" fixed={{ id }} fields={[
       { name: "message", label: "Sample prompt", type: "textarea", required: true },
@@ -138,7 +141,7 @@ export default async function TenantDetail({ params, searchParams }: { params: P
     <nav className="actions ranges" aria-label="Tenant sections">{tabs.map(([key, label]) =>
       <Link aria-current={tab === key ? "page" : undefined} href={`${path}?tab=${key}`} key={key}>{label}</Link>)}</nav>
     {tab === "keys" ? <Keys client={client} id={id} /> : tab === "limits" ? <Limits client={client} id={id} />
-      : tab === "cache" ? <Cache client={client} tenant={tenant} /> : tab === "routing" ? <Routing tenant={tenant} />
+      : tab === "cache" ? <Cache client={client} tenant={tenant} /> : tab === "routing" ? <Routing client={client} tenant={tenant} />
       : tab === "audit" ? <Panel title="Tenant audit"><AuditView query={query} tenantId={id} path={path} /></Panel>
       : <Summary client={client} tenant={tenant} />}
   </div>;

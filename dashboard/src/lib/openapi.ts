@@ -598,7 +598,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Quality Settings */
+        get: operations["quality_settings_admin_tenants__tenant_id__quality_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1418,6 +1419,59 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** QualitySettings */
+        QualitySettings: {
+            /**
+             * Cascade Adaptive Bypass
+             * @default false
+             */
+            cascade_adaptive_bypass: boolean;
+            /**
+             * Cascade Max Escalations
+             * @default 1
+             */
+            cascade_max_escalations: number;
+            /**
+             * Cascade Mode
+             * @default off
+             * @enum {string}
+             */
+            cascade_mode: "off" | "shadow" | "on";
+            /**
+             * Judge Max Per Minute
+             * @default 2
+             */
+            judge_max_per_minute: number;
+            /**
+             * Judge Mode
+             * @default off
+             * @enum {string}
+             */
+            judge_mode: "off" | "uncertain" | "sampled";
+            /** Judge Model */
+            judge_model?: string | null;
+            /**
+             * Judge Sample Rate
+             * @default 0.01
+             */
+            judge_sample_rate: number;
+            /**
+             * Judge Timeout
+             * @default 10
+             */
+            judge_timeout: number;
+            /**
+             * On Uncertain
+             * @default accept
+             * @enum {string}
+             */
+            on_uncertain: "accept" | "escalate" | "judge";
+            /**
+             * Quality Sampling Rate
+             * @default 1
+             */
+            quality_sampling_rate: number;
         };
         /** RateLimits */
         RateLimits: {
@@ -4673,6 +4727,8 @@ export interface operations {
             query?: {
                 offset?: number;
                 limit?: number;
+                status?: ("active" | "suspended") | null;
+                search?: string | null;
             };
             header?: never;
             path?: never;
@@ -5828,6 +5884,100 @@ export interface operations {
             };
         };
     };
+    quality_settings_admin_tenants__tenant_id__quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualitySettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     patch_admin_tenants__tenant_id__quality_patch: {
         parameters: {
             query?: never;
@@ -5851,9 +6001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["QualitySettings"];
                 };
             };
             /** @description Bad Request */

@@ -130,6 +130,12 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
   await reason(page, "Verify cache generation change");
   await expect(page.getByText("Action completed.").nth(1)).toBeVisible();
   await page.getByRole("link", { name: "Routing and Quality", exact: true }).click();
+  await expect(page.getByLabel("Cascade mode")).toHaveValue("off");
+  await page.getByLabel("Cascade mode").selectOption("shadow");
+  await page.getByRole("button", { name: "Save quality settings" }).click();
+  await expect(page.getByText("Action completed.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Cascade mode")).toHaveValue("shadow");
   await page.getByLabel("Sample prompt").fill("Classify this synthetic example.");
   await page.getByRole("button", { name: "Simulate", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Simulation result" })).toBeVisible();
@@ -139,6 +145,13 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page).toHaveURL(new RegExp(`[?&]actor=${actor}(?:&|$)`));
   await expect(page.getByRole("row", { name: /Verify cache generation change/ }).filter({ hasText: actor })).toBeVisible();
+
+  await page.getByRole("link", { name: "Tenants", exact: true }).click();
+  await page.getByLabel("Name or slug").fill(slug.toUpperCase());
+  await page.getByLabel("Status", { exact: true }).selectOption("active");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByRole("table", { name: "Tenants" }).getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: slug })).toBeVisible();
 
   await page.getByRole("link", { name: "Models and Providers" }).click();
   const row = page.getByRole("row", { name: /^mock-east/ });

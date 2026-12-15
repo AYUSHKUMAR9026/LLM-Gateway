@@ -36,10 +36,23 @@ class TenantRepository:
         await self.session.flush()
         return tenant
 
-    async def page(self, offset: int, limit: int) -> tuple[list[Tenant], int]:
-        total = await self.session.scalar(select(func.count()).select_from(Tenant))
+    async def page(
+        self, offset: int, limit: int, *, status: str | None = None, search: str | None = None
+    ) -> tuple[list[Tenant], int]:
+        filters = []
+        if status is not None:
+            filters.append(Tenant.status == status)
+        if search and (term := search.strip()):
+            filters.append(
+                func.concat(Tenant.name, " ", Tenant.slug).icontains(term, autoescape=True)
+            )
+        total = await self.session.scalar(select(func.count()).select_from(Tenant).where(*filters))
         rows = await self.session.scalars(
-            select(Tenant).order_by(Tenant.created_at, Tenant.id).offset(offset).limit(limit)
+            select(Tenant)
+            .where(*filters)
+            .order_by(Tenant.created_at, Tenant.id)
+            .offset(offset)
+            .limit(limit)
         )
         return list(rows), total or 0
 

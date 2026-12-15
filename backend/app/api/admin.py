@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -50,9 +50,17 @@ async def create_tenant(data: TenantCreate, request: Request) -> TenantView:
 
 
 @router.get("/tenants")
-async def tenants(request: Request, offset: Offset = 0, limit: Limit = 50) -> Page[TenantView]:
+async def tenants(
+    request: Request,
+    offset: Offset = 0,
+    limit: Limit = 50,
+    status: Literal["active", "suspended"] | None = None,
+    search: Annotated[str | None, Query(max_length=200)] = None,
+) -> Page[TenantView]:
     async with request.app.state.database.sessions() as session:
-        rows, total = await TenantRepository(session).page(offset, limit)
+        rows, total = await TenantRepository(session).page(
+            offset, limit, status=status, search=search
+        )
     return Page(
         data=[TenantView.model_validate(row) for row in rows],
         total=total,

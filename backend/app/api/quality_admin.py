@@ -46,13 +46,26 @@ async def evaluate(body: EvaluationBody) -> dict[str, Any]:
     return {**asdict(result), "limitation": "Quality evaluation is not a correctness guarantee."}
 
 
+def tenant_quality(tenant: Tenant) -> dict[str, Any]:
+    return {name: getattr(tenant, name) for name in QualitySettings.model_fields}
+
+
+@router.get("/tenants/{tenant_id}/quality")
+async def quality_settings(tenant_id: UUID, request: Request) -> QualitySettings:
+    async with request.app.state.database.sessions() as session:
+        tenant = await session.get(Tenant, tenant_id)
+        if tenant is None:
+            raise GatewayError(404, "Tenant not found.", "tenant_not_found")
+        return QualitySettings.model_validate(tenant_quality(tenant))
+
+
 @router.patch("/tenants/{tenant_id}/quality")
-async def patch(tenant_id: UUID, body: dict[str, Any], request: Request) -> dict[str, Any]:
+async def patch(tenant_id: UUID, body: dict[str, Any], request: Request) -> QualitySettings:
     async with request.app.state.database.sessions.begin() as session:
         tenant = await session.get(Tenant, tenant_id)
         if tenant is None:
             raise GatewayError(404, "Tenant not found.", "tenant_not_found")
-        current = {name: getattr(tenant, name) for name in QualitySettings.model_fields}
+        current = tenant_quality(tenant)
         try:
             updated = QualitySettings.model_validate({**current, **body})
         except ValidationError:
@@ -77,7 +90,7 @@ async def patch(tenant_id: UUID, body: dict[str, Any], request: Request) -> dict
         for name, value in updated.model_dump().items():
             setattr(tenant, name, value)
     await request.app.state.invalidation.invalidate(tenant_id=tenant_id)
-    return updated.model_dump()
+    return updated
 
 
 @router.get("/quality/stats")

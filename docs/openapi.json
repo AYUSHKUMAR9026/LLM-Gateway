@@ -1522,6 +1522,96 @@
         "title": "PasswordChange",
         "type": "object"
       },
+      "QualitySettings": {
+        "additionalProperties": false,
+        "properties": {
+          "cascade_adaptive_bypass": {
+            "default": false,
+            "title": "Cascade Adaptive Bypass",
+            "type": "boolean"
+          },
+          "cascade_max_escalations": {
+            "default": 1,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Cascade Max Escalations",
+            "type": "integer"
+          },
+          "cascade_mode": {
+            "default": "off",
+            "enum": [
+              "off",
+              "shadow",
+              "on"
+            ],
+            "title": "Cascade Mode",
+            "type": "string"
+          },
+          "judge_max_per_minute": {
+            "default": 2,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Judge Max Per Minute",
+            "type": "integer"
+          },
+          "judge_mode": {
+            "default": "off",
+            "enum": [
+              "off",
+              "uncertain",
+              "sampled"
+            ],
+            "title": "Judge Mode",
+            "type": "string"
+          },
+          "judge_model": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Model"
+          },
+          "judge_sample_rate": {
+            "default": 0.01,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Judge Sample Rate",
+            "type": "number"
+          },
+          "judge_timeout": {
+            "default": 10,
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Judge Timeout",
+            "type": "number"
+          },
+          "on_uncertain": {
+            "default": "accept",
+            "enum": [
+              "accept",
+              "escalate",
+              "judge"
+            ],
+            "title": "On Uncertain",
+            "type": "string"
+          },
+          "quality_sampling_rate": {
+            "default": 1,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Quality Sampling Rate",
+            "type": "number"
+          }
+        },
+        "title": "QualitySettings",
+        "type": "object"
+      },
       "RateLimits": {
         "additionalProperties": false,
         "properties": {
@@ -7432,6 +7522,43 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "active",
+                    "suspended"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
           }
         ],
         "responses": {
@@ -8809,6 +8936,114 @@
       }
     },
     "/admin/tenants/{tenant_id}/quality": {
+      "get": {
+        "operationId": "quality_settings_admin_tenants__tenant_id__quality_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualitySettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Quality Settings"
+      },
       "patch": {
         "operationId": "patch_admin_tenants__tenant_id__quality_patch",
         "parameters": [
@@ -8840,9 +9075,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Patch Admin Tenants  Tenant Id  Quality Patch",
-                  "type": "object"
+                  "$ref": "#/components/schemas/QualitySettings"
                 }
               }
             },
