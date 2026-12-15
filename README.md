@@ -45,6 +45,11 @@ origin and double-submit CSRF token. Admin responses use a nonce-based script
 policy and are served without shared caching. Request details use the gateway's
 metadata-only projection.
 
+Overview refreshes every 30 seconds while visible and shares a 10-second
+server-side snapshot across admins. Set `DASHBOARD_POLL_SECONDS` to a larger
+whole number to slow the refresh. Overview and Insights charts show the UTC
+range returned by the gateway, including in their data tables.
+
 Savings compare actual cost with a notional baseline priced at the first enabled
 model in the highest tier available to each tenant. Total savings are baseline
 cost minus actual cost, including cascade and judge usage. The displayed

@@ -191,11 +191,28 @@ Counts, tokens and source costs use exact integer/decimal sums.
 
 ## Performance measurements
 
-Run the paired check on an idle, isolated Compose project. Enable
-`DASHBOARD_MEASURE=1` and run `node scripts/run-compose-e2e.mjs e2e/measure.spec.ts`.
-It records five Overview navigations and axe rule counts, then alternates
-idle and loaded proxy windows with two concurrent Overview pollers. The
-reported intervals bootstrap paired differences in p50 and p95 latency.
+Run the paired check on an idle, isolated Compose project with the rollup worker
+active throughout both conditions. It records five Overview navigations and axe
+rule counts, then measures five pairs with independently randomized idle and
+loaded order. Each window sends 200 proxy requests at concurrency 20. The loaded
+windows add two continuous authenticated Overview pollers. The report includes
+mean latency and per-window p95, with 95% paired Student t intervals for the
+loaded-minus-idle differences. Playwright attaches the raw windows and pair
+order to the test result.
+
+From `dashboard`, in bash:
+
+```bash
+DASHBOARD_MEASURE=1 node scripts/run-compose-e2e.mjs e2e/measure.spec.ts
+```
+
+In PowerShell:
+
+```powershell
+$env:DASHBOARD_MEASURE = '1'
+node scripts/run-compose-e2e.mjs e2e/measure.spec.ts
+Remove-Item Env:DASHBOARD_MEASURE
+```
 
 Overview coalesces concurrent reads for each of its three range presets and
 keeps the gateway-wide snapshot in the dashboard process for up to 10 seconds.
@@ -221,7 +238,7 @@ Use `DASHBOARD_SCREENSHOTS=1` with
 `node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts` to capture the
 main pages in `docs/images`.
 
-### Local qualification
+### Previous local qualification
 
 The production Linux build used Node 26.15.0 and npm 12.2.3. The dashboard
 image runs as the non-root `node` user. The standalone application, including
