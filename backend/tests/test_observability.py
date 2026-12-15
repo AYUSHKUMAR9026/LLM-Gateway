@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from time import perf_counter
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -169,8 +169,16 @@ def test_unconfigured_route_cannot_be_unlocked(settings: Settings) -> None:
         )
 
 
+@pytest.fixture
+def without_cache_entry_sampling(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The startup database sample shares the error counter with request instrumentation.
+    monkeypatch.setattr(Observer, "sample_entries", AsyncMock())
+
+
 @pytest.mark.parametrize("stream", [False, True])
-def test_real_request_metrics(settings: Settings, auth: dict[str, str], stream: bool) -> None:
+def test_real_request_metrics(
+    settings: Settings, auth: dict[str, str], stream: bool, without_cache_entry_sampling: None
+) -> None:
     settings.metrics_enabled = True
     settings.metrics_mode = "route"
     settings.metrics_tenant_label = True
@@ -599,7 +607,9 @@ def test_sample_all_background_counters() -> None:
 @pytest.mark.parametrize(
     "failure", ["timeout", "rate_limit", "unavailable", "bad_request", "auth_error"]
 )
-def test_mock_error_flow_metrics(settings: Settings, auth: dict[str, str], failure: str) -> None:
+def test_mock_error_flow_metrics(
+    settings: Settings, auth: dict[str, str], failure: str, without_cache_entry_sampling: None
+) -> None:
     settings.metrics_enabled = True
     settings.metrics_mode = "route"
     settings.retry_base_delay_ms = 0
@@ -775,7 +785,9 @@ async def test_separate_listener_restarts_with_keepalive_client() -> None:
             await second.close()
 
 
-def test_timing_header_failure_is_contained(settings: Settings, auth: dict[str, str]) -> None:
+def test_timing_header_failure_is_contained(
+    settings: Settings, auth: dict[str, str], without_cache_entry_sampling: None
+) -> None:
     settings.metrics_enabled = True
     settings.metrics_mode = "route"
     settings.server_timing_enabled = True
