@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chart } from "@/components/chart";
+import { OverviewPolling } from "@/components/overview-polling";
 import { Heading, Panel, value, type Query } from "@/components/views";
 import { overviewSnapshot, rangePreset } from "@/lib/overview-snapshot";
 import { date, display, money, number, percent } from "@/lib/format";
@@ -18,7 +19,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     ["Error rate", percent(metrics.error_rate), "error_rate"],
   ];
   const spread = [["By model", models], ["By tier", tiers], ["By cache status", cache]] as const;
+  const pollSeconds = Number(process.env.DASHBOARD_POLL_SECONDS);
+  const pollInterval = Number.isInteger(pollSeconds) && pollSeconds >= 30 && pollSeconds <= 2147483
+    ? pollSeconds : 30;
   return <div className="stack">
+    <OverviewPolling intervalMs={pollInterval * 1000} />
     <Heading title="Overview"><p className="muted">{date(overview.window.start)} to {date(overview.window.end)} UTC</p>
       <nav className="actions ranges" aria-label="Time range">{[["24h", "24 hours"], ["7d", "7 days"], ["30d", "30 days"]].map(([key, title]) =>
         <Link key={key} aria-current={range === key ? "true" : undefined} href={`/?range=${key}`}>{title}</Link>

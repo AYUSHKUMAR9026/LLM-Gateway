@@ -202,6 +202,21 @@ keeps the gateway-wide snapshot in the dashboard process for up to 10 seconds.
 The BFF still verifies the session on every Overview render. Mutations,
 the request browser, the audit viewer and tenant-specific reads use the live API.
 
+Overview refreshes every 30 seconds while the tab is visible. Set
+`DASHBOARD_POLL_SECONDS` on the dashboard service to a larger whole number to
+refresh less often. Hidden tabs pause the timer and start a new interval when
+visible again. Other pages load data on navigation or user action.
+
+```bash
+export DASHBOARD_POLL_SECONDS=60
+docker compose --profile dashboard up -d dashboard
+```
+
+```powershell
+$env:DASHBOARD_POLL_SECONDS = '60'
+docker compose --profile dashboard up -d dashboard
+```
+
 Use `DASHBOARD_SCREENSHOTS=1` with
 `node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts` to capture the
 main pages in `docs/images`.
