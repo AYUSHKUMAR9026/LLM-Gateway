@@ -23,7 +23,7 @@ class TenantRepository:
     async def ensure_demo(self) -> Tenant:
         await self.session.execute(
             insert(Tenant)
-            .values(name="Demo", slug="demo")
+            .values(name="Demo", slug="demo", is_demo=True)
             .on_conflict_do_nothing(index_elements=["slug"])
         )
         tenant = await self.by_slug("demo")

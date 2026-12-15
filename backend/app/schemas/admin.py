@@ -35,6 +35,7 @@ class TenantView(BaseModel):
     name: str
     slug: str
     status: Literal["active", "suspended"]
+    is_demo: bool = False
     allowed_models: list[str] | None
     created_at: datetime
     updated_at: datetime

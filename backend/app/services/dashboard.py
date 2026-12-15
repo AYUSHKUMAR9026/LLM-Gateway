@@ -15,13 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import GatewayError
 from app.db.models import AdminAuditLog, RequestLog
 from app.db.models import UsageRollupHourly as U
-from app.schemas.dashboard import AnalyticsFilters, Dimension, Metrics
+from app.schemas.dashboard import AnalyticsFilters, BaselinePriceSource, Dimension, Metrics
 from app.services.rollups import COUNTERS, LATENCY_BUCKETS_MS
 
 DEFINITIONS = {
     "baseline_cost": "Sum of per-request rounded notional cost for final prompt/completion tokens "
-    "on the first enabled alias alphabetically at the highest allowed tier. Prices and allowed "
-    "models are read at rollup time; this is a counterfactual, not a historical price guarantee.",
+    "on the first enabled alias alphabetically at the highest allowed tier. New usage records "
+    "retain the priced snapshot; older records use a rollup-time estimate when available.",
+    "baseline_coverage": "Fraction of persisted requests with snapshot or legacy pricing. "
+    "The price source distinguishes the two. Unpriced requests still contribute actual costs.",
     "cache_saved_cost": "Sum of recorded saved_cost only for hit_exact and hit_semantic hits.",
     "routing_cascade_savings": "baseline_cost - cache_saved_cost - cost; separates cache savings "
     "without double counting. cost includes discarded cascade steps and judge calls. "
@@ -115,10 +117,21 @@ def metrics(row: dict[str, Any]) -> Metrics:
     }
     buckets = [int(row[f"bucket_{i}"]) for i in range(len(LATENCY_BUCKETS_MS) + 1)]
     savings_rate = ratio(baseline - cost, baseline)
+    snapshots = int(row["baseline_snapshot_requests"])
+    estimates = int(row["baseline_estimated_requests"])
+    price_source: BaselinePriceSource
+    if snapshots:
+        price_source = "mixed" if estimates else "request_snapshot"
+    else:
+        price_source = "rollup_estimate" if estimates else "unavailable"
     return Metrics(
         **data,
         cost=cost,
         baseline_cost=baseline,
+        baseline_snapshot_requests=snapshots,
+        baseline_estimated_requests=estimates,
+        baseline_coverage=ratio(snapshots + estimates, row["requests"]),
+        baseline_price_source=price_source,
         cache_saved_cost=saved,
         routing_cascade_savings=baseline - saved - cost,
         total_savings=baseline - cost,

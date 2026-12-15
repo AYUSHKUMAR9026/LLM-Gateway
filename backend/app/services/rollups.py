@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.db.session import SessionFactory
 from app.registry.models import ModelRegistry
+from app.services.baseline import BASELINE_TIERS
 
 LATENCY_BUCKETS_MS = (1, 5, 10, 25, 50, 100, 200, 300, 500, 1000, 2500, 5000, 10000, 30000, 60000)
 DIMENSIONS = (
@@ -30,6 +31,8 @@ COUNTERS = (
     "cost",
     "saved_cost",
     "baseline_cost",
+    "baseline_snapshot_requests",
+    "baseline_estimated_requests",
     "latency_sum",
     "error_count",
     "quality_pass",
@@ -64,7 +67,7 @@ def statement(*, rebuild: bool = False) -> str:
       INSERT INTO rollup_processed_logs(request_log_id) SELECT id FROM pending
       ON CONFLICT DO NOTHING RETURNING request_log_id
     ), rows AS (
-      SELECT date_trunc('hour',r.created_at) AS hour,r.tenant_id,
+      SELECT date_trunc('hour',r.created_at,'UTC') AS hour,r.tenant_id,
         r.requested_model AS model_alias,coalesce(r.resolved_model,'unknown') AS resolved_model,
         coalesce(r.provider,'unknown') AS provider,
         coalesce(r.final_tier,r.routed_tier,'explicit') AS tier,
@@ -73,21 +76,29 @@ def statement(*, rebuild: bool = False) -> str:
         CASE WHEN r.http_status=429 THEN 'rate_limited' ELSE r.status END AS outcome,
         coalesce(r.cascade_outcome,'none') AS cascade_outcome,
         r.prompt_tokens,r.completion_tokens,r.cost,coalesce(r.saved_cost,0) AS saved_cost,
-        round((r.prompt_tokens*coalesce(price.input,0)
-          +r.completion_tokens*coalesce(price.output,0))/1000000,8) AS baseline_cost,
+        CASE WHEN r.baseline_snapshotted THEN r.baseline_cost ELSE
+          round((coalesce(final.prompt_tokens,r.prompt_tokens)*price.input
+            +coalesce(final.completion_tokens,r.completion_tokens)*price.output)/1000000,8)
+        END AS baseline_cost,r.baseline_snapshotted,
         r.latency_ms,r.status,r.quality_verdict,r.cache_skip_reason,r.cascade_steps
       FROM pending r JOIN marked m ON m.request_log_id=r.id JOIN tenants t ON t.id=r.tenant_id
+      LEFT JOIN request_cascade_steps final ON NOT r.baseline_snapshotted
+        AND final.request_log_id=r.id AND final.step_number=r.cascade_steps
       LEFT JOIN LATERAL (
         SELECT p.input,p.output FROM jsonb_to_recordset(CAST(:prices AS jsonb))
           AS p(name text,tier integer,input numeric,output numeric)
-        WHERE t.allowed_models IS NULL OR p.name=ANY(t.allowed_models)
+        WHERE NOT r.baseline_snapshotted
+          AND (t.allowed_models IS NULL OR p.name=ANY(t.allowed_models))
         ORDER BY p.tier DESC,p.name LIMIT 1
       ) price ON true
     )
     INSERT INTO usage_rollups_hourly({dimensions},{",".join(COUNTERS)},latency_buckets)
     SELECT {dimensions},count(*),sum(prompt_tokens),sum(completion_tokens),sum(cost),
       sum(CASE WHEN cache_status LIKE 'hit%' THEN saved_cost ELSE 0 END),
-      sum(baseline_cost),sum(latency_ms),
+      coalesce(sum(baseline_cost),0),
+      count(baseline_cost) FILTER (WHERE baseline_snapshotted),
+      count(baseline_cost) FILTER (WHERE NOT baseline_snapshotted),
+      sum(latency_ms),
       count(*) FILTER (WHERE status='error'),
       count(*) FILTER (WHERE quality_verdict='accept'),
       count(*) FILTER (WHERE quality_verdict IN ('accept','reject','uncertain')),
@@ -111,7 +122,7 @@ class RollupJob:
             [
                 {
                     "name": m.name,
-                    "tier": {"small": 0, "medium": 1, "powerful": 2}[m.tier],
+                    "tier": BASELINE_TIERS[m.tier],
                     "input": str(m.input_price_per_1m),
                     "output": str(m.output_price_per_1m),
                 }
@@ -120,11 +131,14 @@ class RollupJob:
             ]
         )
 
-    async def batch(self, since: datetime | None = None, size: int = 10000) -> bool:
+    async def batch(
+        self, since: datetime | None = None, size: int = 10000, *, wait_for_lock: bool = False
+    ) -> bool:
         async with self.sessions.begin() as db:
             # Transaction-scoped: release on commit, rollback or process loss.
-            acquired = await db.scalar(text("SELECT pg_try_advisory_xact_lock(1100110011)"))
-            if not acquired:
+            if wait_for_lock:
+                await db.execute(text("SELECT pg_advisory_xact_lock(1100110011)"))
+            elif not await db.scalar(text("SELECT pg_try_advisory_xact_lock(1100110011)")):
                 return False
             hour = await db.scalar(
                 text("SELECT hour FROM rollup_dirty_hours ORDER BY hour LIMIT 1 FOR UPDATE")
@@ -146,18 +160,28 @@ class RollupJob:
             result = await db.execute(
                 text(statement()), {"prices": self.prices, "since": since, "batch": size}
             )
-            return result.first() is not None
+            if result.first() is not None:
+                return True
+            if since is None:
+                await db.execute(
+                    text("""
+                    INSERT INTO dashboard_rollup_state(id, completed_at)
+                    VALUES (1, clock_timestamp())
+                    ON CONFLICT (id) DO UPDATE SET completed_at=excluded.completed_at
+                """)
+                )
+            return False
 
-    async def backfill(self, since: datetime | None = None) -> int:
+    async def backfill(self, since: datetime | None = None, *, wait_for_lock: bool = False) -> int:
         batches = 0
-        while await self.batch(since):
+        while await self.batch(since, wait_for_lock=wait_for_lock):
             batches += 1
         return batches
 
-    async def run(self) -> None:
+    async def run(self, interval_seconds: int = 60) -> None:
         while True:
             try:
                 await self.backfill()
             except Exception:
                 logging.getLogger("gateway").warning("dashboard_rollup_failed")
-            await asyncio.sleep(60)
+            await asyncio.sleep(interval_seconds)

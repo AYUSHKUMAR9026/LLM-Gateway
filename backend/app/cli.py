@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import json
 import sys
 from datetime import datetime
 from getpass import getpass
@@ -12,6 +13,8 @@ from app.registry.models import ModelRegistry
 from app.schemas.admin import KeyCreate, TenantCreate
 from app.services.admin import AdminService
 from app.services.admin_auth import AdminAuth
+from app.services.baseline import BaselinePricing
+from app.services.demo_data import seed_demo_data
 from app.services.redis_runtime import RedisRuntime
 from app.services.rollups import RollupJob
 
@@ -19,13 +22,24 @@ from app.services.rollups import RollupJob
 async def execute(args: argparse.Namespace) -> None:
     settings = Settings()
     database = Database(settings)
-    admin = AdminService(database.sessions, settings, ModelRegistry.load(settings.models_path))
     try:
+        registry = ModelRegistry.load(settings.models_path)
+        admin = AdminService(database.sessions, settings, registry)
         if args.command == "rollup":
-            count = await RollupJob(
-                database.sessions, ModelRegistry.load(settings.models_path)
-            ).backfill(args.since)
+            count = await RollupJob(database.sessions, registry).backfill(
+                args.since, wait_for_lock=True
+            )
             print(f"Completed {count} rollup batches.")
+        elif args.command == "demo-data":
+            tenant_id, count = await seed_demo_data(
+                database.sessions, BaselinePricing(registry), args.slug
+            )
+            await RollupJob(database.sessions, registry).backfill(wait_for_lock=True)
+            print(
+                json.dumps(
+                    {"tenant_id": str(tenant_id), "slug": args.slug, "seeded_requests": count}
+                )
+            )
         elif args.command == "create-admin":
             password = await asyncio.to_thread(getpass, "Password (minimum 12 characters): ")
             confirmation = await asyncio.to_thread(getpass, "Confirm password: ")
@@ -62,6 +76,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     rollup = commands.add_parser("rollup")
     rollup.add_argument("--since", type=datetime.fromisoformat)
+    demo = commands.add_parser("demo-data", help="Seed a tenant with synthetic dashboard usage")
+    demo.add_argument("--slug", default="demo-dashboard")
     administrator = commands.add_parser("create-admin")
     administrator.add_argument("--username", required=True)
     tenant = commands.add_parser("create-tenant")

@@ -1,6 +1,7 @@
 const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 6 });
 const utc = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const utcWithSeconds = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" });
 
 export function number(value: number | string | null | undefined) {
   return value == null || value === "" || !Number.isFinite(Number(value)) ? "—" : decimal.format(Number(value));
@@ -13,6 +14,9 @@ export function percent(value: number | null | undefined, factor = 100) {
 }
 export function date(value: string | null | undefined) {
   return !value || Number.isNaN(Date.parse(value)) ? "—" : utc.format(new Date(value));
+}
+export function timestamp(value: string) {
+  return utcWithSeconds.format(new Date(value));
 }
 export function display(value: unknown): string {
   if (value == null) return "—";

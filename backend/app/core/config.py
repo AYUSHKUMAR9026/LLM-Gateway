@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     log_request_bodies: bool = False
     usage_logging_enabled: bool = True
     usage_queue_size: int = Field(default=10000, gt=0)
+    dashboard_rollup_interval_seconds: int = Field(default=0, ge=0)
     usage_batch_size: int = Field(default=100, gt=0)
     usage_flush_interval: float = Field(default=0.2, gt=0)
     usage_shutdown_timeout: float = Field(default=10, gt=0)

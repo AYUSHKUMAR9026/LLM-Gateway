@@ -270,6 +270,11 @@ class RequestAccounting:
         if self.execution is not None and self.execution.final_target is not None:
             self.model = self.execution.final_target
         model = self.model
+        baseline_usage = (
+            self.cache.entry.response.usage
+            if hit and self.cache and self.cache.entry
+            else self.usage
+        )
         input_price = model.input_price_per_1m if model else Decimal(0)
         output_price = model.output_price_per_1m if model else Decimal(0)
         bodies = self.writer.settings.log_request_bodies and self.context.routing_mode != "shadow"
@@ -283,6 +288,11 @@ class RequestAccounting:
             "tenant_id": self.context.tenant_id,
             "api_key_id": self.context.api_key_id,
             "requested_model": self.request.model,
+            "baseline_inputs": (
+                self.context.allowed_models,
+                baseline_usage.prompt_tokens,
+                baseline_usage.completion_tokens,
+            ),
             **self.route_fields(),
             "resolved_model": model.name if model else None,
             "provider": "cache" if hit else (model.provider if model else None),

@@ -34,6 +34,7 @@ services:
       METRICS_MODE: ${METRICS_MODE:-separate_port}
       METRICS_PORT: "9100"
       GIT_SHA: ${GIT_SHA:-unknown}
+      DASHBOARD_ROLLUP_INTERVAL_SECONDS: ${DASHBOARD_ROLLUP_INTERVAL_SECONDS:-60}
     expose:
       - "9100"
     ports:

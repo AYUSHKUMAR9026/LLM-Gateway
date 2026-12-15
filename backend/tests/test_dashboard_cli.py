@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import json
 from unittest.mock import patch
 
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy import select
 from app.cli import execute, main
 from app.core.config import Settings
 from app.core.errors import GatewayError
-from app.db.models import AdminUser
+from app.db.models import AdminUser, APIKey, RequestLog, Tenant, UsageRollupHourly
 from app.db.session import Database
 
 
@@ -58,3 +59,36 @@ def test_rollup_cli_empty_database(settings: Settings, capsys: pytest.CaptureFix
     with patch("app.cli.Settings", return_value=settings):
         asyncio.run(execute(argparse.Namespace(command="rollup", since=None)))
     assert "Completed 0 rollup batches." in capsys.readouterr().out
+
+
+def test_demo_data_is_flagged_baseline_priced_and_idempotent(
+    settings: Settings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = argparse.Namespace(command="demo-data", slug="synthetic-sample")
+    with patch("app.cli.Settings", return_value=settings):
+        asyncio.run(execute(args))
+        first = json.loads(capsys.readouterr().out)
+        asyncio.run(execute(args))
+        second = json.loads(capsys.readouterr().out)
+    assert first["seeded_requests"] == 64
+    assert second == {**first, "seeded_requests": 0}
+
+    async def check() -> None:
+        database = Database(settings)
+        try:
+            async with database.sessions() as db:
+                tenant = (await db.scalars(select(Tenant))).one()
+                assert tenant.is_demo
+                assert (await db.scalars(select(APIKey))).one().status == "revoked"
+                logs = list(await db.scalars(select(RequestLog)))
+                assert len(logs) == 64
+                assert all(
+                    log.baseline_snapshotted and log.baseline_cost is not None for log in logs
+                )
+                assert all(log.request_body is None and log.response_body is None for log in logs)
+                rollups = list(await db.scalars(select(UsageRollupHourly)))
+                assert sum(row.baseline_snapshot_requests for row in rollups) == 64
+        finally:
+            await database.close()
+
+    asyncio.run(check())

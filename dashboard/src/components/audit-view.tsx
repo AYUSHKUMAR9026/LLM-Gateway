@@ -1,4 +1,4 @@
-import { Filters, Pager, Table, value, type Query } from "./views";
+import { BrowserRange, Filters, Pager, Table, value, type Query } from "./views";
 import { adminGateway, unwrap } from "@/lib/gateway";
 import { date } from "@/lib/format";
 
@@ -19,6 +19,7 @@ export async function AuditView({ query, tenantId, path = "/audit" }: { query: Q
   } } }));
   return <>
     <Filters path={path} query={query} fields={fields} fixed={tenantId ? { tab: "audit" } : undefined} />
+    <BrowserRange window={page.window} />
     <Table caption="Audit entries" columns={["Time (UTC)", "Actor", "Action", "Target", "Outcome", "Reason"]} rows={
       page.data.map((row) => ({ id: row.id, cells: [
         date(row.created_at), `${row.actor} (${row.actor_type})`, row.action,

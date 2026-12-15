@@ -12,6 +12,7 @@ from app.quality.evaluator import Evaluator
 from app.quality.monitor import QualityMonitor
 from app.repositories.keys import KeyRepository
 from app.repositories.usage import UsageRepository
+from app.services.baseline import BaselinePricing
 
 
 @dataclass(frozen=True)
@@ -20,8 +21,11 @@ class KeyTouch:
 
 
 class UsageLogger:
-    def __init__(self, sessions: SessionFactory, settings: Settings) -> None:
+    def __init__(
+        self, sessions: SessionFactory, settings: Settings, baseline: BaselinePricing | None = None
+    ) -> None:
         self.sessions, self.settings = sessions, settings
+        self.baseline = baseline
         self.queue: asyncio.Queue[dict[str, Any] | KeyTouch] = asyncio.Queue(
             settings.usage_queue_size
         )
@@ -63,6 +67,8 @@ class UsageLogger:
         touches = list({item.key_id for item in batch if isinstance(item, KeyTouch)})
         started = time.perf_counter()
         try:
+            if self.baseline is not None:
+                records = [self._with_baseline(record) for record in records]
             async with self.sessions.begin() as session:
                 await UsageRepository(session).insert(records)
                 if touches:
@@ -74,6 +80,16 @@ class UsageLogger:
             raise
         finally:
             observe("batch_insert_seconds", time.perf_counter() - started, "usage")
+
+    def _with_baseline(self, record: dict[str, Any]) -> dict[str, Any]:
+        row = record.copy()
+        inputs = row.pop("baseline_inputs", None)
+        assert self.baseline is not None
+        return dict(
+            row,
+            baseline_snapshotted=inputs is not None,
+            baseline_cost=self.baseline.cost(*inputs) if inputs is not None else None,
+        )
 
     async def _run(self) -> None:
         while True:

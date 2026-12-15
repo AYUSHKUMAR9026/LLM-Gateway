@@ -1,5 +1,6 @@
 """Administrative analytics and content-free, keyset-paginated request browsing."""
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -12,6 +13,7 @@ from app.core.auth import authenticate_admin
 from app.core.errors import GatewayError
 from app.db.models import (
     AdminAuditLog,
+    DashboardRollupState,
     JudgeCall,
     RequestAttempt,
     RequestCascadeStep,
@@ -23,6 +25,7 @@ from app.schemas.dashboard import (
     AnalyticsFilters,
     AnalyticsWindow,
     AuditView,
+    BrowserWindow,
     CascadeStepView,
     CursorPage,
     Dimension,
@@ -49,6 +52,13 @@ def window(filters: AnalyticsFilters) -> AnalyticsWindow:
     return AnalyticsWindow(start=filters.start, end=filters.end)
 
 
+def browser_window(start: datetime | None, end: datetime | None) -> BrowserWindow:
+    return BrowserWindow(
+        start=start.astimezone(UTC) if start is not None else None,
+        end=end.astimezone(UTC) if end is not None else None,
+    )
+
+
 @router.get("/overview")
 async def overview(request: Request, filters: Filters) -> Overview:
     """Rollup KPIs and relative deltas; zero previous values have null deltas."""
@@ -61,11 +71,15 @@ async def overview(request: Request, filters: Filters) -> Overview:
     async with request.app.state.database.sessions() as db:
         current = await summary(db, filters)
         previous = await summary(db, previous_filters)
-        demo = bool(
-            await db.scalar(select(Tenant.id).where(Tenant.slug.startswith("demo-")).limit(1))
-        )
+        demo_query = select(Tenant.id).where(Tenant.is_demo.is_(True))
+        if filters.tenant_id is not None:
+            demo_query = demo_query.where(Tenant.id == filters.tenant_id)
+        demo = await db.scalar(demo_query.limit(1)) is not None
+        completed_at = await db.scalar(select(DashboardRollupState.completed_at))
     deltas = {}
     for field in type(current).model_fields:
+        if field == "baseline_price_source":
+            continue
         now, before = getattr(current, field), getattr(previous, field)
         deltas[field] = (
             float((now - before) / abs(before) * 100) if now is not None and before else None
@@ -76,6 +90,7 @@ async def overview(request: Request, filters: Filters) -> Overview:
         previous=previous,
         delta_percent=deltas,
         demo_tenants_present=demo,
+        rollup_completed_at=completed_at,
     )
 
 
@@ -189,6 +204,7 @@ async def requests(
     return CursorPage(
         data=data,
         limit=limit,
+        window=browser_window(start, end),
         next_cursor=encode_cursor(data[-1].created_at, data[-1].id) if len(rows) > limit else None,
     )
 
@@ -263,5 +279,6 @@ async def audit(
     return CursorPage(
         data=data,
         limit=limit,
+        window=browser_window(start, end),
         next_cursor=encode_cursor(data[-1].created_at, data[-1].id) if len(rows) > limit else None,
     )

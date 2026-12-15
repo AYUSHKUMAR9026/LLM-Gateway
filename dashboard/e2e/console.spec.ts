@@ -69,6 +69,10 @@ test("login, browser token isolation, CSRF, expired session and logout", async (
 test("overview, directory and request browser accessibility", async ({ page }) => {
   await signIn(page);
   await expect(page.getByText("Demo tenants are present.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/^Data as of .* UTC$/)).toBeVisible();
+  await page.getByText("Savings details", { exact: true }).click();
+  await expect(page.getByText(/^Baseline coverage 100%/)).toBeVisible();
+  await expect(page.getByText("Price source Request-time price snapshots", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Requests over time" })).toBeVisible();
   await accessibility(page);
   await page.getByRole("link", { name: "Tenants", exact: true }).click();
@@ -82,7 +86,6 @@ test("overview, directory and request browser accessibility", async ({ page }) =
   await page.getByRole("link", { name: /^Open request/ }).first().click();
   await expect(page.getByRole("dialog", { name: "Request details" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Provider attempts" })).toBeVisible();
-  await expect(page.getByText("dashboard fixture payload")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

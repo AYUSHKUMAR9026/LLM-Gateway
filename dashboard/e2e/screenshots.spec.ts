@@ -20,6 +20,7 @@ test("capture main console pages", async ({ page }) => {
   ]) {
     await page.goto(slug === "overview" ? "/" : `/${slug}`);
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    if (slug === "overview") await page.getByText("Savings details", { exact: true }).click();
     await page.screenshot({ path: resolve(directory, `dashboard-${slug}.png`), fullPage: true });
   }
 });

@@ -21,6 +21,7 @@ from app.db.models import (
     RequestLog,
     RollupDirtyHour,
     RollupProcessedLog,
+    Tenant,
     UsageRollupHourly,
 )
 from app.services.rollups import RollupJob
@@ -141,12 +142,19 @@ def test_reconcile_updated_moved_and_deleted_logs(client: TestClient, auth: dict
         async with app.state.database.sessions.begin() as db:
             row = (await db.scalars(select(RequestLog))).one()
             identity, created = row.id, row.created_at
+            snapshot = row.baseline_cost
+            assert row.baseline_snapshotted and snapshot is not None and snapshot > 0
+            await db.execute(
+                update(Tenant).where(Tenant.id == row.tenant_id).values(allowed_models=[])
+            )
             row.quality_verdict = "accept"
             row.cost = Decimal("1.23456789")
         assert await job.backfill() == 1
         async with app.state.database.sessions() as db:
             rolled = (await db.scalars(select(UsageRollupHourly))).one()
             assert rolled.cost == Decimal("1.23456789")
+            assert rolled.baseline_cost == snapshot
+            assert rolled.baseline_snapshot_requests == 1
             assert rolled.quality_pass == rolled.quality_evaluated == 1
             assert await db.scalar(select(func.count()).select_from(RollupDirtyHour)) == 0
         async with app.state.database.sessions.begin() as db:

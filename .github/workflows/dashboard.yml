@@ -35,7 +35,7 @@ jobs:
           npx --no-install playwright install --with-deps --only-shell chromium
       - name: Start the Compose stack
         run: docker compose --profile dashboard up -d --build --wait
-      - name: Seed and exercise the console
+      - name: Seed with the gateway demo-data CLI and exercise the console
         working-directory: dashboard
         run: node scripts/run-compose-e2e.mjs
       - name: Stop the stack

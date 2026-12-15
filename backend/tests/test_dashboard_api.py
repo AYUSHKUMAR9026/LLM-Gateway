@@ -78,6 +78,9 @@ def test_analytics_hand_computed_savings_and_pagination(client: TestClient) -> N
     # Highest enabled tier is medium; first alias alphabetically is gemini-flash.
     # Each request: 100k*0.30/1M + 100k*2.50/1M = 0.28.
     assert Decimal(current["baseline_cost"]) == Decimal("1.4")
+    assert current["baseline_coverage"] == 1
+    assert current["baseline_price_source"] == "rollup_estimate"
+    assert response.json()["rollup_completed_at"] is not None
     assert Decimal(current["cache_saved_cost"]) == Decimal("0.2")
     assert Decimal(current["routing_cascade_savings"]) == Decimal("0.75")
     assert Decimal(current["total_savings"]) == Decimal("0.95")
@@ -224,7 +227,12 @@ def test_auth_audit_and_empty_states(client: TestClient) -> None:
     ).json()
     assert second["data"] == []  # Audit timestamps are outside the historical fixture range.
     empty = client.get("/admin/overview", headers=auth, params=RANGE).json()
-    assert empty["demo_tenants_present"] is True
+    assert empty["demo_tenants_present"] is False
+    assert second["window"] == {
+        "start": "2026-12-01T00:00:00Z",
+        "end": "2026-12-02T00:00:00Z",
+        "timezone": "UTC",
+    }
 
 
 @pytest.mark.parametrize(

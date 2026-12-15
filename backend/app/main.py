@@ -38,6 +38,7 @@ from app.registry.models import ModelRegistry
 from app.routing.features import CONFIG
 from app.services.admin_auth import AdminAuth
 from app.services.auth import Authenticator
+from app.services.baseline import BaselinePricing
 from app.services.cache import CacheService
 from app.services.calibration import CALIBRATION
 from app.services.freshness import FreshnessClassifier
@@ -46,6 +47,7 @@ from app.services.invalidation import AuthInvalidation
 from app.services.limits import LimitService
 from app.services.redis_metrics import RedisMetrics, RedisMetricsMiddleware
 from app.services.redis_runtime import RedisRuntime
+from app.services.rollups import RollupJob
 from app.services.usage_logger import UsageLogger
 
 
@@ -93,7 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database = Database(config)
         if prometheus.enabled and config.metrics_tenant_label:
             await observer.select_tenants(database, config.metrics_tenant_label_max)
-        writer = UsageLogger(database.sessions, config)
+        writer = UsageLogger(database.sessions, config, BaselinePricing(registry))
         writer.start()
         metrics = RedisMetrics()
         model_aliases: dict[str, str] = {}
@@ -140,9 +142,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             writer.quality.judge = app.state.gateway.monitor_judge
             await runtime.start()
             sampling = asyncio.create_task(observer.run(app.state)) if prometheus.enabled else None
+            rollup_interval = config.dashboard_rollup_interval_seconds
+            rollups = (
+                asyncio.create_task(
+                    RollupJob(database.sessions, registry).run(rollup_interval),
+                    name="dashboard-rollups",
+                )
+                if rollup_interval
+                else None
+            )
             try:
                 yield
             finally:
+                if rollups is not None:
+                    rollups.cancel()
+                    await asyncio.gather(rollups, return_exceptions=True)
                 if sampling is not None:
                     sampling.cancel()
                     await asyncio.gather(sampling, return_exceptions=True)

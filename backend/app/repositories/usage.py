@@ -24,7 +24,7 @@ class UsageRepository:
             {
                 k: v
                 for k, v in row.items()
-                if k not in ("attempt_rows", "cascade_rows", "judge_rows")
+                if k not in ("attempt_rows", "cascade_rows", "judge_rows", "baseline_inputs")
             }
             for row in unique.values()
         ]

@@ -72,12 +72,19 @@ endpoints. The audit middleware immediately passes through non-admin requests.
 
 ## Demo data
 
-The product checkout does not implement `python -m app.cli demo-data`. To
-exercise the console with synthetic traffic, run the test fixture against an
-isolated Compose project. It creates a randomly named administrator and demo
-tenant, sends mock requests, moves only that tenant's test rows into completed
-hours, and runs the supported `rollup` command. The test suite also performs
-audited tenant and deployment mutations. Use only a disposable project.
+After applying migration 0014, seed a demo tenant and 64 content-free synthetic
+request records in completed hours. The command updates rollups before
+returning. It uses a revoked key record for the synthetic history, makes no
+provider calls, and is idempotent for the same demo slug. It refuses a slug
+owned by a regular tenant. The Overview banner uses the stored demo flag.
+
+```sh
+docker compose exec api python -m app.cli demo-data
+```
+
+The Playwright setup and hosted Dashboard workflow seed a fresh demo slug using
+that command, then create an isolated administrator. The tests also perform
+audited tenant and deployment mutations, so use a disposable Compose project.
 
 Use bash:
 
@@ -141,9 +148,14 @@ flags, origin and CSRF validation, session expiry handling, and the CSP.
 The savings response documents these definitions. Costs are decimal currency
 amounts with eight decimal places. The notional baseline sums the cost of each
 request's final prompt/completion tokens using the first enabled model
-alphabetically at the highest tier allowed for that tenant. Per-request baseline
-cost is rounded to eight decimal places. Prices and allowed models are read when
-rolling up; registry or policy changes do not reconstruct historical prices.
+alphabetically at the highest tier allowed for that tenant. Cached responses use
+their stored answer token counts. The asynchronous usage writer stores the
+baseline cost at eight decimal places using the request's model access and the
+gateway registry. Rollups reuse those snapshots. Historical rows without snapshots
+use an estimate based on the registry and tenant policies at rollup time.
+Savings details show baseline coverage across persisted requests and whether
+the price source is snapshots, estimates, or a mix. Requests without baseline
+pricing still contribute their actual cost.
 
 - `cache_saved_cost`: sum of recorded `saved_cost` on hits only.
 - `routing_cascade_savings`: baseline minus cache savings minus actual total cost,
@@ -170,8 +182,14 @@ produce routing/cascade savings of 0.75 and total savings of 0.95 (67.86%).
 
 ## Backend rollup maintenance
 
-Apply migrations and use `docker compose exec api python -m app.cli rollup`
-to refresh complete hours. The checkout has no periodic rollup scheduler.
+Compose runs the rollup worker every 60 seconds by default. Set
+`DASHBOARD_ROLLUP_INTERVAL_SECONDS` on the gateway to change the cadence.
+Set it to `0` for manual rollups. Standalone gateway processes default to
+manual rollups. Use `docker compose exec api python -m app.cli rollup` to run
+one pass. Overview and System display the time when the last full pass
+drained the available work. A `--since` backfill leaves that timestamp alone.
+Migration 0014 queues existing hours so the worker can calculate their
+coverage counters.
 
 The job commits batches of at most 10,000 source rows. A transaction-scoped
 PostgreSQL advisory lock serializes workers; a processed-ID ledger is committed
@@ -192,7 +210,7 @@ Counts, tokens and source costs use exact integer/decimal sums.
 
 ## Screenshots
 
-These pages use the isolated mock-traffic fixture described above.
+These pages use the isolated gateway `demo-data` seed described above.
 
 [Overview](images/dashboard-overview.png) ? [Tenants](images/dashboard-tenants.png) ?
 [Models and Providers](images/dashboard-models.png) ? [Insights](images/dashboard-insights.png) ?
@@ -258,7 +276,7 @@ node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts
 Remove-Item Env:DASHBOARD_SCREENSHOTS
 ```
 
-### Paired local measurement with the CLI rollup loop
+### Earlier paired local measurement with the CLI rollup loop
 
 The run used Windows and an isolated Docker Desktop Compose stack. The mock
 fixture seeded the dashboard. The backend build at `cc8ac10` provides a one-shot
@@ -277,8 +295,7 @@ docker compose exec -T api timeout 240 sh -c 'while python -m app.cli rollup; do
 
 Both point estimates show higher latency and both intervals include zero.
 Each poller completed one to five reads per loaded window. The experiment
-measured continuous reads and the CLI rollup loop on this stack. The Part 1
-rollup worker still needs qualification.
+measured continuous reads and the CLI rollup loop on that revision.
 
 ### Previous local qualification
 
@@ -312,13 +329,10 @@ and audit keyset pagination, and the administrator session endpoints. Existing
 cache, quality, deployments, budget, and routing statistics responses include
 some generic objects.
 
-Overview shows the baseline cost. The schema does not report the number of
-requests included in that baseline. Tenant filtering applies to the visible
-page because the listing API exposes only offset and limit. Quality settings
-can be updated, but the API has no read operation for the current settings.
-System displays available version metadata and rollup window guidance. The
-gateway does not publish a rollup completion timestamp. Request-scoped invalidation requires the original request JSON and any
-cache or routing headers used to build its cache key.
+Aggregate windows align to UTC hours. Request and audit tables display the
+exact UTC filter bounds applied by the API so event searches retain their
+full timestamp precision. Request-scoped invalidation requires the original
+request JSON and any cache or routing headers used to build its cache key.
 
 ## Deferred to later phases
 

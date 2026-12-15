@@ -59,8 +59,17 @@ baseline.
 See the [dashboard guide](docs/dashboard.md) for demo traffic, validation
 commands, observability links, and known contract gaps.
 [See screenshots of the main pages](docs/dashboard.md#screenshots). The
-checkout lacks the product `demo-data` command. The guide shows how to seed
-an isolated Compose stack with mock requests and hourly rollups.
+gateway can seed an isolated Compose stack with synthetic requests and
+hourly rollups. Run this from the repository root in bash or PowerShell
+after applying migrations.
+
+```sh
+docker compose exec api python -m app.cli demo-data
+```
+
+Savings details show the baseline coverage and price source. Overview and
+System show the last completed rollup. Set `DASHBOARD_ROLLUP_INTERVAL_SECONDS`
+to change the Compose worker's 60-second cadence.
 
 Tenant portal and provider-key editing are deferred to later phases.
 

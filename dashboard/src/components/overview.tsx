@@ -3,7 +3,14 @@ import { Chart } from "@/components/chart";
 import { OverviewPolling } from "@/components/overview-polling";
 import { Heading, Panel, value, type Query } from "@/components/views";
 import { overviewSnapshot, rangePreset } from "@/lib/overview-snapshot";
-import { date, display, money, number, percent } from "@/lib/format";
+import { date, display, money, number, percent, timestamp } from "@/lib/format";
+
+const priceSources = {
+  request_snapshot: "Request-time price snapshots",
+  rollup_estimate: "Rollup-time estimates",
+  mixed: "Request-time snapshots and rollup-time estimates",
+  unavailable: "Unavailable",
+};
 
 export default async function Overview({ searchParams }: { searchParams: Promise<Query> }) {
   const range = rangePreset(value(await searchParams, "range"));
@@ -25,6 +32,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   return <div className="stack">
     <OverviewPolling intervalMs={pollInterval * 1000} />
     <Heading title="Overview"><p className="muted">{date(overview.window.start)} to {date(overview.window.end)} UTC</p>
+      <p className="muted">{overview.rollup_completed_at ? `Data as of ${timestamp(overview.rollup_completed_at)} UTC` : "Awaiting the first rollup"}</p>
       <nav className="actions ranges" aria-label="Time range">{[["24h", "24 hours"], ["7d", "7 days"], ["30d", "30 days"]].map(([key, title]) =>
         <Link key={key} aria-current={range === key ? "true" : undefined} href={`/?range=${key}`}>{title}</Link>
       )}</nav>
@@ -35,7 +43,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       return <section className="panel metric" key={key}>
         <h2>{label}</h2><strong>{formatted}</strong>
         <p>{delta == null ? "Change unavailable" : `${delta > 0 ? "+" : ""}${percent(delta, 1)} vs. prior period`}</p>
-        {key === "savings_percent" && <small>Notional baseline {money(metrics.baseline_cost)} · Coverage unavailable</small>}
+        {key === "savings_percent" && <details>
+          <summary>Savings details</summary>
+          <small>Notional baseline {money(metrics.baseline_cost)}</small>
+          <small>Baseline coverage {percent(metrics.baseline_coverage)} ({number((metrics.baseline_snapshot_requests ?? 0) + (metrics.baseline_estimated_requests ?? 0))} of {number(metrics.requests)} requests)</small>
+          <small>Price source {priceSources[metrics.baseline_price_source ?? "unavailable"]}</small>
+        </details>}
       </section>;
     })}</div>
     <Panel title="Provider health"><div className="health-strip">

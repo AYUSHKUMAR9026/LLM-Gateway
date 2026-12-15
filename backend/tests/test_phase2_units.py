@@ -82,6 +82,7 @@ def test_estimate() -> None:
         "usage_rollups_hourly",
         "rollup_processed_logs",
         "rollup_dirty_hours",
+        "dashboard_rollup_state",
     }
 
 

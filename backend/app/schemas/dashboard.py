@@ -12,6 +12,7 @@ from app.schemas.admin import AttemptView
 Dimension = Literal[
     "model", "provider", "tier", "cache_status", "outcome", "tenant", "route_engine"
 ]
+BaselinePriceSource = Literal["request_snapshot", "rollup_estimate", "mixed", "unavailable"]
 Metric = Literal[
     "requests",
     "cost",
@@ -66,6 +67,10 @@ class Metrics(BaseModel):
     completion_tokens: int = 0
     cost: Decimal = Decimal(0)
     baseline_cost: Decimal = Decimal(0)
+    baseline_snapshot_requests: int = 0
+    baseline_estimated_requests: int = 0
+    baseline_coverage: float | None = None
+    baseline_price_source: BaselinePriceSource = "unavailable"
     cache_saved_cost: Decimal = Decimal(0)
     routing_cascade_savings: Decimal = Decimal(0)
     total_savings: Decimal = Decimal(0)
@@ -99,6 +104,7 @@ class Overview(BaseModel):
     previous: Metrics
     delta_percent: dict[str, float | None]
     demo_tenants_present: bool
+    rollup_completed_at: datetime | None
 
 
 class Savings(BaseModel):
@@ -238,7 +244,14 @@ class AuditView(BaseModel):
 T = TypeVar("T")
 
 
+class BrowserWindow(BaseModel):
+    start: datetime | None
+    end: datetime | None
+    timezone: Literal["UTC"] = "UTC"
+
+
 class CursorPage(BaseModel, Generic[T]):
     data: list[T]
     next_cursor: str | None
     limit: int
+    window: BrowserWindow

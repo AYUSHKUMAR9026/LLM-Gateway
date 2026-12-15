@@ -327,6 +327,46 @@
         "title": "AuditView",
         "type": "object"
       },
+      "BrowserWindow": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "timezone": {
+            "const": "UTC",
+            "default": "UTC",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "BrowserWindow",
+        "type": "object"
+      },
       "BudgetSettings": {
         "additionalProperties": false,
         "properties": {
@@ -665,12 +705,16 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "window": {
+            "$ref": "#/components/schemas/BrowserWindow"
           }
         },
         "required": [
           "data",
           "next_cursor",
-          "limit"
+          "limit",
+          "window"
         ],
         "title": "CursorPage[AuditView]",
         "type": "object"
@@ -698,12 +742,16 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "window": {
+            "$ref": "#/components/schemas/BrowserWindow"
           }
         },
         "required": [
           "data",
           "next_cursor",
-          "limit"
+          "limit",
+          "window"
         ],
         "title": "CursorPage[RequestView]",
         "type": "object"
@@ -1210,6 +1258,38 @@
             "title": "Baseline Cost",
             "type": "string"
           },
+          "baseline_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Coverage"
+          },
+          "baseline_estimated_requests": {
+            "default": 0,
+            "title": "Baseline Estimated Requests",
+            "type": "integer"
+          },
+          "baseline_price_source": {
+            "default": "unavailable",
+            "enum": [
+              "request_snapshot",
+              "rollup_estimate",
+              "mixed",
+              "unavailable"
+            ],
+            "title": "Baseline Price Source",
+            "type": "string"
+          },
+          "baseline_snapshot_requests": {
+            "default": 0,
+            "title": "Baseline Snapshot Requests",
+            "type": "integer"
+          },
           "cache_eligible": {
             "default": 0,
             "title": "Cache Eligible",
@@ -1393,6 +1473,18 @@
           "previous": {
             "$ref": "#/components/schemas/Metrics"
           },
+          "rollup_completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollup Completed At"
+          },
           "window": {
             "$ref": "#/components/schemas/AnalyticsWindow"
           }
@@ -1402,7 +1494,8 @@
           "current",
           "previous",
           "delta_percent",
-          "demo_tenants_present"
+          "demo_tenants_present",
+          "rollup_completed_at"
         ],
         "title": "Overview",
         "type": "object"
@@ -2947,6 +3040,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_demo": {
+            "default": false,
+            "title": "Is Demo",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",

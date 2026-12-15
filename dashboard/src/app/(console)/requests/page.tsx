@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { DataDetails, Filters, Heading, Pager, Panel, Table, value, withQuery, type Query } from "@/components/views";
+import { BrowserRange, DataDetails, Filters, Heading, Pager, Panel, Table, value, withQuery, type Query } from "@/components/views";
 import { RequestDrawer } from "@/components/request-drawer";
 import { adminGateway, unwrap } from "@/lib/gateway";
 import { date, money, number } from "@/lib/format";
@@ -47,6 +47,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
   return <div className="stack">
     <Heading title="Requests" /><Panel title="Request browser">
       <Filters path="/requests" query={query} fields={fields} />
+      <BrowserRange window={page.window} />
       <Table caption="Gateway requests" columns={["Time (UTC)", "Request", "Model", "Provider", "Status", "Cache", "Latency", "Cost"]} rows={
         page.data.map((row) => ({ id: row.id, cells: [
           date(row.created_at), <Link key={row.id} href={withQuery("/requests", query, { detail: row.id })} prefetch={false} aria-label={`Open request ${row.id}`}>{row.id.slice(0, 8)}</Link>,

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { display } from "@/lib/format";
+import { display, timestamp } from "@/lib/format";
+import type { components } from "@/lib/openapi";
 
 export type Query = { [key: string]: string | string[] | undefined };
 export function value(query: Query, key: string) {
@@ -22,6 +23,14 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
 }
 export function Empty({ children = "No records found." }: { children?: ReactNode }) {
   return <p className="empty">{children}</p>;
+}
+
+export function BrowserRange({ window }: { window: components["schemas"]["BrowserWindow"] }) {
+  const { start, end, timezone } = window;
+  if (start && end) return <p className="muted">From {timestamp(start)} to {timestamp(end)} {timezone}</p>;
+  if (start) return <p className="muted">From {timestamp(start)} {timezone}</p>;
+  if (end) return <p className="muted">Before {timestamp(end)} {timezone}</p>;
+  return <p className="muted">All dates</p>;
 }
 export function Table({ caption, columns, rows }: { caption: string; columns: string[]; rows: { id: string; cells: ReactNode[] }[] }) {
   if (!rows.length) return <Empty>No records found for {caption.toLowerCase()}.</Empty>;

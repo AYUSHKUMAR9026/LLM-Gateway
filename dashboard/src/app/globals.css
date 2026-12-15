@@ -42,6 +42,7 @@ small, figcaption { font-size: .81rem; }
 .metric h2 { font-size: .88rem; }
 .metric strong { font-size: 1.55rem; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
 .metric p { color: var(--muted); font-size: .76rem; }
+.metric details small { display: block; }
 .grid-two, .grid-three { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; align-items: start; }
 .grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .health-strip, .filters { display: flex; gap: .65rem; flex-wrap: wrap; align-items: end; }

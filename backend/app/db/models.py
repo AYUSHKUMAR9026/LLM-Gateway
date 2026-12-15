@@ -95,6 +95,8 @@ class UsageRollupHourly(Base):
     cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
     saved_cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
     baseline_cost: Mapped[Decimal] = mapped_column(Numeric(28, 8))
+    baseline_snapshot_requests: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    baseline_estimated_requests: Mapped[int] = mapped_column(BigInteger, server_default="0")
     latency_sum: Mapped[Decimal] = mapped_column(Numeric(28, 3))
     latency_buckets: Mapped[list[int]] = mapped_column(ARRAY(BigInteger))
     error_count: Mapped[int] = mapped_column(BigInteger)
@@ -113,6 +115,13 @@ class RollupProcessedLog(Base):
 class RollupDirtyHour(Base):
     __tablename__ = "rollup_dirty_hours"
     hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+
+
+class DashboardRollupState(Base):
+    __tablename__ = "dashboard_rollup_state"
+    __table_args__ = (CheckConstraint("id = 1", name="dashboard_rollup_singleton"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Tenant(Base):
@@ -161,6 +170,7 @@ class Tenant(Base):
     name: Mapped[str] = mapped_column(String(200))
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
+    is_demo: Mapped[bool] = mapped_column(Boolean, server_default="false")
     allowed_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     routing_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
     routing_policy: Mapped[str] = mapped_column(Text, default="balanced", server_default="balanced")
@@ -302,6 +312,8 @@ class RequestLog(Base):
     input_price_per_million: Mapped[Decimal] = mapped_column(Numeric(24, 12))
     output_price_per_million: Mapped[Decimal] = mapped_column(Numeric(24, 12))
     cost: Mapped[Decimal] = mapped_column(Numeric(18, 8))
+    baseline_cost: Mapped[Decimal | None] = mapped_column(Numeric(28, 8))
+    baseline_snapshotted: Mapped[bool] = mapped_column(Boolean, server_default="false")
     latency_ms: Mapped[Decimal] = mapped_column(Numeric(18, 3))
     time_to_first_token_ms: Mapped[Decimal | None] = mapped_column(Numeric(18, 3))
     stream: Mapped[bool] = mapped_column(Boolean)

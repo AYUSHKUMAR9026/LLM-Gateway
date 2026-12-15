@@ -978,6 +978,19 @@ export interface components {
             /** Tenant Id */
             tenant_id: string | null;
         };
+        /** BrowserWindow */
+        BrowserWindow: {
+            /** End */
+            end: string | null;
+            /** Start */
+            start: string | null;
+            /**
+             * Timezone
+             * @default UTC
+             * @constant
+             */
+            timezone: "UTC";
+        };
         /** BudgetSettings */
         BudgetSettings: {
             /**
@@ -1084,6 +1097,7 @@ export interface components {
             limit: number;
             /** Next Cursor */
             next_cursor: string | null;
+            window: components["schemas"]["BrowserWindow"];
         };
         /** CursorPage[RequestView] */
         CursorPage_RequestView_: {
@@ -1093,6 +1107,7 @@ export interface components {
             limit: number;
             /** Next Cursor */
             next_cursor: string | null;
+            window: components["schemas"]["BrowserWindow"];
         };
         /** Distribution */
         Distribution: {
@@ -1286,6 +1301,24 @@ export interface components {
              * @default 0
              */
             baseline_cost: string;
+            /** Baseline Coverage */
+            baseline_coverage?: number | null;
+            /**
+             * Baseline Estimated Requests
+             * @default 0
+             */
+            baseline_estimated_requests: number;
+            /**
+             * Baseline Price Source
+             * @default unavailable
+             * @enum {string}
+             */
+            baseline_price_source: "request_snapshot" | "rollup_estimate" | "mixed" | "unavailable";
+            /**
+             * Baseline Snapshot Requests
+             * @default 0
+             */
+            baseline_snapshot_requests: number;
             /**
              * Cache Eligible
              * @default 0
@@ -1378,6 +1411,8 @@ export interface components {
             /** Demo Tenants Present */
             demo_tenants_present: boolean;
             previous: components["schemas"]["Metrics"];
+            /** Rollup Completed At */
+            rollup_completed_at: string | null;
             window: components["schemas"]["AnalyticsWindow"];
         };
         /** Page[KeyView] */
@@ -1866,6 +1901,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
             /** Name */
             name: string;
             /**
