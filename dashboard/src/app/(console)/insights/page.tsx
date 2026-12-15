@@ -29,21 +29,21 @@ export default async function Insights() {
           {group === "exact_hit" ? "Exact hit rate" : "Semantic hit rate"} <strong>{percent((metrics.requests ?? 0) / eligible)}</strong>
         </p>)}
         <p>Cache savings <strong>{money(overview.current.cache_saved_cost)}</strong></p>
-        <Chart title="Cache outcomes" unit="requests" mode="bar" points={cacheMix.data.map((item) => ({ label: item.group, value: item.metrics.requests ?? 0 }))} />
+        <Chart title="Cache outcomes" unit="requests" mode="bar" range={cacheMix.window} points={cacheMix.data.map((item) => ({ label: item.group, value: item.metrics.requests ?? 0 }))} />
         <p className="muted">Semantic caching is experimental and depends on gateway configuration.</p>
         <details><summary>Freshness and semantic cache diagnostics</summary>
           <DataDetails value={{ freshness, semantic: cache.semantic_storage, experimental_status: semantic, shadow: cache.shadow, skips_by_reason: cache.skips_by_reason }} />
         </details>
       </Panel>
       <Panel title="Routing">
-        <Chart title="Tier distribution" unit="requests" mode="bar" points={tiers.data.map((item) => ({ label: item.group, value: item.metrics.requests ?? 0 }))} />
+        <Chart title="Tier distribution" unit="requests" mode="bar" range={tiers.window} points={tiers.data.map((item) => ({ label: item.group, value: item.metrics.requests ?? 0 }))} />
         <p>Shadow agreement <strong>{percent(typeof routing.shadow_agreement_rate === "number" ? routing.shadow_agreement_rate : null)}</strong></p>
         <details><summary>Shadow agreement and routing diagnostics</summary><DataDetails value={routing} /></details>
       </Panel>
       <Panel title="Quality">
         <p>Escalation rate <strong>{percent(overview.current.escalation_rate)}</strong></p>
         <p>Evaluated requests <strong>{number(overview.current.quality_evaluated)}</strong></p>
-        <Chart title="Quality pass rate" unit="%" points={qualityTrend.data.map((item) => ({
+        <Chart title="Quality pass rate" unit="%" range={qualityTrend.window} points={qualityTrend.data.map((item) => ({
           label: date(item.time), value: item.value == null ? null : Number(item.value) * 100,
         }))} />
         <details><summary>Failed checks and judge usage</summary>

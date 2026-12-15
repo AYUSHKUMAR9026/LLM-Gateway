@@ -45,12 +45,12 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     </div></Panel>
     <div className="grid-two">
       {([["Requests over time", requests, "requests"], ["Cost over time", cost, "USD"]] as const).map(([title, series, unit]) =>
-        <Panel title={title} key={title}><Chart title={title} unit={unit} points={series.data.map((point) => ({
+        <Panel title={title} key={title}><Chart title={title} unit={unit} range={series.window} points={series.data.map((point) => ({
           label: date(point.time), value: point.value == null ? null : Number(point.value),
         }))} /></Panel>)}
     </div>
     <div className="grid-three">{spread.map(([title, distribution]) => <Panel title={title} key={title}>
-      <Chart title={title} mode="bar" unit="requests" points={distribution.data.map((row) => ({ label: row.group, value: row.metrics.requests ?? 0 }))} />
+      <Chart title={title} mode="bar" unit="requests" range={distribution.window} points={distribution.data.map((row) => ({ label: row.group, value: row.metrics.requests ?? 0 }))} />
       {distribution.has_more && <p className="muted">Showing the first 12 groups.</p>}
     </Panel>)}</div>
   </div>;
