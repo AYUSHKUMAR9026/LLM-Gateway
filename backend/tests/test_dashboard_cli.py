@@ -70,6 +70,8 @@ def test_demo_data_is_flagged_baseline_priced_and_idempotent(
         first = json.loads(capsys.readouterr().out)
         asyncio.run(execute(args))
         second = json.loads(capsys.readouterr().out)
+        with pytest.raises(GatewayError, match="belongs to a non-demo tenant"):
+            asyncio.run(execute(argparse.Namespace(command="demo-data", slug="test")))
     assert first["seeded_requests"] == 64
     assert second == {**first, "seeded_requests": 0}
 
@@ -77,9 +79,10 @@ def test_demo_data_is_flagged_baseline_priced_and_idempotent(
         database = Database(settings)
         try:
             async with database.sessions() as db:
-                tenant = (await db.scalars(select(Tenant))).one()
+                tenant = (await db.scalars(select(Tenant).where(Tenant.slug == args.slug))).one()
                 assert tenant.is_demo
-                assert (await db.scalars(select(APIKey))).one().status == "revoked"
+                keys = await db.scalars(select(APIKey).where(APIKey.tenant_id == tenant.id))
+                assert keys.one().status == "revoked"
                 logs = list(await db.scalars(select(RequestLog)))
                 assert len(logs) == 64
                 assert all(

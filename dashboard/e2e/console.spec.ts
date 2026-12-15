@@ -151,7 +151,7 @@ test("tenant changes, one-time key, cache audit and deployment actions", async (
 
   await page.getByRole("link", { name: "Tenants", exact: true }).click();
   await page.getByLabel("Name or slug").fill(slug.toUpperCase());
-  await page.getByLabel("Status", { exact: true }).selectOption("active");
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("active");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByRole("table", { name: "Tenants" }).getByRole("row")).toHaveCount(2);
   await expect(page.getByRole("link", { name: slug })).toBeVisible();

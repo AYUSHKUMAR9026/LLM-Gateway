@@ -276,6 +276,34 @@ node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts
 Remove-Item Env:DASHBOARD_SCREENSHOTS
 ```
 
+### Paired local measurement with the periodic worker
+
+The test used an isolated Docker Desktop stack on Windows with the gateway's
+periodic rollup worker active in both conditions. The `demo-data` CLI seeded
+the console. To reproduce the two-second worker cadence, apply the setting to
+the running stack from the repository root before running the benchmark above.
+
+```bash
+DASHBOARD_ROLLUP_INTERVAL_SECONDS=2 docker compose --profile dashboard up -d api
+```
+
+```powershell
+$env:DASHBOARD_ROLLUP_INTERVAL_SECONDS = '2'
+docker compose --profile dashboard up -d api
+```
+
+| Proxy metric | Idle | With two pollers | Paired change, 95% interval |
+| --- | ---: | ---: | ---: |
+| Mean latency | 62.02 ms | 66.80 ms | +4.78 ms [−9.99, 19.55] |
+| Mean of window p95s | 135.84 ms | 112.00 ms | −23.84 ms [−154.49, 106.82] |
+
+All 2,000 timed requests succeeded. Each poller completed one to four reads
+per loaded window. The rollup completion timestamp advanced during the
+experiment. After the worker drained the queue, all 2,200 proxy requests
+including warmup had baseline snapshots and rollup ledger entries. Both
+intervals include zero, and the p95 interval spans sizable changes in either
+direction.
+
 ### Earlier paired local measurement with the CLI rollup loop
 
 The run used Windows and an isolated Docker Desktop Compose stack. The mock
