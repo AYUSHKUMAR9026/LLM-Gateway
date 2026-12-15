@@ -161,7 +161,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.2.0",
         lifespan=lifespan,
         responses={
-            code: {"model": ErrorEnvelope} for code in (400, 401, 403, 404, 422, 429, 500, 503)
+            **{code: {"model": ErrorEnvelope} for code in (400, 401, 403, 404, 429, 500, 503)},
+            # Python 3.13 changed the standard-library reason phrase for HTTP 422.
+            422: {"model": ErrorEnvelope, "description": "Unprocessable Entity"},
         },
     )
     app.add_middleware(BodyLimitMiddleware)
