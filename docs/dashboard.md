@@ -123,8 +123,16 @@ npm run check:api
 npm run build
 ```
 
-After changing the committed API contract, run `npm run generate:api` and
-commit the regenerated file. The bundle check scans static assets for server
+Run these commands from the repository root to regenerate the contract and client in bash or PowerShell.
+
+```sh
+uv run --directory backend --frozen python -m scripts.export_openapi
+uv run --directory backend --frozen python -m scripts.export_openapi --check
+npm --prefix dashboard run generate:api
+npm --prefix dashboard run check:api
+```
+
+Commit the regenerated files with the API changes. The bundle check scans static assets for server
 authentication material. Playwright also verifies browser storage, cookie
 flags, origin and CSRF validation, session expiry handling, and the CSP.
 
@@ -184,6 +192,8 @@ Counts, tokens and source costs use exact integer/decimal sums.
 
 ## Screenshots
 
+These pages use the isolated mock-traffic fixture described above.
+
 [Overview](images/dashboard-overview.png) ? [Tenants](images/dashboard-tenants.png) ?
 [Models and Providers](images/dashboard-models.png) ? [Insights](images/dashboard-insights.png) ?
 [Requests](images/dashboard-requests.png) ? [Audit](images/dashboard-audit.png) ?
@@ -197,20 +207,20 @@ rule counts, then measures five pairs with independently randomized idle and
 loaded order. Each window sends 200 proxy requests at concurrency 20. The loaded
 windows add two continuous authenticated Overview pollers. The report includes
 mean latency and per-window p95, with 95% paired Student t intervals for the
-loaded-minus-idle differences. Playwright attaches the raw windows and pair
-order to the test result.
+loaded-minus-idle differences. The Playwright HTML report includes the raw
+windows and pair order.
 
-From `dashboard`, in bash:
+Run the benchmark from `dashboard` in bash.
 
 ```bash
-DASHBOARD_MEASURE=1 node scripts/run-compose-e2e.mjs e2e/measure.spec.ts
+DASHBOARD_MEASURE=1 node scripts/run-compose-e2e.mjs e2e/measure.spec.ts --reporter=list,html
 ```
 
-In PowerShell:
+Run the benchmark from `dashboard` in PowerShell.
 
 ```powershell
 $env:DASHBOARD_MEASURE = '1'
-node scripts/run-compose-e2e.mjs e2e/measure.spec.ts
+node scripts/run-compose-e2e.mjs e2e/measure.spec.ts --reporter=list,html
 Remove-Item Env:DASHBOARD_MEASURE
 ```
 
@@ -234,9 +244,41 @@ $env:DASHBOARD_POLL_SECONDS = '60'
 docker compose --profile dashboard up -d dashboard
 ```
 
-Use `DASHBOARD_SCREENSHOTS=1` with
-`node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts` to capture the
-main pages in `docs/images`.
+Capture the main pages in `docs/images` from `dashboard` in bash.
+
+```bash
+DASHBOARD_SCREENSHOTS=1 node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts
+```
+
+In PowerShell, set the environment variable before capture.
+
+```powershell
+$env:DASHBOARD_SCREENSHOTS = '1'
+node scripts/run-compose-e2e.mjs e2e/screenshots.spec.ts
+Remove-Item Env:DASHBOARD_SCREENSHOTS
+```
+
+### Paired local measurement with the CLI rollup loop
+
+The run used Windows and an isolated Docker Desktop Compose stack. The mock
+fixture seeded the dashboard. The backend build at `cc8ac10` provides a one-shot
+rollup command, so the run invoked it repeatedly with a two-second pause between
+completions. To reproduce that workload, run the following in a separate terminal
+from the repository root with the same Compose project in bash or PowerShell.
+
+```sh
+docker compose exec -T api timeout 240 sh -c 'while python -m app.cli rollup; do sleep 2; done'
+```
+
+| Proxy metric | Idle | With two pollers | Paired change, 95% interval |
+| --- | ---: | ---: | ---: |
+| Mean latency | 93.55 ms | 106.83 ms | +13.29 ms [−0.70, 27.27] |
+| Mean of window p95s | 184.90 ms | 222.56 ms | +37.66 ms [−106.05, 181.37] |
+
+Both point estimates show higher latency and both intervals include zero.
+Each poller completed one to five reads per loaded window. The experiment
+measured continuous reads and the CLI rollup loop on this stack. The Part 1
+rollup worker still needs qualification.
 
 ### Previous local qualification
 
