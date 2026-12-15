@@ -285,6 +285,15 @@ def test_savings_retain_negative_amounts_without_double_counting() -> None:
     assert result.savings_percent == -100
 
 
+def test_baseline_coverage_reports_mixed_prices() -> None:
+    row = {name: 0 for name in COUNTERS}
+    row.update({f"bucket_{i}": 0 for i in range(len(LATENCY_BUCKETS_MS) + 1)})
+    row.update(requests=4, baseline_snapshot_requests=1, baseline_estimated_requests=2)
+    result = metrics(row)
+    assert result.baseline_coverage == 0.75
+    assert result.baseline_price_source == "mixed"
+
+
 def test_request_detail_includes_attempts_cascade_and_judge(client: TestClient) -> None:
     identity = UUID(populate(client)[0])
 

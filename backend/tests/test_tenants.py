@@ -70,6 +70,18 @@ def test_admin_crud_and_pagination(client: TestClient) -> None:
     )
     assert updated.json()["name"] == "Renamed"
     assert updated.json()["allowed_models"] == []
+    matches = client.get(
+        "/admin/tenants",
+        headers=headers,
+        params={"search": " RENAMED ", "status": "suspended", "limit": 1},
+    ).json()
+    assert matches["total"] == 1 and matches["data"] == [updated.json()]
+    assert (
+        client.get(
+            "/admin/tenants", headers=headers, params={"search": "%", "status": "suspended"}
+        ).json()["total"]
+        == 0
+    )
     for path in (f"/admin/tenants/{uuid4()}", f"/admin/tenants/{uuid4()}/keys"):
         assert client.get(path, headers=headers).status_code == 404
     assert (

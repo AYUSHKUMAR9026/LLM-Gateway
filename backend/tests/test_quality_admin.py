@@ -10,7 +10,11 @@ from app.quality.settings import QualitySettings
 
 def test_quality_defaults_and_validation(client: TestClient, auth: dict[str, str]) -> None:
     path = f"/admin/tenants/{tenant_id(client)}/quality"
+    missing = "/admin/tenants/00000000-0000-0000-0000-000000000000/quality"
     headers = admin_headers(client)
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=headers).json() == QualitySettings().model_dump()
+    assert client.get(missing, headers=headers).status_code == 404
     assert client.patch(path, json={}).status_code == 401
     assert client.patch(path, headers=headers, json={}).json() == QualitySettings().model_dump()
     assert set(QualitySettings.model_fields) <= {f.name for f in fields(AuthContext)}
@@ -39,6 +43,7 @@ def test_quality_defaults_and_validation(client: TestClient, auth: dict[str, str
         path, headers=headers, json={"cascade_mode": "shadow", "on_uncertain": "escalate"}
     )
     assert updated.status_code == 200
+    assert client.get(path, headers=headers).json() == updated.json()
     assert not app_of(client).state.authenticator.cache
     assert (
         client.patch(
@@ -48,7 +53,7 @@ def test_quality_defaults_and_validation(client: TestClient, auth: dict[str, str
     )
     assert (
         client.patch(
-            path.replace(path.split("/")[3], "00000000-0000-0000-0000-000000000000"),
+            missing,
             headers=headers,
             json={},
         ).status_code

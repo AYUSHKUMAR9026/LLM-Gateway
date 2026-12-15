@@ -16,7 +16,9 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.exc import ProgrammingError
 from test_admin_auth import run
 
+from app.core.config import Settings
 from app.db.models import (
+    DashboardRollupState,
     RequestAttempt,
     RequestLog,
     RollupDirtyHour,
@@ -24,6 +26,7 @@ from app.db.models import (
     Tenant,
     UsageRollupHourly,
 )
+from app.main import create_app
 from app.services.rollups import RollupJob
 
 
@@ -116,6 +119,23 @@ def test_worker_loop_recovers_and_cancels(client: TestClient, failure: bool) -> 
         backfill.assert_awaited_once()
 
     run(client, check())
+
+
+def test_periodic_rollup_worker_runs_in_api_lifespan(settings: Settings) -> None:
+    settings.dashboard_rollup_interval_seconds = 1
+    app = create_app(settings)
+
+    async def wait_for_completion() -> None:
+        async with asyncio.timeout(5):
+            while True:
+                async with app.state.database.sessions() as db:
+                    completed = await db.scalar(select(DashboardRollupState.completed_at))
+                if completed is not None:
+                    return
+                await asyncio.sleep(0.02)
+
+    with TestClient(app) as client:
+        run(client, wait_for_completion())
 
 
 def request(client: TestClient, auth: dict[str, str]) -> None:
