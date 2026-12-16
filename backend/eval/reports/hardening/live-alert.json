@@ -1,0 +1,7 @@
+{
+    "accepted_while_redis_stopped":  4,
+    "rule":  "RedisFailOpen",
+    "clear_after_redis_ready_seconds":  323.646,
+    "status":  "PASS",
+    "firing_after_seconds":  56.447
+}

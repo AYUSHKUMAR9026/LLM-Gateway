@@ -10,6 +10,7 @@ Phase 12A addresses accounting identity, ingress bounds, production defaults and
 | High | Runtime images shipped known vulnerabilities in Debian packages and bundled build tools. | Apply signed Bookworm updates at build time. API runtime drops `pip` and `uv`; dashboard runtime drops `npm` and `npx`. See [image audit](image-audit.json) and [runtime exposure notes](../../../../docs/security.md). |
 | Medium | The declared body length path converted the entire header to an integer and receive buffering grew with the number of chunks. Non-chat body reads did not share the ingress time budget. | Fixed with bounded numeric conversion, byte-counted buffering and a common ingress deadline. |
 | Medium | Exact request deletion can race an in-flight store. | Known limit documented in Phase 7B and the operations runbook. Use a tenant, model or tag generation bump when a barrier is required. |
+| Medium | A cache-generation test shared its injected refresh error with live background tasks. Concurrent refreshes could change the asserted counter. | Fixed the test by stopping background tasks before measuring the explicit refresh. Separate propagation tests still exercise the workers. |
 | Medium | Scan cost of the rollup ledger at high cardinality, earlier Windows cache-inventory instability, and recovery of in-flight or dropped best-effort records remain incompletely characterized. | Retained as open evidence gaps. |
 
 ## Acceptance
@@ -27,9 +28,9 @@ Phase 12A addresses accounting identity, ingress bounds, production defaults and
 | 9 | Accounting and savings | PARTIAL | Hand-computed rollup fixture and individual accounting tests cover core paths. Full joint per-scenario reconciliation across all layers remains open. |
 | 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain, synthetic archive restore, 0014 to 0013 to 0014 round trip with populated data, and small-fixture plan inspection. Broader historical fixtures and scale plans remain open. |
 | 11 | Production-oriented configuration and smoke | PASS | Separate explicit migration/run configuration. Isolated mock rollout and dependency smoke. Single-host topology. Public TLS termination and real deployment are operator tasks. |
-| 12 | Failure metrics and representative alerts | PARTIAL | Prometheus rules and fixtures plus existing metric test coverage. Live firing and recovery against all measured faults remain open. |
-| 13 | Backend and frontend regression | PARTIAL | Focused backend and Playwright checks. See final run evidence below. |
-| 14 | Final local and hosted CI | PARTIAL | See final run evidence below. |
+| 12 | Failure metrics and representative alerts | PASS | Prometheus rules and fixtures passed. The representative `RedisFailOpen` alert fired and cleared against a live isolated Redis outage. |
+| 13 | Backend and frontend regression | PASS | Local Linux shards passed 2,212 backend tests with 8 skips. The patched dashboard build, unit suite, and Chromium accessibility and console checks passed. |
+| 14 | Final local and hosted CI | PARTIAL | Local runtime per-module and combined gates passed. Hosted completion is revision-specific and tracked on the branch workflow. |
 | 15 | Experimental and real-model requirements | PASS | [Previous phase audit](previous-phase-audit.md), [routing runbook](../../../../docs/routing-runbook.md) and [cascade runbook](../../../../docs/cascade-runbook.md). |
 
 ## Recovery, accounting and resources
@@ -45,6 +46,10 @@ The [final-runtime Compose repeat](compose-final-runtime.json) restored three te
 ## Checks and commands
 
 The first focused backend run passed 62 tests on Windows/Python 3.12.10. The security/accounting batch passed 26 tests, with some overlap with the first batch. An initial local full run recorded 2,206 passes, 8 skips and 2 failures. The failures were corrected by updating the existing production-secret fixture and providing an ingress-clock fallback for standalone middleware. The corresponding retests passed. Chromium ran four console Playwright tests including accessibility on the patched images and skipped the opt-in measurement and screenshot specs. The production dashboard build ran the bundled static asset canary scan. Runtime image checks found no `.env` file under `/app` and reported UID 10001 for API and 1000 for dashboard. Python locked runtime, development and evaluation package audits and Node dependency audits reported zero known findings in their feeds. The [image audit](image-audit.json) records the Debian findings that package-only audits miss. See [local check results](local-checks.json) for individual results.
+
+The final Linux runtime rerun used four local shards with separate Redis logical databases. It passed 2,212 tests with 8 skips and reached 99.5384% runtime line coverage. The same per-module floors used by hosted CI passed. Combining those traces with the two earlier Windows offline routing tests on unchanged training code gave 9,531 of 9,532 statements covered, or 99.9895%. The floor remained 99.9808%. The latest offline Windows replay encountered an installation timeout; the earlier offline pass supplied the local combined trace.
+
+In the [live alert probe](live-alert.json), an isolated development stack used the documented fail-open policy. Four mock requests completed while its admission Redis was stopped. Prometheus reported `RedisFailOpen` firing in 56.447 seconds after the probe requests, then clear 323.646 seconds after Redis had returned to ready. The alert's five-minute lookback retains the outage signal after recovery. Production Compose uses fail-closed admission.
 
 Final hosted workflow status is revision-specific. See [branch workflow runs](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions?query=branch%3Aphase12a-system-hardening). The Phase 11 green runs qualify the checkpoint only.
 

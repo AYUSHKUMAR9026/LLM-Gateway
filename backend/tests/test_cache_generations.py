@@ -143,10 +143,14 @@ async def test_generation_failures_and_notifications(generations: CacheGeneratio
         ).encode()
     )
     assert generations.capture(tenant, "alias").tenant == 1
+    # The failure injection below measures one explicit refresh. Background propagation
+    # is exercised separately and can otherwise call the same mock concurrently.
+    await generations.close()
+    prior_errors = generations.counters["refresh_errors"]
     generations.refreshed_at = float("-inf")
     with patch.object(generations, "refresh", new=AsyncMock(side_effect=RuntimeError)):
         await generations.safe_refresh()
-    assert not generations.ready and generations.counters["refresh_errors"] == 1
+    assert not generations.ready and generations.counters["refresh_errors"] == prior_errors + 1
     await generations.refresh()
     assert generations.ready
 

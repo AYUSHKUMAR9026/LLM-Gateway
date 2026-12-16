@@ -33,7 +33,8 @@
   },
   "prometheus": {
     "syntax_checked_rules": 30,
-    "rule_fixtures": "pass"
+    "rule_fixtures": "pass",
+    "live_alert_evidence": "live-alert.json"
   },
   "advisory_audits": {
     "pip_audit_locked_runtime": {
@@ -72,5 +73,37 @@
     "skipped": 8,
     "failed": 2,
     "passed": 2206
+  },
+  "final_linux_runtime": {
+    "passed": 2212,
+    "failed": 0,
+    "skipped": 8,
+    "shards": 4,
+    "coverage": {
+      "covered_lines": 9488,
+      "num_statements": 9532,
+      "percent_covered": 99.5383969785984,
+      "percent_covered_display": "99",
+      "missing_lines": 44,
+      "excluded_lines": 34,
+      "percent_statements_covered": 99.5383969785984,
+      "percent_statements_covered_display": "99"
+    }
+  },
+  "local_combined_coverage_gate": {
+    "status": "PASS",
+    "floor_percent": 99.9808,
+    "runtime_shards": 4,
+    "offline_trace": "earlier unchanged offline routing tests",
+    "coverage": {
+      "covered_lines": 9531,
+      "num_statements": 9532,
+      "percent_covered": 99.98950902224087,
+      "percent_covered_display": "99",
+      "missing_lines": 1,
+      "excluded_lines": 34,
+      "percent_statements_covered": 99.98950902224087,
+      "percent_statements_covered_display": "99"
+    }
   }
 }
