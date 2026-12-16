@@ -1,24 +1,72 @@
+import argparse
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from test_api import BODY
 from test_logging import logs
 from test_tenants import admin_headers, app_of, create_key, create_tenant
 
+from app.cli import execute
+from app.core.config import Settings
+from app.core.errors import GatewayError
 
-def test_gateway_uuid_and_collision(client: TestClient, auth: dict[str, str]) -> None:
+PRODUCTION = {
+    "app_env": "production",
+    "admin_token": "synthetic-1234567890-admin-checkpoint",
+    "key_hash_secret": "synthetic-1234567890-hash-checkpoint",
+    "database_url": "postgresql+asyncpg://gateway:example-for-tests@localhost/gateway",
+}
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"admin_token": "short"}, "strong secrets"),
+        ({"key_hash_secret": "a" * 40}, "distinct, randomly generated"),
+        ({"key_hash_secret": PRODUCTION["admin_token"]}, "distinct, randomly generated"),
+        (
+            {"database_url": "postgresql+asyncpg://gateway:gateway-dev-password@localhost/db"},
+            "database credentials",
+        ),
+        ({"log_request_bodies": True}, "request-body logging"),
+    ],
+)
+def test_production_rejects_insecure_configuration(overrides: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Settings(_env_file=None, **(PRODUCTION | overrides))
+
+
+@pytest.mark.parametrize("command", ["seed", "demo-data"])
+async def test_production_disables_demo_commands(command: str) -> None:
+    config = Settings(_env_file=None, **PRODUCTION)
+    with (
+        patch("app.cli.Settings", return_value=config),
+        pytest.raises(GatewayError, match="Demo fixtures"),
+    ):
+        await execute(argparse.Namespace(command=command))
+
+
+def test_gateway_uuid_is_unique_with_shared_client_correlation(
+    client: TestClient, auth: dict[str, str]
+) -> None:
     chosen = str(uuid4())
-    for candidate in (chosen, chosen, "invalid", ""):
+    gateway_ids = set()
+    for candidate in (chosen, chosen, "invalid id", ""):
         response = client.post(
-            "/v1/chat/completions", json=BODY, headers={**auth, "X-Gateway-Request-ID": candidate}
+            "/v1/chat/completions", json=BODY, headers={**auth, "X-Request-ID": candidate}
         )
         assert response.status_code == 200
-        assert UUID(response.headers["X-Gateway-Request-ID"])
+        gateway_ids.add(UUID(response.headers["X-Gateway-Request-ID"]))
         if candidate == chosen:
-            assert response.headers["X-Gateway-Request-ID"] == chosen
-    assert len(logs(client)) == 3
+            assert response.headers["X-Request-ID"] == chosen
+        else:
+            assert UUID(response.headers["X-Request-ID"])
+    assert len(gateway_ids) == 4
+    assert {row.id for row in logs(client)} == gateway_ids
 
 
 def test_poisoned_batch_isolation(client: TestClient, auth: dict[str, str]) -> None:

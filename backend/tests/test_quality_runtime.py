@@ -7,7 +7,6 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
-from uuid import uuid4
 
 import pytest
 from conftest import TEST_KEY
@@ -419,21 +418,23 @@ def test_judge_rebuild_does_not_double_charge(client: TestClient, auth: dict[str
     state = app_of(client).state
     assert client.portal is not None
     client.portal.call(state.limits.close)
-    main_id = str(uuid4())
+    main_id = None
     combined = state.limits.combined
 
     async def fail_judge(
         admission: Any, mode: str, tokens: int, amount: int, now: float | None = None
     ) -> Any:
+        nonlocal main_id
+        if mode == "reserve" and main_id is None:
+            main_id = admission.id
         if mode == "finish" and admission.id != main_id:
             return None
         return await combined(admission, mode, tokens, amount, now)
 
     with patch.object(state.limits, "combined", new=AsyncMock(side_effect=fail_judge)):
-        result = client.post(
-            "/v1/chat/completions", headers={**auth, "X-Gateway-Request-ID": main_id}, json=body()
-        )
+        result = client.post("/v1/chat/completions", headers=auth, json=body())
     assert result.status_code == 200, result.text
+    assert main_id == result.headers["X-Gateway-Request-ID"]
     logged, _ = rows(client)
     assert len(logged) == 1 and len(state.limits.pending) == 1
 

@@ -21,6 +21,10 @@ from app.services.rollups import RollupJob
 
 async def execute(args: argparse.Namespace) -> None:
     settings = Settings()
+    if settings.app_env == "production" and args.command in ("seed", "demo-data"):
+        raise GatewayError(
+            400, "Demo fixtures require a non-production environment.", "demo_disabled"
+        )
     database = Database(settings)
     try:
         registry = ModelRegistry.load(settings.models_path)

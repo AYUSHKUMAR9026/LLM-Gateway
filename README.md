@@ -1,5 +1,13 @@
 # LLM Gateway
 
+## Phase 12A system hardening
+
+- [Qualification report](backend/eval/reports/hardening/qualification.md)
+- [Previous qualification audit](backend/eval/reports/hardening/previous-phase-audit.md)
+- [Security boundaries](docs/security.md)
+- [Operations runbook](docs/operations-runbook.md)
+- [Production-oriented Compose deployment](docs/production-deployment.md)
+
 ## Phase 11 admin console
 
 Start the dashboard from the repository root. Its production session cookie is
@@ -1010,9 +1018,9 @@ bad requests to 400; and malformed responses to 502 when no eligible fallback su
 Only retryable provider errors receive retries; auth misconfiguration can immediately fall back.
 
 `X-Request-ID` compatibility is preserved: valid caller strings are echoed, otherwise generated.
-A valid UUID in `X-Gateway-Request-ID` is preserved; missing or invalid values generate a UUID,
+The gateway assigns a new `X-Gateway-Request-ID` to each request,
 reused as `request_logs.id`. Inserts use `ON CONFLICT (id) DO NOTHING`: duplicate IDs keep the
-first record rather than failing a batch. Use a fresh UUID for each request. Failed batches are
+first record rather than failing a batch. Failed batches are
 retried in independent per-record transactions so malformed records cannot discard healthy rows.
 `/healthz` checks liveness. `/readyz` separately reports real DB connectivity and provider key
 configuration; it does not validate migrations, upstream reachability, or provider credentials.

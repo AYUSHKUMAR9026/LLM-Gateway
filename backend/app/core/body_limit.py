@@ -19,7 +19,13 @@ class BodyLimitMiddleware:
             return
         maximum = scope["app"].state.settings.max_body_bytes
         declared = Headers(scope=scope).get("content-length")
-        if declared is not None and (not declared.isdecimal() or int(declared) > maximum):
+        maximum_digits = len(str(maximum))
+        if declared is not None and (
+            not declared.isascii()
+            or not declared.isdecimal()
+            or len(declared.lstrip("0")) > maximum_digits
+            or int(declared.lstrip("0") or "0") > maximum
+        ):
             await error_response(
                 Request(scope),
                 413,
@@ -29,27 +35,23 @@ class BodyLimitMiddleware:
             )(scope, receive, send)
             return
         # Buffer only up to the configured limit, including requests without Content-Length.
-        messages: list[Message] = []
-        total = 0
+        body = bytearray()
+        deadline = scope["state"]["gateway_started_at"] + (
+            scope["app"].state.settings.request_deadline_seconds
+        )
         while True:
-            if scope.get("path") == "/v1/chat/completions":
-                remaining = scope["app"].state.settings.request_deadline_seconds - (
-                    time.perf_counter() - scope["state"]["gateway_started_at"]
+            try:
+                message = await asyncio.wait_for(receive(), max(0, deadline - time.perf_counter()))
+            except TimeoutError:
+                error = RequestDeadlineExceeded()
+                await error_response(Request(scope), 504, error_body(error.message, error.code))(
+                    scope, receive, send
                 )
-                try:
-                    message = await asyncio.wait_for(receive(), max(0, remaining))
-                except TimeoutError:
-                    error = RequestDeadlineExceeded()
-                    await error_response(
-                        Request(scope), 504, error_body(error.message, error.code)
-                    )(scope, receive, send)
-                    return
-            else:
-                message = await receive()
+                return
             if message["type"] == "http.disconnect":
                 return
-            total += len(message.get("body", b""))
-            if total > maximum:
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > maximum:
                 await error_response(
                     Request(scope),
                     413,
@@ -58,13 +60,15 @@ class BodyLimitMiddleware:
                     ),
                 )(scope, receive, send)
                 return
-            messages.append(message)
+            body.extend(chunk)
             if not message.get("more_body", False):
                 break
-        iterator = iter(messages)
+        buffered: Message | None = {"type": "http.request", "body": bytes(body)}
+        del body
 
         async def replay() -> Message:
-            message = next(iterator, None)
+            nonlocal buffered
+            message, buffered = buffered, None
             return message if message is not None else await receive()
 
         await self.app(scope, replay, send)

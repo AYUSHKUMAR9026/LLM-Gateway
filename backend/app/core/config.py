@@ -145,13 +145,21 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def secure_settings(self) -> "Settings":
+        admin = self.admin_token.get_secret_value()
+        key_hash = self.key_hash_secret.get_secret_value()
         if self.app_env != "dev":
-            for secret in (self.admin_token, self.key_hash_secret):
-                value = secret.get_secret_value()
-                if len(value) < 32 or value in ("dev-admin-token", "dev-key-hash-secret"):
+            for value in (admin, key_hash):
+                if len(value) < 32:
                     raise ValueError(
                         "Outside dev, ADMIN_TOKEN and KEY_HASH_SECRET must be strong secrets"
                     )
+        if self.app_env == "production":
+            if admin == key_hash or any(len(set(value)) < 8 for value in (admin, key_hash)):
+                raise ValueError("Production requires distinct, randomly generated gateway secrets")
+            if "gateway-dev-password" in self.database_url.get_secret_value():
+                raise ValueError("Production requires non-development database credentials")
+            if self.log_request_bodies:
+                raise ValueError("Production request-body logging is disabled")
         return self
 
     models_path: Path = Path(__file__).resolve().parents[2] / "models.yaml"
