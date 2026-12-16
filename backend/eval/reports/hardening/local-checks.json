@@ -1,0 +1,63 @@
+{
+  "backend_focused_windows": {
+    "python": "3.12.10",
+    "passed": 62,
+    "seconds": 213.07
+  },
+  "offline_routing_windows": {
+    "passed": 2,
+    "seconds": 142.3
+  },
+  "ruff_lint": "pass",
+  "ruff_format": "pass",
+  "strict_mypy_runtime_environment": "pass",
+  "openapi": {
+    "backend_export_drift": "pass",
+    "dashboard_types_drift": "pass"
+  },
+  "dashboard": {
+    "typecheck": "pass",
+    "unit_passed": 6,
+    "production_build": "pass",
+    "static_bundle_canary": "pass",
+    "playwright_passed": 4,
+    "playwright_skipped_opt_in": 2,
+    "playwright_seconds": 57.0,
+    "chromium_accessibility": "pass",
+    "lint": "pass"
+  },
+  "prometheus": {
+    "syntax_checked_rules": 30,
+    "rule_fixtures": "pass"
+  },
+  "advisory_audits": {
+    "pip_audit_locked_runtime": {
+      "known_findings": 0
+    },
+    "npm_audit_runtime": {
+      "known_findings": 0
+    },
+    "npm_audit_runtime_and_development": {
+      "known_findings": 0
+    },
+    "docker_scout": "Docker login required",
+    "trivy_initial_attempt": "Vulnerability database download timed out",
+    "pip_audit_locked_development": {
+      "packages": 32,
+      "known_findings": 0
+    },
+    "pip_audit_locked_evaluation": {
+      "packages": 7,
+      "known_findings": 0
+    }
+  },
+  "image_filesystem_check": {
+    "api_uid": 10001,
+    "dashboard_uid": 1000,
+    "env_files_named_dot_env_under_app": 0
+  },
+  "backend_final_focused_windows": {
+    "passed": 26,
+    "seconds": 94.65
+  }
+}

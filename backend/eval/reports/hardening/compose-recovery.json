@@ -1,0 +1,75 @@
+{
+  "redis_timeout_override_seconds": 0.2,
+  "checks": {
+    "schema_chain": [
+      "0013",
+      "0014"
+    ],
+    "two_instance_rate_limit": [
+      200,
+      429
+    ],
+    "two_instance_hard_budget": [
+      200,
+      429
+    ],
+    "mock_fallback": 200,
+    "resources_warm": {
+      "fds": 33,
+      "rss_kib": 110884
+    },
+    "resources_after": {
+      "fds": 33,
+      "rss_kib": 110884
+    },
+    "resource_requests": 80,
+    "accounting": {
+      "ordinary": [
+        "2",
+        "4",
+        "0.00001000",
+        "",
+        "0.00001000"
+      ],
+      "exact_hit": [
+        "0",
+        "0",
+        "0.00000000",
+        "0.00001000",
+        "0.00001000"
+      ]
+    },
+    "restored_counts": {
+      "tenants": 3,
+      "api_keys": 3,
+      "request_logs": 105,
+      "request_attempts": 103,
+      "alembic_version": 1
+    }
+  },
+  "failure_scenarios": [
+    {
+      "scenario": "cache Redis",
+      "outage_http": 200,
+      "recovery_seconds": 3.89
+    },
+    {
+      "scenario": "admission Redis",
+      "outage_http": 503,
+      "recovery_seconds": 3.703,
+      "additional_seconds_until_completion": 0.047,
+      "completion_probe_statuses": [
+        200
+      ]
+    },
+    {
+      "scenario": "PostgreSQL",
+      "outage_http": 503,
+      "recovery_seconds": 6.938,
+      "additional_seconds_until_completion": 0.078,
+      "completion_probe_statuses": [
+        200
+      ]
+    }
+  ]
+}

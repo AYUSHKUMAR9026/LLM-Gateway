@@ -1,0 +1,43 @@
+{
+  "currency_precision": "0.00000001",
+  "reference_fixture": {
+    "source": "backend/tests/test_dashboard_api.py::test_analytics_hand_computed_savings_and_pagination",
+    "requests": 5,
+    "historical_rollup_time_notional_baseline": "1.40000000",
+    "actual_accounted_cost": "0.45000000",
+    "cache_saved_cost": "0.20000000",
+    "routing_cascade_savings": "0.75000000",
+    "total_savings": "0.95000000",
+    "baseline_coverage": 1
+  },
+  "provider_usage_fixture": {
+    "input_per_million": "1.00000000",
+    "output_per_million": "2.00000000",
+    "provider_prompt_tokens": 2,
+    "provider_completion_tokens": 4,
+    "ordinary_cost_expected": "0.00001000",
+    "exact_hit_gateway_cost_expected": "0.00000000",
+    "exact_hit_saved_cost_expected": "0.00001000",
+    "result": "PASS in the 200 ms functional Compose run",
+    "evidence": "compose-recovery.json",
+    "persisted_cost_columns": ["prompt_tokens", "completion_tokens", "cost", "saved_cost", "baseline_cost"]
+  },
+  "existing_test_cases": {
+    "exact_and_experimental_semantic": "backend/tests/test_cache_http.py::test_exact_and_semantic_http",
+    "failed_attempt_and_fallback": "backend/tests/test_quality_runtime.py::test_failure_fallback_within_quality_step",
+    "cascade": "backend/tests/test_quality_cascade.py",
+    "judge_and_duplicate_settlement": "backend/tests/test_quality_runtime.py::test_judge_rebuild_does_not_double_charge",
+    "client_disconnect_and_stream_failure": "backend/tests/test_disconnect.py and backend/tests/test_stream_edges.py",
+    "settlement_replay": "backend/tests/test_budget_outbox.py::test_outbox_failed_commit_replays",
+    "baseline_coverage": "backend/tests/test_dashboard_api.py::test_baseline_coverage_reports_mixed_prices"
+  },
+  "scope": "Reference fixtures and component tests cover individual accounting layers. Joint reconciliation of all listed cases across client, provider, ledger, rollup and browser is incomplete.",
+  "interpretation": {
+    "provider_usage": "Actual when furnished by the provider; estimates are marked where usage is inferred.",
+    "cache": "Client-visible tokens describe the replayed answer. The gateway accounts no new upstream tokens for a hit.",
+    "failed_attempts": "An attempt can incur an unobservable charge if upstream usage is unavailable.",
+    "cascade": "Discarded responses and paid judge calls can add gateway-accounted cost independently of the returned answer's tokens.",
+    "baseline": "Request-time snapshots preserve notional model pricing. Historical rollup-time estimates use the available registry; absent pricing reduces coverage. Neither measures an invoice.",
+    "savings": "Total savings equal notional baseline minus actual accounted cost. Cache savings are subtracted before attributing the remainder to routing and cascading."
+  }
+}

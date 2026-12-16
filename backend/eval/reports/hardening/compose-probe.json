@@ -1,0 +1,41 @@
+{
+  "checks": {
+    "schema_chain": [
+      "0013",
+      "0014"
+    ],
+    "two_instance_rate_limit": [
+      200,
+      429
+    ],
+    "mock_fallback": 200,
+    "resources_warm": {
+      "fds": 33,
+      "rss_kib": 111128
+    },
+    "resources_after": {
+      "fds": 33,
+      "rss_kib": 111128
+    },
+    "resource_requests": 80,
+    "restored_counts": {
+      "tenants": 2,
+      "api_keys": 2,
+      "request_logs": 97,
+      "request_attempts": 98,
+      "alembic_version": 1
+    }
+  },
+  "failure_scenarios": [
+    {
+      "scenario": "admission Redis",
+      "outage_http": 503,
+      "recovery_seconds": 3.985
+    },
+    {
+      "scenario": "PostgreSQL",
+      "outage_http": 503,
+      "recovery_seconds": 2.906
+    }
+  ]
+}

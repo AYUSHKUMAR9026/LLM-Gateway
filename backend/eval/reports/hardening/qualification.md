@@ -1,0 +1,65 @@
+# Phase 12A qualification
+
+Phase 12A addresses accounting identity, ingress bounds, production defaults and operations. The checkpoint already matched remote `main`; the `phase-11-complete` tag was pushed. The Phase 12A branch is for review before merge.
+
+| Rank | Finding | Disposition |
+| --- | --- | --- |
+| High | Callers controlled an identifier shared by Redis settlement and PostgreSQL request persistence. Request log insert deduplication could suppress a separate request's record. | Fixed. The server owns the UUID. The existing `X-Request-ID` correlation header stays separate. |
+| High | A missing result after rebuilding a budget counter could reach the skipped-accounting path even with Redis configured to fail closed. | Fixed. An unavailable accounting result now returns HTTP 503 under fail-closed policy. Configured fail-open accounting remains observable. |
+| High | Production could accept reused or trivially repeated gateway secrets, inherit development database credentials, and run demo seeding. | Fixed for the checked cases. Production startup checks independent gateway secrets, rejects the development DB credential and disables request-body logging. Production CLI refuses demo seeds. Operators still own DB password strength and secret delivery. |
+| Medium | The declared body length path converted the entire header to an integer and receive buffering grew with the number of chunks. Non-chat body reads did not share the ingress time budget. | Fixed with bounded numeric conversion, byte-counted buffering and a common ingress deadline. |
+| Medium | Exact request deletion can race an in-flight store. | Known limit documented in Phase 7B and the operations runbook. Use a tenant, model or tag generation bump when a barrier is required. |
+| Medium | Scan cost of the rollup ledger at high cardinality, earlier Windows cache-inventory instability, and recovery of in-flight or dropped best-effort records remain incompletely characterized. | Retained as open evidence gaps. |
+
+## Acceptance
+
+| # | Criterion | Result | Evidence |
+| ---: | --- | --- | --- |
+| 1 | Phase 11 merged and checkpointed | PASS | Remote branches shared `4ff5aec`. The checkpoint tag was pushed after exact-SHA CI confirmation. |
+| 2 | Previous qualification gaps inventoried | PASS | [Previous phase audit](previous-phase-audit.md). |
+| 3 | Tenant isolation and authentication | PARTIAL | Focused auth and dashboard browser checks, and Compose tenant-key rejection on admin routes. Exhaustive cross-instance authorization and judge-policy matrix remains open. |
+| 4 | Production secret and input validation | PARTIAL | Focused secret, body, ingress and API validation checks. Complete field-by-field boundary grid, including explicit message count and maximum-token qualification, remains open. |
+| 5 | Concurrent admission, reservation and settlement | PARTIAL | Two independent processes share one admission service in the Compose probe. Existing tests exercise replay and settlement. Cross-process restart and top-up arithmetic under outage remain open. |
+| 6 | Provider failure, fallback and circuit breaker | PARTIAL | Mock fallback over HTTP and component checks. Compose timed circuit recovery and complete live transport fault grid remain open. |
+| 7 | Infrastructure failure and recovery | PARTIAL | Isolated Redis and PostgreSQL stops. Complete pub/sub, process, queue, rollup and console scenarios remain open. |
+| 8 | Resource cleanup and graceful shutdown | PARTIAL | Bounded request sample and component shutdown tests. Repeated process churn, leak slope and cancellation during every phase remain open. |
+| 9 | Accounting and savings | PARTIAL | Hand-computed rollup fixture and individual accounting tests cover core paths. Full joint per-scenario reconciliation across all layers remains open. |
+| 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain via 0013 to 0014, synthetic archive restore and small-fixture index/plan inspection. Comprehensive historical fixtures, rollback and scale plans remain open. |
+| 11 | Production-oriented configuration and smoke | PASS | Separate explicit migration/run configuration. Isolated mock rollout and dependency smoke. Single-host topology. Public TLS termination and real deployment are operator tasks. |
+| 12 | Failure metrics and representative alerts | PARTIAL | Prometheus rules and fixtures plus existing metric test coverage. Live firing and recovery against all measured faults remain open. |
+| 13 | Backend and frontend regression | PARTIAL | Focused backend and Playwright checks. See final run evidence below. |
+| 14 | Final local and hosted CI | PARTIAL | See final run evidence below. |
+| 15 | Experimental and real-model requirements | PASS | [Previous phase audit](previous-phase-audit.md), [routing runbook](../../../../docs/routing-runbook.md) and [cascade runbook](../../../../docs/cascade-runbook.md). |
+
+## Recovery, accounting and resources
+
+The [failure matrix](failure-matrix.json) links the default-timeout [first probe](compose-probe.json) and the [expanded functional run](compose-recovery.json). The first probe observed HTTP 503 for the Redis admission outage and HTTP 503 readiness during the PostgreSQL outage. A subsequent default-timeout run under concurrent local validation returned 503 and 429 during the admission pair. The expanded functional run overrides the Redis timeouts to 200 ms. It returns 200 and 429 for both concurrent pairs, records cache Redis recovery, and measures readiness separately from functional completion. These times include Compose start and HTTP polling. A restored dependency cannot reconstruct best-effort usage rows that were dropped before persistence.
+
+The [accounting verification](accounting-verification.json) records the common cost and savings formulas. The expanded Compose run verified persisted ordinary cost of `0.00001000` and exact-hit cost of `0.00000000`, with `0.00001000` of cache savings. Both have the same notional request-time snapshot. The hand-computed dashboard fixture uses a 1.40 notional historical rollup estimate, 0.45 accounted cost and 0.20 cache savings, yielding 0.75 routing/cascade savings and 0.95 overall. Provider-reported usage and estimated usage are distinguished. Unobservable charges from failed upstream attempts remain unknown. The client-visible returned answer may omit discarded and judged tokens that the gateway accounts separately.
+
+In the first local mock run, 80 serial requests after warm-up left the API at 33 file descriptors and 111,128 KiB RSS at both samples. This is a short observation on Docker Desktop. It does not establish a leak bound, long-run pool stability or shutdown behavior during interruption.
+
+The expanded isolated restore matched three tenants, three keys, 105 request rows, 103 attempt rows and a single Alembic version row. The disposable database ran `upgrade 0013` followed by `upgrade head` and reported `0014`. [Query plans](query-plans.txt) show index use for key lookup and planner-selected scans and sorts for the small synthetic request and rollup tables. Those plans do not establish scale performance.
+
+## Checks and commands
+
+The first focused backend run passed 62 tests on Windows/Python 3.12.10. The final security/accounting batch passed 26 tests, with some overlap with the first batch. Linux containers ran the mock Compose probe. Chromium ran four console Playwright tests including accessibility and skipped the opt-in measurement and screenshot specs. The production dashboard build ran the bundled static asset canary scan. Runtime image checks found no `.env` file under `/app` and reported UID 10001 for API and 1000 for dashboard. Python locked runtime, development and evaluation package audits and Node dependency audits reported zero known findings in their feeds. Docker Scout required authentication. See [local check results](local-checks.json) for individual checks and image-scanning limits.
+
+Final hosted workflow status is revision-specific. See [branch workflow runs](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions?query=branch%3Aphase12a-system-hardening). The Phase 11 green runs qualify the checkpoint only.
+
+From the repository root in Bash or PowerShell:
+
+```sh
+uv run --directory backend --frozen ruff check .
+uv run --directory backend --frozen ruff format --check .
+uv run --directory backend --frozen mypy app
+uv run --directory backend --frozen python -m scripts.export_openapi --check
+uv run --directory backend --frozen python -m scripts.qualify_hardening --output eval/reports/hardening/compose-probe.json
+npm --prefix dashboard run lint
+npm --prefix dashboard run typecheck
+npm --prefix dashboard test
+npm --prefix dashboard run check:api
+npm --prefix dashboard run build
+```
+
+For the backend suite and combined coverage, reproduce the commands in the unchanged [CI workflow](../../../../.github/workflows/ci.yml) using a disposable `gateway_test` database. Browser setup in both shells is in the [dashboard guide](../../../../docs/dashboard.md). Use [production deployment](../../../../docs/production-deployment.md) and the [operations runbook](../../../../docs/operations-runbook.md) for operator commands.

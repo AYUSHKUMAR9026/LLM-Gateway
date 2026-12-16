@@ -1,0 +1,18 @@
+{
+  "measured_recovery_clock": "From dependency start command to successful readiness or cache hit, including Compose and health-probe latency.",
+  "scenarios": [
+    {"fault": "Mock primary unavailable", "expected": "Eligible fallback completes", "observed": "HTTP 200 in isolated Compose", "status": "PASS", "recovery_seconds": null},
+    {"fault": "HTTP 429 with Retry-After; HTTP 500/503; connection refusal or timeout", "expected": "Normalize, retry within deadline, fallback when eligible", "observed": "Existing adapter and executor tests cover these paths; isolated live adapter transport not exercised", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "Slow first token; malformed response; stream failure pre/post first chunk", "expected": "Bound deadline, fallback pre-output only, account published stream", "observed": "Component checks exist; this Compose run exercised non-stream mock fallback", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "All targets unavailable; circuit open and half-open", "expected": "Normalized failure, bounded process-local probes, recovery when healthy", "observed": "Component checks exist; real-time Compose circuit recovery not measured", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "Admission Redis stopped", "expected": "Protected admission and readiness fail closed; traffic resumes when Redis returns", "observed": "Admission and readiness HTTP 503; subsequent request HTTP 200", "status": "PASS", "recovery_seconds": 3.985},
+    {"fault": "Cache Redis stopped", "expected": "Provider path remains available and new values can be cached after recovery", "observed": "HTTP 200 without a cache hit while stopped; a fresh exact hit after restart in the 200 ms functional run", "status": "PASS", "recovery_seconds": 3.89},
+    {"fault": "PostgreSQL stopped", "expected": "Readiness fails and recovers; mock traffic resumes", "observed": "Readiness HTTP 503, then readiness and mock request HTTP 200", "status": "PASS", "recovery_seconds": 2.906},
+    {"fault": "Redis pub/sub interruption", "expected": "TTL or timestamped refresh bounds stale state", "observed": "Prior Phase 7B recorded TTL fallback; no isolated rerun recorded", "status": "NOT RUN", "recovery_seconds": null},
+    {"fault": "Cascade top-up Redis error", "expected": "Distinguish infrastructure from genuine rate/budget refusal and honor availability policy", "observed": "Existing policy-specific tests; no isolated Compose top-up fault", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "Usage and quality queue saturation", "expected": "Bounded queue and observable drops", "observed": "Quality runtime component tests cover drops; combined dependency outage and queue saturation unmeasured", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "API restart with requests in flight", "expected": "Drain where possible and reconcile pending durable reservations", "observed": "No process restart with in-flight HTTP completed in this probe", "status": "NOT RUN", "recovery_seconds": null},
+    {"fault": "Rollup worker interrupted", "expected": "Lock releases, uncommitted work retries, no duplicated increments", "observed": "Worker cancellation, rollback and lock component tests exist; no Compose kill and recovery timing", "status": "PARTIAL", "recovery_seconds": null},
+    {"fault": "Dashboard loses backend connectivity", "expected": "Bounded sanitized error and later recovery", "observed": "No dashboard outage sequence is in the isolated Compose probe", "status": "NOT RUN", "recovery_seconds": null}
+  ]
+}
