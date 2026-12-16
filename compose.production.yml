@@ -1,0 +1,153 @@
+name: llm-gateway-production
+
+x-gateway: &gateway
+  build:
+    context: ./backend
+    args:
+      WITH_SEMANTIC: 'false'
+  env_file: ${GATEWAY_RUNTIME_ENV:?Set GATEWAY_RUNTIME_ENV to a private runtime env file}
+  environment:
+    APP_ENV: production
+    MODELS_PATH: /config/models.yaml
+    REDIS_URL: redis://redis:6379/0
+    CACHE_REDIS_URL: redis://redis-cache:6379/0
+    REDIS_FAIL_OPEN: 'false'
+    CACHE_DEFAULT_MODE: 'off'
+    LOG_REQUEST_BODIES: 'false'
+    MOCK_ENABLED: ${PRODUCTION_MOCK_ENABLED:-false}
+    METRICS_MODE: separate_port
+    METRICS_TENANT_LABEL: 'false'
+    DASHBOARD_ROLLUP_INTERVAL_SECONDS: '60'
+    DB_POOL_SIZE: '10'
+    DB_MAX_OVERFLOW: '5'
+    HTTP_MAX_CONNECTIONS: '100'
+    REDIS_POOL_SIZE: '100'
+    REDIS_PREWARM_CONNECTIONS: '10'
+  volumes:
+    - ${GATEWAY_MODELS_FILE:?Set GATEWAY_MODELS_FILE to the reviewed model registry}:/config/models.yaml:ro
+  security_opt: [no-new-privileges:true]
+  networks: [data]
+
+services:
+  api:
+    <<: *gateway
+    networks: [data, edge]
+    ports:
+      - '127.0.0.1:${PRODUCTION_API_PORT:-8000}:8000'
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, '8000', --no-access-log, --no-proxy-headers, --timeout-graceful-shutdown, '65', --limit-concurrency, '200']
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      redis-cache: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: 1g
+    cpus: 2
+
+  migrate:
+    <<: *gateway
+    profiles: [maintenance]
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  dashboard:
+    profiles: [dashboard]
+    build: ./dashboard
+    networks: [edge]
+    ports:
+      - '127.0.0.1:${PRODUCTION_DASHBOARD_PORT:-3100}:3100'
+    environment:
+      GATEWAY_URL: http://api:8000
+      DASHBOARD_ORIGIN: ${PRODUCTION_DASHBOARD_ORIGIN:-https://console.example.invalid}
+      DASHBOARD_MODELS_PATH: /config/models.yaml
+    volumes:
+      - ${GATEWAY_MODELS_FILE:?Set GATEWAY_MODELS_FILE to the reviewed model registry}:/config/models.yaml:ro
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    stop_grace_period: 20s
+    mem_limit: 512m
+    cpus: 1
+
+  postgres:
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    networks: [data]
+    environment:
+      POSTGRES_USER: ${PRODUCTION_POSTGRES_USER:-gateway}
+      POSTGRES_DB: ${PRODUCTION_POSTGRES_DB:-gateway}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    stop_grace_period: 60s
+    mem_limit: 2g
+    cpus: 2
+
+  redis:
+    image: redis:7-alpine
+    networks: [data]
+    command: [redis-server, --appendonly, 'yes', --appendfsync, everysec, --maxmemory, 256mb, --maxmemory-policy, noeviction]
+    volumes: [redis_data:/data]
+    healthcheck: &redis-health
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 768m
+    cpus: 1
+
+  redis-cache:
+    image: redis:7-alpine
+    networks: [data]
+    command: [redis-server, --save, '', --appendonly, 'no', --maxmemory, 192mb, --maxmemory-policy, allkeys-lru]
+    healthcheck: *redis-health
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.2.1
+    networks: [data]
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.size=2GB]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
+
+networks:
+  data:
+    internal: true
+  edge: {}
+
+volumes:
+  postgres_data: {}
+  redis_data: {}
+  prometheus_data: {}
+
+secrets:
+  postgres_password:
+    file: ${PRODUCTION_POSTGRES_PASSWORD_FILE:?Set PRODUCTION_POSTGRES_PASSWORD_FILE to a private password file}
