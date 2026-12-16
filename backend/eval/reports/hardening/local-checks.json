@@ -24,7 +24,12 @@
     "playwright_skipped_opt_in": 2,
     "playwright_seconds": 57.0,
     "chromium_accessibility": "pass",
-    "lint": "pass"
+    "lint": "pass",
+    "patched_image_playwright": {
+      "seconds": 40.1,
+      "skipped": 2,
+      "passed": 4
+    }
   },
   "prometheus": {
     "syntax_checked_rules": 30,
@@ -49,7 +54,8 @@
     "pip_audit_locked_evaluation": {
       "packages": 7,
       "known_findings": 0
-    }
+    },
+    "trivy_image_evidence": "image-audit.json"
   },
   "image_filesystem_check": {
     "api_uid": 10001,
@@ -59,5 +65,12 @@
   "backend_final_focused_windows": {
     "passed": 26,
     "seconds": 94.65
+  },
+  "earlier_full_linux": {
+    "coverage_percent": 99.51,
+    "disposition": "Both failures corrected and retested",
+    "skipped": 8,
+    "failed": 2,
+    "passed": 2206
   }
 }

@@ -66,6 +66,16 @@ def flush(client: TestClient) -> None:
     client.portal.call(drain)
 
 
+def test_overall_deadline_during_cache_lookup(client: TestClient, auth: dict[str, str]) -> None:
+    enable(client, "exact")
+    cache = cast(Starlette, client.app).state.cache
+    with patch.object(cache, "lookup", new=AsyncMock(side_effect=TimeoutError)) as lookup:
+        response = client.post("/v1/chat/completions", json=BODY, headers=auth)
+    lookup.assert_awaited_once()
+    assert response.status_code == 504
+    assert response.json()["error"]["code"] == "request_deadline_exceeded"
+
+
 def evict_exact(client: TestClient, tenant: str, body: dict[str, Any], scope: str = "") -> None:
     cache: CacheService = cast(Starlette, client.app).state.cache
     key, _ = keys(ChatRequest(**body), UUID(tenant), scope)

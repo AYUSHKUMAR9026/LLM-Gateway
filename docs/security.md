@@ -26,3 +26,9 @@ npm --prefix dashboard audit
 ```
 
 See the [Phase 12A report](../backend/eval/reports/hardening/qualification.md) for the scope and result of package and image checks.
+
+The runtime builds apply Debian Bookworm package updates from the signed repositories. Application language dependencies still come from the committed lockfiles. For a repeatable deployment, promote the tested image digest. Rebuilding against newer Debian repository snapshots can change system package versions.
+
+The rescanned API image has 2 critical and 71 high Debian package findings. The dashboard image has 1 critical and 9 high Debian package findings. The feed supplied no fixed package version for any remaining result. Four Kerberos libraries account for 56 high API findings. The provided PostgreSQL configuration uses password authentication. Additional flagged system components include Debian package/archive tooling, terminal libraries, and system libraries. The non-root runtime does not use login or package-management tooling in normal HTTP requests. Python, Rust and Node package-manager findings were removed from the runtime scan by leaving package managers out of the final filesystem. The [image audit](../backend/eval/reports/hardening/image-audit.json) lists the exact package versions and severity per finding.
+
+The image scan flags `CVE-2023-45853` against `zlib1g`. Debian builds Bookworm zlib without the affected MiniZip component. `CVE-2025-7458` remains reported for the API's Bookworm SQLite library. Request-facing SQL uses PostgreSQL. Keep the deployment non-root, restrict host and administrative access, and review advisories whenever the base images change. [Debian MiniZip advisory](https://security-tracker.debian.org/tracker/CVE-2023-45853) [Debian SQLite advisory](https://security-tracker.debian.org/tracker/CVE-2025-7458)

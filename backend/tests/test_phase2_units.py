@@ -91,7 +91,12 @@ def test_secrets(env: str) -> None:
     with pytest.raises(ValidationError, match="strong secrets"):
         Settings.model_validate({"app_env": env})
     settings = Settings.model_validate(
-        {"app_env": env, "admin_token": SecretStr("a" * 32), "key_hash_secret": SecretStr("b" * 32)}
+        {
+            "app_env": env,
+            "admin_token": SecretStr("fixture-admin-secret-AbCdEf-0123456789"),
+            "key_hash_secret": SecretStr("fixture-hash-secret-GhIjKl-9876543210"),
+            "database_url": SecretStr("postgresql+asyncpg://test:fixture@localhost/test"),
+        }
     )
     assert settings.app_env == env
 

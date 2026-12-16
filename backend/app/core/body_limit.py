@@ -36,9 +36,10 @@ class BodyLimitMiddleware:
             return
         # Buffer only up to the configured limit, including requests without Content-Length.
         body = bytearray()
-        deadline = scope["state"]["gateway_started_at"] + (
-            scope["app"].state.settings.request_deadline_seconds
-        )
+        started_at = scope.get("state", {}).get("gateway_started_at")
+        if started_at is None:
+            started_at = time.perf_counter()
+        deadline = started_at + scope["app"].state.settings.request_deadline_seconds
         while True:
             try:
                 message = await asyncio.wait_for(receive(), max(0, deadline - time.perf_counter()))
