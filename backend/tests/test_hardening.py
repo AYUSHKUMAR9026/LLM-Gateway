@@ -69,6 +69,28 @@ def test_gateway_uuid_is_unique_with_shared_client_correlation(
     assert {row.id for row in logs(client)} == gateway_ids
 
 
+def test_ambiguous_client_correlation_is_replaced(client: TestClient, auth: dict[str, str]) -> None:
+    response = client.post(
+        "/v1/chat/completions",
+        json=BODY,
+        headers=[*auth.items(), ("X-Request-ID", "first"), ("X-Request-ID", "second")],
+    )
+    assert response.status_code == 200
+    assert UUID(response.headers["X-Request-ID"])
+
+
+def test_non_json_completion_media_type_is_rejected(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    response = client.post(
+        "/v1/chat/completions",
+        content=b"{}",
+        headers={**auth, "Content-Type": "application/octet-stream"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["type"] == "invalid_request_error"
+
+
 def test_poisoned_batch_isolation(client: TestClient, auth: dict[str, str]) -> None:
     state = app_of(client).state
     assert client.portal is not None

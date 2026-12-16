@@ -333,9 +333,11 @@ class LimitService:
         )
         result = cast(list[Any] | None, await self.redis.script("combined", keys, args))
         if result and result[0] == "missing":
-            if await self.initialize(admission.context.tenant_id, admission.period):
-                return cast(list[Any] | None, await self.redis.script("combined", keys, args))
-            return None
+            if not await self.initialize(admission.context.tenant_id, admission.period):
+                return None
+            result = cast(list[Any] | None, await self.redis.script("combined", keys, args))
+            if result and result[0] == "missing":
+                return None
         return result
 
     async def admit(
@@ -358,6 +360,8 @@ class LimitService:
         )
         combined = await self.combined(admission, "reserve", tokens, cost)
         if combined is None:
+            if not self.settings.redis_fail_open:
+                raise GatewayError(503, "Redis accounting is unavailable.", "redis_unavailable")
             self.counters["skipped_rate_accounting"] += 1
             if context.monthly_budget is not None:
                 self.counters["skipped_budget_accounting"] += 1

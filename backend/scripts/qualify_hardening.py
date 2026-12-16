@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHAT = {
     "model": "qualification",
     "max_tokens": 5,
+    "temperature": 0,
     "messages": [{"role": "user", "content": "one two"}],
 }
 
@@ -137,6 +138,19 @@ def main():
             compose("start", service)
             wait_response(client, path, status)
             return round(time.monotonic() - started, 3)
+
+        def wait_serving(request):
+            started = time.monotonic()
+            statuses = set()
+            while time.monotonic() - started < 30:
+                result = request()
+                statuses.add(result.status_code)
+                if result.status_code == 200:
+                    return round(time.monotonic() - started, 3), sorted(statuses)
+                if result.status_code != 503:
+                    break
+                time.sleep(0.1)
+            raise RuntimeError(f"Completion did not recover. Observed statuses {sorted(statuses)}")
 
         def resources():
             output = compose(
@@ -272,12 +286,14 @@ def main():
                 assert status == 503, status
                 assert api.get("/readyz").status_code == 503
                 recovery = recover("redis", api, "/readyz", 200)
-                assert chat().status_code == 200
+                serving, statuses = wait_serving(lambda: chat(model="fallback-probe"))
                 evidence["failure_scenarios"].append(
                     {
                         "scenario": "admission Redis",
                         "outage_http": status,
                         "recovery_seconds": recovery,
+                        "additional_seconds_until_completion": serving,
+                        "completion_probe_statuses": statuses,
                     }
                 )
 
@@ -285,9 +301,15 @@ def main():
                 status = api.get("/readyz").status_code
                 assert status == 503, status
                 recovery = recover("postgres", api, "/readyz", 200)
-                assert chat().status_code == 200
+                serving, statuses = wait_serving(chat)
                 evidence["failure_scenarios"].append(
-                    {"scenario": "PostgreSQL", "outage_http": status, "recovery_seconds": recovery}
+                    {
+                        "scenario": "PostgreSQL",
+                        "outage_http": status,
+                        "recovery_seconds": recovery,
+                        "additional_seconds_until_completion": serving,
+                        "completion_probe_statuses": statuses,
+                    }
                 )
 
             compose("stop", "api")

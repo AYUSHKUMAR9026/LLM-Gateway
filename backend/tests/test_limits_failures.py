@@ -65,6 +65,22 @@ async def test_counter_evicted_between_acquisition_and_script(limits: LimitServi
     assert result is not None and result[2] == "10"
 
 
+async def test_admission_requires_accounting_result_in_fail_closed_mode(
+    limits: LimitService,
+) -> None:
+    limits.settings.redis_fail_open = False
+    item = admission(limits)
+    with (
+        patch.object(limits.redis, "script", new=AsyncMock(return_value=["missing"])),
+        patch.object(limits, "initialize", new=AsyncMock(return_value=True)),
+        pytest.raises(GatewayError, match="Redis accounting is unavailable") as failure,
+    ):
+        await limits.admit(item.context, ChatRequest(**BODY), "mock-echo", uuid4())
+    assert failure.value.status == 503
+    assert failure.value.code == "redis_unavailable"
+    assert limits.counters["skipped_budget_accounting"] == 0
+
+
 async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> None:
     item = admission(limits)
     item.rate_reserved = True

@@ -1,4 +1,6 @@
 .env
+/production.compose.env
+/gateway.dump
 .venv/
 __pycache__/
 .pytest_cache/
