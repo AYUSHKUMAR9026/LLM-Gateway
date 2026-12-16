@@ -7,8 +7,10 @@ import secrets
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -22,7 +24,7 @@ CHAT = {
 }
 
 
-def wait_response(client, path, status):
+def wait_response(client: httpx.Client, path: str, status: int) -> float:
     start = time.monotonic()
     while time.monotonic() - start < 30:
         try:
@@ -34,16 +36,16 @@ def wait_response(client, path, status):
     raise RuntimeError(f"Timed out waiting for HTTP {status} on {path}")
 
 
-def provision(client, admin, slug):
+def provision(client: httpx.Client, admin: dict[str, str], slug: str) -> tuple[str, dict[str, str]]:
     result = client.post("/admin/tenants", headers=admin, json={"name": slug, "slug": slug})
     assert result.status_code == 201, result.status_code
-    identity = result.json()["id"]
+    identity = str(result.json()["id"])
     result = client.post(f"/admin/tenants/{identity}/keys", headers=admin, json={"name": "probe"})
     assert result.status_code == 201, result.status_code
-    return identity, {"Authorization": "Bearer " + result.json()["key"]}
+    return identity, {"Authorization": "Bearer " + str(result.json()["key"])}
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--port", type=int, default=18410)
@@ -57,12 +59,13 @@ def main():
         parser.error("--redis-timeout must be greater than zero and at most one second")
     project = "hardening-" + uuid4().hex[:10]
     peer = project + "-peer"
+    checks: dict[str, Any] = {}
+    scenarios: list[dict[str, object]] = []
     evidence = {
         "redis_timeout_override_seconds": args.redis_timeout,
-        "checks": {},
-        "failure_scenarios": [],
+        "checks": checks,
+        "failure_scenarios": scenarios,
     }
-    checks = evidence["checks"]
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="gateway-hardening-") as folder:
@@ -120,7 +123,7 @@ def main():
             "compose.production.yml",
         ]
 
-        def compose(*command):
+        def compose(*command: str) -> str:
             result = subprocess.run(
                 [*docker, *command], cwd=ROOT, env=env, capture_output=True, text=True, timeout=480
             )
@@ -128,18 +131,18 @@ def main():
                 raise RuntimeError(f"Compose {command[0]} exited with {result.returncode}")
             return result.stdout.strip()
 
-        def sql(statement, database="gateway"):
+        def sql(statement: str, database: str = "gateway") -> str:
             return compose(
                 "exec", "-T", "postgres", "psql", "-U", "gateway", "-d", database, "-Atc", statement
             )
 
-        def recover(service, client, path, status):
+        def recover(service: str, client: httpx.Client, path: str, status: int) -> float:
             started = time.monotonic()
             compose("start", service)
             wait_response(client, path, status)
             return round(time.monotonic() - started, 3)
 
-        def wait_serving(request):
+        def wait_serving(request: Callable[[], httpx.Response]) -> tuple[float, list[int]]:
             started = time.monotonic()
             statuses = set()
             while time.monotonic() - started < 30:
@@ -152,7 +155,7 @@ def main():
                 time.sleep(0.1)
             raise RuntimeError(f"Completion did not recover. Observed statuses {sorted(statuses)}")
 
-        def resources():
+        def resources() -> dict[str, int]:
             output = compose(
                 "exec",
                 "-T",
@@ -197,7 +200,9 @@ def main():
                 limited, limited_auth = provision(api, admin, "concurrent")
                 budgeted, budget_auth = provision(api, admin, "budgeted")
 
-                def chat(client=api, auth=tenant_auth, **body):
+                def chat(
+                    client: httpx.Client = api, auth: dict[str, str] = tenant_auth, **body: object
+                ) -> httpx.Response:
                     return client.post("/v1/chat/completions", headers=auth, json={**CHAT, **body})
 
                 assert api.get("/admin/tenants", headers=tenant_auth).status_code in (401, 403)
@@ -223,14 +228,14 @@ def main():
                 )
                 assert result.status_code == 200, result.status_code
                 with ThreadPoolExecutor(max_workers=2) as threads:
-                    replies = list(threads.map(lambda c: chat(c, budget_auth), (api, other)))
-                budget_statuses = sorted(reply.status_code for reply in replies)
+                    budget_replies = list(threads.map(lambda c: chat(c, budget_auth), (api, other)))
+                budget_statuses = sorted(reply.status_code for reply in budget_replies)
                 checks["two_instance_hard_budget"] = budget_statuses
                 assert budget_statuses == [200, 429], budget_statuses
-                refused = next(r for r in replies if r.status_code == 429)
+                refused = next(r for r in budget_replies if r.status_code == 429)
                 assert refused.json()["error"]["code"] == "insufficient_quota"
                 accounting_id = UUID(
-                    next(r for r in replies if r.is_success).headers["X-Gateway-Request-ID"]
+                    next(r for r in budget_replies if r.is_success).headers["X-Gateway-Request-ID"]
                 )
 
                 result = chat(model="fallback-probe")
@@ -249,7 +254,7 @@ def main():
                 )
                 assert result.status_code == 200, result.status_code
 
-                def cache_hit():
+                def cache_hit() -> httpx.Response:
                     started = time.monotonic()
                     while time.monotonic() - started < 10:
                         candidate = chat()
@@ -266,7 +271,7 @@ def main():
                 started = time.monotonic()
                 compose("start", "redis-cache")
                 cache_id = UUID(cache_hit().headers["X-Gateway-Request-ID"])
-                evidence["failure_scenarios"].append(
+                scenarios.append(
                     {
                         "scenario": "cache Redis",
                         "outage_http": result.status_code,
@@ -287,7 +292,7 @@ def main():
                 assert api.get("/readyz").status_code == 503
                 recovery = recover("redis", api, "/readyz", 200)
                 serving, statuses = wait_serving(lambda: chat(model="fallback-probe"))
-                evidence["failure_scenarios"].append(
+                scenarios.append(
                     {
                         "scenario": "admission Redis",
                         "outage_http": status,
@@ -302,7 +307,7 @@ def main():
                 assert status == 503, status
                 recovery = recover("postgres", api, "/readyz", 200)
                 serving, statuses = wait_serving(chat)
-                evidence["failure_scenarios"].append(
+                scenarios.append(
                     {
                         "scenario": "PostgreSQL",
                         "outage_http": status,

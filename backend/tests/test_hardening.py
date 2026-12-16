@@ -14,7 +14,8 @@ from app.cli import execute
 from app.core.config import Settings
 from app.core.errors import GatewayError
 
-PRODUCTION = {
+PRODUCTION: dict[str, Any] = {
+    "_env_file": None,
     "app_env": "production",
     "admin_token": "synthetic-1234567890-admin-checkpoint",
     "key_hash_secret": "synthetic-1234567890-hash-checkpoint",
@@ -37,12 +38,12 @@ PRODUCTION = {
 )
 def test_production_rejects_insecure_configuration(overrides: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=message):
-        Settings(_env_file=None, **(PRODUCTION | overrides))
+        Settings(**(PRODUCTION | overrides))
 
 
 @pytest.mark.parametrize("command", ["seed", "demo-data"])
 async def test_production_disables_demo_commands(command: str) -> None:
-    config = Settings(_env_file=None, **PRODUCTION)
+    config = Settings(**PRODUCTION)
     with (
         patch("app.cli.Settings", return_value=config),
         pytest.raises(GatewayError, match="Demo fixtures"),

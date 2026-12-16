@@ -24,7 +24,7 @@ Phase 12A addresses accounting identity, ingress bounds, production defaults and
 | 7 | Infrastructure failure and recovery | PARTIAL | Isolated Redis and PostgreSQL stops. Complete pub/sub, process, queue, rollup and console scenarios remain open. |
 | 8 | Resource cleanup and graceful shutdown | PARTIAL | Bounded request sample and component shutdown tests. Repeated process churn, leak slope and cancellation during every phase remain open. |
 | 9 | Accounting and savings | PARTIAL | Hand-computed rollup fixture and individual accounting tests cover core paths. Full joint per-scenario reconciliation across all layers remains open. |
-| 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain via 0013 to 0014, synthetic archive restore and small-fixture index/plan inspection. Comprehensive historical fixtures, rollback and scale plans remain open. |
+| 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain, synthetic archive restore, 0014 to 0013 to 0014 round trip with populated data, and small-fixture plan inspection. Broader historical fixtures and scale plans remain open. |
 | 11 | Production-oriented configuration and smoke | PASS | Separate explicit migration/run configuration. Isolated mock rollout and dependency smoke. Single-host topology. Public TLS termination and real deployment are operator tasks. |
 | 12 | Failure metrics and representative alerts | PARTIAL | Prometheus rules and fixtures plus existing metric test coverage. Live firing and recovery against all measured faults remain open. |
 | 13 | Backend and frontend regression | PARTIAL | Focused backend and Playwright checks. See final run evidence below. |
@@ -39,7 +39,7 @@ The [accounting verification](accounting-verification.json) records the common c
 
 In the first local mock run, 80 serial requests after warm-up left the API at 33 file descriptors and 111,128 KiB RSS at both samples. This is a short observation on Docker Desktop. It does not establish a leak bound, long-run pool stability or shutdown behavior during interruption.
 
-The expanded isolated restore matched three tenants, three keys, 105 request rows, 103 attempt rows and a single Alembic version row. The disposable database ran `upgrade 0013` followed by `upgrade head` and reported `0014`. [Query plans](query-plans.txt) show index use for key lookup and planner-selected scans and sorts for the small synthetic request and rollup tables. Those plans do not establish scale performance.
+The [final-runtime Compose repeat](compose-final-runtime.json) restored three tenants, three keys, 124 request rows, 121 attempt rows and a single Alembic version row. The disposable database ran `upgrade 0013` followed by `upgrade head` and reported `0014`. In a separate [populated round trip](migration-roundtrip.json), downgrade and re-upgrade preserved the synthetic entities and 64 log rows at `0.01852000` total cost. Rollup reconciliation drained the dirty-hour queue and estimated the baseline for all 64 rows after the downgrade removed their snapshots. [Query plans](query-plans.txt) show index use for key lookup and planner-selected scans and sorts for the small synthetic request and rollup tables. Those plans do not establish scale performance.
 
 ## Checks and commands
 
@@ -50,9 +50,9 @@ Final hosted workflow status is revision-specific. See [branch workflow runs](ht
 From the repository root in Bash or PowerShell:
 
 ```sh
-uv run --directory backend --frozen ruff check .
-uv run --directory backend --frozen ruff format --check .
-uv run --directory backend --frozen mypy app
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
 uv run --directory backend --frozen python -m scripts.export_openapi --check
 uv run --directory backend --frozen python -m scripts.qualify_hardening --output eval/reports/hardening/compose-probe.json
 npm --prefix dashboard run lint

@@ -1,0 +1,36 @@
+{
+  "reconciled": {
+    "raw_requests": 64,
+    "rollup_requests": 64,
+    "rollup_cost": 0.01852,
+    "snapshot_rows": 0,
+    "estimated_rows": 64,
+    "pending_hours": 0
+  },
+  "at_0014": {
+    "version": "0014",
+    "tenants": 2,
+    "keys": 2,
+    "requests": 64,
+    "attempts": 0,
+    "cache_generations": 1,
+    "admin_sessions": 8,
+    "audit": 15,
+    "rollup_rows": 25,
+    "dirty_hours": 13,
+    "accounted_cost": 0.01852
+  },
+  "at_0013": {
+    "version": "0013",
+    "tenants": 2,
+    "keys": 2,
+    "requests": 64,
+    "attempts": 0,
+    "cache_generations": 1,
+    "admin_sessions": 8,
+    "audit": 15,
+    "rollup_rows": 25,
+    "dirty_hours": 13,
+    "accounted_cost": 0.01852
+  }
+}
