@@ -76,6 +76,13 @@ published window records retain unsuccessful trials, observed hit counts, cost s
 and request-level cache attribution. The admission prime diagnostic isolates tenant initialization
 from the cache comparison. [Exact cache evidence](raw/exact-cache.json)
 
+The first no-repeat baseline recorded 45,059 Redis budget-lock acquisition commands and
+49 budget rebuilds across 1,000 issued requests. An all-success baseline window with the same
+workload recorded 105 lock acquisition commands. The lock and rebuild path is a measured source
+of command amplification during the failure. The observations do not establish why lock acquisition
+failed to settle in that window. No production admission or timeout change was made based on this
+diagnostic.
+
 ## Dashboard interference
 
 The backend HTTP reader tests kept the rollup worker enabled. At concurrency 20, two continuous
@@ -87,12 +94,44 @@ refresh at that cadence. The measurements apply to authenticated
 backend requests. The earlier Phase 11 browser estimate was +4.78 ms with interval −9.99 to +19.55 ms.
 [Dashboard evidence](raw/dashboard-impact.json) [Phase 11 dashboard](../../../../docs/dashboard.md)
 
+## Comparative 1,000-request mixed workload
+
+Topology B, concurrency 20, and the frozen mixed ordering. Each candidate was paired with
+Basic using the same tier prices and delay bounds. The rows pool counts over valid windows
+and average the reported window percentiles and RPS. Cost is mean notional USD per issued
+window. Windows with different failure rates or served work cannot establish comparative
+cost or latency benefits. The cascade arms also exercise a scripted rejection behavior
+that the rules-only arm omits. Availability errors remain in the valid-window counts.
+
+| Configuration | Successful / issued | Unexpected errors | Mean ms | p50 / p95 / p99 ms | Successful rps | Mean calls | Hit rate | Notional cost / savings | Mean shared CPU, one core |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: |
+| Direct TCP mock | 5,000 / 5,000 | 0.00% | 109.3 | 102.8 / 155.5 / 222.2 | 161.08 | 1,000.0 | — | — | 69.5% |
+| Basic gateway, direct comparison control | 3,992 / 4,000 | 0.20% | 211.8 | 197.7 / 339.6 / 431.8 | 75.97 | 998.0 | 0.0% | 0.0958 / 0.0000 | 88.6% |
+| Exact cache | 3,994 / 5,000 | 20.12% | 223.4 | 213.3 / 384.2 / 443.0 | 53.67 | 698.2 | 10.1% | 0.0670 / 0.0097 | 83.9% |
+| Rules routing | 3,989 / 5,000 | 20.22% | 171.8 | 162.4 / 273.9 / 362.3 | 71.45 | 797.8 | 0.0% | 0.0254 / 0.0512 | 83.0% |
+| Routing and cascade | 4,960 / 5,000 | 0.80% | 199.3 | 182.3 / 348.1 / 481.0 | 75.25 | 1,012.6 | 0.0% | 0.0331 / 0.0622 | 84.4% |
+| Supported configuration | 4,998 / 5,000 | 0.04% | 214.7 | 202.0 / 377.9 / 476.6 | 75.00 | 922.6 | 9.8% | 0.0301 / 0.0659 | 91.1% |
+
+Peak RSS was collected in the load and replica suites. The comparative HTTP suite recorded
+shared process CPU. The direct/basic comparison yielded three all-success pairs. None of the
+feature comparisons reached five all-success pairs. The table preserves measured behavior
+without qualifying a 1,000-request production comparison. [Comparative evidence](raw/comparative-benchmark.json)
+
 ## Semantic cache
 
 Semantic serving remains disabled in the supported configuration. The prior frozen held-out
 run reported three false hits among 144 hard-negative pairs, 2.08% with a 95% Wilson interval of
 0.71–5.95%. The target was at most 1%. The development-split diagnostics and synthetic provider
 measurements in this phase do not amend that result. [Prior held-out evidence](../phase7a.md)
+
+An experimental mixed C20 window recorded 859 semantic attempts and 859 semantic timeouts with
+the fake embedder. This is evidence of the behavior under that workload on the tested stack.
+It does not measure real embedding model latency.
+
+Across the valid experimental candidate windows, 3,959 of 5,000 requests succeeded. Mean
+successful-request latency was 337.7 ms, with mean window p50/p95/p99 of 323.4/551.8/655.4 ms.
+The candidate averaged 37.44 successful rps, 720.8 mock calls, 7.1% observed cache hits, and
+0.0692 notional USD per issued window. The observed cache rate includes exact hits.
 
 ## Acceptance
 
@@ -104,7 +143,7 @@ measurements in this phase do not amend that result. [Prior held-out evidence](.
 | 4 | Experimental semantic performance and limitations | PARTIAL — prior safety result retained and runtime diagnosis pending |
 | 5 | Routing decision and end-to-end timings | NOT RUN — tools available |
 | 6 | Cascade overhead and accounting | NOT RUN — tools available |
-| 7 | Comparable 1,000-request matrix | NOT RUN — tools available |
+| 7 | Comparable 1,000-request matrix | FAIL — all configurations ran and no comparison reached five all-success pairs |
 | 8 | k6 smoke, baseline, ramp, stress and spike | FAIL — functional profiles ran and ramp/stress exceeded limits |
 | 9 | Sustainable throughput and saturation boundary | PARTIAL — short-window pass at 60 rps and failure at 100 rps |
 | 10 | Long-duration resource stability | NOT RUN — scheduled |

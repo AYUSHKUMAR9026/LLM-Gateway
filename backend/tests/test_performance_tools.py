@@ -1,4 +1,7 @@
+import gzip
+import json
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +17,7 @@ from scripts.performance import (
     workload_manifest,
 )
 from scripts.performance_load import metric
+from scripts.performance_report import soak_minutes
 
 
 @pytest.mark.parametrize("repeat", PROFILES)
@@ -87,3 +91,33 @@ def test_k6_metric_export_shapes() -> None:
         assert metric(report, "benchmark_requests", "rate") == 16.5
         assert metric(report, "benchmark_unexpected_failures", "rate") == 0.25
         assert metric(report, "dropped_iterations", "count") == 0
+
+
+def test_soak_minutes_keeps_errors_and_missing_latency(tmp_path: Path) -> None:
+    file = tmp_path / "events.json.gz"
+    points = [
+        ("benchmark_requests", "2026-12-20T12:00:00.120000001Z", 1),
+        ("benchmark_success_latency_ms", "2026-12-20T12:00:00.120000001Z", 105),
+        ("benchmark_requests", "2026-12-20T12:01:01.123000001Z", 1),
+        ("benchmark_unexpected_failures", "2026-12-20T12:01:01.123000001Z", 1),
+    ]
+    with gzip.open(file, "wt") as stream:
+        for key, at, value in points:
+            stream.write(
+                json.dumps(
+                    {
+                        "metric": key,
+                        "type": "Point",
+                        "data": {"time": at, "value": value},
+                    }
+                )
+                + "\n"
+            )
+    first, second = soak_minutes(file)
+    assert first["minute"] == 0 and first["successful_latency_ms"]["p95"] == 105
+    assert second == {
+        "minute": 1,
+        "requests": 1,
+        "unexpected_failures": 1,
+        "successful_latency_ms": None,
+    }

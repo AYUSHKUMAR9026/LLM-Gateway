@@ -1,11 +1,14 @@
 """Publish compact reports, raw artifact hashes, and charts from Phase 12B measurements."""
 
 import argparse
+import gzip
 import hashlib
 import html
 import json
 import statistics
+from collections import defaultdict
 from collections.abc import Iterable
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +78,45 @@ def receipt(path: Path, root: Path) -> dict[str, Any]:
 def average(values: Iterable[float]) -> float | None:
     data = list(values)
     return statistics.fmean(data) if data else None
+
+
+def soak_minutes(path: Path) -> list[dict[str, Any]]:
+    """Aggregate completed k6 requests in elapsed-minute buckets."""
+    first = None
+    buckets: dict[int, dict[str, Any]] = defaultdict(
+        lambda: {"requests": 0, "unexpected_failures": 0, "latencies_ms": []}
+    )
+    with gzip.open(path, "rt", encoding="utf-8") as events:
+        for line in events:
+            event = json.loads(line)
+            field = event.get("metric")
+            if event["type"] != "Point" or field not in {
+                "benchmark_requests",
+                "benchmark_unexpected_failures",
+                "benchmark_success_latency_ms",
+            }:
+                continue
+            data = event["data"]
+            at = datetime.fromisoformat(data["time"])
+            if first is None:
+                first = at
+            minute = max(0, int((at - first).total_seconds() // 60))
+            bucket = buckets[minute]
+            if field == "benchmark_requests":
+                bucket["requests"] += int(data["value"])
+            elif field == "benchmark_unexpected_failures":
+                bucket["unexpected_failures"] += int(data["value"])
+            else:
+                bucket["latencies_ms"].append(float(data["value"]))
+    return [
+        {
+            "minute": minute,
+            "requests": bucket["requests"],
+            "unexpected_failures": bucket["unexpected_failures"],
+            "successful_latency_ms": percentiles(bucket["latencies_ms"]),
+        }
+        for minute, bucket in sorted(buckets.items())
+    ]
 
 
 def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
@@ -398,6 +440,37 @@ def charts(
                 },
             )
         )
+    soak = [run for run in loads if run["scenario"] == "k6-soak"]
+    panels.append(
+        chart(
+            "Soak requests per minute",
+            "Elapsed minute",
+            "Issued requests",
+            {
+                "k6": [
+                    (row["minute"], row["requests"])
+                    for run in soak
+                    for row in run.get("minute_buckets", [])
+                ],
+            },
+        )
+    )
+    panels.append(
+        chart(
+            "Soak tail latency by minute",
+            "Elapsed minute",
+            "Milliseconds",
+            {
+                field: [
+                    (row["minute"], row["successful_latency_ms"][field])
+                    for run in soak
+                    for row in run.get("minute_buckets", [])
+                    if row["successful_latency_ms"] is not None
+                ]
+                for field in ("p95", "p99")
+            },
+        )
+    )
     panels.append(
         chart(
             "Database endpoint p95 by fixture size",
@@ -487,6 +560,11 @@ def publish(root: Path) -> None:
         for path in sorted((raw / "load").glob("*.json"))
         if "measurement" in (report := load(path))
     ]
+    for run in loads:
+        if run["scenario"] == "k6-soak" and (events := run["measurement"].get("raw_events")):
+            event_file = raw / "load" / events
+            if event_file.is_file():
+                run["minute_buckets"] = soak_minutes(event_file)
     databases = [load(path) for path in sorted(raw.glob("db-*.json"))]
     for name, report in reports.items():
         write_json(root / f"{name}.json", strip_samples(report))
