@@ -11,6 +11,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import time
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -131,7 +132,14 @@ def write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     scratch = path.with_suffix(path.suffix + ".tmp")
     scratch.write_bytes(json_bytes(value))
-    scratch.replace(path)
+    for attempt in range(8):
+        try:
+            scratch.replace(path)
+            return
+        except PermissionError:
+            if attempt == 7:
+                raise
+            time.sleep(0.05 * 2**attempt)
 
 
 def command(*args: str) -> str | None:

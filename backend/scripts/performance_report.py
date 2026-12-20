@@ -555,6 +555,42 @@ def publish(root: Path) -> None:
     reports = {
         name: load(raw / f"{name}.json") for name in HTTP_NAMES if (raw / f"{name}.json").exists()
     }
+    if "gateway-overhead" in reports:
+        overhead = reports["gateway-overhead"]
+        by_name = {case["name"]: case for case in overhead["cases"]}
+        sources = [
+            raw / "gateway-overhead.json",
+            *sorted(raw.glob("gateway-overhead-retry-*.json")),
+        ]
+        overhead["measurement_sources"] = []
+        for source in sources:
+            experiment = load(source)
+            overhead["measurement_sources"].append(
+                {
+                    "path": source.relative_to(root).as_posix(),
+                    "commit": experiment["commit"],
+                    "timestamp": experiment["timestamp"],
+                    "configuration": experiment["configuration"],
+                }
+            )
+            for case in experiment["cases"]:
+                old = by_name.get(case["name"])
+                if old is None or len(case["trials"]) >= experiment["configuration"][
+                    "pairs"
+                ] * 2 > len(old["trials"]):
+                    by_name[case["name"]] = case
+                if by_name[case["name"]] is case or source == sources[0]:
+                    by_name[case["name"]]["measurement_source"] = source.relative_to(
+                        root
+                    ).as_posix()
+        overhead["cases"] = sorted(
+            by_name.values(),
+            key=lambda case: (
+                case["mock_latency_ms"],
+                case["concurrency"],
+                case["name"],
+            ),
+        )
     loads = [
         report
         for path in sorted((raw / "load").glob("*.json"))

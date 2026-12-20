@@ -14,7 +14,7 @@ one process and k6 runs in a separate process in the same container. Topology C
 runs separate gateway processes behind a local proxy. All dependency services use
 an isolated Docker project.
 
-Bash:
+### Bash
 
 ```bash
 export POSTGRES_DB=gateway_perf POSTGRES_PORT=18532 REDIS_PORT=18579 CACHE_REDIS_PORT=18580
@@ -31,7 +31,7 @@ uv run --directory backend --frozen python -m scripts.performance environment ev
 perf_run() { "${perf[@]}" run --rm -T perf python -m "$@"; }
 ```
 
-PowerShell:
+### PowerShell
 
 ```powershell
 $env:POSTGRES_DB = 'gateway_perf'
@@ -56,6 +56,8 @@ artifacts. The preflight file records the host and Docker Desktop limits separat
 from the container measurements.
 
 ```text
+uv run --directory backend --frozen python -m scripts.performance manifest eval/reports/performance/benchmark-manifest.json
+uv run --directory backend --frozen python -m scripts.performance trace eval/reports/performance/raw/mixed-workload.json --profile mixed
 perf_run scripts.performance_load smoke
 perf_run scripts.performance_load baseline --duration 30s
 perf_run scripts.performance_load arrival --duration 30s --rate 15 --output /evidence/raw/load/arrival-15.json
@@ -84,6 +86,13 @@ uv run --directory backend --frozen python -m scripts.performance_routing --deci
 uv run --directory backend --frozen python -m scripts.performance_semantic
 uv run --directory backend --frozen python -m scripts.qualify_hardening --traffic-rps 24 --traffic-window 5 --output eval/reports/performance/raw/resilience-dependencies.json
 uv run --directory backend --frozen python -m scripts.performance_report
+```
+
+For an isolated profiler diagnostic, substitute the following command into the Compose session.
+Its report belongs under the profiler directory, separate from the timed overhead report.
+
+```text
+perf_run cProfile -o /evidence/raw/overhead-profile.prof -m scripts.performance_http gateway-overhead --pairs 1 --requests 12 --delays 50 --concurrencies 5 --output /evidence/raw/profile/overhead-profile.json
 ```
 
 For topology A, start and migrate the same Docker dependencies, then run the gateway comparison

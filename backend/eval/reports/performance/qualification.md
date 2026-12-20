@@ -63,13 +63,17 @@ orders. Some windows had widespread admission failures, including 870 of 1,000 r
 the first no-repeat baseline. Redis and budget availability errors account for those failures.
 The paired cost and latency interpretation requires equal successful work.
 
-| Intended repeat share | Paired windows with both arms at 1,000 successes | Mean provider-call reduction in those pairs |
-| ---: | ---: | ---: |
-| 0% | 0 | — |
-| 25% | 1 | 13.80% |
-| 50% | 3 | 32.73% |
-| 75% | 0 | — |
-| 90% | 0 | — |
+| Intended repeats | Observed hit rate | Pooled hit / miss p50, ms | All-success pairs | Call reduction in those pairs |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 0.00% | — / 184.1 | 0 | — |
+| 25% | 13.48% | 59.2 / 160.9 | 1 | 13.80% |
+| 50% | 32.70% | 65.0 / 167.1 | 3 | 32.73% |
+| 75% | 42.76% | 95.9 / 199.3 | 0 | — |
+| 90% | 66.20% | 80.6 / 169.9 | 0 | — |
+
+Observed hit rates use persisted requests from valid cache-enabled windows. The pooled p50
+values use individual gateway-accounting latencies. The recorded hit rows had zero nonzero-cost
+hits and zero flagged cache-control mismatches.
 
 The data do not support a qualified five-pair cache speedup or no-repeat cost estimate. The
 published window records retain unsuccessful trials, observed hit counts, cost snapshots,
@@ -133,6 +137,31 @@ successful-request latency was 337.7 ms, with mean window p50/p95/p99 of 323.4/5
 The candidate averaged 37.44 successful rps, 720.8 mock calls, 7.1% observed cache hits, and
 0.0692 notional USD per issued window. The observed cache rate includes exact hits.
 
+## Routing and cascade
+
+The C20 routing HTTP windows returned 796/1,000 successes in rules mode, 792/1,000 in
+shadow mode, and 789/1,000 in ML mode. Mean successful-response latencies were
+210.0 ms, 207.4 ms, and 227.8 ms. Shadow mode yielded two all-success pairs with a
+mean difference of −6.97 ms. Rules and ML yielded no all-success pairs, leaving
+their HTTP overhead unqualified. [Routing evidence](raw/routing.json)
+
+The C20 cascade trials used scripted rejection shares of 0%, 10%, 30%, 60%, and 100%.
+These shares control responses from lower tiers. They also include requests that route
+to the strongest tier or are ineligible for cascading.
+
+| Scripted reject share | Successes in valid candidate windows | Observed escalations | Redis top-up operations |
+| ---: | ---: | ---: | ---: |
+| 0% | 400 / 1,000 | 0 | 0 |
+| 10% | 793 / 1,000 | 8 | 8 |
+| 30% | 978 / 1,000 | 25 | 25 |
+| 60% | 580 / 800 | 17 | 17 |
+| 100% | 596 / 800 | 51 | 51 |
+
+The shadow candidate recorded no top-ups or escalations. System load failures limit
+accept- and escalation-path latency comparisons. The aggregate report retains evaluator
+time, mock usage, and discarded-response cost. Real-model quality and savings remain
+Phase 12C work. [Cascade evidence](raw/cascade.json)
+
 ## Acceptance
 
 | # | Criterion | Status |
@@ -141,8 +170,8 @@ The candidate averaged 37.44 successful rps, 720.8 mock calls, 7.1% observed cac
 | 2 | Fair direct upstream comparison | PARTIAL — initial host probe and Compose smoke captured |
 | 3 | Exact cache workloads | FAIL — matrix ran and no profile met the all-success paired target |
 | 4 | Experimental semantic performance and limitations | PARTIAL — prior safety result retained and runtime diagnosis pending |
-| 5 | Routing decision and end-to-end timings | NOT RUN — tools available |
-| 6 | Cascade overhead and accounting | NOT RUN — tools available |
+| 5 | Routing decision and end-to-end timings | PARTIAL — end-to-end instability and isolated timing pending |
+| 6 | Cascade overhead and accounting | PARTIAL — observed escalations reconcile with top-up counts; matched latency remains unqualified |
 | 7 | Comparable 1,000-request matrix | FAIL — all configurations ran and no comparison reached five all-success pairs |
 | 8 | k6 smoke, baseline, ramp, stress and spike | FAIL — functional profiles ran and ramp/stress exceeded limits |
 | 9 | Sustainable throughput and saturation boundary | PARTIAL — short-window pass at 60 rps and failure at 100 rps |
