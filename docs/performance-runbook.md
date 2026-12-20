@@ -72,6 +72,8 @@ perf_run scripts.performance_http exact-cache --concurrencies 20 --warm-cache --
 perf_run scripts.performance_http comparative-benchmark --concurrencies 20 --output /evidence/raw/comparative-benchmark.json
 perf_run scripts.performance_http routing --requests 200 --concurrencies 20 --output /evidence/raw/routing.json
 perf_run scripts.performance_http cascade --requests 200 --concurrencies 20 --output /evidence/raw/cascade.json
+perf_run scripts.performance_admission_probe
+perf_run scripts.performance_reservations
 perf_run scripts.performance_dashboard --output /evidence/raw/dashboard-impact.json
 perf_run scripts.performance_replicas scalability --output /evidence/raw/scalability.json
 perf_run scripts.performance_replicas resilience-under-load --output /evidence/raw/resilience-under-load.json

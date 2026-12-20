@@ -1,0 +1,4662 @@
+{
+  "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+  "runs": [
+    {
+      "accounting": {
+        "accounted_attempts": 2861,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 2861,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 2861
+        },
+        "cache_status": {
+          "skipped": 2861
+        },
+        "cascade_outcomes": {
+          "disabled": 2600,
+          "skipped_streaming": 261
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 10489.0,
+          "mean": 172.05417686123732,
+          "p50": 145.0,
+          "p90": 245.0,
+          "p95": 298.0,
+          "p99": 533.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 45776,
+        "known_output_tokens": 11444,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.27465600",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.27465600",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 2861,
+        "quality_verdicts": {
+          "accept": 2861
+        },
+        "routing_distribution": {
+          "unset": 2861
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 100,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6858043392,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925941334016,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 94.20996836341736,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 139,
+        "elapsed_seconds": 31.052030305000017,
+        "exit_code": 0,
+        "max_active_vus": 100,
+        "p95_ms": 1315.0,
+        "p99_ms": 2111.0000000000023,
+        "policy_rejections": 0,
+        "raw_events": "arrival-100.events.json.gz",
+        "requested_arrival_rps": 100,
+        "requests": 2861,
+        "successes": 2861,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 2861,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 407683,
+            "used_cpu_sys": 2.819978,
+            "used_cpu_user": 8.257585,
+            "used_memory": 2922968
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1106,
+            "used_cpu_sys": 0.980475,
+            "used_cpu_user": 4.605761,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "757731",
+            "throttled_usec": "0",
+            "usage_usec": "7968404",
+            "user_usec": "7210672"
+          },
+          "container_memory_bytes": 94908416,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.810724533,
+          "process_rss_kib": 108900,
+          "seconds": 0.01143110499992872,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 441095,
+            "used_cpu_sys": 2.903748,
+            "used_cpu_user": 8.559549,
+            "used_memory": 2461056
+          },
+          "async_tasks": 61,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1110,
+            "used_cpu_sys": 0.980663,
+            "used_cpu_user": 4.634358,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1847493",
+            "throttled_usec": "0",
+            "usage_usec": "13774694",
+            "user_usec": "11927200"
+          },
+          "container_memory_bytes": 144355328,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 189,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 12.583706854,
+          "process_rss_kib": 112788,
+          "seconds": 5.289964627000018,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 476760,
+            "used_cpu_sys": 2.999065,
+            "used_cpu_user": 8.856012,
+            "used_memory": 2444536
+          },
+          "async_tasks": 59,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1114,
+            "used_cpu_sys": 0.983956,
+            "used_cpu_user": 4.656042,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2731738",
+            "throttled_usec": "0",
+            "usage_usec": "19382965",
+            "user_usec": "16651227"
+          },
+          "container_memory_bytes": 149880832,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 194,
+          "pending_reconciliations": 0,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 17.532978407,
+          "process_rss_kib": 114804,
+          "seconds": 10.32950261699989,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 509842,
+            "used_cpu_sys": 3.053111,
+            "used_cpu_user": 9.139588,
+            "used_memory": 2521368
+          },
+          "async_tasks": 89,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1118,
+            "used_cpu_sys": 0.984203,
+            "used_cpu_user": 4.681986,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3596595",
+            "throttled_usec": "0",
+            "usage_usec": "24587068",
+            "user_usec": "20990473"
+          },
+          "container_memory_bytes": 153608192,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 188,
+          "pending_reconciliations": 0,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 22.093280389,
+          "process_rss_kib": 115812,
+          "seconds": 15.523962314999835,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 544076,
+            "used_cpu_sys": 3.105463,
+            "used_cpu_user": 9.431004,
+            "used_memory": 2539576
+          },
+          "async_tasks": 79,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1122,
+            "used_cpu_sys": 0.988392,
+            "used_cpu_user": 4.703101,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4550312",
+            "throttled_usec": "0",
+            "usage_usec": "30300143",
+            "user_usec": "25749830"
+          },
+          "container_memory_bytes": 162201600,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 193,
+          "pending_reconciliations": 0,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 27.104804334,
+          "process_rss_kib": 117396,
+          "seconds": 20.650598059000004,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 578692,
+            "used_cpu_sys": 3.184714,
+            "used_cpu_user": 9.690754,
+            "used_memory": 2587464
+          },
+          "async_tasks": 181,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1126,
+            "used_cpu_sys": 0.992834,
+            "used_cpu_user": 4.733472,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "5414208",
+            "throttled_usec": "0",
+            "usage_usec": "35968330",
+            "user_usec": "30554122"
+          },
+          "container_memory_bytes": 167784448,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 193,
+          "pending_reconciliations": 0,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 32.072010261,
+          "process_rss_kib": 119844,
+          "seconds": 26.64570462200004,
+          "usage_drops": 0,
+          "usage_queue": 5
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 598508,
+            "used_cpu_sys": 3.212792,
+            "used_cpu_user": 9.916285,
+            "used_memory": 2623024
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1130,
+            "used_cpu_sys": 1.001331,
+            "used_cpu_user": 4.758924,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "6235260",
+            "throttled_usec": "0",
+            "usage_usec": "42332057",
+            "user_usec": "36096796"
+          },
+          "container_memory_bytes": 117567488,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 90,
+          "pending_reconciliations": 0,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 37.247528746,
+          "process_rss_kib": 130896,
+          "seconds": 31.052030305000017,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-arrival",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": false,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": false,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:29:57.020102+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.7997688670000116
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 450,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 450,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 450
+        },
+        "cache_status": {
+          "skipped": 450
+        },
+        "cascade_outcomes": {
+          "disabled": 409,
+          "skipped_streaming": 41
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 538.0,
+          "mean": 186.06,
+          "p50": 161.0,
+          "p90": 272.0,
+          "p95": 315.0,
+          "p99": 370.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 7200,
+        "known_output_tokens": 1800,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.04320000",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.04320000",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 450,
+        "quality_verdicts": {
+          "accept": 450
+        },
+        "routing_distribution": {
+          "unset": 450
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 15,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6883233792,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925959450624,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 14.999925063874363,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 30.356981203000032,
+        "exit_code": 0,
+        "max_active_vus": 2,
+        "p95_ms": 105.0,
+        "p99_ms": 119.52999999999997,
+        "policy_rejections": 0,
+        "raw_events": "arrival-15.events.json.gz",
+        "requested_arrival_rps": 15,
+        "requests": 450,
+        "successes": 450,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 450,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 173782,
+            "used_cpu_sys": 1.705271,
+            "used_cpu_user": 5.609662,
+            "used_memory": 2388368
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 988,
+            "used_cpu_sys": 0.843279,
+            "used_cpu_user": 4.022342,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1020383",
+            "throttled_usec": "0",
+            "usage_usec": "7802373",
+            "user_usec": "6781990"
+          },
+          "container_memory_bytes": 94445568,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.65206236,
+          "process_rss_kib": 107920,
+          "seconds": 0.013048248000131935,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 178530,
+            "used_cpu_sys": 1.72241,
+            "used_cpu_user": 5.684606,
+            "used_memory": 2082504
+          },
+          "async_tasks": 22,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 992,
+            "used_cpu_sys": 0.851104,
+            "used_cpu_user": 4.038632,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1688739",
+            "throttled_usec": "0",
+            "usage_usec": "9747781",
+            "user_usec": "8059041"
+          },
+          "container_memory_bytes": 131690496,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 137,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 8.698292896,
+          "process_rss_kib": 109216,
+          "seconds": 5.0246264450001945,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 184927,
+            "used_cpu_sys": 1.758913,
+            "used_cpu_user": 5.759431,
+            "used_memory": 2162552
+          },
+          "async_tasks": 20,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 996,
+            "used_cpu_sys": 0.856808,
+            "used_cpu_user": 4.057483,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1901740",
+            "throttled_usec": "0",
+            "usage_usec": "11011310",
+            "user_usec": "9109570"
+          },
+          "container_memory_bytes": 135667712,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 140,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 9.694388017,
+          "process_rss_kib": 109504,
+          "seconds": 10.052251453000054,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 189849,
+            "used_cpu_sys": 1.785414,
+            "used_cpu_user": 5.824487,
+            "used_memory": 2141664
+          },
+          "async_tasks": 25,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1000,
+            "used_cpu_sys": 0.858063,
+            "used_cpu_user": 4.078883,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2129621",
+            "throttled_usec": "0",
+            "usage_usec": "12199486",
+            "user_usec": "10069864"
+          },
+          "container_memory_bytes": 138272768,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 141,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 10.600638547,
+          "process_rss_kib": 109504,
+          "seconds": 15.064034995000156,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 196200,
+            "used_cpu_sys": 1.83451,
+            "used_cpu_user": 5.88573,
+            "used_memory": 2205376
+          },
+          "async_tasks": 23,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1004,
+            "used_cpu_sys": 0.861168,
+            "used_cpu_user": 4.098345,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2319391",
+            "throttled_usec": "0",
+            "usage_usec": "13303503",
+            "user_usec": "10984111"
+          },
+          "container_memory_bytes": 139816960,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 141,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 11.515597506,
+          "process_rss_kib": 109648,
+          "seconds": 20.080122862000053,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 201154,
+            "used_cpu_sys": 1.854252,
+            "used_cpu_user": 5.954274,
+            "used_memory": 2184016
+          },
+          "async_tasks": 22,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1008,
+            "used_cpu_sys": 0.861704,
+            "used_cpu_user": 4.120826,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2485369",
+            "throttled_usec": "0",
+            "usage_usec": "14379975",
+            "user_usec": "11894606"
+          },
+          "container_memory_bytes": 140984320,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 141,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 12.355145171,
+          "process_rss_kib": 109792,
+          "seconds": 25.094004041000062,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 207505,
+            "used_cpu_sys": 1.902289,
+            "used_cpu_user": 6.023765,
+            "used_memory": 2135216
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1012,
+            "used_cpu_sys": 0.861704,
+            "used_cpu_user": 4.144259,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2702072",
+            "throttled_usec": "0",
+            "usage_usec": "15539268",
+            "user_usec": "12837196"
+          },
+          "container_memory_bytes": 141844480,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 141,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 13.335536752,
+          "process_rss_kib": 110224,
+          "seconds": 30.113863923000054,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 207802,
+            "used_cpu_sys": 1.902289,
+            "used_cpu_user": 6.037629,
+            "used_memory": 2158864
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1015,
+            "used_cpu_sys": 0.861704,
+            "used_cpu_user": 4.146658,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2749430",
+            "throttled_usec": "0",
+            "usage_usec": "15873001",
+            "user_usec": "13123571"
+          },
+          "container_memory_bytes": 97021952,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 64,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 13.65040385,
+          "process_rss_kib": 110512,
+          "seconds": 30.356981203000032,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-arrival",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:27:36.269713+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.7800155360000645
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 901,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 901,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 901
+        },
+        "cache_status": {
+          "skipped": 901
+        },
+        "cascade_outcomes": {
+          "disabled": 819,
+          "skipped_streaming": 82
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 2973.0,
+          "mean": 174.1087680355161,
+          "p50": 152.0,
+          "p90": 247.0,
+          "p95": 286.0,
+          "p99": 386.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 14416,
+        "known_output_tokens": 3604,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.08649600",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.08649600",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 901,
+        "quality_verdicts": {
+          "accept": 901
+        },
+        "routing_distribution": {
+          "unset": 901
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6878781440,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925956562944,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 29.93468563533065,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 30.424188663999985,
+        "exit_code": 0,
+        "max_active_vus": 4,
+        "p95_ms": 112.0,
+        "p99_ms": 152.0,
+        "policy_rejections": 0,
+        "raw_events": "arrival-30.events.json.gz",
+        "requested_arrival_rps": 30,
+        "requests": 901,
+        "successes": 901,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 901,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 211648,
+            "used_cpu_sys": 1.943302,
+            "used_cpu_user": 6.172547,
+            "used_memory": 3022888
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1027,
+            "used_cpu_sys": 0.875816,
+            "used_cpu_user": 4.217883,
+            "used_memory": 1451552
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "711805",
+            "throttled_usec": "0",
+            "usage_usec": "7329675",
+            "user_usec": "6617869"
+          },
+          "container_memory_bytes": 101535744,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.093425208,
+          "process_rss_kib": 108544,
+          "seconds": 0.017945657999916875,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 221216,
+            "used_cpu_sys": 1.982739,
+            "used_cpu_user": 6.270991,
+            "used_memory": 2145088
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1031,
+            "used_cpu_sys": 0.881397,
+            "used_cpu_user": 4.236383,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1508563",
+            "throttled_usec": "0",
+            "usage_usec": "9646240",
+            "user_usec": "8137677"
+          },
+          "container_memory_bytes": 134692864,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 8.633280822,
+          "process_rss_kib": 110560,
+          "seconds": 5.0351641499999005,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 232609,
+            "used_cpu_sys": 2.055161,
+            "used_cpu_user": 6.37792,
+            "used_memory": 2187376
+          },
+          "async_tasks": 28,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1035,
+            "used_cpu_sys": 0.886381,
+            "used_cpu_user": 4.256618,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1805676",
+            "throttled_usec": "0",
+            "usage_usec": "11465580",
+            "user_usec": "9659903"
+          },
+          "container_memory_bytes": 137793536,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 10.198373227,
+          "process_rss_kib": 110704,
+          "seconds": 10.061904643999924,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 242547,
+            "used_cpu_sys": 2.091103,
+            "used_cpu_user": 6.480703,
+            "used_memory": 2179312
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1039,
+            "used_cpu_sys": 0.904718,
+            "used_cpu_user": 4.276792,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2073292",
+            "throttled_usec": "0",
+            "usage_usec": "13088827",
+            "user_usec": "11015534"
+          },
+          "container_memory_bytes": 141979648,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 11.588177664,
+          "process_rss_kib": 110992,
+          "seconds": 15.0807918349999,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 253966,
+            "used_cpu_sys": 2.140196,
+            "used_cpu_user": 6.593257,
+            "used_memory": 2210608
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1043,
+            "used_cpu_sys": 0.908738,
+            "used_cpu_user": 4.297579,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2384907",
+            "throttled_usec": "0",
+            "usage_usec": "14938278",
+            "user_usec": "12553370"
+          },
+          "container_memory_bytes": 143384576,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 13.22232372,
+          "process_rss_kib": 111280,
+          "seconds": 20.103341079999836,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 263936,
+            "used_cpu_sys": 2.164569,
+            "used_cpu_user": 6.708023,
+            "used_memory": 2207784
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1047,
+            "used_cpu_sys": 0.913904,
+            "used_cpu_user": 4.316236,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2597131",
+            "throttled_usec": "0",
+            "usage_usec": "16767118",
+            "user_usec": "14169987"
+          },
+          "container_memory_bytes": 145281024,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 14.824007312,
+          "process_rss_kib": 111280,
+          "seconds": 25.124035265999964,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 275321,
+            "used_cpu_sys": 2.231225,
+            "used_cpu_user": 6.831699,
+            "used_memory": 2272320
+          },
+          "async_tasks": 26,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1051,
+            "used_cpu_sys": 0.921705,
+            "used_cpu_user": 4.331634,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2881823",
+            "throttled_usec": "0",
+            "usage_usec": "18745753",
+            "user_usec": "15863929"
+          },
+          "container_memory_bytes": 147484672,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 16.547899806,
+          "process_rss_kib": 111280,
+          "seconds": 30.134667723999883,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 275706,
+            "used_cpu_sys": 2.242214,
+            "used_cpu_user": 6.835538,
+            "used_memory": 2197656
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1054,
+            "used_cpu_sys": 0.921705,
+            "used_cpu_user": 4.33395,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3049429",
+            "throttled_usec": "0",
+            "usage_usec": "19313055",
+            "user_usec": "16263625"
+          },
+          "container_memory_bytes": 98852864,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 66,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 16.738530424,
+          "process_rss_kib": 112864,
+          "seconds": 30.424188663999985,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-arrival",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:28:22.949044+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.7559595879999961
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 1801,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 1801,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 1801
+        },
+        "cache_status": {
+          "skipped": 1801
+        },
+        "cascade_outcomes": {
+          "disabled": 1637,
+          "skipped_streaming": 164
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 10640.0,
+          "mean": 228.24319822320933,
+          "p50": 150.0,
+          "p90": 229.0,
+          "p95": 263.0,
+          "p99": 408.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 28816,
+        "known_output_tokens": 7204,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.17289600",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.17289600",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 1801,
+        "quality_verdicts": {
+          "accept": 1801
+        },
+        "routing_distribution": {
+          "unset": 1801
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 60,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6871425024,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925951684608,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 59.78443120270591,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 30.404925711000033,
+        "exit_code": 0,
+        "max_active_vus": 10,
+        "p95_ms": 144.0,
+        "p99_ms": 213.0,
+        "policy_rejections": 0,
+        "raw_events": "arrival-60.events.json.gz",
+        "requested_arrival_rps": 60,
+        "requests": 1801,
+        "successes": 1801,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 1801,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 279732,
+            "used_cpu_sys": 2.31375,
+            "used_cpu_user": 6.980679,
+            "used_memory": 3061928
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1067,
+            "used_cpu_sys": 0.933157,
+            "used_cpu_user": 4.417235,
+            "used_memory": 1451552
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "716098",
+            "throttled_usec": "0",
+            "usage_usec": "7441811",
+            "user_usec": "6725712"
+          },
+          "container_memory_bytes": 93933568,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.256678396,
+          "process_rss_kib": 108244,
+          "seconds": 0.012561496999978772,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 299145,
+            "used_cpu_sys": 2.380109,
+            "used_cpu_user": 7.157544,
+            "used_memory": 2248824
+          },
+          "async_tasks": 51,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1071,
+            "used_cpu_sys": 0.937245,
+            "used_cpu_user": 4.439346,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1408530",
+            "throttled_usec": "0",
+            "usage_usec": "11692732",
+            "user_usec": "10284202"
+          },
+          "container_memory_bytes": 138002432,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 175,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 10.695331184,
+          "process_rss_kib": 111412,
+          "seconds": 5.042041828000038,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 320616,
+            "used_cpu_sys": 2.452122,
+            "used_cpu_user": 7.356367,
+            "used_memory": 2293576
+          },
+          "async_tasks": 38,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1075,
+            "used_cpu_sys": 0.937245,
+            "used_cpu_user": 4.464481,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1980718",
+            "throttled_usec": "0",
+            "usage_usec": "15595709",
+            "user_usec": "13614990"
+          },
+          "container_memory_bytes": 143859712,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 175,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 14.068478053,
+          "process_rss_kib": 111988,
+          "seconds": 10.064616899999919,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 340718,
+            "used_cpu_sys": 2.4946,
+            "used_cpu_user": 7.564822,
+            "used_memory": 2238312
+          },
+          "async_tasks": 41,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1079,
+            "used_cpu_sys": 0.941509,
+            "used_cpu_user": 4.484624,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2637452",
+            "throttled_usec": "0",
+            "usage_usec": "19437728",
+            "user_usec": "16800275"
+          },
+          "container_memory_bytes": 147648512,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 175,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 17.39834554,
+          "process_rss_kib": 112420,
+          "seconds": 15.143728758999941,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 362149,
+            "used_cpu_sys": 2.591069,
+            "used_cpu_user": 7.764502,
+            "used_memory": 2321776
+          },
+          "async_tasks": 42,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1083,
+            "used_cpu_sys": 0.950873,
+            "used_cpu_user": 4.499312,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3306146",
+            "throttled_usec": "0",
+            "usage_usec": "23231585",
+            "user_usec": "19925438"
+          },
+          "container_memory_bytes": 149176320,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 175,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 20.766449737,
+          "process_rss_kib": 112564,
+          "seconds": 20.182108880999976,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 382117,
+            "used_cpu_sys": 2.687208,
+            "used_cpu_user": 7.920193,
+            "used_memory": 2352288
+          },
+          "async_tasks": 36,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1087,
+            "used_cpu_sys": 0.955034,
+            "used_cpu_user": 4.518875,
+            "used_memory": 1410640
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3770154",
+            "throttled_usec": "0",
+            "usage_usec": "26937408",
+            "user_usec": "23167253"
+          },
+          "container_memory_bytes": 155234304,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 173,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 24.060204981,
+          "process_rss_kib": 112564,
+          "seconds": 25.196907708000026,
+          "usage_drops": 0,
+          "usage_queue": 2
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 403216,
+            "used_cpu_sys": 2.74961,
+            "used_cpu_user": 8.107496,
+            "used_memory": 2426176
+          },
+          "async_tasks": 21,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1091,
+            "used_cpu_sys": 0.965756,
+            "used_cpu_user": 4.532889,
+            "used_memory": 1410640
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4283528",
+            "throttled_usec": "0",
+            "usage_usec": "30787864",
+            "user_usec": "26504335"
+          },
+          "container_memory_bytes": 156880896,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 175,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 27.512105308,
+          "process_rss_kib": 112852,
+          "seconds": 30.209113677999994,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 403477,
+            "used_cpu_sys": 2.757798,
+            "used_cpu_user": 8.110049,
+            "used_memory": 2430952
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1094,
+            "used_cpu_sys": 0.965804,
+            "used_cpu_user": 4.534806,
+            "used_memory": 1410640
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4499175",
+            "throttled_usec": "0",
+            "usage_usec": "31710630",
+            "user_usec": "27211455"
+          },
+          "container_memory_bytes": 103837696,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 74,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 27.743229805,
+          "process_rss_kib": 117256,
+          "seconds": 30.404925711000033,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-arrival",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:29:10.864766+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.7480094879999797
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 1297,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 1297,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 1297
+        },
+        "cache_status": {
+          "skipped": 1297
+        },
+        "cascade_outcomes": {
+          "disabled": 1179,
+          "skipped_streaming": 118
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 10551.0,
+          "mean": 194.28450269853508,
+          "p50": 160.0,
+          "p90": 256.0,
+          "p95": 301.0,
+          "p99": 531.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 20752,
+        "known_output_tokens": 5188,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.12451200",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.12451200",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 1297,
+        "quality_verdicts": {
+          "accept": 1297
+        },
+        "routing_distribution": {
+          "unset": 1297
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6875578368,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925965950976,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 43.084869463710255,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 30.689294231999952,
+        "exit_code": 0,
+        "max_active_vus": 5,
+        "p95_ms": 152.0,
+        "p99_ms": 172.0,
+        "policy_rejections": 0,
+        "raw_events": "baseline.events.json.gz",
+        "requested_arrival_rps": null,
+        "requests": 1297,
+        "successes": 1297,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 1297,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 80432,
+            "used_cpu_sys": 1.282692,
+            "used_cpu_user": 4.564925,
+            "used_memory": 2620880
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 949,
+            "used_cpu_sys": 0.809355,
+            "used_cpu_user": 3.807274,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "404063",
+            "throttled_usec": "0",
+            "usage_usec": "3578843",
+            "user_usec": "3174780"
+          },
+          "container_memory_bytes": 94715904,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 3.451880881,
+          "process_rss_kib": 108528,
+          "seconds": 0.013743232000024364,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 93749,
+            "used_cpu_sys": 1.341361,
+            "used_cpu_user": 4.693444,
+            "used_memory": 2065760
+          },
+          "async_tasks": 28,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 953,
+            "used_cpu_sys": 0.8177,
+            "used_cpu_user": 3.824187,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "799614",
+            "throttled_usec": "0",
+            "usage_usec": "5773037",
+            "user_usec": "4973423"
+          },
+          "container_memory_bytes": 109723648,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 73,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 5.222339764,
+          "process_rss_kib": 109248,
+          "seconds": 5.0291222119999475,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 109564,
+            "used_cpu_sys": 1.427838,
+            "used_cpu_user": 4.845895,
+            "used_memory": 1997120
+          },
+          "async_tasks": 22,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 957,
+            "used_cpu_sys": 0.820583,
+            "used_cpu_user": 3.847259,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1103614",
+            "throttled_usec": "0",
+            "usage_usec": "7981739",
+            "user_usec": "6878125"
+          },
+          "container_memory_bytes": 111153152,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 75,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 7.149682396,
+          "process_rss_kib": 109680,
+          "seconds": 10.104930839999952,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 124256,
+            "used_cpu_sys": 1.485384,
+            "used_cpu_user": 4.990927,
+            "used_memory": 2042160
+          },
+          "async_tasks": 26,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 961,
+            "used_cpu_sys": 0.821332,
+            "used_cpu_user": 3.871637,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1450264",
+            "throttled_usec": "0",
+            "usage_usec": "10319730",
+            "user_usec": "8869465"
+          },
+          "container_memory_bytes": 114417664,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 75,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 9.155109449,
+          "process_rss_kib": 110112,
+          "seconds": 15.12415686899999,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 139507,
+            "used_cpu_sys": 1.526608,
+            "used_cpu_user": 5.15016,
+            "used_memory": 2096480
+          },
+          "async_tasks": 27,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 965,
+            "used_cpu_sys": 0.824132,
+            "used_cpu_user": 3.892972,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1865550",
+            "throttled_usec": "0",
+            "usage_usec": "13030226",
+            "user_usec": "11164676"
+          },
+          "container_memory_bytes": 115191808,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 77,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 11.592581506,
+          "process_rss_kib": 110256,
+          "seconds": 20.13603577899994,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 153073,
+            "used_cpu_sys": 1.569101,
+            "used_cpu_user": 5.31125,
+            "used_memory": 2086008
+          },
+          "async_tasks": 22,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 969,
+            "used_cpu_sys": 0.824132,
+            "used_cpu_user": 3.919438,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2234117",
+            "throttled_usec": "0",
+            "usage_usec": "15902812",
+            "user_usec": "13668694"
+          },
+          "container_memory_bytes": 116539392,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 75,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 14.163973193,
+          "process_rss_kib": 110400,
+          "seconds": 25.14867071799995,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 169052,
+            "used_cpu_sys": 1.629676,
+            "used_cpu_user": 5.457919,
+            "used_memory": 2164992
+          },
+          "async_tasks": 26,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 973,
+            "used_cpu_sys": 0.831011,
+            "used_cpu_user": 3.937019,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2579055",
+            "throttled_usec": "0",
+            "usage_usec": "18392997",
+            "user_usec": "15813941"
+          },
+          "container_memory_bytes": 117755904,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 77,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 16.331470586,
+          "process_rss_kib": 110400,
+          "seconds": 30.170428048999952,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 170115,
+            "used_cpu_sys": 1.631066,
+            "used_cpu_user": 5.475416,
+            "used_memory": 2115104
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 976,
+            "used_cpu_sys": 0.831267,
+            "used_cpu_user": 3.941156,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2684348",
+            "throttled_usec": "0",
+            "usage_usec": "19027731",
+            "user_usec": "16343382"
+          },
+          "container_memory_bytes": 101646336,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 71,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 16.779111506,
+          "process_rss_kib": 114720,
+          "seconds": 30.689294231999952,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-baseline",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:26:49.221688+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.7680643050000526
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 4987,
+        "active_reservations_after_flush": 96,
+        "baseline_snapshotted": 5126,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 4987,
+          "request_not_executed": 139
+        },
+        "cache_status": {
+          "skipped": 5126
+        },
+        "cascade_outcomes": {
+          "disabled": 4534,
+          "none": 126,
+          "skipped_streaming": 466
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 139,
+        "evaluation_latency_us": {
+          "max": 11699.0,
+          "mean": 152.72047323039905,
+          "p50": 121.0,
+          "p90": 224.0,
+          "p95": 272.0,
+          "p99": 476.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 79792,
+        "known_output_tokens": 19948,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.47875200",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.47875200",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 5126,
+        "quality_verdicts": {
+          "accept": 4987,
+          "unset": 139
+        },
+        "routing_distribution": {
+          "unset": 5126
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "8s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6871773184,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925925130240,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 92.33596768328287,
+        "admission_counters": {
+          "rebuilds": 3,
+          "reconcile_failed": 60,
+          "reconcile_retried": 30
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 56.33577272999992,
+        "exit_code": 0,
+        "max_active_vus": 100,
+        "p95_ms": 983.3999999999996,
+        "p99_ms": 1315.1400000000003,
+        "policy_rejections": 0,
+        "raw_events": "ramp.events.json.gz",
+        "requested_arrival_rps": null,
+        "requests": 5126,
+        "successes": 4987,
+        "unexpected_error_rate": 0.027116660163870463,
+        "upstream_calls": 4987,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 602895,
+            "used_cpu_sys": 3.282878,
+            "used_cpu_user": 10.043794,
+            "used_memory": 3306384
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1142,
+            "used_cpu_sys": 1.017738,
+            "used_cpu_user": 4.836326,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "790882",
+            "throttled_usec": "0",
+            "usage_usec": "7433328",
+            "user_usec": "6642445"
+          },
+          "container_memory_bytes": 94695424,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.282909939,
+          "process_rss_kib": 108628,
+          "seconds": 0.014668229000108113,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 612595,
+            "used_cpu_sys": 3.32952,
+            "used_cpu_user": 10.143908,
+            "used_memory": 2618152
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1146,
+            "used_cpu_sys": 1.020858,
+            "used_cpu_user": 4.85631,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1562477",
+            "throttled_usec": "0",
+            "usage_usec": "9830992",
+            "user_usec": "8268514"
+          },
+          "container_memory_bytes": 131559424,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 74,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 8.949059994,
+          "process_rss_kib": 109204,
+          "seconds": 5.025948931999892,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 628058,
+            "used_cpu_sys": 3.418428,
+            "used_cpu_user": 10.321331,
+            "used_memory": 2681488
+          },
+          "async_tasks": 36,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1150,
+            "used_cpu_sys": 1.023767,
+            "used_cpu_user": 4.880106,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1937184",
+            "throttled_usec": "0",
+            "usage_usec": "12739781",
+            "user_usec": "10802597"
+          },
+          "container_memory_bytes": 134938624,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 76,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 11.528198717,
+          "process_rss_kib": 109636,
+          "seconds": 10.070818789999976,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 646478,
+            "used_cpu_sys": 3.494386,
+            "used_cpu_user": 10.500163,
+            "used_memory": 2724536
+          },
+          "async_tasks": 38,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1154,
+            "used_cpu_sys": 1.027446,
+            "used_cpu_user": 4.902825,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2424997",
+            "throttled_usec": "0",
+            "usage_usec": "16304132",
+            "user_usec": "13879134"
+          },
+          "container_memory_bytes": 137895936,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 89,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 14.746817744,
+          "process_rss_kib": 110500,
+          "seconds": 15.082106595999903,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 671511,
+            "used_cpu_sys": 3.572799,
+            "used_cpu_user": 10.743828,
+            "used_memory": 2786888
+          },
+          "async_tasks": 50,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1158,
+            "used_cpu_sys": 1.033187,
+            "used_cpu_user": 4.923078,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3146259",
+            "throttled_usec": "0",
+            "usage_usec": "20639266",
+            "user_usec": "17493006"
+          },
+          "container_memory_bytes": 140029952,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 85,
+          "pending_reconciliations": 2,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 18.598136077,
+          "process_rss_kib": 111220,
+          "seconds": 20.27573926900004,
+          "usage_drops": 0,
+          "usage_queue": 1
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 702183,
+            "used_cpu_sys": 3.627727,
+            "used_cpu_user": 11.012667,
+            "used_memory": 2766384
+          },
+          "async_tasks": 62,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1162,
+            "used_cpu_sys": 1.034766,
+            "used_cpu_user": 4.94747,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4042850",
+            "throttled_usec": "0",
+            "usage_usec": "25654084",
+            "user_usec": "21611233"
+          },
+          "container_memory_bytes": 144859136,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 115,
+          "pending_reconciliations": 2,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 23.01388381,
+          "process_rss_kib": 112516,
+          "seconds": 25.375704564999978,
+          "usage_drops": 0,
+          "usage_queue": 7
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 740017,
+            "used_cpu_sys": 3.689956,
+            "used_cpu_user": 11.301808,
+            "used_memory": 2848488
+          },
+          "async_tasks": 72,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1166,
+            "used_cpu_sys": 1.038906,
+            "used_cpu_user": 4.967786,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4933144",
+            "throttled_usec": "0",
+            "usage_usec": "31213796",
+            "user_usec": "26280651"
+          },
+          "container_memory_bytes": 151351296,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 110,
+          "pending_reconciliations": 2,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 27.89314391,
+          "process_rss_kib": 113524,
+          "seconds": 30.527097752999907,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 781908,
+            "used_cpu_sys": 3.757849,
+            "used_cpu_user": 11.642292,
+            "used_memory": 2856888
+          },
+          "async_tasks": 146,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1170,
+            "used_cpu_sys": 1.040719,
+            "used_cpu_user": 4.995383,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "5668126",
+            "throttled_usec": "0",
+            "usage_usec": "37174389",
+            "user_usec": "31506262"
+          },
+          "container_memory_bytes": 158441472,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 139,
+          "pending_reconciliations": 2,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 33.144402883,
+          "process_rss_kib": 116548,
+          "seconds": 35.78885073400011,
+          "usage_drops": 0,
+          "usage_queue": 6
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 821586,
+            "used_cpu_sys": 3.795197,
+            "used_cpu_user": 11.918644,
+            "used_memory": 2939880
+          },
+          "async_tasks": 162,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1174,
+            "used_cpu_sys": 1.045394,
+            "used_cpu_user": 5.021013,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "6441828",
+            "throttled_usec": "0",
+            "usage_usec": "43102213",
+            "user_usec": "36660384"
+          },
+          "container_memory_bytes": 167383040,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 146,
+          "pending_reconciliations": 2,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 38.453164135,
+          "process_rss_kib": 120148,
+          "seconds": 41.37647774700008,
+          "usage_drops": 0,
+          "usage_queue": 8
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 857251,
+            "used_cpu_sys": 3.81965,
+            "used_cpu_user": 12.188499,
+            "used_memory": 2985600
+          },
+          "async_tasks": 266,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1178,
+            "used_cpu_sys": 1.045394,
+            "used_cpu_user": 5.052199,
+            "used_memory": 1395248
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "7223247",
+            "throttled_usec": "0",
+            "usage_usec": "49548528",
+            "user_usec": "42325280"
+          },
+          "container_memory_bytes": 176648192,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 184,
+          "pending_reconciliations": 60,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 44.075140413,
+          "process_rss_kib": 123028,
+          "seconds": 46.92378138599997,
+          "usage_drops": 0,
+          "usage_queue": 119
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 907417,
+            "used_cpu_sys": 3.879907,
+            "used_cpu_user": 12.475331,
+            "used_memory": 3100624
+          },
+          "async_tasks": 291,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1183,
+            "used_cpu_sys": 1.048051,
+            "used_cpu_user": 5.075208,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "7976455",
+            "throttled_usec": "0",
+            "usage_usec": "55958993",
+            "user_usec": "47982537"
+          },
+          "container_memory_bytes": 189763584,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 2,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 207,
+          "pending_reconciliations": 60,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 49.762907267,
+          "process_rss_kib": 129364,
+          "seconds": 52.473401556,
+          "usage_drops": 0,
+          "usage_queue": 56
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 43,
+            "total_commands_processed": 937994,
+            "used_cpu_sys": 3.901972,
+            "used_cpu_user": 12.668561,
+            "used_memory": 3119576
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1186,
+            "used_cpu_sys": 1.048809,
+            "used_cpu_user": 5.0965,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "8658448",
+            "throttled_usec": "0",
+            "usage_usec": "61387637",
+            "user_usec": "52729189"
+          },
+          "container_memory_bytes": 129458176,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -3,
+          "db_pool_size": 10,
+          "file_descriptors": 94,
+          "pending_reconciliations": 29,
+          "postgres_connections": 7,
+          "process_cpu_seconds": 54.390156584,
+          "process_rss_kib": 142180,
+          "seconds": 56.33577272999992,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-ramp",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": false,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": false,
+        "unexpected_error_rate_below_1_percent": false
+      },
+      "timestamp": "2026-12-20T12:30:45.040336+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.732703107000134
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 12,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 12,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 12
+        },
+        "cache_status": {
+          "skipped": 12
+        },
+        "cascade_outcomes": {
+          "disabled": 10,
+          "skipped_streaming": 2
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 415.0,
+          "mean": 200.41666666666666,
+          "p50": 171.0,
+          "p90": 260.0,
+          "p95": 415.0,
+          "p99": 415.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 192,
+        "known_output_tokens": 48,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.00115200",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.00115200",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 12,
+        "quality_verdicts": {
+          "accept": 12
+        },
+        "routing_distribution": {
+          "unset": 12
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "30s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6880051200,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925966364672,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 16.845961297788094,
+        "admission_counters": {
+          "rebuilds": 2
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 0.8657186330000286,
+        "exit_code": 0,
+        "max_active_vus": 0,
+        "p95_ms": 148.0,
+        "p99_ms": 148.0,
+        "policy_rejections": 0,
+        "raw_events": "smoke.events.json.gz",
+        "requested_arrival_rps": null,
+        "requests": 12,
+        "successes": 12,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 12,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 76025,
+            "used_cpu_sys": 1.252657,
+            "used_cpu_user": 4.473777,
+            "used_memory": 2819168
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 934,
+            "used_cpu_sys": 0.787656,
+            "used_cpu_user": 3.764369,
+            "used_memory": 1451552
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "505193",
+            "throttled_usec": "0",
+            "usage_usec": "3775135",
+            "user_usec": "3269941"
+          },
+          "container_memory_bytes": 93892608,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -7,
+          "db_pool_size": 10,
+          "file_descriptors": 66,
+          "pending_reconciliations": 0,
+          "postgres_connections": 3,
+          "process_cpu_seconds": 3.62607984,
+          "process_rss_kib": 108428,
+          "seconds": 0.015556208000020888,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 76954,
+            "used_cpu_sys": 1.254426,
+            "used_cpu_user": 4.491542,
+            "used_memory": 2059328
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 938,
+            "used_cpu_sys": 0.787656,
+            "used_cpu_user": 3.769864,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "581986",
+            "throttled_usec": "0",
+            "usage_usec": "4065589",
+            "user_usec": "3483603"
+          },
+          "container_memory_bytes": 94662656,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -7,
+          "db_pool_size": 10,
+          "file_descriptors": 63,
+          "pending_reconciliations": 0,
+          "postgres_connections": 3,
+          "process_cpu_seconds": 3.810930332,
+          "process_rss_kib": 108572,
+          "seconds": 0.8657186330000286,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-smoke",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:26:36.030760+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 1.0118052850000367
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 1949,
+        "active_reservations_after_flush": 0,
+        "baseline_snapshotted": 1949,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 1949
+        },
+        "cache_status": {
+          "skipped": 1949
+        },
+        "cascade_outcomes": {
+          "disabled": 1771,
+          "skipped_streaming": 178
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 0,
+        "evaluation_latency_us": {
+          "max": 9745.0,
+          "mean": 165.8850692662904,
+          "p50": 129.0,
+          "p90": 223.0,
+          "p95": 260.0,
+          "p99": 368.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 31184,
+        "known_output_tokens": 7796,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.18710400",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.18710400",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 1949,
+        "quality_verdicts": {
+          "accept": 1949
+        },
+        "routing_distribution": {
+          "unset": 1949
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "10s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6843092992,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925947080704,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 60.772157376126664,
+        "admission_counters": {
+          "rebuilds": 3
+        },
+        "dropped_iterations": 0,
+        "elapsed_seconds": 32.40612548299987,
+        "exit_code": 0,
+        "max_active_vus": 25,
+        "p95_ms": 185.0,
+        "p99_ms": 292.55999999999995,
+        "policy_rejections": 0,
+        "raw_events": "spike.events.json.gz",
+        "requested_arrival_rps": 30,
+        "requests": 1949,
+        "successes": 1949,
+        "unexpected_error_rate": 0.0,
+        "upstream_calls": 1949,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1143992,
+            "used_cpu_sys": 4.697429,
+            "used_cpu_user": 14.614055,
+            "used_memory": 3803984
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1250,
+            "used_cpu_sys": 1.1024,
+            "used_cpu_user": 5.495486,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "759431",
+            "throttled_usec": "0",
+            "usage_usec": "7394911",
+            "user_usec": "6635479"
+          },
+          "container_memory_bytes": 94150656,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 7.22397863,
+          "process_rss_kib": 108296,
+          "seconds": 0.00906167799985269,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1153658,
+            "used_cpu_sys": 4.735387,
+            "used_cpu_user": 14.714084,
+            "used_memory": 3392128
+          },
+          "async_tasks": 25,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1254,
+            "used_cpu_sys": 1.102928,
+            "used_cpu_user": 5.518306,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1131821",
+            "throttled_usec": "0",
+            "usage_usec": "9369922",
+            "user_usec": "8238101"
+          },
+          "container_memory_bytes": 133840896,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 167,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 8.742902287,
+          "process_rss_kib": 110600,
+          "seconds": 5.027816544999951,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1165453,
+            "used_cpu_sys": 4.774711,
+            "used_cpu_user": 14.830478,
+            "used_memory": 3377544
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1258,
+            "used_cpu_sys": 1.102928,
+            "used_cpu_user": 5.540821,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1394996",
+            "throttled_usec": "0",
+            "usage_usec": "11120616",
+            "user_usec": "9725619"
+          },
+          "container_memory_bytes": 137695232,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 169,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 10.26974129,
+          "process_rss_kib": 110888,
+          "seconds": 10.040851114999896,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1201699,
+            "used_cpu_sys": 4.84591,
+            "used_cpu_user": 15.106363,
+            "used_memory": 3379424
+          },
+          "async_tasks": 59,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1262,
+            "used_cpu_sys": 1.103638,
+            "used_cpu_user": 5.561152,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2037848",
+            "throttled_usec": "0",
+            "usage_usec": "15675758",
+            "user_usec": "13637910"
+          },
+          "container_memory_bytes": 146976768,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 193,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 14.231088323,
+          "process_rss_kib": 113768,
+          "seconds": 15.086011992999829,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1243630,
+            "used_cpu_sys": 4.957777,
+            "used_cpu_user": 15.416766,
+            "used_memory": 3564488
+          },
+          "async_tasks": 118,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1266,
+            "used_cpu_sys": 1.103638,
+            "used_cpu_user": 5.583354,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2707908",
+            "throttled_usec": "0",
+            "usage_usec": "20508557",
+            "user_usec": "17800649"
+          },
+          "container_memory_bytes": 151842816,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 2,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 187,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 18.427313623,
+          "process_rss_kib": 114344,
+          "seconds": 20.302376229999936,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1262882,
+            "used_cpu_sys": 5.003368,
+            "used_cpu_user": 15.593391,
+            "used_memory": 3555712
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1270,
+            "used_cpu_sys": 1.116577,
+            "used_cpu_user": 5.592558,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3108737",
+            "throttled_usec": "0",
+            "usage_usec": "23301972",
+            "user_usec": "20193235"
+          },
+          "container_memory_bytes": 157339648,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 168,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 20.853294328,
+          "process_rss_kib": 114776,
+          "seconds": 25.31514703699986,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1274701,
+            "used_cpu_sys": 5.032679,
+            "used_cpu_user": 15.72137,
+            "used_memory": 3545736
+          },
+          "async_tasks": 25,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1274,
+            "used_cpu_sys": 1.123993,
+            "used_cpu_user": 5.606482,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3334419",
+            "throttled_usec": "0",
+            "usage_usec": "24951745",
+            "user_usec": "21617326"
+          },
+          "container_memory_bytes": 159035392,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 166,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 22.307129148,
+          "process_rss_kib": 114776,
+          "seconds": 30.331158363999975,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1278598,
+            "used_cpu_sys": 5.059219,
+            "used_cpu_user": 15.775073,
+            "used_memory": 3483968
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1278,
+            "used_cpu_sys": 1.131832,
+            "used_cpu_user": 5.610842,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3484214",
+            "throttled_usec": "0",
+            "usage_usec": "26120314",
+            "user_usec": "22636099"
+          },
+          "container_memory_bytes": 104599552,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -5,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 5,
+          "process_cpu_seconds": 23.366811489,
+          "process_rss_kib": 118332,
+          "seconds": 32.40612548299987,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-spike",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": true,
+        "no_dropped_iterations": true,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": true,
+        "unexpected_error_rate_below_1_percent": true
+      },
+      "timestamp": "2026-12-20T12:33:03.644008+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.715259893999928
+    },
+    {
+      "accounting": {
+        "accounted_attempts": 2776,
+        "active_reservations_after_flush": 8,
+        "baseline_snapshotted": 2816,
+        "cache_control_mismatches": {},
+        "cache_hit_latency_ms": null,
+        "cache_miss_latency_ms": null,
+        "cache_skip_reasons": {
+          "cache_disabled": 2776,
+          "request_not_executed": 40
+        },
+        "cache_status": {
+          "skipped": 2816
+        },
+        "cascade_outcomes": {
+          "disabled": 2525,
+          "none": 35,
+          "skipped_streaming": 256
+        },
+        "cascade_overhead": "0",
+        "estimated_rows": 40,
+        "evaluation_latency_us": {
+          "max": 132836.0,
+          "mean": 228.5907780979827,
+          "p50": 131.0,
+          "p90": 250.0,
+          "p95": 302.0,
+          "p99": 617.0
+        },
+        "fallbacks": 0,
+        "judge_invocations": 0,
+        "known_input_tokens": 44416,
+        "known_output_tokens": 11104,
+        "nonzero_cost_cache_hits": 0,
+        "notional_baseline_cost": "0.26649600",
+        "notional_cache_savings": "0",
+        "notional_cost": "0.26649600",
+        "notional_routing_cascade_savings": "0E-8",
+        "notional_total_savings": "0E-8",
+        "observed_cache_hit_rate": 0.0,
+        "persisted_rows": 2816,
+        "quality_verdicts": {
+          "accept": 2776,
+          "unset": 40
+        },
+        "routing_distribution": {
+          "unset": 2816
+        }
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+      "configuration": {
+        "duration": "12s",
+        "fixed_tier": "powerful",
+        "gateway_instances": 1,
+        "gateway_workers": 1,
+        "max_vus": 100,
+        "mock_latency_ms": 50,
+        "seed": 12002,
+        "stream_transport": "k6 buffered SSE, completion only",
+        "target_rate": 30,
+        "warmup_requests": 10
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6860709888,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "host_preflight": "environment.json",
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 925897764864,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "measurement": {
+        "achieved_rps": 58.23839923413084,
+        "admission_counters": {
+          "drift_units": 48000,
+          "rebuilds": 4,
+          "reconcile_failed": 13,
+          "reconcile_retried": 13
+        },
+        "dropped_iterations": 243,
+        "elapsed_seconds": 48.90096844599998,
+        "exit_code": 0,
+        "max_active_vus": 100,
+        "p95_ms": 1500.0,
+        "p99_ms": 2110.5,
+        "policy_rejections": 0,
+        "raw_events": "stress.events.json.gz",
+        "requested_arrival_rps": 30,
+        "requests": 2816,
+        "successes": 2776,
+        "unexpected_error_rate": 0.014204545454545454,
+        "upstream_calls": 2776,
+        "usage_drops": 0
+      },
+      "resource_series": [
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 944515,
+            "used_cpu_sys": 4.000958,
+            "used_cpu_user": 12.793164,
+            "used_memory": 3104856
+          },
+          "async_tasks": 18,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1198,
+            "used_cpu_sys": 1.054782,
+            "used_cpu_user": 5.184424,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "792753",
+            "throttled_usec": "0",
+            "usage_usec": "6889508",
+            "user_usec": "6096754"
+          },
+          "container_memory_bytes": 93978624,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 67,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 6.571937927,
+          "process_rss_kib": 108128,
+          "seconds": 0.021123214999988704,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 954181,
+            "used_cpu_sys": 4.033562,
+            "used_cpu_user": 12.911212,
+            "used_memory": 3072624
+          },
+          "async_tasks": 22,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1202,
+            "used_cpu_sys": 1.056136,
+            "used_cpu_user": 5.207168,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1298552",
+            "throttled_usec": "0",
+            "usage_usec": "9243935",
+            "user_usec": "7945382"
+          },
+          "container_memory_bytes": 136810496,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 165,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 8.276879913,
+          "process_rss_kib": 110144,
+          "seconds": 5.039708482000151,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 967426,
+            "used_cpu_sys": 4.11476,
+            "used_cpu_user": 13.039143,
+            "used_memory": 3125232
+          },
+          "async_tasks": 27,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1206,
+            "used_cpu_sys": 1.062715,
+            "used_cpu_user": 5.224389,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1607424",
+            "throttled_usec": "0",
+            "usage_usec": "11397699",
+            "user_usec": "9790275"
+          },
+          "container_memory_bytes": 139358208,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 169,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 10.158491246,
+          "process_rss_kib": 110864,
+          "seconds": 10.05567287000008,
+          "usage_drops": 0,
+          "usage_queue": 6
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 977370,
+            "used_cpu_sys": 4.159654,
+            "used_cpu_user": 13.153389,
+            "used_memory": 3191016
+          },
+          "async_tasks": 29,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1210,
+            "used_cpu_sys": 1.066293,
+            "used_cpu_user": 5.245755,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "1956855",
+            "throttled_usec": "0",
+            "usage_usec": "13368880",
+            "user_usec": "11412024"
+          },
+          "container_memory_bytes": 143798272,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 169,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 11.682521062,
+          "process_rss_kib": 111440,
+          "seconds": 15.079026323000107,
+          "usage_drops": 0,
+          "usage_queue": 13
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 993569,
+            "used_cpu_sys": 4.21785,
+            "used_cpu_user": 13.309346,
+            "used_memory": 3735880
+          },
+          "async_tasks": 33,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1214,
+            "used_cpu_sys": 1.066293,
+            "used_cpu_user": 5.27064,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2293755",
+            "throttled_usec": "0",
+            "usage_usec": "15984606",
+            "user_usec": "13690851"
+          },
+          "container_memory_bytes": 145244160,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 173,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 13.849049188,
+          "process_rss_kib": 112016,
+          "seconds": 20.092713341000035,
+          "usage_drops": 0,
+          "usage_queue": 79
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1011026,
+            "used_cpu_sys": 4.269682,
+            "used_cpu_user": 13.495631,
+            "used_memory": 3178096
+          },
+          "async_tasks": 41,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1218,
+            "used_cpu_sys": 1.070101,
+            "used_cpu_user": 5.291089,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "2655477",
+            "throttled_usec": "0",
+            "usage_usec": "18606377",
+            "user_usec": "15950900"
+          },
+          "container_memory_bytes": 149512192,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 173,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 16.080890993,
+          "process_rss_kib": 113168,
+          "seconds": 25.137686537000036,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1035539,
+            "used_cpu_sys": 4.368689,
+            "used_cpu_user": 13.688838,
+            "used_memory": 3186936
+          },
+          "async_tasks": 40,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1222,
+            "used_cpu_sys": 1.071554,
+            "used_cpu_user": 5.311776,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3178622",
+            "throttled_usec": "0",
+            "usage_usec": "21924806",
+            "user_usec": "18746184"
+          },
+          "container_memory_bytes": 152014848,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": -6,
+          "db_pool_size": 10,
+          "file_descriptors": 177,
+          "pending_reconciliations": 0,
+          "postgres_connections": 4,
+          "process_cpu_seconds": 18.973094984,
+          "process_rss_kib": 113600,
+          "seconds": 30.155484054,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1062287,
+            "used_cpu_sys": 4.464684,
+            "used_cpu_user": 13.878993,
+            "used_memory": 3265480
+          },
+          "async_tasks": 72,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1226,
+            "used_cpu_sys": 1.071882,
+            "used_cpu_user": 5.335467,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "3830813",
+            "throttled_usec": "0",
+            "usage_usec": "26001014",
+            "user_usec": "22170201"
+          },
+          "container_memory_bytes": 158404608,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": 0,
+          "db_pool_size": 10,
+          "file_descriptors": 195,
+          "pending_reconciliations": 0,
+          "postgres_connections": 10,
+          "process_cpu_seconds": 22.472340612,
+          "process_rss_kib": 114176,
+          "seconds": 35.236633527000095,
+          "usage_drops": 0,
+          "usage_queue": 6
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1095766,
+            "used_cpu_sys": 4.52506,
+            "used_cpu_user": 14.120874,
+            "used_memory": 3306576
+          },
+          "async_tasks": 50,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1230,
+            "used_cpu_sys": 1.071882,
+            "used_cpu_user": 5.356858,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "4620730",
+            "throttled_usec": "0",
+            "usage_usec": "31077396",
+            "user_usec": "26456666"
+          },
+          "container_memory_bytes": 163495936,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": 0,
+          "db_pool_size": 10,
+          "file_descriptors": 193,
+          "pending_reconciliations": 0,
+          "postgres_connections": 10,
+          "process_cpu_seconds": 26.907932608,
+          "process_rss_kib": 116336,
+          "seconds": 40.27089083100009,
+          "usage_drops": 0,
+          "usage_queue": 0
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1123264,
+            "used_cpu_sys": 4.585015,
+            "used_cpu_user": 14.353265,
+            "used_memory": 3307648
+          },
+          "async_tasks": 366,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1234,
+            "used_cpu_sys": 1.0791,
+            "used_cpu_user": 5.39074,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "5404061",
+            "throttled_usec": "0",
+            "usage_usec": "37038366",
+            "user_usec": "31634304"
+          },
+          "container_memory_bytes": 172716032,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 1,
+          "db_pool_overflow": 0,
+          "db_pool_size": 10,
+          "file_descriptors": 334,
+          "pending_reconciliations": 0,
+          "postgres_connections": 10,
+          "process_cpu_seconds": 31.962307909,
+          "process_rss_kib": 122816,
+          "seconds": 46.20875353800011,
+          "usage_drops": 0,
+          "usage_queue": 11
+        },
+        {
+          "admission_redis": {
+            "connected_clients": 44,
+            "total_commands_processed": 1139245,
+            "used_cpu_sys": 4.63962,
+            "used_cpu_user": 14.501433,
+            "used_memory": 3309536
+          },
+          "after_flush": true,
+          "async_tasks": 17,
+          "cache_redis": {
+            "connected_clients": 3,
+            "total_commands_processed": 1238,
+            "used_cpu_sys": 1.083007,
+            "used_cpu_user": 5.407318,
+            "used_memory": 1410608
+          },
+          "cache_writer_drops": 0,
+          "cache_writer_queue": 0,
+          "container_cpu_stat": {
+            "burst_usec": "0",
+            "nr_bursts": "0",
+            "nr_periods": "0",
+            "nr_throttled": "0",
+            "system_usec": "6021537",
+            "throttled_usec": "0",
+            "usage_usec": "41718073",
+            "user_usec": "35696536"
+          },
+          "container_memory_bytes": 116903936,
+          "container_memory_events": {
+            "high": "0",
+            "low": "0",
+            "max": "0",
+            "oom": "0",
+            "oom_group_kill": "0",
+            "oom_kill": "0"
+          },
+          "container_memory_limit": "max",
+          "db_pool_checked_out": 0,
+          "db_pool_overflow": 0,
+          "db_pool_size": 10,
+          "file_descriptors": 98,
+          "pending_reconciliations": 0,
+          "postgres_connections": 10,
+          "process_cpu_seconds": 35.831958763,
+          "process_rss_kib": 129700,
+          "seconds": 48.90096844599998,
+          "usage_drops": 0,
+          "usage_queue": 0
+        }
+      ],
+      "scenario": "k6-stress",
+      "schema_version": 1,
+      "threshold_results": {
+        "no_active_reservations_after_flush": false,
+        "no_dropped_iterations": false,
+        "no_dropped_usage": true,
+        "p95_at_most_250_ms": false,
+        "unexpected_error_rate_below_1_percent": false
+      },
+      "timestamp": "2026-12-20T12:31:56.432205+00:00",
+      "topology": "B",
+      "tracked_tree_clean": true,
+      "warmup_failures": [],
+      "warmup_seconds": 0.922172430000046
+    }
+  ],
+  "schema_version": 1,
+  "status": "PARTIAL"
+}

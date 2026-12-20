@@ -9,7 +9,15 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from scripts.performance import BASELINE, REPORTS, percentiles, write_json
+from scripts.performance import (
+    BASELINE,
+    PRIMARY_PAIRS,
+    REPORTS,
+    SEED,
+    paired_change,
+    percentiles,
+    write_json,
+)
 
 HTTP_NAMES = (
     "gateway-overhead",
@@ -119,6 +127,14 @@ def summarize_http(report: dict[str, Any]) -> list[dict[str, Any]]:
         trials = case.get("trials", [])
         if not any("provider_calls" in trial for trial in trials):
             continue
+        complete: dict[int, dict[str, Any]] = {}
+        for trial in trials:
+            if trial["valid"] and trial["requests"] == trial["successful"]:
+                complete.setdefault(trial["pair"], {})[trial["arm"]] = trial
+        matched = [
+            (pair["baseline"], pair["candidate"]) for pair in complete.values() if len(pair) == 2
+        ]
+        mean_pairs = [(a["latency_ms"]["mean"], b["latency_ms"]["mean"]) for a, b in matched]
         result.append(
             {
                 "case": case["name"],
@@ -130,6 +146,30 @@ def summarize_http(report: dict[str, Any]) -> list[dict[str, Any]]:
                     [trial for trial in trials if trial["arm"] == "candidate"]
                 ),
                 "paired": case.get("paired"),
+                "all_success_pairs": len(matched),
+                "all_success_pair_target_met": len(matched) >= PRIMARY_PAIRS,
+                "paired_mean_ms_all_success_windows": paired_change(mean_pairs, SEED),
+                "paired_relative_mean_percent_all_success_windows": paired_change(
+                    [
+                        (0, 100 * (candidate - baseline) / baseline)
+                        for baseline, candidate in mean_pairs
+                        if baseline > 0
+                    ],
+                    SEED,
+                ),
+                "paired_provider_call_reduction_percent_all_success_windows": paired_change(
+                    [
+                        (
+                            0,
+                            100
+                            * (baseline["provider_calls"] - candidate["provider_calls"])
+                            / baseline["provider_calls"],
+                        )
+                        for baseline, candidate in matched
+                        if baseline["provider_calls"]
+                    ],
+                    SEED,
+                ),
             }
         )
     return result
