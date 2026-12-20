@@ -13,6 +13,7 @@ from scripts.performance import (
     trace,
     workload_manifest,
 )
+from scripts.performance_load import metric
 
 
 @pytest.mark.parametrize("repeat", PROFILES)
@@ -66,3 +67,23 @@ def test_invalidation_and_reduction() -> None:
     assert reduction(0, 0) is None
     assert reduction(100, 25) == 0.75
     assert reduction(100, 125) == -0.25
+
+
+def test_k6_metric_export_shapes() -> None:
+    compact = {
+        "metrics": {
+            "benchmark_requests": {"count": 12, "rate": 16.5},
+            "benchmark_unexpected_failures": {"value": 0.25},
+        }
+    }
+    nested = {
+        "metrics": {
+            "benchmark_requests": {"values": {"count": 12, "rate": 16.5}},
+            "benchmark_unexpected_failures": {"values": {"rate": 0.25}},
+        }
+    }
+    for report in (compact, nested):
+        assert metric(report, "benchmark_requests", "count") == 12
+        assert metric(report, "benchmark_requests", "rate") == 16.5
+        assert metric(report, "benchmark_unexpected_failures", "rate") == 0.25
+        assert metric(report, "dropped_iterations", "count") == 0

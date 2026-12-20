@@ -32,7 +32,14 @@ CHAT = {
 class BackgroundTraffic:
     """A small, paced diagnostic workload for isolated dependency stops."""
 
-    def __init__(self, base_url: str, headers: dict[str, str], rps: int) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        headers: dict[str, str],
+        rps: int,
+        mock_fault: str | None = None,
+        streaming: bool = False,
+    ) -> None:
         self.base_url = base_url
         self.headers = headers
         self.period = 4 / rps
@@ -40,6 +47,8 @@ class BackgroundTraffic:
         self.stop = threading.Event()
         self.rows: list[dict[str, Any]] = []
         self.began = time.monotonic()
+        self.mock_fault = mock_fault
+        self.streaming = streaming
 
     def worker(self, index: int) -> None:
         if self.stop.wait(self.period * index / 4):
@@ -50,12 +59,22 @@ class BackgroundTraffic:
                 started = time.monotonic()
                 row: dict[str, Any] = {"phase": phase, "started_seconds": started - self.began}
                 try:
-                    response = client.post("/v1/chat/completions", headers=self.headers, json=CHAT)
+                    headers = self.headers.copy()
+                    if phase == "during" and self.mock_fault:
+                        headers["X-Mock-Failure"] = self.mock_fault
+                    body = {
+                        **CHAT,
+                        "stream": self.streaming,
+                        "model": "primary-probe" if self.mock_fault else CHAT["model"],
+                    }
+                    response = client.post("/v1/chat/completions", headers=headers, json=body)
                     row.update(
                         status=response.status_code, id=response.headers.get("X-Gateway-Request-ID")
                     )
                     if not response.is_success:
                         row["error"] = response.json().get("error", {}).get("code")
+                    elif self.streaming and "data: [DONE]" not in response.text:
+                        row["error"] = "incomplete_stream"
                 except (httpx.HTTPError, ValueError) as exc:
                     row.update(status=None, error=type(exc).__name__)
                 row["elapsed_ms"] = (time.monotonic() - started) * 1000
@@ -69,12 +88,16 @@ class BackgroundTraffic:
             rows = [row for row in self.rows if row["phase"] == phase]
             groups[phase] = {
                 "requests": len(rows),
-                "successes": sum(row["status"] == 200 for row in rows),
+                "successes": sum(row["status"] == 200 and not row.get("error") for row in rows),
                 "crossed_phase": sum(row["phase_at_completion"] != phase for row in rows),
                 "http_statuses": dict(Counter(str(row["status"]) for row in rows)),
                 "errors": dict(Counter(str(row["error"]) for row in rows if row.get("error"))),
                 "successful_latency_ms": percentiles(
-                    [row["elapsed_ms"] for row in rows if row["status"] == 200]
+                    [
+                        row["elapsed_ms"]
+                        for row in rows
+                        if row["status"] == 200 and not row.get("error")
+                    ]
                 ),
             }
         return {
@@ -171,6 +194,10 @@ def main() -> None:
             "  - name: fallback-probe\n    provider: mock\n    upstream_model: echo:unavailable\n"
             "    input_price_per_1m: 1\n    output_price_per_1m: 2\n"
             "    tier: small\n    context_window: 8192\n    enabled: true\n"
+            "    fallbacks: [qualification]\n"
+            "  - name: primary-probe\n    provider: mock\n    upstream_model: echo-primary\n"
+            "    input_price_per_1m: 1\n    output_price_per_1m: 2\n"
+            "    tier: medium\n    context_window: 8192\n    enabled: true\n"
             "    fallbacks: [qualification]\n",
             encoding="ascii",
         )
@@ -312,18 +339,33 @@ def main() -> None:
                     next(r for r in budget_replies if r.is_success).headers["X-Gateway-Request-ID"]
                 )
 
-                def under_traffic(service: str, traffic_auth: dict[str, str]) -> None:
-                    load = BackgroundTraffic(str(api.base_url), traffic_auth, args.traffic_rps)
+                def under_traffic(
+                    name: str,
+                    traffic_auth: dict[str, str],
+                    *,
+                    service: str | None = None,
+                    mock_fault: str | None = None,
+                    streaming: bool = False,
+                ) -> None:
+                    load = BackgroundTraffic(
+                        str(api.base_url),
+                        traffic_auth,
+                        args.traffic_rps,
+                        mock_fault,
+                        streaming,
+                    )
                     started = time.monotonic()
                     with ThreadPoolExecutor(max_workers=4) as pool:
                         futures = [pool.submit(load.worker, index) for index in range(4)]
                         try:
                             time.sleep(args.traffic_window)
                             load.phase = "during"
-                            compose("stop", service)
+                            if service:
+                                compose("stop", service)
                             time.sleep(args.traffic_window)
-                            compose("start", service)
-                            wait_response(api, "/readyz", 200)
+                            if service:
+                                compose("start", service)
+                                wait_response(api, "/readyz", 200)
                             load.phase = "after"
                             time.sleep(args.traffic_window)
                         finally:
@@ -332,8 +374,9 @@ def main() -> None:
                                 future.result()
                             scenarios.append(
                                 {
-                                    "scenario": service + " with paced traffic",
+                                    "scenario": name,
                                     "elapsed_seconds": time.monotonic() - started,
+                                    "mock_fault": mock_fault,
                                     **load.results(),
                                 }
                             )
@@ -426,7 +469,19 @@ def main() -> None:
                     )
                     assert response.status_code == 200, response.status_code
                     for service in ("redis-cache", "redis", "postgres"):
-                        under_traffic(service, traffic_auth)
+                        under_traffic(
+                            service + " with paced traffic", traffic_auth, service=service
+                        )
+                    under_traffic("primary mock outage", traffic_auth, mock_fault="unavailable")
+                    under_traffic(
+                        "primary mock rate limiting", traffic_auth, mock_fault="rate_limit"
+                    )
+                    under_traffic(
+                        "slow first stream chunk",
+                        traffic_auth,
+                        mock_fault="slow_first_1500",
+                        streaming=True,
+                    )
 
             compose("stop", "api")
             assert sql("select count(*) from tenants") == ("4" if args.traffic_rps else "3")

@@ -8,9 +8,12 @@ Provisional baseline `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.
 | Frozen methodology and workload generator | Complete |
 | Isolated mock HTTP, resource and load tooling | Implemented and pushed |
 | Initial load matrix and throughput sweep | Complete on `1920d1d`, with saturation and a reservation finding |
-| Replica and dashboard diagnostics | Running on `1aad8f4` |
-| HTTP matrices, soak and corrected database fixture | In progress |
-| Full validation and exact revision CI | Benchmark smoke passed on `1aad8f4`; closeout pending |
+| Replica and dashboard diagnostics | Completed on `1aad8f4` |
+| Cold exact cache matrix | Completed on `1aad8f4`; no profile reached five all-success pairs |
+| Comparative, gateway-overhead, routing and cascade matrices | Comparative running on `1aad8f4`; remaining matrices queued |
+| 30-minute soak and ramp reconciliation repeat | Queued behind the HTTP matrices |
+| Corrected database fixture, experimental dev split and dependency recovery | Queued behind the soak |
+| Full validation and exact revision CI | Runtime, combined coverage, Dashboard and Performance smoke green at `cf13072`; closeout pending |
 
 Docker Desktop restarted and Compose project `gateway-phase12b` has separate PostgreSQL, admission Redis, and cache Redis instances on loopback ports 18532, 18579, and 18580. No profile changes were applied to the developer stack.
 
