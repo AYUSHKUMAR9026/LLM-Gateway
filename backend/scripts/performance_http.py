@@ -75,6 +75,7 @@ class Mode:
     cascade: str = "off"
     reject_percent: int = 0
     direct: bool = False
+    preload: bool = False
 
 
 MODES = {
@@ -332,15 +333,21 @@ async def window(
     model: str,
     concurrency: int,
     app: FastAPI | None,
+    tenants: dict[str, UUID] | None = None,
 ) -> tuple[list[dict[str, Any]], float]:
     samples: list[dict[str, Any]] = []
     began = time.perf_counter()
     for generation, group in groupby(items, key=lambda item: item["generation"]):
         if generation and app is not None:
+            assert tenants is not None
             await app.state.cache.flush()
-            for name in ("a", "b"):
+            config: Settings = app.state.settings
+            admin = {"Authorization": "Bearer " + config.admin_token.get_secret_value()}
+            for identity in tenants.values():
                 result = await client.post(
-                    "/v1/cache/invalidate", headers=headers[name], json={"scope": "tenant"}
+                    "/admin/cache/invalidate",
+                    headers=admin,
+                    json={"scope": "tenant", "tenant_id": str(identity)},
                 )
                 result.raise_for_status()
         iterator = iter(group)
@@ -365,11 +372,12 @@ async def records(
     await app.state.cache.flush()
     database: Database = app.state.database
     async with database.sessions() as session:
-        rows = list(
-            await session.scalars(
-                select(RequestLog).where(RequestLog.tenant_id.in_(tenants.values()))
+        query = select(RequestLog).where(RequestLog.tenant_id.in_(tenants.values()))
+        if samples is not None:
+            query = query.where(
+                RequestLog.id.in_([UUID(row["id"]) for row in samples if row["id"]])
             )
-        )
+        rows = list(await session.scalars(query))
     hits = [row for row in rows if row.cache_status in {"hit_exact", "hit_semantic"}]
     misses = [row for row in rows if row.cache_status == "miss"]
     persisted = {str(row.id): row for row in rows}
@@ -651,6 +659,13 @@ async def arm_trial(
             warm, warm_seconds = await window(
                 client, warm_items, warm_headers, model, concurrency, None
             )
+            primed = 0
+            if mode.preload:
+                eligible = [
+                    item for item in items if item["generation"] == 0 and item["kind"] == "unique"
+                ]
+                preload, _ = await window(client, eligible, headers, model, 1, None)
+                primed = sum(item["valid_response"] for item in preload)
             await app.state.usage_logger.flush()
             await app.state.cache.flush()
             calls = upstream.calls
@@ -661,7 +676,13 @@ async def arm_trial(
             limits_before = app.state.limits.counters.copy()
             started_cpu = time.process_time()
             samples, seconds = await window(
-                client, items, headers, model, concurrency, None if mode.direct else app
+                client,
+                items,
+                headers,
+                model,
+                concurrency,
+                None if mode.direct else app,
+                tenants,
             )
             cpu_seconds = time.process_time() - started_cpu
             count = upstream.calls - calls
@@ -686,6 +707,7 @@ async def arm_trial(
     batch.update(
         mode=asdict(mode),
         warmup_seconds=warm_seconds,
+        preload_successful=primed,
         warmup_failures=[row for row in warm if not row["valid_response"]],
         provider_calls=count,
         accounting=accounted,
@@ -720,9 +742,11 @@ def cases(args: argparse.Namespace) -> Iterator[tuple[Mode, Mode, list[WorkItem]
                     )
     elif args.suite == "exact-cache":
         for repeats in PROFILES:
+            cache_mode = Mode(cache="exact", preload=args.warm_cache)
+            baseline_mode = Mode(preload=args.warm_cache)
             yield (
-                MODES["basic"],
-                MODES["exact"],
+                baseline_mode,
+                cache_mode,
                 trace(SEED, f"exact-{repeats}", args.requests),
                 50,
                 args.concurrencies[0],
@@ -799,6 +823,9 @@ def main() -> None:
         metavar="N",
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--warm-cache", action="store_true", help="Prime first-generation exact keys"
+    )
     args = parser.parse_args()
     with benchmark_configuration() as config:
         asyncio.run(experiment(args, config, Upstream(0)))

@@ -143,6 +143,7 @@ def command(*args: str) -> str | None:
 
 
 def host() -> dict[str, Any]:
+    resources: dict[str, Any]
     if sys.platform == "win32":
         probe = command(
             "powershell",

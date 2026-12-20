@@ -255,6 +255,15 @@ async def run(args: argparse.Namespace, output: Path) -> None:
                         **await resource_sample(gateway),
                     }
                 )
+                if accounting["active_reservations_after_flush"]:
+                    await asyncio.sleep(15)
+                    later = await records(gateway, tenants)
+                    result["settlement_followup"] = {
+                        "delay_seconds": 15,
+                        "active_reservations": later["active_reservations_after_flush"],
+                        "pending_reconciliations": len(gateway.state.limits.pending),
+                        "admission_counters": dict(gateway.state.limits.counters - limits_before),
+                    }
                 report.update(
                     measurement=result,
                     accounting=accounting,

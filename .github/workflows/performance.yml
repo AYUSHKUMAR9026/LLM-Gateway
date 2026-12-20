@@ -50,7 +50,7 @@ jobs:
           compose=(docker compose --env-file /dev/null -p gateway-performance-ci -f docker-compose.yml -f compose.performance.yml)
           "${compose[@]}" build perf
           "${compose[@]}" run --rm -T perf alembic upgrade head
-          "${compose[@]}" run --rm -T perf python -m scripts.performance_http gateway-overhead +            --pairs 1 --requests 5 --delays 0 --concurrencies 1 --output /evidence/raw/ci/gateway-overhead.json
+          "${compose[@]}" run --rm -T perf python -m scripts.performance_http gateway-overhead --pairs 1 --requests 5 --delays 0 --concurrencies 1 --output /evidence/raw/ci/gateway-overhead.json
           "${compose[@]}" run --rm -T perf python -m scripts.performance_load smoke --output /evidence/raw/ci/smoke.json
           python - <<'PY'
           import json

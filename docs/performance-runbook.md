@@ -1,0 +1,103 @@
+# Phase 12B performance runbook
+
+The suite uses provisional hardening baseline `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.
+The mock upstream is deterministic and uses a loopback OpenAI-compatible HTTP endpoint.
+The benchmark creates synthetic tenants and never needs a commercial-provider key.
+See the [frozen methodology](../backend/eval/reports/performance/methodology.md) and
+[progress log](../backend/eval/reports/performance/progress.md).
+
+## Isolated Compose setup
+
+Run from the repository root. Keep other load and validation jobs idle during timing.
+Topology A runs the gateway on the host. In topology B the gateway and mock share
+one process and k6 runs in a separate process in the same container. Topology C
+runs separate gateway processes behind a local proxy. All dependency services use
+an isolated Docker project.
+
+Bash:
+
+```bash
+export POSTGRES_DB=gateway_perf POSTGRES_PORT=18532 REDIS_PORT=18579 CACHE_REDIS_PORT=18580
+export PERFORMANCE_COMMIT="$(git rev-parse HEAD)"
+export PERFORMANCE_TREE_CLEAN=0
+if git diff --quiet HEAD; then export PERFORMANCE_TREE_CLEAN=1; fi
+perf=(docker compose --env-file /dev/null -p gateway-phase12b -f docker-compose.yml -f compose.performance.yml)
+"${perf[@]}" up -d --wait postgres redis redis-cache
+"${perf[@]}" build perf
+mkdir -p backend/eval/reports/performance/raw
+chmod a+w backend/eval/reports/performance/raw
+uv run --directory backend --frozen python -m scripts.performance environment eval/reports/performance/environment.json
+"${perf[@]}" run --rm -T perf alembic upgrade head
+perf_run() { "${perf[@]}" run --rm -T perf python -m "$@"; }
+```
+
+PowerShell:
+
+```powershell
+$env:POSTGRES_DB = 'gateway_perf'
+$env:POSTGRES_PORT = '18532'
+$env:REDIS_PORT = '18579'
+$env:CACHE_REDIS_PORT = '18580'
+$env:PERFORMANCE_COMMIT = (git rev-parse HEAD).Trim()
+git diff --quiet HEAD
+$env:PERFORMANCE_TREE_CLEAN = if ($LASTEXITCODE -eq 0) { '1' } else { '0' }
+$empty = New-TemporaryFile
+$perf = @('compose','--env-file',$empty.FullName,'-p','gateway-phase12b','-f','docker-compose.yml','-f','compose.performance.yml')
+docker @perf up -d --wait postgres redis redis-cache
+docker @perf build perf
+uv run --directory backend --frozen python -m scripts.performance environment eval/reports/performance/environment.json
+docker @perf run --rm -T perf alembic upgrade head
+function perf_run { docker @perf run --rm -T perf python -m @args }
+```
+
+The following commands work with either shell helper. Use a distinct output path when
+repeating a run. The output filename also determines the location of request-level raw
+artifacts. The preflight file records the host and Docker Desktop limits separately
+from the container measurements.
+
+```text
+perf_run scripts.performance_load smoke
+perf_run scripts.performance_load baseline --duration 30s
+perf_run scripts.performance_load arrival --duration 30s --rate 15 --output /evidence/raw/load/arrival-15.json
+perf_run scripts.performance_load arrival --duration 30s --rate 30 --output /evidence/raw/load/arrival-30.json
+perf_run scripts.performance_load arrival --duration 30s --rate 60 --output /evidence/raw/load/arrival-60.json
+perf_run scripts.performance_load arrival --duration 30s --rate 100 --output /evidence/raw/load/arrival-100.json
+perf_run scripts.performance_load ramp --duration 8s --max-vus 100
+perf_run scripts.performance_load stress --duration 12s --rate 30
+perf_run scripts.performance_load spike --duration 10s
+perf_run scripts.performance_load soak --duration 30m --rate 60
+perf_run scripts.performance_http gateway-overhead --requests 50 --output /evidence/raw/gateway-overhead.json
+perf_run scripts.performance_http exact-cache --concurrencies 20 --output /evidence/raw/exact-cache.json
+perf_run scripts.performance_http exact-cache --concurrencies 20 --warm-cache --output /evidence/raw/exact-cache-warm.json
+perf_run scripts.performance_http comparative-benchmark --concurrencies 20 --output /evidence/raw/comparative-benchmark.json
+perf_run scripts.performance_http routing --requests 200 --concurrencies 20 --output /evidence/raw/routing.json
+perf_run scripts.performance_http cascade --requests 200 --concurrencies 20 --output /evidence/raw/cascade.json
+perf_run scripts.performance_dashboard --output /evidence/raw/dashboard-impact.json
+perf_run scripts.performance_replicas scalability --output /evidence/raw/scalability.json
+perf_run scripts.performance_replicas resilience-under-load --output /evidence/raw/resilience-under-load.json
+perf_run scripts.benchmark_dashboard --tcp --rows 10000 --tenants 50 --samples 20 --output /evidence/raw/db-10000.json
+perf_run scripts.benchmark_dashboard --tcp --rows 100000 --tenants 50 --samples 20 --output /evidence/raw/db-100000.json
+perf_run scripts.benchmark_dashboard --tcp --rows 1000000 --tenants 50 --samples 20 --output /evidence/raw/db-1000000.json
+uv run --directory backend --frozen python -m scripts.performance_routing --decisions 10000
+```
+
+For topology A, start and migrate the same Docker dependencies, then run the gateway comparison
+from the host in either shell.
+
+```text
+uv run --directory backend --frozen python -m scripts.performance_http gateway-overhead --requests 50 --output eval/reports/performance/raw/gateway-overhead-host.json
+```
+
+k6 measures buffered SSE completion latency. The Python HTTP harness also measures time
+to first content and inter-chunk gaps. The dashboard interference harness drives the authenticated
+backend endpoints. The [Phase 11 Playwright procedure](dashboard.md) drives the rendered console.
+
+## Validation and cleanup
+
+- Use the existing backend and dashboard workflows for integration and coverage. The performance
+  smoke job verifies deterministic inputs and isolated mock execution without shared-runner latency gates.
+- Preserve aggregate and compressed raw evidence along with failed run logs. Cost data is simulated in
+  notional USD. Run the backend and frontend validation commands in the [hardening report](../backend/eval/reports/hardening/qualification.md).
+- Stop the benchmark project with `"${perf[@]}" down` in Bash or `docker @perf down` in PowerShell.
+  In PowerShell remove the empty interpolation file with `Remove-Item -LiteralPath $empty.FullName`.
+  The volume remains available for accounting reconciliation.
