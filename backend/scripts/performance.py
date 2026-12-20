@@ -19,7 +19,7 @@ from typing import Any, TypedDict
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de"
 SEED = 12002
-REPORTS = ROOT / "backend/eval/reports/performance"
+REPORTS = Path(os.environ.get("PERFORMANCE_REPORTS", ROOT / "backend/eval/reports/performance"))
 PROFILES = (0, 25, 50, 75, 90)
 PRIMARY_PAIRS = 5
 ERROR_LIMIT = 0.01

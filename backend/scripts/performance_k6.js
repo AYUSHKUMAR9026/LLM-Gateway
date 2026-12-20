@@ -1,0 +1,111 @@
+import http from "k6/http";
+import { Counter, Rate, Trend } from "k6/metrics";
+import { scenario } from "k6/execution";
+
+const base = __ENV.PERF_URL;
+const keys = [__ENV.PERF_KEY_A, __ENV.PERF_KEY_B];
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "") || keys.some((key) => !key)) {
+  throw new Error("An isolated loopback fixture and two synthetic credentials are required");
+}
+
+const rate = Number(__ENV.PERF_RATE || 30);
+const duration = __ENV.PERF_DURATION || "30s";
+const profile = __ENV.PERF_PROFILE || "smoke";
+const requests = new Counter("benchmark_requests");
+const success = new Counter("benchmark_success");
+const policy = new Counter("benchmark_policy_rejections");
+const failures = new Rate("benchmark_unexpected_failures");
+const latency = new Trend("benchmark_success_latency_ms", true);
+const maxVUs = Number(__ENV.PERF_MAX_VUS || 120);
+const stages = [5, 10, 20, 50, 100, 200].filter((target) => target <= maxVUs);
+const openLoop = {
+  preAllocatedVUs: maxVUs,
+  timeUnit: "1s",
+  gracefulStop: "5s",
+};
+const profiles = {
+  smoke: { executor: "shared-iterations", vus: 2, iterations: 12, maxDuration: "20s" },
+  baseline: { executor: "constant-vus", vus: 5, duration },
+  arrival: { ...openLoop, executor: "constant-arrival-rate", rate, duration },
+  ramp: {
+    executor: "ramping-vus",
+    startVUs: 1,
+    stages: stages.flatMap((target) => [{ target, duration: "3s" }, { target, duration }]),
+  },
+  stress: {
+    ...openLoop,
+    executor: "ramping-arrival-rate",
+    startRate: rate,
+    stages: [1, 2, 3, 4].map((factor) => ({ target: rate * factor, duration })),
+  },
+  spike: {
+    ...openLoop,
+    executor: "ramping-arrival-rate",
+    startRate: rate,
+    stages: [
+      { target: rate, duration },
+      { target: rate * 4, duration: "1s" },
+      { target: rate * 4, duration: "10s" },
+      { target: rate, duration: "1s" },
+      { target: rate, duration },
+    ],
+  },
+  soak: { ...openLoop, executor: "constant-arrival-rate", rate, duration },
+};
+if (!profiles[profile]) throw new Error("Unknown benchmark profile");
+export const options = {
+  scenarios: { [profile]: profiles[profile] },
+  summaryTrendStats: ["min", "avg", "med", "p(90)", "p(95)", "p(99)", "max", "count"],
+  thresholds: profile === "smoke" ? { benchmark_unexpected_failures: ["rate==0"] } : {},
+  discardResponseBodies: false,
+  maxRedirects: 0,
+};
+
+export default function () {
+  const index = scenario.iterationInTest;
+  const streaming = index % 11 === 0;
+  const structured = index % 13 === 0;
+  const payload = {
+    model: "powerful",
+    messages: [{ role: "user", content: `Describe scenario ${index % 347} in one sentence.` }],
+    max_tokens: 32,
+    temperature: 0,
+    stream: streaming,
+    ...(structured ? { response_format: { type: "json_object" } } : {}),
+  };
+  const started = Date.now();
+  const res = http.post(`${base}/v1/chat/completions`, JSON.stringify(payload), {
+    headers: { Authorization: `Bearer ${keys[index % keys.length]}`, "Content-Type": "application/json" },
+    timeout: "10s",
+  });
+  let valid = false;
+  let rejected = false;
+  try {
+    if (res.status === 200) {
+      if (streaming) {
+        const frames = res.body.split("\n").filter((line) => line.startsWith("data: "));
+        const completed = frames.at(-1) === "data: [DONE]";
+        const rendered = frames.slice(0, -1).map((line) => {
+          const chunk = JSON.parse(line.slice(6));
+          return chunk.choices[0]?.delta?.content || "";
+        }).join("");
+        valid = completed && rendered === (structured ? '{"result":"Benchmark response."}' : "Benchmark response.");
+      } else {
+        const body = res.json();
+        valid = body.usage.total_tokens === 20
+          && body.choices[0].message.content === (structured ? '{"result":"Benchmark response."}' : "Benchmark response.");
+      }
+    } else if (res.status === 429 || res.status === 402) {
+      rejected = ["rate_limit_exceeded", "insufficient_quota"].includes(res.json().error.code);
+    }
+  } catch (_) {
+    valid = false;
+  }
+  requests.add(1);
+  failures.add(!valid && !rejected);
+  if (rejected) policy.add(1);
+  if (valid) {
+    success.add(1);
+    latency.add(Date.now() - started);
+  }
+}
