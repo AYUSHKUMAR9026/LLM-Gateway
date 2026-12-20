@@ -1,0 +1,538 @@
+"""Publish compact reports, raw artifact hashes, and charts from Phase 12B measurements."""
+
+import argparse
+import hashlib
+import html
+import json
+import statistics
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from scripts.performance import BASELINE, REPORTS, percentiles, write_json
+
+HTTP_NAMES = (
+    "gateway-overhead",
+    "exact-cache",
+    "exact-cache-warm",
+    "comparative-benchmark",
+    "routing",
+    "cascade",
+    "dashboard-impact",
+    "scalability",
+    "resilience-under-load",
+)
+COLORS = ("#135cbe", "#068773", "#b74a11", "#7e46a3", "#655b27", "#b93369")
+
+
+def load(path: Path) -> dict[str, Any]:
+    report = json.loads(path.read_bytes())
+    if not isinstance(report, dict):
+        raise ValueError(f"Expected a JSON object in {path}")
+    return report
+
+
+def strip_samples(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: strip_samples(item)
+            for key, item in value.items()
+            if key
+            not in {
+                "cache_hit_samples_ms",
+                "cache_miss_samples_ms",
+                "samples_ms",
+                "k6_summary",
+                "read_samples_ms",
+            }
+            and (key != "samples" or not isinstance(item, list))
+        }
+    if isinstance(value, list):
+        return [strip_samples(row) for row in value]
+    return value
+
+
+def receipt(path: Path, root: Path) -> dict[str, Any]:
+    checksum = hashlib.sha256()
+    with path.open("rb") as source:
+        while data := source.read(1024 * 1024):
+            checksum.update(data)
+    return {
+        "path": path.relative_to(root).as_posix(),
+        "bytes": path.stat().st_size,
+        "sha256": checksum.hexdigest(),
+    }
+
+
+def average(values: Iterable[float]) -> float | None:
+    data = list(values)
+    return statistics.fmean(data) if data else None
+
+
+def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
+    valid = [trial for trial in trials if trial["valid"]]
+    accounted = [trial["accounting"] for trial in valid if trial.get("accounting") is not None]
+    latency = [trial["latency_ms"] for trial in valid if trial["latency_ms"]]
+    requests = sum(trial["requests"] for trial in valid)
+    errors = sum(trial["unexpected_failures"] for trial in valid)
+    return {
+        "valid_windows": len(valid),
+        "total_windows": len(trials),
+        "successful": sum(x["successful"] for x in valid),
+        "requests": requests,
+        "unexpected_error_rate": errors / requests if requests else None,
+        "mean_ms": average(x["mean"] for x in latency),
+        "mean_window_p50_ms": average(x["p50"] for x in latency),
+        "mean_window_p95_ms": average(x["p95"] for x in latency),
+        "mean_window_p99_ms": average(x["p99"] for x in latency),
+        "successful_rps": average(x["successful_rps"] for x in valid),
+        "mean_provider_calls": average(x["provider_calls"] for x in valid),
+        "observed_cache_hit_rate": average(
+            x["observed_cache_hit_rate"]
+            for x in accounted
+            if x["observed_cache_hit_rate"] is not None
+        ),
+        "mean_notional_cost_usd": average(float(x["notional_cost"]) for x in accounted),
+        "mean_notional_savings_usd": average(float(x["notional_total_savings"]) for x in accounted),
+        "mean_shared_process_cpu_core_percent": average(
+            x["process_cpu_core_percent"] for x in valid
+        ),
+        "peak_memory_bytes": None,
+        "mean_provider_call_reduction": average(
+            x["provider_call_reduction"]
+            for x in valid
+            if x.get("provider_call_reduction") is not None
+        ),
+        "accounting": {
+            "nonzero_cost_cache_hits": sum(x["nonzero_cost_cache_hits"] for x in accounted),
+            "outstanding_reservations_sum": sum(
+                x["active_reservations_after_flush"] for x in accounted
+            ),
+            "usage_drops": sum(x["usage_drops"] for x in valid),
+        },
+    }
+
+
+def summarize_http(report: dict[str, Any]) -> list[dict[str, Any]]:
+    result = []
+    for case in report.get("cases", []):
+        trials = case.get("trials", [])
+        if not any("provider_calls" in trial for trial in trials):
+            continue
+        result.append(
+            {
+                "case": case["name"],
+                "concurrency": case["concurrency"],
+                "mock_latency_ms": case["mock_latency_ms"],
+                "requests_per_window": case["requests"],
+                "baseline": arm_summary([trial for trial in trials if trial["arm"] == "baseline"]),
+                "candidate": arm_summary(
+                    [trial for trial in trials if trial["arm"] == "candidate"]
+                ),
+                "paired": case.get("paired"),
+            }
+        )
+    return result
+
+
+def chart(
+    title: str,
+    x_label: str,
+    y_label: str,
+    series: dict[str, list[tuple[float, float]]],
+) -> str:
+    data = [point for values in series.values() for point in values]
+    if not data:
+        return ""
+    width, height = 820, 300
+    x0, y0, right, top = 92, 237, 785, 24
+    min_x, max_x = min(x for x, _ in data), max(x for x, _ in data)
+    min_y, max_y = min(0, min(y for _, y in data)), max(y for _, y in data)
+    max_x = max_x if max_x > min_x else min_x + 1
+    max_y = max_y if max_y > min_y else min_y + 1
+
+    def x_at(x: float) -> float:
+        return x0 + (x - min_x) * (right - x0) / (max_x - min_x)
+
+    def y_at(y: float) -> float:
+        return y0 - (y - min_y) * (y0 - top) / (max_y - min_y)
+
+    parts = [
+        f'<section><h2>{html.escape(title)}</h2><svg viewBox="0 0 {width} {height}" '
+        f'role="img" aria-label="{html.escape(title)}">'
+    ]
+    for i in range(6):
+        y = min_y + i * (max_y - min_y) / 5
+        x = min_x + i * (max_x - min_x) / 5
+        py = y_at(y)
+        px = x_at(x)
+        parts.append(
+            f'<path d="M{x0},{py:.2f}H{right}" stroke="#dce3eb"/>'
+            f'<text x="{x0 - 8}" y="{py + 4:.2f}" text-anchor="end">{y:.3g}</text>'
+            f'<text x="{px:.2f}" y="{y0 + 20}" text-anchor="middle">{x:.3g}</text>'
+        )
+    parts.append(
+        f'<text x="{x0}" y="16">{html.escape(y_label)}</text>'
+        f'<text x="{(x0 + right) / 2}" y="{y0 + 44}" '
+        f'text-anchor="middle">{html.escape(x_label)}</text>'
+    )
+    legend = []
+    for index, (label, values) in enumerate(series.items()):
+        if not values:
+            continue
+        color = COLORS[index % len(COLORS)]
+        points = sorted(values)
+        coords = " ".join(f"{x_at(x):.2f},{y_at(y):.2f}" for x, y in points)
+        parts.append(f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2"/>')
+        for x, y in points:
+            parts.append(
+                f'<circle cx="{x_at(x):.2f}" cy="{y_at(y):.2f}" r="3.5" fill="{color}">'
+                f"<title>{html.escape(label)}, {x:.4g} / {y:.4g}</title></circle>"
+            )
+        legend.append(f'<li><span style="color:{color}">●</span> {html.escape(label)}</li>')
+    parts.append("</svg><ul>" + "".join(legend) + "</ul></section>")
+    return "".join(parts)
+
+
+def charts(
+    root: Path,
+    reports: dict[str, Any],
+    loads: list[dict[str, Any]],
+    databases: list[dict[str, Any]],
+) -> None:
+    panels = []
+    overhead = summarize_http(reports.get("gateway-overhead", {}))
+    for delay in sorted({row["mock_latency_ms"] for row in overhead}):
+        series = {}
+        for name in ("baseline", "candidate"):
+            for streaming in (0, 1):
+                label = ("Direct" if name == "baseline" else "Gateway") + (
+                    " SSE" if streaming else " JSON"
+                )
+                series[label] = [
+                    (row["concurrency"], row[name]["successful_rps"])
+                    for row in overhead
+                    if row["mock_latency_ms"] == delay
+                    and row["case"].endswith(str(streaming))
+                    and row[name]["successful_rps"] is not None
+                ]
+        panels.append(
+            chart(
+                f"Throughput vs concurrency, {delay} ms mock delay",
+                "Concurrency",
+                "Successful rps",
+                series,
+            )
+        )
+    arrivals = [x for x in loads if x["scenario"] == "k6-arrival"]
+    rates = [(x["configuration"]["target_rate"], x["measurement"]) for x in arrivals]
+    panels.extend(
+        [
+            chart(
+                "Throughput vs offered rate",
+                "Offered requests/s",
+                "Achieved requests/s",
+                {
+                    "k6": [(rate, x["achieved_rps"]) for rate, x in rates],
+                },
+            ),
+            chart(
+                "Tail latency vs offered rate",
+                "Offered requests/s",
+                "Milliseconds",
+                {
+                    label: [(rate, x[field]) for rate, x in rates if x[field] is not None]
+                    for label, field in (("p95", "p95_ms"), ("p99", "p99_ms"))
+                },
+            ),
+        ]
+    )
+    cpu, memory = [], []
+    for run in arrivals:
+        rate = run["configuration"]["target_rate"]
+        samples = run["resource_series"]
+        points = [
+            row["process_rss_kib"] for row in samples if row.get("process_rss_kib") is not None
+        ]
+        if points:
+            memory.append((rate, max(points) / 1024))
+        if len(samples) > 1:
+            first, last = samples[0], samples[-1]
+            elapsed = last["seconds"] - first["seconds"]
+            if elapsed > 0:
+                cpu.append(
+                    (
+                        rate,
+                        100
+                        * (last["process_cpu_seconds"] - first["process_cpu_seconds"])
+                        / elapsed,
+                    )
+                )
+    panels.extend(
+        [
+            chart(
+                "Gateway and mock memory vs load",
+                "Offered requests/s",
+                "Peak sampled RSS (MiB)",
+                {"Python process": memory},
+            ),
+            chart(
+                "Gateway and mock CPU vs load",
+                "Offered requests/s",
+                "CPU utilization (% of one core)",
+                {"Python process": cpu},
+            ),
+        ]
+    )
+    cache = reports.get("exact-cache", {})
+    cache_summary = summarize_http(cache)
+    panels.append(
+        chart(
+            "Exact hit rate vs provider-call reduction",
+            "Observed hit rate (%)",
+            "Provider calls avoided (%)",
+            {
+                "Cold starting state": [
+                    (
+                        100 * row["candidate"]["observed_cache_hit_rate"],
+                        100 * row["candidate"]["mean_provider_call_reduction"],
+                    )
+                    for row in cache_summary
+                    if row["candidate"]["observed_cache_hit_rate"] is not None
+                    and row["candidate"]["mean_provider_call_reduction"] is not None
+                ],
+            },
+        )
+    )
+    lookup: dict[str, list[tuple[float, float]]] = {}
+    for label in ("hit", "miss"):
+        samples = [
+            value
+            for case in cache.get("cases", [])
+            for trial in case["trials"]
+            if trial["valid"] and trial["arm"] == "candidate" and trial.get("accounting")
+            for value in trial["accounting"][f"cache_{label}_samples_ms"]
+        ]
+        stats = percentiles(samples)
+        if stats:
+            lookup[label] = [(q, stats[f"p{q}"]) for q in (50, 90, 95, 99)]
+    panels.append(chart("Exact cache latency distributions", "Percentile", "Milliseconds", lookup))
+    comparative = summarize_http(reports.get("comparative-benchmark", {}))
+    costs: dict[str, list[tuple[float, float]]] = {}
+    if (
+        comparative
+        and (basic_cost := comparative[0]["baseline"]["mean_notional_cost_usd"]) is not None
+    ):
+        costs["Basic gateway"] = [(1, basic_cost)]
+    for i, row in enumerate(comparative, 2):
+        cost = row["candidate"]["mean_notional_cost_usd"]
+        if cost is not None:
+            costs[row["case"]] = [(i, cost)]
+    panels.append(
+        chart(
+            "Comparative recorded notional cost",
+            "Configuration index",
+            "Notional USD/window",
+            costs,
+        )
+    )
+    for resource in (
+        "process_rss_kib",
+        "file_descriptors",
+        "usage_queue",
+        "pending_reconciliations",
+    ):
+        panels.append(
+            chart(
+                f"Soak {resource}",
+                "Elapsed seconds",
+                resource,
+                {
+                    "5-second samples": [
+                        (row["seconds"], row[resource])
+                        for run in loads
+                        if run["scenario"] == "k6-soak"
+                        for row in run["resource_series"]
+                        if row.get(resource) is not None
+                    ],
+                },
+            )
+        )
+    panels.append(
+        chart(
+            "Database endpoint p95 by fixture size",
+            "Request rows",
+            "Milliseconds",
+            {
+                name: [
+                    (db["rows"], db["endpoints"][name]["p95_ms"])
+                    for db in databases
+                    if name in db["endpoints"]
+                ]
+                for name in (
+                    "overview",
+                    "overview_tenant",
+                    "timeseries",
+                    "savings",
+                    "requests_deep",
+                )
+            },
+        )
+    )
+    panels.append(
+        chart(
+            "Horizontal scaling efficiency",
+            "Gateway instances",
+            "Efficiency (%)",
+            {
+                x["experiment"]: [(1, 100), (2, 100 * x["closed_loop_scaling_efficiency"])]
+                for x in reports.get("scalability", {}).get("cases", [])
+                if x["closed_loop_scaling_efficiency"] is not None
+            },
+        )
+    )
+    panels.append(
+        chart(
+            "Dashboard polling impact",
+            "Window pair",
+            "Mean candidate minus idle (ms)",
+            {
+                x["polling"]: list(enumerate(x["paired"]["mean_latency_ms"]["differences"], 1))
+                for x in reports.get("dashboard-impact", {}).get("cases", [])
+                if x.get("paired")
+            },
+        )
+    )
+    panels.append(
+        chart(
+            "Replica stop and recovery timeline",
+            "Window index",
+            "HTTP requests",
+            {
+                "Successes": [
+                    (i, t["successful"])
+                    for c in reports.get("resilience-under-load", {}).get("cases", [])
+                    for i, t in enumerate(c["trials"])
+                ],
+                "Failures": [
+                    (i, t["unexpected_failures"])
+                    for c in reports.get("resilience-under-load", {}).get("cases", [])
+                    for i, t in enumerate(c["trials"])
+                ],
+            },
+        )
+    )
+    document = (
+        '<!doctype html><html lang="en"><meta charset="utf-8"><title>Phase 12B results</title>'
+        "<style>body{font:16px system-ui;max-width:900px;margin:30px auto;padding:0 20px}"
+        "section{border-top:1px solid #dce3eb;margin:24px 0}svg{width:100%;font-size:13px}"
+        "ul{display:flex;gap:20px;flex-wrap:wrap;list-style:none;padding:0}</style>"
+        "<h1>Phase 12B provisional measurements</h1>"
+        f"<p>Hardening baseline <code>{BASELINE}</code>. Workloads and costs are synthetic.</p>"
+        + "".join(panels)
+        + "</html>\n"
+    )
+    (root / "charts.html").write_text(document, encoding="utf-8")
+
+
+def publish(root: Path) -> None:
+    raw = root / "raw"
+    if not raw.is_dir():
+        raise FileNotFoundError(f"Raw benchmark evidence is required at {raw}")
+    reports = {
+        name: load(raw / f"{name}.json") for name in HTTP_NAMES if (raw / f"{name}.json").exists()
+    }
+    loads = [
+        report
+        for path in sorted((raw / "load").glob("*.json"))
+        if "measurement" in (report := load(path))
+    ]
+    databases = [load(path) for path in sorted(raw.glob("db-*.json"))]
+    for name, report in reports.items():
+        write_json(root / f"{name}.json", strip_samples(report))
+    grouped = {
+        "load-testing": [x for x in loads if x["scenario"] != "k6-soak"],
+        "soak-test": [x for x in loads if x["scenario"] == "k6-soak"],
+        "database-scaling": databases,
+    }
+    for name, data in grouped.items():
+        write_json(
+            root / f"{name}.json",
+            {
+                "schema_version": 1,
+                "baseline_commit": BASELINE,
+                "runs": strip_samples(data),
+                "status": "PARTIAL" if data else "NOT RUN",
+            },
+        )
+    experimental = next(
+        (
+            case
+            for case in reports.get("comparative-benchmark", {}).get("cases", [])
+            if case["name"] == "semantic-experimental"
+        ),
+        None,
+    )
+    write_json(
+        root / "semantic-cache-experimental.json",
+        {
+            "schema_version": 1,
+            "baseline_commit": BASELINE,
+            "serving_default": False,
+            "prior_held_out_safety": {
+                "false_hits": 3,
+                "hard_negative_pairs": 144,
+                "rate": 3 / 144,
+                "target": 0.01,
+                "wilson_95": [0.0071, 0.0595],
+                "source": "../phase7a.md",
+            },
+            "performance": strip_samples(experimental),
+            "performance_source": "comparative-benchmark.json",
+            "development_split_diagnostics": strip_samples(load(raw / "semantic-dev.json"))
+            if (raw / "semantic-dev.json").is_file()
+            else None,
+        },
+    )
+    write_json(
+        root / "summary.json",
+        {
+            "schema_version": 1,
+            "baseline_commit": BASELINE,
+            "qualification": "provisional",
+            "http": {
+                name: summarize_http(report)
+                for name, report in reports.items()
+                if summarize_http(report)
+            },
+            "arrival_windows": [
+                strip_samples(x["measurement"]) for x in loads if x["scenario"] == "k6-arrival"
+            ],
+            "fixture_sizes": [x["rows"] for x in databases],
+        },
+    )
+    files = [
+        file
+        for file in sorted(raw.rglob("*"))
+        if file.is_file() and file.suffix in {".gz", ".json", ".log"}
+    ]
+    write_json(
+        root / "artifact-manifest.json",
+        {
+            "schema_version": 1,
+            "baseline_commit": BASELINE,
+            "raw_artifacts": [receipt(file, root) for file in files],
+        },
+    )
+    charts(root, reports, loads, databases)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reports", type=Path, default=REPORTS)
+    args = parser.parse_args()
+    publish(args.reports)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,27 @@
+{
+  "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+  "baseline_status": "provisional",
+  "commit": "1920d1d34f87fea258e12c148d2608912aa000d6",
+  "configuration": {},
+  "environment": {
+    "available_cores": 18,
+    "available_ram_bytes": 1575276544,
+    "background_cpu_percent_sample": 13,
+    "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+    "docker_client": "Docker version 29.5.3, build d1c06ef",
+    "docker_server_cores_memory_bytes": "29.5.3 18 8025456640",
+    "k6": null,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "repo_disk_free_bytes": 131637817344,
+    "warnings": [
+      "synchronized_repository_path",
+      "available_memory_below_2_gib"
+    ]
+  },
+  "scenario": "host-preflight",
+  "schema_version": 1,
+  "timestamp": "2026-12-20T12:25:41.623718+00:00",
+  "topology": "none",
+  "tracked_tree_clean": true
+}

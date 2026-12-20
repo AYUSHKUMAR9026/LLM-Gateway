@@ -6,7 +6,9 @@ import os
 import secrets
 import subprocess
 import tempfile
+import threading
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +17,9 @@ from uuid import UUID, uuid4
 
 import httpx
 
+from scripts.performance import evidence as performance_evidence
+from scripts.performance import percentiles
+
 ROOT = Path(__file__).resolve().parents[2]
 CHAT = {
     "model": "qualification",
@@ -22,6 +27,60 @@ CHAT = {
     "temperature": 0,
     "messages": [{"role": "user", "content": "one two"}],
 }
+
+
+class BackgroundTraffic:
+    """A small, paced diagnostic workload for isolated dependency stops."""
+
+    def __init__(self, base_url: str, headers: dict[str, str], rps: int) -> None:
+        self.base_url = base_url
+        self.headers = headers
+        self.period = 4 / rps
+        self.phase = "before"
+        self.stop = threading.Event()
+        self.rows: list[dict[str, Any]] = []
+        self.began = time.monotonic()
+
+    def worker(self, index: int) -> None:
+        if self.stop.wait(self.period * index / 4):
+            return
+        with httpx.Client(base_url=self.base_url, timeout=3, trust_env=False) as client:
+            while not self.stop.is_set():
+                phase = self.phase
+                started = time.monotonic()
+                row: dict[str, Any] = {"phase": phase, "started_seconds": started - self.began}
+                try:
+                    response = client.post("/v1/chat/completions", headers=self.headers, json=CHAT)
+                    row.update(
+                        status=response.status_code, id=response.headers.get("X-Gateway-Request-ID")
+                    )
+                    if not response.is_success:
+                        row["error"] = response.json().get("error", {}).get("code")
+                except (httpx.HTTPError, ValueError) as exc:
+                    row.update(status=None, error=type(exc).__name__)
+                row["elapsed_ms"] = (time.monotonic() - started) * 1000
+                row["phase_at_completion"] = self.phase
+                self.rows.append(row)
+                self.stop.wait(max(0, self.period - (time.monotonic() - started)))
+
+    def results(self) -> dict[str, Any]:
+        groups = {}
+        for phase in ("before", "during", "after"):
+            rows = [row for row in self.rows if row["phase"] == phase]
+            groups[phase] = {
+                "requests": len(rows),
+                "successes": sum(row["status"] == 200 for row in rows),
+                "crossed_phase": sum(row["phase_at_completion"] != phase for row in rows),
+                "http_statuses": dict(Counter(str(row["status"]) for row in rows)),
+                "errors": dict(Counter(str(row["error"]) for row in rows if row.get("error"))),
+                "successful_latency_ms": percentiles(
+                    [row["elapsed_ms"] for row in rows if row["status"] == 200]
+                ),
+            }
+        return {
+            "windows": groups,
+            "samples": sorted(self.rows, key=lambda row: row["started_seconds"]),
+        }
 
 
 def wait_response(client: httpx.Client, path: str, status: int) -> float:
@@ -54,9 +113,13 @@ def main() -> None:
     parser.add_argument(
         "--redis-timeout", type=float, help="Override Redis timeouts for a functional-only run"
     )
+    parser.add_argument("--traffic-rps", type=int, default=0, choices=range(0, 41), metavar="RPS")
+    parser.add_argument("--traffic-window", type=float, default=5)
     args = parser.parse_args()
     if args.redis_timeout is not None and not 0 < args.redis_timeout <= 1:
         parser.error("--redis-timeout must be greater than zero and at most one second")
+    if not 1 <= args.traffic_window <= 60:
+        parser.error("--traffic-window must be 1–60 seconds")
     project = "hardening-" + uuid4().hex[:10]
     peer = project + "-peer"
     checks: dict[str, Any] = {}
@@ -66,6 +129,17 @@ def main() -> None:
         "checks": checks,
         "failure_scenarios": scenarios,
     }
+    if args.traffic_rps:
+        evidence["experiment"] = performance_evidence(
+            "resilience-dependencies",
+            "B",
+            {
+                "gateway_location": "isolated production Compose; load client on host",
+                "target_rps": args.traffic_rps,
+                "traffic_window_seconds": args.traffic_window,
+                "fixture": "four isolated synthetic tenants",
+            },
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="gateway-hardening-") as folder:
@@ -238,6 +312,32 @@ def main() -> None:
                     next(r for r in budget_replies if r.is_success).headers["X-Gateway-Request-ID"]
                 )
 
+                def under_traffic(service: str, traffic_auth: dict[str, str]) -> None:
+                    load = BackgroundTraffic(str(api.base_url), traffic_auth, args.traffic_rps)
+                    started = time.monotonic()
+                    with ThreadPoolExecutor(max_workers=4) as pool:
+                        futures = [pool.submit(load.worker, index) for index in range(4)]
+                        try:
+                            time.sleep(args.traffic_window)
+                            load.phase = "during"
+                            compose("stop", service)
+                            time.sleep(args.traffic_window)
+                            compose("start", service)
+                            wait_response(api, "/readyz", 200)
+                            load.phase = "after"
+                            time.sleep(args.traffic_window)
+                        finally:
+                            load.stop.set()
+                            for future in futures:
+                                future.result()
+                            scenarios.append(
+                                {
+                                    "scenario": service + " with paced traffic",
+                                    "elapsed_seconds": time.monotonic() - started,
+                                    **load.results(),
+                                }
+                            )
+
                 result = chat(model="fallback-probe")
                 assert result.status_code == 200, result.status_code
                 checks["mock_fallback"] = result.status_code
@@ -317,8 +417,19 @@ def main() -> None:
                     }
                 )
 
+                if args.traffic_rps:
+                    load_id, traffic_auth = provision(api, admin, "sustained-traffic")
+                    response = api.put(
+                        f"/admin/tenants/{load_id}/budget",
+                        headers=admin,
+                        json={"monthly_budget": "1000", "enforcement": "hard"},
+                    )
+                    assert response.status_code == 200, response.status_code
+                    for service in ("redis-cache", "redis", "postgres"):
+                        under_traffic(service, traffic_auth)
+
             compose("stop", "api")
-            assert sql("select count(*) from tenants") == "3"
+            assert sql("select count(*) from tenants") == ("4" if args.traffic_rps else "3")
             for label, identity, expected in (
                 ("ordinary", accounting_id, "2|4|0.00001000||0.00001000"),
                 ("exact_hit", cache_id, "0|0|0.00000000|0.00001000|0.00001000"),

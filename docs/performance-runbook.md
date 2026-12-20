@@ -79,6 +79,9 @@ perf_run scripts.benchmark_dashboard --tcp --rows 10000 --tenants 50 --samples 2
 perf_run scripts.benchmark_dashboard --tcp --rows 100000 --tenants 50 --samples 20 --output /evidence/raw/db-100000.json
 perf_run scripts.benchmark_dashboard --tcp --rows 1000000 --tenants 50 --samples 20 --output /evidence/raw/db-1000000.json
 uv run --directory backend --frozen python -m scripts.performance_routing --decisions 10000
+uv run --directory backend --frozen python -m scripts.performance_semantic
+uv run --directory backend --frozen python -m scripts.qualify_hardening --traffic-rps 24 --traffic-window 5 --output eval/reports/performance/raw/resilience-dependencies.json
+uv run --directory backend --frozen python -m scripts.performance_report
 ```
 
 For topology A, start and migrate the same Docker dependencies, then run the gateway comparison

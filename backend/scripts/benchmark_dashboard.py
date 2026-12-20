@@ -30,7 +30,7 @@ from app.main import create_app
 from app.services.dashboard import encode_cursor
 from app.services.rollups import RollupJob
 from scripts.performance import evidence
-from scripts.performance_http import CONTAINER, DATABASE, serve
+from scripts.performance_http import ADMISSION_REDIS, CACHE_REDIS, CONTAINER, DATABASE, serve
 
 
 def summarize(values: list[float]) -> dict[str, Any]:
@@ -50,8 +50,12 @@ async def benchmark(
     tcp: bool = False,
 ) -> dict[str, Any]:
     schema = "dashboard_bench_" + uuid4().hex
+    defaults = Settings()
     config = Settings(
-        database_url=SecretStr(DATABASE) if tcp else Settings().database_url,
+        database_url=SecretStr(DATABASE) if tcp else defaults.database_url,
+        redis_url=SecretStr(ADMISSION_REDIS) if tcp else defaults.redis_url,
+        cache_redis_url=SecretStr(CACHE_REDIS) if tcp else defaults.cache_redis_url,
+        redis_fail_open=False if tcp else defaults.redis_fail_open,
         app_env="test",
         db_schema=schema,
         admin_token=SecretStr("benchmark-admin-" + uuid4().hex),
@@ -60,12 +64,11 @@ async def benchmark(
         metrics_enabled=False,
         log_level="WARNING",
         access_log_sample_rate=0,
-        db_command_timeout=300,
         openai_api_key=None,
         groq_api_key=None,
         gemini_api_key=None,
     )
-    database = Database(config)
+    database = Database(config.model_copy(update={"db_command_timeout": 300}))
     # Fixed positions and dates make fixture distribution reproducible across sizes.
     identities = [(uuid4(), uuid4()) for _ in range(tenants)]
     tenant = identities[0][0]
@@ -138,13 +141,24 @@ async def benchmark(
                 text("""
                 INSERT INTO admin_audit_log(id,actor,actor_type,action,target_type,tenant_id,
                     request_id,created_at,outcome)
-                SELECT md5('fixture-audit:'||i::text)::uuid,'synthetic','admin','tenant_update',
+                SELECT md5('fixture-audit:'||i::text)::uuid,'synthetic','token','tenant_update',
                     'tenant',b.tenant_id,'fixture-'||i::text,
                     CAST(:start AS timestamptz)+i*interval '10 minutes','success'
                 FROM generate_series(1,:events) i
                 JOIN benchmark_identities b ON b.position=i % :tenants
             """),
                 {"start": start, "events": rows // 1000, "tenants": tenants},
+            )
+            await connection.execute(
+                text("""
+                INSERT INTO request_attempts(id,request_log_id,attempt_number,provider,
+                    status,http_status,latency_ms,created_at)
+                SELECT md5('fixture-attempt:'||id::text)::uuid,id,1,provider,
+                    status,http_status,latency_ms,created_at
+                FROM request_logs WHERE cache_status='miss'
+                ORDER BY created_at,id LIMIT :count
+            """),
+                {"count": rows // 20},
             )
             seed_seconds = time.perf_counter() - began
         app = create_app(config)
@@ -235,6 +249,8 @@ async def benchmark(
                 },
             )
             endpoints["audit"] = ("/admin/audit", {"limit": 50})
+            endpoints["provider_health"] = ("/admin/deployments", {})
+            endpoints["tenant_summary"] = (f"/admin/tenants/{tenant}", {})
             for name in (
                 "overview",
                 "timeseries",
@@ -316,6 +332,7 @@ async def benchmark(
                     "model_aliases": 2,
                     "providers": 4,
                     "audit_rows": rows // 1000,
+                    "attempt_rows": rows // 20,
                 },
                 "query_plans": query_plans,
                 "rollup_rows": count_rollups,
