@@ -1,0 +1,94 @@
+{
+  "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+  "profiles": {
+    "exact-0": {
+      "kinds": {
+        "bypass": 20,
+        "generation": 20,
+        "other-tenant": 20,
+        "settings": 20,
+        "unique": 900,
+        "volatile": 20
+      },
+      "requests": 1000,
+      "sha256": "74772dbe94c5b633255feebc64282cad16c7f57d2fc68badcf3ab404ea428366",
+      "streaming": 0,
+      "structured": 0
+    },
+    "exact-25": {
+      "kinds": {
+        "bypass": 15,
+        "generation": 12,
+        "other-tenant": 15,
+        "repeat": 250,
+        "settings": 13,
+        "unique": 678,
+        "volatile": 17
+      },
+      "requests": 1000,
+      "sha256": "6efac062b0b595f4da93ead69b70214fde045504461e0455cd13fc145e2b8aba",
+      "streaming": 0,
+      "structured": 0
+    },
+    "exact-50": {
+      "kinds": {
+        "bypass": 11,
+        "generation": 7,
+        "other-tenant": 10,
+        "repeat": 500,
+        "settings": 10,
+        "unique": 448,
+        "volatile": 14
+      },
+      "requests": 1000,
+      "sha256": "0d9dd6ec6127ea1b7df0555644d90c6b9bb5f8ffd0d6377f2cd9e636d7d6ded3",
+      "streaming": 0,
+      "structured": 0
+    },
+    "exact-75": {
+      "kinds": {
+        "bypass": 3,
+        "generation": 5,
+        "other-tenant": 7,
+        "repeat": 750,
+        "settings": 4,
+        "unique": 224,
+        "volatile": 7
+      },
+      "requests": 1000,
+      "sha256": "f3a0f19e3736caff37db3555db212a6f17eb4b704f3cb727f900ef884ae347f7",
+      "streaming": 0,
+      "structured": 0
+    },
+    "exact-90": {
+      "kinds": {
+        "repeat": 900,
+        "settings": 1,
+        "unique": 98,
+        "volatile": 1
+      },
+      "requests": 1000,
+      "sha256": "3c912e7cb858cffcf4417b9ef74d4baff78113fc93d683298daf835bb525e524",
+      "streaming": 0,
+      "structured": 0
+    },
+    "mixed": {
+      "kinds": {
+        "bypass": 15,
+        "generation": 12,
+        "other-tenant": 15,
+        "paraphrase": 98,
+        "repeat": 249,
+        "settings": 13,
+        "unique": 581,
+        "volatile": 17
+      },
+      "requests": 1000,
+      "sha256": "403b51d4991cc44226e5458b205d51124952b2e20098c44f631f194d9a50117d",
+      "streaming": 59,
+      "structured": 80
+    }
+  },
+  "schema_version": 1,
+  "seed": 12002
+}

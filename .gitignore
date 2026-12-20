@@ -18,6 +18,7 @@ backend/*-baseline.tar
 backend/*-support.tar
 backend/eval/reports/cascade/raw/
 backend/eval/reports/routing/raw/
+backend/eval/reports/performance/raw/
 backend/eval/reports/routing/*-test-receipt.json
 backend/eval/reports/routing-current.zip
 backend/eval/reports/routing-baseline.zip

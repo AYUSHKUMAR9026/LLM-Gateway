@@ -1,0 +1,68 @@
+from collections import Counter
+
+import pytest
+
+from scripts.performance import (
+    PROFILES,
+    SEED,
+    invalid_reasons,
+    paired_change,
+    paired_order,
+    percentiles,
+    reduction,
+    trace,
+    workload_manifest,
+)
+
+
+@pytest.mark.parametrize("repeat", PROFILES)
+def test_exact_trace_repeats_have_a_preceding_eligible_key(repeat: int) -> None:
+    items = trace(SEED, f"exact-{repeat}")
+    assert items == trace(SEED, f"exact-{repeat}")
+    assert sum(row["kind"] == "repeat" for row in items) == 10 * repeat
+    seen: set[tuple[int, str, str, float]] = set()
+    for row in items:
+        key = (row["generation"], row["tenant"], row["prompt"], row["temperature"])
+        if row["kind"] == "repeat":
+            assert key in seen
+        elif row["kind"] in {"unique", "generation"}:
+            assert key not in seen
+            seen.add(key)
+
+
+def test_mixed_manifest_freezes_composition_and_order() -> None:
+    items = trace(SEED, "mixed")
+    report = workload_manifest()["profiles"]["mixed"]
+    assert report["requests"] == 1000
+    assert report["kinds"] == Counter(row["kind"] for row in items)
+    assert {"unique", "repeat", "paraphrase", "volatile"} <= report["kinds"].keys()
+    assert report["streaming"] == sum(row["streaming"] for row in items) > 0
+    assert report["structured"] > 0
+    assert workload_manifest(SEED + 1)["profiles"]["mixed"]["sha256"] != report["sha256"]
+
+
+def test_paired_statistics_use_window_differences() -> None:
+    assert percentiles([]) is None
+    sample = percentiles([float(n) for n in range(1, 101)])
+    assert sample == {"mean": 50.5, "p50": 50, "p90": 90, "p95": 95, "p99": 99, "max": 100}
+    assert paired_change([(1, 3)] * 4, SEED)["ci95"] is None
+    assert paired_change([(i, i + 2) for i in range(5)], SEED)["ci95"] == [2, 2]
+    assert paired_order(SEED, 5) == paired_order(SEED, 5)
+    assert len(set(paired_order(SEED, 5))) == 2
+
+
+def test_invalidation_and_reduction() -> None:
+    assert (
+        invalid_reasons(expected=100, observed=100, dropped=0, healthy=True, semantics_match=True)
+        == []
+    )
+    assert invalid_reasons(
+        expected=100, observed=99, dropped=1, healthy=True, semantics_match=False
+    ) == [
+        "incomplete_window",
+        "load_generator_dropped_work",
+        "workload_or_response_contract_mismatch",
+    ]
+    assert reduction(0, 0) is None
+    assert reduction(100, 25) == 0.75
+    assert reduction(100, 125) == -0.25
