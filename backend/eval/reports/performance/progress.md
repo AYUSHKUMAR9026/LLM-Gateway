@@ -19,7 +19,8 @@
 - [x] Backend CI, Dashboard and Performance smoke succeeded for `d90a0241da3c0a874d4eab6b9b37565095652e8a`.
 - [x] Cold exact cache finished in fresh Compose project `gateway-phase12b2-pairs`. The 0% and 90% rows met five all-success pairs. The 50% and 75% rows retained failures. All records are indexed in `raw/closeout-exact-cache.json`.
 - [x] Warm-cache checks at 50% and 90% finished in a separate fixture. The 50% sweep retained three clock-invalid windows. The 90% sweep retained one baseline window with 20 Redis-unavailable responses and zero outstanding holds. Both sweeps remain provisional.
-- [ ] Current milestone: the supported C4 comparative matrix is running, followed by dashboard pairs, a fresh 20 rps supported preflight, and the guarded 30-minute soak. These series write to the `raw/closeout-*.json` paths in the runbook.
+- [x] All six C4 comparative configurations ran, with 49,971 successful transport responses from 50,000 measured requests. Rules, cascade and fully supported met five all-success pairs. The direct and exact-cache pairs fell short.
+- [ ] Current milestone: finish dashboard pairs and a fresh 20 rps supported preflight, then run the guarded 30-minute soak. The soak uses a rebuilt image with the lost-acquire-reply recovery.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 

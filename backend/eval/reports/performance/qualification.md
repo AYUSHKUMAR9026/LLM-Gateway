@@ -296,6 +296,13 @@ The 50% and 75% profiles each had one measured Redis-unavailable response.
 One separate 75% window had ten warm-up failures and remains invalid.
 The 0% and 90% profiles met the five all-success pair target. Source data
 and individual HTTP samples are indexed from `raw/closeout-exact-cache.json`.
+There were no writer queue drops or flagged cache-control mismatches.
+The repeats that missed in the valid 50%, 75% and 90% candidate windows
+numbered 186, 182 and 58, respectively. An audit correlated 41,361
+completion logs with request timings and found no overlap that met its
+conservative provider-midpoint rule. Cache-write visibility was not
+timestamped. The audit leaves those misses unresolved rather than
+attributing them all to concurrent fills.
 
 ### Closeout warm-cache pairs
 
@@ -353,6 +360,43 @@ Peak RSS was collected in the load and replica suites. The comparative HTTP suit
 shared process CPU. The direct/basic comparison yielded three all-success pairs. None of the
 feature comparisons reached five all-success pairs. The table preserves measured behavior
 without qualifying a 1,000-request production comparison. [Comparative evidence](raw/comparative-benchmark.json)
+
+### Closeout comparative pairs
+
+The C4 retry used the frozen 1,000-request trace, 50 ms mock baseline,
+the same tier delays and prices, and a common scripted rejection share.
+It issued 50,000 requests across five pairs for each candidate and
+served 49,971 expected transport responses. Basic Gateway uses the
+control in the direct comparison for the table. Other paired controls
+remain in the raw report. The table uses valid windows and averages
+their success-conditioned latency statistics.
+
+| Configuration | Successful / issued | Scripted rejections served | Mean / p50 / p95 / p99 ms | Successful rps | Mock calls/window | Exact hits | Notional USD/window | Peak sampled endpoint RSS, MiB | Shared CPU, one core |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct mock | 5,000 / 5,000 | 0 | 96.6 / 96.2 / 102.6 / 113.3 | 40.55 | 1,000.0 | — | — | 114.7 | 13.9% |
+| Basic gateway | 4,000 / 4,000 | 0 | 114.7 / 108.2 / 152.6 / 166.7 | 32.42 | 1,000.0 | 0.00% | 0.09600 | 113.5 | 39.2% |
+| Exact cache | 4,971 / 5,000 | 0 | 105.4 / 106.6 / 156.4 / 174.9 | 34.79 | 774.6 | 21.96% | 0.07436 | 124.6 | 45.7% |
+| Rules routing | 5,000 / 5,000 | 1,520 | 101.6 / 92.9 / 139.0 / 155.5 | 36.55 | 1,000.0 | 0.00% | 0.03178 | 129.5 | 43.0% |
+| Rules and cascade | 5,000 / 5,000 | 1,465 | 103.2 / 92.6 / 141.3 / 198.4 | 36.08 | 1,021.0 | 0.00% | 0.03332 | 132.1 | 40.5% |
+| Fully configured supported | 5,000 / 5,000 | 1,465 | 98.9 / 92.5 / 146.8 / 198.6 | 37.49 | 863.8 | 15.52% | 0.02808 | 135.8 | 50.1% |
+
+No policy rejections or usage drops were recorded. One basic warm-up
+failed in the direct comparison. One exact-cache candidate arm had 29
+Redis-unavailable responses and two active reservation keys at flush.
+Each of those configurations has four all-success pairs. Rules,
+cascade and supported each have five all-success pairs. Their paired
+mean differences versus their own basic controls were −12.58 ms
+(95% interval −14.09 to −11.38), −9.33 ms (−9.81 to −8.92) and
+−14.04 ms (−15.77 to −12.49), respectively.
+
+Cascade and supported averaged $0.000768 and $0.000672 in notional
+cascade overhead per issued window. The mock script can return a
+rejection response with valid HTTP transport. This is why the table
+shows those responses separately from transport failures. No real
+provider's quality or billing was measured. RSS is the maximum of the
+window endpoint samples, and CPU includes the shared gateway and mock
+process. See `raw/closeout-comparative-benchmark.json`, measured on
+`3127888b4af339724b5af97a2ad0ea340b57c09d` before the last acquire-reply fix.
 
 ## Database scaling
 
@@ -478,7 +522,7 @@ their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actio
 | 4 | Experimental semantic performance and limitations | PARTIAL - fake-embedder performance measured; held-out safety exceeds target and real embedding latency is unmeasured |
 | 5 | Routing decision and end-to-end timings | PARTIAL - 10,000 decision timings and system windows recorded; HTTP comparisons are incomplete |
 | 6 | Cascade overhead and accounting | PARTIAL - scripted escalation/top-up/accounting results recorded; matched latency remains unqualified |
-| 7 | Comparable 1,000-request matrix | FAIL - workloads ran, but feature comparisons did not reach five all-success pairs |
+| 7 | Comparable 1,000-request matrix | PARTIAL - all six configurations ran; rules, cascade and supported met five all-success pairs, while exact and direct had four |
 | 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
 | 9 | Sustainable throughput and saturation boundary | PASS - the basic 50 ms mock profile met the targets at 70 offered rps for ten minutes; 80 rps failed p95 |
 | 10 | Long-duration resource stability | PARTIAL - both long runs showed clock discontinuities; the supported run stopped at 905 monotonic seconds |
