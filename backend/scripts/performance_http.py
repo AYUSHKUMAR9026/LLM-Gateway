@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import asdict, dataclass, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import groupby
 from pathlib import Path
@@ -36,6 +37,7 @@ from app.main import create_app
 from app.providers.compatible import sse_data
 from app.schemas.chat import ChatRequest, Message
 from scripts.performance import (
+    CLOCK_DRIFT_LIMIT,
     PRIMARY_PAIRS,
     PROFILES,
     REPORTS,
@@ -679,6 +681,7 @@ async def arm_trial(
             drops_before = app.state.usage_logger.dropped_records
             limits_before = app.state.limits.counters.copy()
             started_cpu = time.process_time()
+            started_utc = datetime.now(UTC)
             samples, seconds = await window(
                 client,
                 items,
@@ -688,6 +691,8 @@ async def arm_trial(
                 None if mode.direct else app,
                 tenants,
             )
+            ended_utc = datetime.now(UTC)
+            drift_seconds = abs((ended_utc - started_utc).total_seconds() - seconds)
             cpu_seconds = time.process_time() - started_cpu
             count = upstream.calls - calls
             accounted = await records(app, tenants, samples) if tenants else None
@@ -708,7 +713,12 @@ async def arm_trial(
         healthy=healthy,
         semantics_match=contract,
     )
+    if drift_seconds > CLOCK_DRIFT_LIMIT:
+        reasons.append("clock_discontinuity")
     batch.update(
+        started_utc=started_utc.isoformat(),
+        ended_utc=ended_utc.isoformat(),
+        clock_drift_seconds=drift_seconds,
         mode=asdict(mode),
         warmup_seconds=warm_seconds,
         preload_successful=primed,

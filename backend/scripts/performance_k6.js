@@ -73,7 +73,9 @@ export default function () {
   const streaming = index % 11 === 0;
   const structured = index % 13 === 0;
   const automatic = supported && !streaming && !structured;
-  const subject = index % (supported ? 128 : 347);
+  const subject = supported
+    ? (index % 5 === 0 ? `unique-${index}` : index % 128)
+    : index % 347;
   const payload = {
     model: automatic ? "auto" : "powerful",
     messages: [{ role: "user", content: `Describe scenario ${subject} in one sentence.` }],

@@ -702,6 +702,7 @@ def publish(root: Path) -> None:
         "soak-test": [x for x in loads if x["scenario"] == "k6-soak"],
         "database-scaling": databases,
     }
+    interrupted_soak = raw / "closeout-soak-interruption.json"
     for name, data in grouped.items():
         write_json(
             root / f"{name}.json",
@@ -711,6 +712,11 @@ def publish(root: Path) -> None:
                 "runs": strip_samples(data),
                 "status": "PARTIAL" if data else "NOT RUN",
                 **({"external_docker_samples": docker_stats} if name == "soak-test" else {}),
+                **(
+                    {"interrupted_run": load(interrupted_soak)}
+                    if name == "soak-test" and interrupted_soak.is_file()
+                    else {}
+                ),
             },
         )
     experimental = next(

@@ -23,6 +23,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.main import create_app
 from app.services.limits import period_bounds
 from scripts.performance import (
+    CLOCK_DRIFT_LIMIT,
     ERROR_LIMIT,
     P95_LIMIT_MS,
     REPORTS,
@@ -46,7 +47,6 @@ from scripts.performance_http import (
 
 SAMPLE_INTERVAL = 5.0
 MAX_SAMPLE_GAP = 2 * SAMPLE_INTERVAL
-CLOCK_DRIFT_LIMIT = 2.0
 
 
 def duration_seconds(value: str) -> float:
@@ -230,6 +230,7 @@ async def k6(
         started_utc = datetime.now(UTC)
         tick = started
         wait_task = asyncio.create_task(process.wait())
+        clock_abort = False
         try:
             while not wait_task.done():
                 stamp = time.monotonic()
@@ -241,11 +242,15 @@ async def k6(
                 sample["scheduler_delay_seconds"] = max(0.0, stamp - tick)
                 series.append(sample)
                 stream.write(json.dumps(sample) + "\n")
+                if args.profile in {"arrival", "soak"} and (
+                    abs(sample["wall_elapsed_seconds"] - sample["seconds"]) > CLOCK_DRIFT_LIMIT
+                ):
+                    clock_abort = True
+                    break
                 tick += SAMPLE_INTERVAL
                 while tick <= time.monotonic():
                     tick += SAMPLE_INTERVAL
                 await asyncio.wait({wait_task}, timeout=tick - time.monotonic())
-            result_code = await wait_task
         finally:
             if process.returncode is None:
                 try:
@@ -256,6 +261,7 @@ async def k6(
                 if pending:
                     process.kill()
                     await wait_task
+        result_code = await wait_task
         elapsed = time.monotonic() - started
         ended_utc = datetime.now(UTC)
         if raw.exists():
@@ -272,6 +278,7 @@ async def k6(
             "started_utc": started_utc.isoformat(),
             "ended_utc": ended_utc.isoformat(),
             "resource_journal": journal.name,
+            "stopped_for_clock_discontinuity": clock_abort,
             "continuity": continuity(
                 series,
                 duration_seconds(args.duration),

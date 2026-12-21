@@ -130,6 +130,32 @@ profile. A second 20 rps window returned 601/601 successes at 161 ms p95 and
 recorded 376 exact hits, 37 escalations and zero post-flush reservations. Neither
 window is included in the primary cache-disabled versus enabled pairs.
 
+### Interrupted supported soak
+
+The second long attempt used `7d060a24cbf9640bea675355fcf34b2cef3077b9` at
+20 offered rps. The journal recorded UTC jumps of about 1,037.61, 131.34
+and 12.16 seconds beyond monotonic time. The run was stopped at 905
+monotonic seconds with 182 saved samples and 18,197 issued requests.
+k6 counted 18,180 successful responses. Peak sampled RSS was 116.3 MiB,
+file descriptors peaked at 170 and the usage queue peaked at one. The
+observed clock jumps invalidate continuous duration and rate qualification.
+
+The final database observation had 18,183 request rows, including 17,795
+exact hits, 38 escalations and zero hits with provider cost. A recent
+30-second slice contained 598 exact hits and no misses after the finite
+request pool warmed. The next supported profile reserves every fifth
+request for a unique prompt to sustain misses. The gateway's ordinary
+budget reaper, restarted in the same isolated Redis namespace, cleared
+the one expired budget hold found after interruption. No rate hold was
+left after its TTL expired. The interrupted workload does not establish
+full request-to-row accounting parity.
+
+The journal and partial k6 files are preserved under
+`raw/load/closeout-supported-soak-20.*`. The interruption audit and
+reaper evidence are `raw/closeout-soak-interruption.json` and
+`raw/closeout-interrupted-soak-reservations.json`. Further continuous
+qualification requires a session with stable clocks.
+
 ## Load, capacity and accounting
 
 The topology B arrival-rate windows used a 50 ms mock upstream, one gateway, two tenants,
@@ -370,7 +396,7 @@ Phase 12C work. [Cascade evidence](raw/cascade.json)
 | 7 | Comparable 1,000-request matrix | FAIL - workloads ran, but feature comparisons did not reach five all-success pairs |
 | 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
 | 9 | Sustainable throughput and saturation boundary | PASS - the basic 50 ms mock profile met the targets at 70 offered rps for ten minutes; 80 rps failed p95 |
-| 10 | Long-duration resource stability | PARTIAL - nominal soak evidence has a 7,100-second wall-clock gap despite periodic resource samples |
+| 10 | Long-duration resource stability | PARTIAL - both long runs showed clock discontinuities; the supported run stopped at 905 monotonic seconds |
 | 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
 | 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |
 | 13 | Paired dashboard interference | PARTIAL - five paired continuous/aggressive trials measured; normal UI cadence has four valid pairs |

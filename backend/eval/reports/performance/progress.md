@@ -13,7 +13,9 @@
 - [x] Supported-mode smoke passed 12/12 with three escalations after configuring the scripted truncation case to respect the evaluator cap and the bounded cascade length. The two earlier failed smoke reports remain in raw evidence.
 - [x] Linux Python 3.12 strict mypy checked 244 source files and the focused Linux suite passed 69 tests. A later JavaScript-only fixture revision ensured repeat prompts use the same tenant in the short arrival window.
 - [x] The corrected supported pre-soak trial completed 601/601 requests at 161 ms p95, with 376 exact hits, 37 escalations and zero reservations after flush.
-- [ ] Current milestone: 30-minute supported soak at 20 offered rps on `7d060a24cbf9640bea675355fcf34b2cef3077b9`. Inspect `raw/load/closeout-supported-soak-20.resources.jsonl` and `raw/closeout-supported-soak-20.log`. The final JSON will appear at the same path stem after drain and accounting export.
+- [x] Preserved the second interrupted soak at 905 monotonic seconds. Its UTC clock jumped by about 1,181 seconds across three gaps. The resource journal and partial events remain in `raw/load/closeout-supported-soak-20.*`.
+- [x] Ran the existing reaper in the interrupted benchmark's synthetic Redis namespace. It cleared one expired budget hold; no rate hold remained.
+- [ ] Current milestone: full validation on the isolated Linux test project, then short paired trials with UTC continuity checks if the environment permits.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
