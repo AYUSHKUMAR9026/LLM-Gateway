@@ -338,6 +338,36 @@ refresh at that cadence. The measurements apply to authenticated
 backend requests. The earlier Phase 11 browser estimate was +4.78 ms with interval −9.99 to +19.55 ms.
 [Dashboard evidence](raw/dashboard-impact.json) [Phase 11 dashboard](../../../../docs/dashboard.md)
 
+### Closeout dashboard diagnosis
+
+The closeout repeated each C20 reader pattern for five valid pairs in a
+fresh isolated fixture. The table compares idle and loaded windows paired
+within each run. The historical column is earlier evidence from a different
+fixture, so the two estimates do not measure the effect of an optimization.
+
+| Reader pattern | Historical mean change ms | Closeout paired mean change ms | Closeout 95% interval ms | Idle / loaded proxy p95 ms | Idle / loaded successful rps |
+| --- | ---: | ---: | --- | --- | --- |
+| Two continuous Overview readers | +42.70 | +75.05 | +57.91 to +93.03 | 294.15 / 427.01 | 86.6 / 62.6 |
+| Aggressive analytics | +31.72 | +24.86 | −0.28 to +44.95 | 316.53 / 352.56 | 81.2 / 72.2 |
+| Normal 30-second Overview cadence | four valid pairs | −6.82 | −20.31 to +5.10 | 294.71 / 247.51 | 89.6 / 92.2 |
+
+Continuous Overview readers made 244 reads. Shared CPU rose from 87.3%
+to 98.9% of one core, and mean sampled event-loop lag increased from
+5.90 to 12.71 ms. Mean PostgreSQL pool acquisition rose from 0.013 to
+0.511 ms, with at most two connections checked out at the endpoint
+samples. That evidence shows contention in the shared process and
+does not show exhaustion of the database pool. It cannot apportion the
+latency to analytics SQL, serialization, and request scheduling.
+
+The aggressive comparison preserved four failed proxy responses in its
+idle windows. The normal-cadence windows averaged just over two seconds
+and observed two initial Overview reads per loaded arm. They do not
+establish the effect of repeated polling over a 30-second interval.
+Neither interval containing zero establishes equivalence. No analytics
+optimization was selected from this diagnosis. See
+`raw/closeout-dashboard-impact.json` for pool and event-loop histograms,
+Redis and resource samples, rollup ages, endpoint latencies and pair data.
+
 ## Comparative 1,000-request mixed workload
 
 Topology B, concurrency 20, and the frozen mixed ordering. Each candidate was paired with
@@ -528,7 +558,7 @@ their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actio
 | 10 | Long-duration resource stability | PARTIAL - both long runs showed clock discontinuities; the supported run stopped at 905 monotonic seconds |
 | 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
 | 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |
-| 13 | Paired dashboard interference | PARTIAL - five paired continuous/aggressive trials measured; normal UI cadence has four valid pairs |
+| 13 | Paired dashboard interference | PARTIAL - all three patterns have five valid pairs and contention measurements; normal windows capture the initial poll only |
 | 14 | Resilience under sustained traffic | PARTIAL - nine dependency fault cases and replica stop/recovery measured; injected outages produced expected failures and recovery |
 | 15 | No accounting, reservation, or tenant-isolation regression | PARTIAL - normal and exact-hit accounting checks passed; saturation and transient budget-lock issues remain |
 | 16 | Reproducible raw artifacts and charts | PARTIAL - aggregate reports and 21 charts generated; invalid and incomplete runs are preserved |
