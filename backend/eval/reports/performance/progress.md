@@ -11,7 +11,9 @@
 - [x] Both 20 rps diagnostics had complete journal coverage, no failures and zero reservations after flush. Fresh-fixture arrival sweep passed the short-window thresholds through 70 rps and failed the latency target at 80 rps.
 - [x] Ten-minute 70 rps repeat passed the basic-profile targets on this host. It recorded 42,000 requests, 143 ms p95, 248 ms p99, one unexpected failure and zero reservations after flush.
 - [x] Supported-mode smoke passed 12/12 with three escalations after configuring the scripted truncation case to respect the evaluator cap and the bounded cascade length. The two earlier failed smoke reports remain in raw evidence.
-- [ ] Current milestone: confirm Linux focused validation and try the supported 20 rps pre-soak window before long-duration qualification.
+- [x] Linux Python 3.12 strict mypy checked 244 source files and the focused Linux suite passed 69 tests. A later JavaScript-only fixture revision ensured repeat prompts use the same tenant in the short arrival window.
+- [x] The corrected supported pre-soak trial completed 601/601 requests at 161 ms p95, with 376 exact hits, 37 escalations and zero reservations after flush.
+- [ ] Current milestone: 30-minute supported soak at 20 offered rps on `7d060a24cbf9640bea675355fcf34b2cef3077b9`. Inspect `raw/load/closeout-supported-soak-20.resources.jsonl` and `raw/closeout-supported-soak-20.log`. The final JSON will appear at the same path stem after drain and accounting export.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
