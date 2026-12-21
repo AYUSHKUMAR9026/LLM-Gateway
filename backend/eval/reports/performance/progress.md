@@ -15,7 +15,9 @@
 - [x] The corrected supported pre-soak trial completed 601/601 requests at 161 ms p95, with 376 exact hits, 37 escalations and zero reservations after flush.
 - [x] Preserved the second interrupted soak at 905 monotonic seconds. Its UTC clock jumped by about 1,181 seconds across three gaps. The resource journal and partial events remain in `raw/load/closeout-supported-soak-20.*`.
 - [x] Ran the existing reaper in the interrupted benchmark's synthetic Redis namespace. It cleared one expired budget hold; no rate hold remained.
-- [ ] Current milestone: full validation on the isolated Linux test project, then short paired trials with UTC continuity checks if the environment permits.
+- [x] Full local Linux backend validation passed 2,230 tests with 8 skips. The two offline routing tests passed, and the combined coverage gate passed at 9,539 of 9,540 statements. Linux strict mypy, Ruff, formatting, OpenAPI drift, dashboard lint/types/unit/build/bundle scan and Playwright accessibility passed.
+- [x] Backend CI, Dashboard and Performance smoke succeeded for `d90a0241da3c0a874d4eab6b9b37565095652e8a`.
+- [ ] Current milestone: run the cold exact-cache matrix in fresh Compose project `gateway-phase12b2-pairs` on ports 18732, 18779 and 18780. The clock-checked five-pair results publish after each trial in `raw/closeout-exact-cache.json`.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 

@@ -5,6 +5,7 @@ import asyncio
 import os
 import time
 from collections import defaultdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from sqlalchemy import text
 
 from app.main import create_app
 from scripts.performance import (
+    CLOCK_DRIFT_LIMIT,
     PRIMARY_PAIRS,
     REPORTS,
     SEED,
@@ -163,18 +165,26 @@ async def run(output: Path, pairs: int, requests: int, concurrency: int) -> None
                                 )
                                 try:
                                     before = await dashboard_resources(app)
+                                    started_utc = datetime.now(UTC)
                                     data, seconds = await window(
                                         client, items, headers, "powerful", concurrency, None
                                     )
+                                    ended_utc = datetime.now(UTC)
                                     after = await dashboard_resources(app)
                                 finally:
                                     stop.set()
                                     await asyncio.gather(*tasks)
                             result = summary(data, seconds)
+                            drift = abs((ended_utc - started_utc).total_seconds() - seconds)
                             result.update(
                                 pair=pair,
                                 arm=arm,
-                                valid=not failures and all(row["valid_response"] for row in warm),
+                                valid=not failures
+                                and all(row["valid_response"] for row in warm)
+                                and drift <= CLOCK_DRIFT_LIMIT,
+                                started_utc=started_utc.isoformat(),
+                                ended_utc=ended_utc.isoformat(),
+                                clock_drift_seconds=drift,
                                 warmup_seconds=warm_seconds,
                                 samples=data,
                                 read_samples_ms=dict(fixed),

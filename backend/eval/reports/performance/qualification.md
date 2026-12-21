@@ -387,6 +387,25 @@ accept- and escalation-path latency comparisons. The aggregate report retains ev
 time, mock usage, and discarded-response cost. Real-model quality and savings remain
 Phase 12C work. [Cascade evidence](raw/cascade.json)
 
+## Closeout validation
+
+The local Linux suite passed 2,230 tests and skipped eight. Runtime line coverage
+was 99.54%. Both offline routing tests passed. Combined coverage was 9,539 of
+9,540 statements, or 99.9895%, above the unchanged 99.9808% gate. Linux strict
+mypy passed for 244 source files. Ruff, formatting and OpenAPI drift checks
+passed. The focused Linux batch passed 69 tests, and all 15 benchmark tooling
+tests passed in the full suite.
+
+Dashboard lint, type checking, six unit tests, the generated API check and the
+production build passed. The bundle scan checked 19 client assets. Playwright
+passed four tests including accessibility and skipped two optional tests.
+The failed initial Vitest worker startup during standby remains in the raw
+validation logs alongside the successful retry.
+
+GitHub Actions verified Backend CI, Dashboard and Performance smoke for
+`d90a0241da3c0a874d4eab6b9b37565095652e8a`. Subsequent report commits have
+their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions?query=branch%3Aphase12b-performance-scalability).
+
 ## Acceptance
 
 | # | Criterion | Status |
