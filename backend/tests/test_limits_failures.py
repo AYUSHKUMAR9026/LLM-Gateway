@@ -122,6 +122,43 @@ async def test_admission_requires_accounting_result_in_fail_closed_mode(
     assert limits.counters["skipped_budget_accounting"] == 0
 
 
+async def test_lost_reservation_reply_fails_closed_and_budget_hold_expires(
+    limits: LimitService,
+) -> None:
+    limits.settings.redis_fail_open = False
+    item = admission(limits, key_rpm=100, key_tpm=100_000)
+    request_id = uuid4()
+    item.id = str(request_id)
+    original = limits.redis.script
+
+    async def lose_reply(name: str, keys: list[str], args: list[str | int]) -> object:
+        result = await original(name, keys, args)
+        if name == "combined" and args[0] == "reserve" and result != ["missing"]:
+            raise GatewayError(503, "Redis accounting is unavailable.", "redis_unavailable")
+        return result
+
+    with (
+        patch.object(limits.redis, "script", new=lose_reply),
+        pytest.raises(GatewayError) as failure,
+    ):
+        await limits.admit(
+            item.context, ChatRequest(**BODY), "mock-echo", request_id, created_at=item.period
+        )
+    assert failure.value.status == 503
+    assert failure.value.code == "redis_unavailable"
+    client = limits.redis.client
+    counter, reservations, expiry, *_ = limits.budget_keys(item.context.tenant_id, item.period)
+    rate_hold = limits.rate_keys(item)[4]
+    assert 0 < await client.ttl(rate_hold) <= limits.settings.reservation_ttl_seconds
+    assert await client.hget(reservations, item.id) is not None
+    expiry_seconds = await client.zscore(expiry, item.id)
+    assert expiry_seconds is not None
+    assert await original("reap", [counter, reservations, expiry], [str(expiry_seconds)]) == 1
+    assert await client.hget(reservations, item.id) is None
+    assert await client.hget(counter, "reserved") == "0"
+    assert await client.hget(counter, "spend") == "0"
+
+
 async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> None:
     item = admission(limits)
     item.rate_reserved = True
