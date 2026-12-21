@@ -211,12 +211,16 @@ def host() -> dict[str, Any]:
 
 
 def evidence(scenario: str, topology: str, configuration: dict[str, Any]) -> dict[str, Any]:
+    commit = command("git", "rev-parse", "HEAD") or os.environ.get("PERFORMANCE_COMMIT")
+    tree_clean = command("git", "status", "--porcelain", "--untracked-files=no")
+    if tree_clean is None:
+        tree_clean = os.environ.get("PERFORMANCE_TREE_CLEAN")
     return {
         "schema_version": 1,
         "baseline_commit": BASELINE,
         "baseline_status": "provisional",
-        "commit": command("git", "rev-parse", "HEAD"),
-        "tracked_tree_clean": command("git", "status", "--porcelain", "--untracked-files=no") == "",
+        "commit": commit,
+        "tracked_tree_clean": tree_clean == "" or tree_clean == "1",
         "timestamp": datetime.now(UTC).isoformat(),
         "scenario": scenario,
         "topology": topology,

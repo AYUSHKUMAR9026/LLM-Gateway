@@ -402,6 +402,468 @@
     "seed": 12002,
     "workers_per_instance": 1
   },
+  "dependency_experiment": {
+    "checks": {
+      "accounting": {
+        "exact_hit": [
+          "0",
+          "0",
+          "0.00000000",
+          "0.00001000",
+          "0.00001000"
+        ],
+        "ordinary": [
+          "2",
+          "4",
+          "0.00001000",
+          "",
+          "0.00001000"
+        ]
+      },
+      "mock_fallback": 200,
+      "resource_requests": 80,
+      "resources_after": {
+        "fds": 33,
+        "rss_kib": 111768
+      },
+      "resources_warm": {
+        "fds": 33,
+        "rss_kib": 111768
+      },
+      "restored_counts": {
+        "alembic_version": 1,
+        "api_keys": 4,
+        "request_attempts": 1807,
+        "request_logs": 2016,
+        "tenants": 4
+      },
+      "schema_chain": [
+        "0013",
+        "0014"
+      ],
+      "two_instance_hard_budget": [
+        200,
+        429
+      ],
+      "two_instance_rate_limit": [
+        200,
+        429
+      ]
+    },
+    "experiment": {
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "commit": "21ffa503da86db87a24e20356ff5770367416a6d",
+      "configuration": {
+        "fixture": "four isolated synthetic tenants",
+        "gateway_location": "isolated production Compose; load client on host",
+        "target_rps": 24,
+        "traffic_window_seconds": 5.0
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 3070611456,
+        "background_cpu_percent_sample": 66,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": "Docker version 29.5.3, build d1c06ef",
+        "docker_server_cores_memory_bytes": "29.5.3 18 8025452544",
+        "k6": null,
+        "os": "Windows-11-10.0.26300-SP0",
+        "python": "3.12.10",
+        "repo_disk_free_bytes": 134099460096,
+        "warnings": [
+          "synchronized_repository_path",
+          "background_cpu_above_25_percent_at_sampling"
+        ]
+      },
+      "scenario": "resilience-dependencies",
+      "schema_version": 1,
+      "timestamp": "2026-12-21T06:37:13.973510+00:00",
+      "topology": "B",
+      "tracked_tree_clean": false
+    },
+    "failure_scenarios": [
+      {
+        "outage_http": 200,
+        "recovery_seconds": 5.063,
+        "scenario": "cache Redis"
+      },
+      {
+        "additional_seconds_until_completion": 3.531,
+        "completion_probe_statuses": [
+          200,
+          503
+        ],
+        "outage_http": 503,
+        "recovery_seconds": 0.453,
+        "scenario": "admission Redis"
+      },
+      {
+        "additional_seconds_until_completion": 0.031,
+        "completion_probe_statuses": [
+          200
+        ],
+        "outage_http": 503,
+        "recovery_seconds": 3.063,
+        "scenario": "PostgreSQL"
+      },
+      {
+        "elapsed_seconds": 16.609999999999673,
+        "mock_fault": null,
+        "scenario": "redis-cache with paced traffic",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 112
+            },
+            "requests": 112,
+            "successes": 112,
+            "successful_latency_ms": {
+              "max": 78.99999999972351,
+              "mean": 13.026785714292341,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 30.99999999994907,
+              "p99": 78.99999999972351
+            }
+          },
+          "before": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 92
+            },
+            "requests": 92,
+            "successes": 92,
+            "successful_latency_ms": {
+              "max": 47.00000000048021,
+              "mean": 10.532608695652728,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 30.99999999994907,
+              "p99": 47.00000000048021
+            }
+          },
+          "during": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 150
+            },
+            "requests": 150,
+            "successes": 150,
+            "successful_latency_ms": {
+              "max": 109.00000000037835,
+              "mean": 14.813333333307432,
+              "p50": 15.99999999962165,
+              "p90": 30.99999999994907,
+              "p95": 32.000000000152795,
+              "p99": 108.99999999946886
+            }
+          }
+        }
+      },
+      {
+        "elapsed_seconds": 18.40599999999995,
+        "mock_fault": null,
+        "scenario": "redis with paced traffic",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 112
+            },
+            "requests": 112,
+            "successes": 112,
+            "successful_latency_ms": {
+              "max": 32.000000000152795,
+              "mean": 11.080357142865134,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 30.99999999994907
+            }
+          },
+          "before": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 96
+            },
+            "requests": 96,
+            "successes": 96,
+            "successful_latency_ms": {
+              "max": 109.00000000037835,
+              "mean": 11.281249999996135,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 30.99999999994907,
+              "p99": 109.00000000037835
+            }
+          },
+          "during": {
+            "crossed_phase": 0,
+            "errors": {
+              "redis_unavailable": 186
+            },
+            "http_statuses": {
+              "200": 6,
+              "503": 186
+            },
+            "requests": 192,
+            "successes": 6,
+            "successful_latency_ms": {
+              "max": 16.000000000531145,
+              "mean": 10.50000000016856,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 16.000000000531145
+            }
+          }
+        }
+      },
+      {
+        "elapsed_seconds": 18.15599999999995,
+        "mock_fault": null,
+        "scenario": "postgres with paced traffic",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 115
+            },
+            "requests": 115,
+            "successes": 115,
+            "successful_latency_ms": {
+              "max": 46.99999999957072,
+              "mean": 15.617391304358138,
+              "p50": 15.99999999962165,
+              "p90": 30.99999999994907,
+              "p95": 32.000000000152795,
+              "p99": 46.99999999957072
+            }
+          },
+          "before": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 95
+            },
+            "requests": 95,
+            "successes": 95,
+            "successful_latency_ms": {
+              "max": 47.00000000048021,
+              "mean": 11.231578947406792,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 30.99999999994907,
+              "p99": 47.00000000048021
+            }
+          },
+          "during": {
+            "crossed_phase": 4,
+            "errors": {
+              "ReadTimeout": 8
+            },
+            "http_statuses": {
+              "200": 25,
+              "None": 8
+            },
+            "requests": 33,
+            "successes": 25,
+            "successful_latency_ms": {
+              "max": 1280.999999999949,
+              "mean": 202.47999999999593,
+              "p50": 15.99999999962165,
+              "p90": 1109.9999999996726,
+              "p95": 1219.000000000051,
+              "p99": 1280.999999999949
+            }
+          }
+        }
+      },
+      {
+        "elapsed_seconds": 15.0,
+        "mock_fault": "unavailable",
+        "scenario": "primary mock outage",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 112
+            },
+            "requests": 112,
+            "successes": 112,
+            "successful_latency_ms": {
+              "max": 46.99999999957072,
+              "mean": 11.839285714269668,
+              "p50": 15.000000000327418,
+              "p90": 30.99999999994907,
+              "p95": 30.99999999994907,
+              "p99": 46.99999999957072
+            }
+          },
+          "before": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 98
+            },
+            "requests": 98,
+            "successes": 98,
+            "successful_latency_ms": {
+              "max": 30.99999999994907,
+              "mean": 11.84693877552936,
+              "p50": 15.99999999962165,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 30.99999999994907
+            }
+          },
+          "during": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 115
+            },
+            "requests": 115,
+            "successes": 115,
+            "successful_latency_ms": {
+              "max": 61.99999999989814,
+              "mean": 15.469565217371501,
+              "p50": 15.99999999962165,
+              "p90": 30.99999999994907,
+              "p95": 30.99999999994907,
+              "p99": 47.00000000048021
+            }
+          }
+        }
+      },
+      {
+        "elapsed_seconds": 15.030999999999949,
+        "mock_fault": "rate_limit",
+        "scenario": "primary mock rate limiting",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 114
+            },
+            "requests": 114,
+            "successes": 114,
+            "successful_latency_ms": {
+              "max": 30.99999999994907,
+              "mean": 11.070175438578046,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 16.000000000531145
+            }
+          },
+          "before": {
+            "crossed_phase": 1,
+            "errors": {},
+            "http_statuses": {
+              "200": 99
+            },
+            "requests": 99,
+            "successes": 99,
+            "successful_latency_ms": {
+              "max": 32.000000000152795,
+              "mean": 11.646464646476332,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 32.000000000152795
+            }
+          },
+          "during": {
+            "crossed_phase": 1,
+            "errors": {},
+            "http_statuses": {
+              "200": 114
+            },
+            "requests": 114,
+            "successes": 114,
+            "successful_latency_ms": {
+              "max": 63.00000000010186,
+              "mean": 13.587719298245423,
+              "p50": 15.000000000327418,
+              "p90": 16.000000000531145,
+              "p95": 30.99999999994907,
+              "p99": 63.00000000010186
+            }
+          }
+        }
+      },
+      {
+        "elapsed_seconds": 15.0,
+        "mock_fault": "slow_first_1500",
+        "scenario": "slow first stream chunk",
+        "windows": {
+          "after": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 91
+            },
+            "requests": 91,
+            "successes": 91,
+            "successful_latency_ms": {
+              "max": 32.000000000152795,
+              "mean": 15.00000000001759,
+              "p50": 15.99999999962165,
+              "p90": 16.000000000531145,
+              "p95": 16.000000000531145,
+              "p99": 32.000000000152795
+            }
+          },
+          "before": {
+            "crossed_phase": 0,
+            "errors": {},
+            "http_statuses": {
+              "200": 97
+            },
+            "requests": 97,
+            "successes": 97,
+            "successful_latency_ms": {
+              "max": 47.00000000048021,
+              "mean": 11.340206185561385,
+              "p50": 15.000000000327418,
+              "p90": 30.99999999994907,
+              "p95": 30.99999999994907,
+              "p99": 47.00000000048021
+            }
+          },
+          "during": {
+            "crossed_phase": 4,
+            "errors": {},
+            "http_statuses": {
+              "200": 16
+            },
+            "requests": 16,
+            "successes": 16,
+            "successful_latency_ms": {
+              "max": 1530.999999999949,
+              "mean": 1513.6249999999905,
+              "p50": 1515.0000000003274,
+              "p90": 1516.0000000005311,
+              "p95": 1530.999999999949,
+              "p99": 1530.999999999949
+            }
+          }
+        }
+      }
+    ],
+    "redis_timeout_override_seconds": null
+  },
   "environment": {
     "available_cores": 18,
     "available_ram_bytes": 6755643392,

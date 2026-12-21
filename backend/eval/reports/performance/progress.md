@@ -1,34 +1,43 @@
-# Phase 12B progress
+# Phase 12B closeout status
 
-Provisional baseline `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.
+## Completed
 
-| Milestone | State |
-| --- | --- |
-| Baseline and existing evidence inventory | Complete, approved Phase 12A.2 revision unavailable |
-| Frozen methodology and workload generator | Complete |
-| Isolated mock HTTP, resource and load tooling | Implemented and pushed |
-| Initial load matrix and throughput sweep | Complete on `1920d1d`, with saturation and a reservation finding |
-| Replica and dashboard diagnostics | Completed on `1aad8f4` |
-| Cold exact cache matrix | Completed on `1aad8f4`; no profile reached five all-success pairs |
-| Comparative, gateway-overhead, routing and cascade matrices | Comparative running on `1aad8f4`; remaining matrices queued |
-| 30-minute soak and ramp reconciliation repeat | Queued behind the HTTP matrices |
-| Corrected database fixture, experimental dev split and dependency recovery | Queued behind the soak |
-| Full validation and exact revision CI | Runtime, combined coverage, Dashboard and Performance smoke green at `cf13072`; closeout pending |
+- Provisional baseline recorded: `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.
+- Branch `phase12b-performance-scalability` contains the benchmark framework, deterministic workloads, measurement aggregation, charts, runbook and qualification evidence.
+- Host preflight and topology B/C measurements recorded. The host is a OneDrive checkout with limited available RAM and high background CPU during some trials; these caveats remain attached to the evidence.
+- Gateway overhead, exact cache, experimental semantic cache, routing, cascade, comparative 1,000-request, load, replica, dashboard, database and fault-injection experiments have saved artifacts. Invalid and failed trials remain preserved.
+- Corrected database fixtures at 10k, 100k and 1M request rows across 50 synthetic tenants match raw and rollup aggregate totals.
+- Dependency fault matrix and sustained traffic runs cover provider outage/rate limiting/slow response, both Redis roles, PostgreSQL and replica stop/recovery.
+- Soak clock audit identifies the host sleep/wall-clock discontinuity and the insufficient resource sampler. The run is marked partial, not a continuous soak qualification.
+- Backend suite: 2,224 passed, 8 skipped; runtime coverage 99.54%. Combined runtime and offline coverage: 9,531/9,532 = 99.989509%, above the existing 99.9808% gate.
+- Ruff, format check, strict mypy, OpenAPI drift, frontend lint/typecheck/unit tests/build/bundle scan, Playwright and accessibility paths passed locally.
+- Benchmark tooling CI smoke passed; final aggregate JSON and 21 chart panels were generated.
 
-Docker Desktop restarted and Compose project `gateway-phase12b` has separate PostgreSQL, admission Redis, and cache Redis instances on loopback ports 18532, 18579, and 18580. No profile changes were applied to the developer stack.
+## Current milestone
 
-## Resume
+Final report reconciliation, focused revalidation, commit and branch push. Do not merge to `main`: the Phase 12A.2 reviewed baseline is still unavailable, and several performance criteria are partial or failed.
 
-1. Use the [runbook](../../../../docs/performance-runbook.md) to inspect or recreate the isolated Compose project.
-2. Check `raw/load/` and `raw/*.log` before repeating a measurement. The host probe is under
-   `raw/probe/`, the initial Compose diagnostics under `raw/probe-b/`, and timed runs under `raw/`.
-3. Preserve the initial database-run logs. The synthetic audit rows used an actor type outside the
-   API schema and made the audit endpoint return 500. Rerun all three sizes with the corrected fixture.
-4. Keep the primary HTTP suites on a single measurement revision. Use a separate output path for a retry.
-5. Follow up the ramp reservation result, run the 30-minute soak and evaluate the predeclared targets.
-6. Publish aggregate JSON and charts with `uv run --directory backend --frozen python -m scripts.performance_report`.
-7. Run full validation, push the evidence commit, and verify hosted checks for that exact revision.
+## Remaining commands
 
-The initial 60 rps trial met the short-window latency and failure thresholds. The 100 rps trial saturated
-and dropped iterations. The ramp left 96 active reservations at the first drainage sample. An approved
-Phase 12A.2 checkpoint, full outage accounting reconciliation, and production qualification remain open.
+1. Run the focused benchmark tooling test, static checks and `git diff --check` after report edits.
+2. Regenerate aggregates and charts from the preserved raw evidence.
+3. Commit all report, tooling and documentation changes; confirm raw evidence remains gitignored and present locally.
+4. Push `phase12b-performance-scalability` and check hosted CI on the exact pushed SHA. If GitHub authentication prevents this, record that blocker instead of claiming CI passed.
+5. Keep the qualification provisional and complete the outstanding Phase 12C real-model work separately.
+
+## Saved evidence
+
+- This directory contains methodology, qualification, environment, manifest, aggregate scenario JSON and chart output.
+- `raw/` contains detailed HTTP, k6, resource, fault, database, dashboard and validation logs. Large raw files remain local/ignored where configured.
+- `docs/performance-runbook.md` contains Bash and PowerShell reproduction commands.
+- `resume.md` contains an additional concise continuation note.
+
+## Unresolved qualification issues
+
+- Hardening approval and a reviewed Phase 12A.2 checkpoint are not confirmed.
+- Exact-cache and full comparative feature matrices lack five all-success paired trials.
+- At 100 offered rps the load generator dropped iterations; the soak wall clock is discontinuous and resource trend sampling is incomplete.
+- Horizontal scaling is sublinear under the measured shared-host topology.
+- Semantic cache held-out false-hit rate remains 2.08% against a <=1% target. Serving stays disabled.
+- Dashboard readers measurably increase proxy latency in the paired runs.
+- Final hosted CI status requires checking the pushed final revision.

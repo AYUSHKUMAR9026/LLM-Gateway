@@ -95,6 +95,30 @@ Its report belongs under the profiler directory, separate from the timed overhea
 perf_run cProfile -o /evidence/raw/overhead-profile.prof -m scripts.performance_http gateway-overhead --pairs 1 --requests 12 --delays 50 --concurrencies 5 --output /evidence/raw/profile/overhead-profile.json
 ```
 
+The interrupted overhead sweep retained its original paths. These commands rerun the
+affected 50 ms concurrency levels and the 300 ms cases. The report publisher selects
+complete cases and indexes all sources.
+
+```text
+perf_run scripts.performance_http gateway-overhead --requests 50 --delays 50 --concurrencies 10 20 50 --output /evidence/raw/gateway-overhead-retry-50.json
+perf_run scripts.performance_http gateway-overhead --requests 50 --delays 300 --output /evidence/raw/gateway-overhead-retry-300.json
+```
+
+### Compose semantic development split
+
+Bash mounts the committed fixture read-only.
+
+```bash
+"${perf[@]}" run --rm -T -v "$PWD/backend/eval/semantic_pairs.jsonl:/fixtures/semantic_pairs.jsonl:ro" perf python -m scripts.performance_semantic --dataset /fixtures/semantic_pairs.jsonl
+```
+
+PowerShell uses the same mount.
+
+```powershell
+$dataset = (Resolve-Path 'backend/eval/semantic_pairs.jsonl').Path
+docker @perf run --rm -T -v "${dataset}:/fixtures/semantic_pairs.jsonl:ro" perf python -m scripts.performance_semantic --dataset /fixtures/semantic_pairs.jsonl
+```
+
 For topology A, start and migrate the same Docker dependencies, then run the gateway comparison
 from the host in either shell.
 

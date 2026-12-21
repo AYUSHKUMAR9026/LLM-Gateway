@@ -152,9 +152,9 @@ async def benchmark(
             await connection.execute(
                 text("""
                 INSERT INTO request_attempts(id,request_log_id,attempt_number,provider,
-                    status,http_status,latency_ms,created_at)
+                    upstream_model,status,http_status,latency_ms,created_at)
                 SELECT md5('fixture-attempt:'||id::text)::uuid,id,1,provider,
-                    status,http_status,latency_ms,created_at
+                    COALESCE(upstream_model, 'mock-model'),status,http_status,latency_ms,created_at
                 FROM request_logs WHERE cache_status='miss'
                 ORDER BY created_at,id LIMIT :count
             """),

@@ -119,6 +119,37 @@ def soak_minutes(path: Path) -> list[dict[str, Any]]:
     ]
 
 
+def soak_clock_audit(path: Path) -> dict[str, Any]:
+    """Expose wall-clock gaps that can invalidate a nominal continuous soak."""
+    first: datetime | None = None
+    previous: datetime | None = None
+    maximum_gap = 0.0
+    requests = 0
+    with gzip.open(path, "rt", encoding="utf-8") as events:
+        for line in events:
+            event = json.loads(line)
+            if event.get("type") != "Point" or event.get("metric") != "benchmark_requests":
+                continue
+            current = datetime.fromisoformat(event["data"]["time"].replace("Z", "+00:00"))
+            if first is None:
+                first = current
+            if previous is not None:
+                maximum_gap = max(maximum_gap, (current - previous).total_seconds())
+            previous = current
+            requests += 1
+    return {
+        "request_points": requests,
+        "first_event_utc": first.isoformat() if first else None,
+        "last_event_utc": previous.isoformat() if previous else None,
+        "wall_clock_span_seconds": (previous - first).total_seconds()
+        if first and previous
+        else None,
+        "maximum_inter_request_clock_gap_seconds": maximum_gap,
+        "continuous_clock_target_seconds": 1800,
+        "clock_consistent_with_active_duration": maximum_gap <= 300,
+    }
+
+
 def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
     valid = [trial for trial in trials if trial["valid"]]
     accounted = [trial["accounting"] for trial in valid if trial.get("accounting") is not None]
@@ -166,8 +197,14 @@ def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
 def summarize_http(report: dict[str, Any]) -> list[dict[str, Any]]:
     result = []
     for case in report.get("cases", []):
+        if not {"name", "concurrency", "mock_latency_ms", "requests"} <= case.keys():
+            continue
         trials = case.get("trials", [])
-        if not any("provider_calls" in trial for trial in trials):
+        # Replica resilience records contain provider call counts too, but are
+        # phase-based observations rather than paired HTTP benchmark trials.
+        if not trials or not all(
+            {"valid", "requests", "successful", "pair", "arm"} <= trial.keys() for trial in trials
+        ):
             continue
         complete: dict[int, dict[str, Any]] = {}
         for trial in trials:
@@ -281,6 +318,7 @@ def charts(
     reports: dict[str, Any],
     loads: list[dict[str, Any]],
     databases: list[dict[str, Any]],
+    docker_stats: list[dict[str, Any]],
 ) -> None:
     panels = []
     overhead = summarize_http(reports.get("gateway-overhead", {}))
@@ -408,11 +446,11 @@ def charts(
         costs["Basic gateway"] = [(1, basic_cost)]
     for i, row in enumerate(comparative, 2):
         cost = row["candidate"]["mean_notional_cost_usd"]
-        if cost is not None:
+        if cost is not None and row["case"] != "semantic-experimental":
             costs[row["case"]] = [(i, cost)]
     panels.append(
         chart(
-            "Comparative recorded notional cost",
+            "Observed notional cost per issued window",
             "Configuration index",
             "Notional USD/window",
             costs,
@@ -471,6 +509,26 @@ def charts(
             },
         )
     )
+    if docker_stats:
+        started = datetime.fromisoformat(docker_stats[0]["timestamp"])
+        container_cpu: dict[str, list[tuple[float, float]]] = defaultdict(list)
+        for row in docker_stats:
+            at = (datetime.fromisoformat(row["timestamp"]) - started).total_seconds() / 60
+            for sample in row["samples"]:
+                role = sample["Name"].removeprefix("gateway-phase12b-")
+                if role.startswith("perf-run-"):
+                    role = "gateway/mock/k6"
+                value = sample["CPUPerc"].removesuffix("%")
+                if value and value != "--":
+                    container_cpu[role].append((at, float(value)))
+        panels.append(
+            chart(
+                "Soak container CPU samples",
+                "Minutes from first container sample",
+                "CPU utilization (% of one core)",
+                dict(container_cpu),
+            )
+        )
     panels.append(
         chart(
             "Database endpoint p95 by fixture size",
@@ -555,6 +613,17 @@ def publish(root: Path) -> None:
     reports = {
         name: load(raw / f"{name}.json") for name in HTTP_NAMES if (raw / f"{name}.json").exists()
     }
+    routing_decision = raw / "routing-isolated-v2.json"
+    if not routing_decision.is_file():
+        routing_decision = raw / "routing-isolated.json"
+    if routing_decision.is_file() and "routing" in reports:
+        reports["routing"]["isolated_decisions"] = load(routing_decision)
+        reports["routing"]["isolated_decision_source"] = routing_decision.relative_to(
+            root
+        ).as_posix()
+    dependency_path = raw / "resilience-dependencies.json"
+    if dependency_path.is_file() and "resilience-under-load" in reports:
+        reports["resilience-under-load"]["dependency_experiment"] = load(dependency_path)
     if "gateway-overhead" in reports:
         overhead = reports["gateway-overhead"]
         by_name = {case["name"]: case for case in overhead["cases"]}
@@ -601,6 +670,13 @@ def publish(root: Path) -> None:
             event_file = raw / "load" / events
             if event_file.is_file():
                 run["minute_buckets"] = soak_minutes(event_file)
+                run["event_clock_audit"] = soak_clock_audit(event_file)
+    stats_path = raw / "load" / "soak-docker-stats.jsonl"
+    docker_stats = (
+        [json.loads(line) for line in stats_path.read_text(encoding="utf-8").splitlines() if line]
+        if stats_path.exists()
+        else []
+    )
     databases = [load(path) for path in sorted(raw.glob("db-*.json"))]
     for name, report in reports.items():
         write_json(root / f"{name}.json", strip_samples(report))
@@ -617,6 +693,7 @@ def publish(root: Path) -> None:
                 "baseline_commit": BASELINE,
                 "runs": strip_samples(data),
                 "status": "PARTIAL" if data else "NOT RUN",
+                **({"external_docker_samples": docker_stats} if name == "soak-test" else {}),
             },
         )
     experimental = next(
@@ -668,7 +745,7 @@ def publish(root: Path) -> None:
     files = [
         file
         for file in sorted(raw.rglob("*"))
-        if file.is_file() and file.suffix in {".gz", ".json", ".log"}
+        if file.is_file() and file.suffix in {".gz", ".json", ".jsonl", ".log"}
     ]
     write_json(
         root / "artifact-manifest.json",
@@ -678,7 +755,7 @@ def publish(root: Path) -> None:
             "raw_artifacts": [receipt(file, root) for file in files],
         },
     )
-    charts(root, reports, loads, databases)
+    charts(root, reports, loads, databases, docker_stats)
 
 
 def main() -> None:

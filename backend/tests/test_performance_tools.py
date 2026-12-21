@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts import performance
 from scripts.performance import (
     PROFILES,
     SEED,
@@ -17,7 +18,7 @@ from scripts.performance import (
     workload_manifest,
 )
 from scripts.performance_load import metric
-from scripts.performance_report import soak_minutes
+from scripts.performance_report import soak_clock_audit, soak_minutes, summarize_http
 
 
 @pytest.mark.parametrize("repeat", PROFILES)
@@ -121,3 +122,35 @@ def test_soak_minutes_keeps_errors_and_missing_latency(tmp_path: Path) -> None:
         "unexpected_failures": 1,
         "successful_latency_ms": None,
     }
+    audit = soak_clock_audit(file)
+    assert audit["request_points"] == 2
+    assert audit["wall_clock_span_seconds"] > 60
+
+
+def test_reporter_skips_phase_based_replica_trials() -> None:
+    report = {
+        "cases": [
+            {
+                "name": "replica-stop",
+                "trials": [
+                    {
+                        "phase": "during-stop",
+                        "requests": 300,
+                        "successful": 150,
+                        "provider_calls": 150,
+                    }
+                ],
+            }
+        ]
+    }
+    assert summarize_http(report) == []
+
+
+def test_container_evidence_uses_supplied_revision(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PERFORMANCE_COMMIT", "abc123")
+    monkeypatch.setenv("PERFORMANCE_TREE_CLEAN", "0")
+    monkeypatch.setattr(performance, "command", lambda *args: None)
+    monkeypatch.setattr(performance, "host", lambda: {"os": "test"})
+    report = performance.evidence("test", "B", {})
+    assert report["commit"] == "abc123"
+    assert report["tracked_tree_clean"] is False

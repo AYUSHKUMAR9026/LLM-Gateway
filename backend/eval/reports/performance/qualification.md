@@ -39,6 +39,29 @@ failures, and left eight reservations at the first drain sample. The accounting 
 for these windows. A short normal-load window with zero outstanding holds is insufficient to
 close the saturation finding. [Load evidence](raw/load/)
 
+The ramp repeat completed 5,293/5,293 requests and observed zero active reservations at drain.
+Its p95 was 916 ms. It recorded 368 budget rebuilds. The original reservation outcome and the
+repeat both remain in the qualification data.
+
+## Gateway overhead
+
+The completed concurrency-one windows used the same loopback upstream and capture the gateway
+delta relative to direct TCP. The gateway retained configured admission, authorization, logging,
+and deterministic telemetry. Intervals below use five all-success pairs per row.
+
+| Upstream delay | Transport | Mean added latency ms | Paired 95% interval ms |
+| ---: | --- | ---: | --- |
+| 0 ms | JSON | +7.42 | +6.29 to +8.53 |
+| 0 ms | SSE | +7.83 | +6.72 to +8.95 |
+| 50 ms | JSON | +7.73 | +6.29 to +9.14 |
+| 50 ms | SSE | +7.12 | +5.29 to +8.85 |
+
+For SSE, the gateway added 7.71 ms to mean first-content latency with the zero-delay mock and
+7.06 ms with the 50 ms mock. Their intervals were +6.59 to +8.83 ms and +5.30 to +8.72 ms.
+These are synthetic local TCP measurements. The first sweep saved 154 windows before a
+permission error on replacing the JSON report. The retry uses independent filenames and retains
+the first sweep and its interrupted snapshot. [Initial overhead evidence](raw/gateway-overhead.json)
+
 ## Horizontal scaling and recovery
 
 Topology C runs independent gateway processes behind the same loopback round-robin proxy. The
@@ -121,6 +144,41 @@ shared process CPU. The direct/basic comparison yielded three all-success pairs.
 feature comparisons reached five all-success pairs. The table preserves measured behavior
 without qualifying a 1,000-request production comparison. [Comparative evidence](raw/comparative-benchmark.json)
 
+## Database scaling
+
+Corrected isolated fixtures used real HTTP and 50 synthetic tenants. The first attempts are
+retained: audit actor validation caused HTTP 500s, and then the attempt fixture omitted its
+required upstream model. The corrected retry uses `actor_type=token` and fills the required
+mock upstream model. Raw and rollup totals matched at each corrected size.
+
+| Request rows | Seed s | Initial rollup s | Overview p50 ms | Timeseries p50 ms | Global requests p50 ms | Deep requests p50 ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 0.28 | 5.00 | 60.0 | 66.1 | 48.2 | 48.4 |
+| 100,000 | 5.00 | 34.72 | 146.0 | 183.6 | 51.7 | 52.2 |
+| 1,000,000 | 48.76 | 170.18 | 312.2 | 372.3 | 51.8 | 52.0 |
+
+At one million rows the tenant cursor plan used `ix_logs_tenant_created_id`, returned 50 rows,
+and reported 0.185 ms execution in `EXPLAIN ANALYZE`. The fixture had 253,758 rollup rows,
+1,000 audit rows and 50,000 attempt rows. These are one-run endpoint medians on the recorded
+Windows/WSL2 Docker Desktop host. Global analytics latency rose with fixture size; the results
+do not support a constant-time claim. Full query plans, endpoint distributions, aggregate
+checks and rollup timings are in [database evidence](database-scaling.json).
+
+## Soak clock and accounting
+
+The configured 30-minute soak recorded 107,954 requests and 107,947 successful responses.
+It reported seven unexpected failures, 47 dropped iterations and zero usage-record drops.
+Two active reservations were present at the first post-run accounting snapshot; after the
+15-second reconciliation follow-up there were zero active reservations and zero pending
+reconciliations. Preserve both snapshots and the nine reconciliation retries.
+
+The soak cannot qualify continuity or its wall-clock latency/rate. Its event timestamps span
+9,288.7 seconds and include a 7,100.4-second gap, while the monotonic harness elapsed time was
+1,810.4 seconds. The container resource sampler contains one combined sample rather than the
+planned five-second series. The run therefore does not establish a continuous 30-minute soak,
+resource trends, sustainable throughput, or a latency target. The new report publisher records
+the clock audit. [Soak evidence](soak-test.json)
+
 ## Semantic cache
 
 Semantic serving remains disabled in the supported configuration. The prior frozen held-out
@@ -136,6 +194,24 @@ Across the valid experimental candidate windows, 3,959 of 5,000 requests succeed
 successful-request latency was 337.7 ms, with mean window p50/p95/p99 of 323.4/551.8/655.4 ms.
 The candidate averaged 37.44 successful rps, 720.8 mock calls, 7.1% observed cache hits, and
 0.0692 notional USD per issued window. The observed cache rate includes exact hits.
+
+## Resilience under traffic
+
+The isolated Compose fault run used four synthetic tenants and paced traffic at 24 rps. Across
+cache Redis, admission Redis, PostgreSQL, primary mock outage, provider rate limiting, slow
+stream-first-chunk, and replica-stop cases, the harness recorded recovery probes and post-fault
+outcomes. Cache Redis failure followed the configured fail-open path (200); admission Redis and
+PostgreSQL failures returned 503 while unavailable, then recovered. Provider outage fallback
+completed 115/115 requests and provider rate-limit fallback completed 114/114. The slow first
+chunk case completed 16/16. Replica stop evidence is summarized above. These are expected injected
+outcomes and are not mixed into ordinary unexpected-error rates.
+
+The two-instance checks returned `[200, 429]` for both rate limit and hard budget enforcement.
+Across 80 resource probe requests, file descriptors and RSS remained 33 and 111,768 KiB between
+the warm and post-run samples. Ordinary accounting was 2 input and 4 output tokens with $0.00001000
+notional cost; the exact hit had zero provider usage and cost and recorded $0.00001000 savings.
+These checks do not resolve the separate admission lock-command amplification seen in a failed
+high-load cache baseline. [Fault evidence](resilience-under-load.json)
 
 ## Routing and cascade
 
@@ -166,21 +242,21 @@ Phase 12C work. [Cascade evidence](raw/cascade.json)
 
 | # | Criterion | Status |
 | ---: | --- | --- |
-| 1 | Reproducible baseline and environment | PARTIAL — environment captured and hardening approval unavailable |
-| 2 | Fair direct upstream comparison | PARTIAL — initial host probe and Compose smoke captured |
-| 3 | Exact cache workloads | FAIL — matrix ran and no profile met the all-success paired target |
-| 4 | Experimental semantic performance and limitations | PARTIAL — prior safety result retained and runtime diagnosis pending |
-| 5 | Routing decision and end-to-end timings | PARTIAL — end-to-end instability and isolated timing pending |
-| 6 | Cascade overhead and accounting | PARTIAL — observed escalations reconcile with top-up counts; matched latency remains unqualified |
-| 7 | Comparable 1,000-request matrix | FAIL — all configurations ran and no comparison reached five all-success pairs |
-| 8 | k6 smoke, baseline, ramp, stress and spike | FAIL — functional profiles ran and ramp/stress exceeded limits |
-| 9 | Sustainable throughput and saturation boundary | PARTIAL — short-window pass at 60 rps and failure at 100 rps |
-| 10 | Long-duration resource stability | NOT RUN — scheduled |
-| 11 | One and two replicas | PARTIAL — bounded windows with both CPU affinity configurations |
-| 12 | Database scaling to 1M rows and 50 tenants | PARTIAL — initial fixtures failed audit response validation and corrected runs are pending |
-| 13 | Paired dashboard interference | PARTIAL — backend read pairs measured and UI cadence has four valid pairs |
-| 14 | Resilience under sustained traffic | PARTIAL — replica loss and manual removal measured |
-| 15 | No accounting, reservation, or tenant-isolation regression | FAIL — unresolved outstanding reservations after ramp and stress |
-| 16 | Reproducible raw artifacts and charts | PARTIAL — artifacts captured and publication pending |
-| 17 | Full local and exact revision hosted validation | PARTIAL — intermediate revision green and closeout pending |
-| 18 | Document limitations and experimental features | PASS |
+| 1 | Reproducible baseline and environment | PARTIAL - environment and exact baseline are recorded; Phase 12A.2 approval is unavailable |
+| 2 | Fair direct upstream comparison | PARTIAL - direct and gateway measurements exist; high-concurrency retries contain failures |
+| 3 | Exact cache workloads | FAIL - matrix ran, but most profiles did not reach five all-success pairs |
+| 4 | Experimental semantic performance and limitations | PARTIAL - fake-embedder performance measured; held-out safety exceeds target and real embedding latency is unmeasured |
+| 5 | Routing decision and end-to-end timings | PARTIAL - 10,000 decision timings and system windows recorded; HTTP comparisons are incomplete |
+| 6 | Cascade overhead and accounting | PARTIAL - scripted escalation/top-up/accounting results recorded; matched latency remains unqualified |
+| 7 | Comparable 1,000-request matrix | FAIL - workloads ran, but feature comparisons did not reach five all-success pairs |
+| 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
+| 9 | Sustainable throughput and saturation boundary | PARTIAL - 60 rps passed a 30-second window; 100 rps saturated; soak discontinuity prevents sustained-rate qualification |
+| 10 | Long-duration resource stability | PARTIAL - nominal soak evidence has a 7,100-second wall-clock gap and one resource sample |
+| 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
+| 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |
+| 13 | Paired dashboard interference | PARTIAL - five paired continuous/aggressive trials measured; normal UI cadence has four valid pairs |
+| 14 | Resilience under sustained traffic | PARTIAL - nine dependency fault cases and replica stop/recovery measured; injected outages produced expected failures and recovery |
+| 15 | No accounting, reservation, or tenant-isolation regression | PARTIAL - normal and exact-hit accounting checks passed; saturation and transient budget-lock issues remain |
+| 16 | Reproducible raw artifacts and charts | PARTIAL - aggregate reports and 21 charts generated; invalid and incomplete runs are preserved |
+| 17 | Full local and exact revision hosted validation | PARTIAL - local suites passed; hosted CI for final revision could not be checked without GitHub CLI authentication |
+| 18 | Limitations and experimental features documented | PASS - semantic serving remains experimental and Phase 12C real-model claims are pending |
