@@ -12,6 +12,114 @@ reported 18 CPUs and 7.47 GiB of VM memory. The host preflight captured 1.47 GiB
 13% sampled background CPU, and a OneDrive checkout. These conditions constrain transferability.
 [Host preflight](environment.json)
 
+## Phase 12B.2 closeout
+
+Remote `main` and `phase12a-system-hardening` both point to the baseline above.
+No reviewed Phase 12A.2 branch, tag, or pull request was found. GitHub Actions
+reported success for [CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50748924677),
+[Dashboard](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50748924616), and
+[Performance smoke](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50748925047)
+at `396c42508f4eb89a0f52c54ff1a4f7edd7a4c58b`.
+
+The first no-repeat cold-cache baseline had 373 `budget_unavailable` and 497
+`redis_unavailable` responses, with zero policy rejects. The former reports a
+busy rebuild. The latter includes transport and accounting availability failures.
+The historical cascade evidence has 1,793 Redis-unavailable and 545
+budget-unavailable responses across all its arms, as well as two trials with
+failed preflight. These responses cannot be attributed to the evaluator.
+
+A deterministic cancellation during the budget rebuild's PostgreSQL read
+found that the owned Redis lease would persist until its 30-second expiry.
+`0e16428` releases that lease on an unsuccessful rebuild, checking the owner
+atomically so a worker cannot release its successor's lease. Redis unavailability
+can still prevent cleanup, in which case the lease expiration remains the
+backstop. Fail-closed enforcement and configured timeouts are unchanged. The
+regression does not attribute every historical 503 to this path. The historical
+logs do not correlate individual Redis failures with command latency, event-loop
+delay or persistence stalls.
+
+Cold-cache request records distinguish misses from admission failures. Among the
+4,500 repeat-labelled requests in the five 90% candidate arms, 3,310 hit,
+275 completed as misses, and 915 were skipped with 503. At 75%, the corresponding
+counts were 2,138 hits, 854 successful misses, and 758 skipped with 503 out of
+3,750 repeats. Admission failures explain part of the hit-rate gap. The records
+do not observe exactly when the preceding cache write became visible, so they
+cannot partition the remaining misses into concurrent fills and other causes.
+
+Two 30-second topology B diagnostics used the same code revision
+`afa561ec2de8053f2d24d96453c3048dc636f06e`, 50 ms deterministic mock and 20
+offered rps. The reused fixture had 1,864 budgeted synthetic tenants by the
+end of its run. The fresh fixture started empty and created four synthetic
+tenants for the run. Budget maintenance scans budgeted tenants in both fixtures.
+
+| Fixture | Success | Achieved rps | p95 ms | p99 ms | Max checked-out PostgreSQL connections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reused | 601 / 601 | 19.992 | 128 | 179 | 3 |
+| Fresh | 601 / 601 | 19.993 | 104 | 180 | 0 |
+
+Both diagnostics recorded zero dropped iterations, usage drops and active
+reservations after flush. Both collected seven complete samples with a maximum
+sample gap under 5.01 seconds and clock drift below 5 ms. The two windows were
+sequential and only intended to verify fixture and sampler behavior. Preserve
+`raw/closeout-arrival-20.json` and `raw/closeout-fresh-arrival-20.json` with their
+resource journals and compressed events.
+
+The follow-on sweep reused the new Compose project. It started the four
+successive arms with 4, 8, 12 and 16 budgeted fixture tenants. Each arm used
+the same 50 ms upstream, 25 ms admission timeout, and 30-second open-loop load.
+
+| Offered rps | Achieved rps | Successful / issued | p95 ms | p99 ms | Dropped iterations |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 40 | 39.95 | 1,201 / 1,201 | 116 | 176 | 0 |
+| 60 | 59.82 | 1,800 / 1,800 | 137 | 189 | 0 |
+| 70 | 69.80 | 2,099 / 2,101 | 131 | 209 | 0 |
+| 80 | 79.82 | 2,400 / 2,400 | 647 | 979 | 0 |
+
+The 80 rps arm failed the 250 ms p95 target and ended the sweep. Between
+70 and 80 rps, maximum active k6 VUs rose from 14 to 80 and the shared Python
+process went from 68% to 79% of one core in sampled intervals. No PostgreSQL
+checkout was observed in the measurement samples. These signals narrow the
+bottleneck to queueing outside the sampled PostgreSQL pool but do not distinguish
+the shared Python event loop from generator or transport scheduling.
+
+The 70 rps arm observed three client-side Redis timeouts, two unexpected HTTP
+responses, and one reconciliation retry. All reservations cleared by the
+post-flush sample in every arm. The live Redis snapshot showed sub-millisecond
+p99 EVALSHA server execution, no connection rejections, no evictions, and no
+delayed AOF fsyncs since startup. The snapshot does not exclude individual
+outliers or establish what delayed each client timeout.
+`raw/closeout-redis-live.txt` and `raw/load/closeout-arrival-*.json` retain the
+diagnostics.
+
+The ten-minute repeat at 70 offered rps achieved 70.00 rps over 600.40
+monotonic seconds. It returned 41,999 successful responses from 42,000
+requests, with 143 ms p95 and 248 ms p99. It had zero dropped iterations,
+zero usage drops, and 42,000 persisted request rows. All 41,999 upstream
+calls had accounted attempts. After flush, active reservations and pending
+reconciliation were both zero. Four Redis timeouts included three
+settlements recovered by retries and one unexpected response.
+
+The repeat collected 121 complete samples, with a 5.06-second maximum
+sample gap and 0.077-second maximum wall-clock drift. Measurement RSS rose
+from 105.3 to 118.8 MiB, file descriptors peaked at 194 and returned to 71
+after flush, and the usage queue peaked at six and drained. The post-flush
+RSS sample reached 242.5 MiB during accounting collection, which materializes
+the run's request records. The ten-minute result applies to this Docker
+host and basic mock profile. It is the highest tested passing rate, with
+80 rps failing the tail-latency target.
+`raw/load/closeout-sustained-70.json` includes the counters and resource
+journal reference.
+
+The supported-mode smoke exposed a fixture mismatch. At a 32-token cap,
+the evaluator deliberately skips the truncation check, so mock truncation
+alone cannot drive escalation. Raising the cap for automatic non-streaming
+requests exercised escalation, but scripting the same rejection at both
+small and medium tiers left the configured cascade without a good second
+response. The supported load fixture now rejects on the small tier only
+and uses the existing production evaluator. Its third smoke passed 12/12,
+including three recorded escalations. The changes are limited to the new
+k6 supported workload. The older comparative workload remains frozen.
+
 ## Load, capacity and accounting
 
 The topology B arrival-rate windows used a 50 ms mock upstream, one gateway, two tenants,
@@ -174,10 +282,11 @@ reconciliations. Preserve both snapshots and the nine reconciliation retries.
 
 The soak cannot qualify continuity or its wall-clock latency/rate. Its event timestamps span
 9,288.7 seconds and include a 7,100.4-second gap, while the monotonic harness elapsed time was
-1,810.4 seconds. The container resource sampler contains one combined sample rather than the
-planned five-second series. The run therefore does not establish a continuous 30-minute soak,
-resource trends, sustainable throughput, or a latency target. The new report publisher records
-the clock audit. [Soak evidence](soak-test.json)
+1,810.4 seconds. The export contains 356 internal resource records including the post-flush
+sample, and 17 external Docker snapshots. The widest monotonic resource interval was 13.26
+seconds. The old sampler did not attach UTC timestamps to internal records, so they cannot
+establish resource continuity across the clock gap. The run remains invalid for continuous
+soak, sustainable throughput, and latency qualification. [Soak evidence](soak-test.json)
 
 ## Semantic cache
 
@@ -251,12 +360,12 @@ Phase 12C work. [Cascade evidence](raw/cascade.json)
 | 7 | Comparable 1,000-request matrix | FAIL - workloads ran, but feature comparisons did not reach five all-success pairs |
 | 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
 | 9 | Sustainable throughput and saturation boundary | PARTIAL - 60 rps passed a 30-second window; 100 rps saturated; soak discontinuity prevents sustained-rate qualification |
-| 10 | Long-duration resource stability | PARTIAL - nominal soak evidence has a 7,100-second wall-clock gap and one resource sample |
+| 10 | Long-duration resource stability | PARTIAL - nominal soak evidence has a 7,100-second wall-clock gap despite periodic resource samples |
 | 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
 | 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |
 | 13 | Paired dashboard interference | PARTIAL - five paired continuous/aggressive trials measured; normal UI cadence has four valid pairs |
 | 14 | Resilience under sustained traffic | PARTIAL - nine dependency fault cases and replica stop/recovery measured; injected outages produced expected failures and recovery |
 | 15 | No accounting, reservation, or tenant-isolation regression | PARTIAL - normal and exact-hit accounting checks passed; saturation and transient budget-lock issues remain |
 | 16 | Reproducible raw artifacts and charts | PARTIAL - aggregate reports and 21 charts generated; invalid and incomplete runs are preserved |
-| 17 | Full local and exact revision hosted validation | PARTIAL - local suites passed; hosted CI for final revision could not be checked without GitHub CLI authentication |
+| 17 | Full local and exact revision hosted validation | PARTIAL - the Phase 12B checkpoint passed all three hosted workflows; Phase 12B.2 requires separate validation |
 | 18 | Limitations and experimental features documented | PASS - semantic serving remains experimental and Phase 12C real-model claims are pending |

@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from fastapi import FastAPI
+from sqlalchemy import text
 
 from app.main import create_app
 from scripts.performance import (
@@ -45,6 +47,27 @@ READS = {
     ),
     "overview-two-ui-cadence": ("/admin/overview",),
 }
+
+
+async def dashboard_resources(app: FastAPI) -> dict[str, Any]:
+    resources = await resource_sample(app)
+    metrics = app.state.prometheus
+    resources["prometheus"] = {
+        sample.name: sample.value
+        for name in ("db_acquire_seconds", "event_loop_lag_seconds", "db_pool_waiting")
+        for family in metrics.families[name].collect()
+        for sample in family.samples
+        if not sample.name.endswith("_created")
+    }
+    async with app.state.database.sessions() as session:
+        age = await session.scalar(
+            text(
+                "SELECT EXTRACT(EPOCH FROM clock_timestamp()-completed_at) "
+                "FROM dashboard_rollup_state WHERE id=1"
+            )
+        )
+    resources["rollup_age_seconds"] = float(age) if age is not None else None
+    return resources
 
 
 async def polling(
@@ -139,11 +162,11 @@ async def run(output: Path, pairs: int, requests: int, concurrency: int) -> None
                                     else []
                                 )
                                 try:
-                                    before = await resource_sample(app)
+                                    before = await dashboard_resources(app)
                                     data, seconds = await window(
                                         client, items, headers, "powerful", concurrency, None
                                     )
-                                    after = await resource_sample(app)
+                                    after = await dashboard_resources(app)
                                 finally:
                                     stop.set()
                                     await asyncio.gather(*tasks)

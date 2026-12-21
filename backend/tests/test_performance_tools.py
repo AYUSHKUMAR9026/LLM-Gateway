@@ -66,7 +66,7 @@ async def test_cancelled_load_preserves_completed_resource_samples(
 
     process.wait = wait
     process.terminate = stopped.set
-    monkeypatch.setattr(performance_load.shutil, "which", lambda _: "k6")
+    monkeypatch.setattr("scripts.performance_load.shutil.which", lambda _: "k6")
     monkeypatch.setattr(performance_load, "SAMPLE_INTERVAL", 0.01)
     monkeypatch.setattr(performance_load, "resource_sample", sample)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", AsyncMock(return_value=process))
@@ -74,7 +74,14 @@ async def test_cancelled_load_preserves_completed_resource_samples(
     series: list[dict[str, object]] = []
     task = asyncio.create_task(
         performance_load.k6(
-            argparse.Namespace(profile="smoke", mode="basic", duration="30s", rate=20, max_vus=5),
+            argparse.Namespace(
+                profile="smoke",
+                mode="basic",
+                stage_timing=False,
+                duration="30s",
+                rate=20,
+                max_vus=5,
+            ),
             FastAPI(),
             "http://127.0.0.1:12345",
             {name: {"Authorization": "Bearer synthetic"} for name in ("a", "b")},

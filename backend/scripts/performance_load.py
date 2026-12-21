@@ -120,7 +120,7 @@ def process_stats() -> dict[str, Any]:
     }
 
 
-async def resource_sample(app: FastAPI, tenants: dict[str, UUID]) -> dict[str, Any]:
+async def resource_sample(app: FastAPI, tenants: dict[str, UUID] | None = None) -> dict[str, Any]:
     data = await asyncio.to_thread(process_stats)
     pool = app.state.database.engine.pool
     data.update(
@@ -156,7 +156,7 @@ async def resource_sample(app: FastAPI, tenants: dict[str, UUID]) -> dict[str, A
                         "total_commands_processed",
                     )
                 }
-                if label == "admission_redis":
+                if label == "admission_redis" and tenants is not None:
                     period, _ = period_bounds(datetime.now(UTC))
                     counts = [
                         int(
@@ -207,6 +207,7 @@ async def k6(
             PERF_KEY_B=keys["b"]["Authorization"].removeprefix("Bearer "),
             PERF_PROFILE=args.profile,
             PERF_MODE=args.mode,
+            PERF_STAGE_TIMING="1" if args.stage_timing else "0",
             PERF_DURATION=args.duration,
             PERF_RATE=str(args.rate),
             PERF_MAX_VUS=str(args.max_vus),
@@ -251,7 +252,8 @@ async def k6(
                     process.terminate()
                 except ProcessLookupError:
                     pass
-                if not (await asyncio.wait({wait_task}, timeout=5)).done:
+                _, pending = await asyncio.wait({wait_task}, timeout=5)
+                if pending:
                     process.kill()
                     await wait_task
         elapsed = time.monotonic() - started
@@ -313,6 +315,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
             "gateway_instances": 1,
             "warmup_requests": 10,
             "mode": args.mode,
+            "collect_stage_timing": args.stage_timing,
             "mock_rejection_percent": mode.reject_percent,
             "fixed_tier": "powerful" if args.mode == "basic" else "SSE and structured only",
             "stream_transport": "k6 buffered SSE, completion only",
@@ -327,7 +330,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
         report["environment"]["host_preflight"] = "environment.json"
     series: list[dict[str, Any]] = []
     with benchmark_configuration() as config:
-        mock = Upstream(50, reject_percent=mode.reject_percent)
+        mock = Upstream(50, reject_percent=mode.reject_percent, rejection_tiers=("small",))
         async with serve(mock.app()) as mock_url:
             config.openai_base_url = mock_url + "/v1"
             gateway = create_app(config)
@@ -420,6 +423,7 @@ def main() -> None:
     )
     parser.add_argument("--rate", type=int, choices=range(1, 101), default=30, metavar="RATE")
     parser.add_argument("--mode", choices=("basic", "supported"), default="basic")
+    parser.add_argument("--stage-timing", action="store_true")
     parser.add_argument("--duration", default="30s")
     parser.add_argument("--max-vus", type=int, choices=range(5, 201), default=100, metavar="N")
     parser.add_argument("--output", type=Path)

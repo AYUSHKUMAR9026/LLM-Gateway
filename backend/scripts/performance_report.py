@@ -345,7 +345,11 @@ def charts(
             )
         )
     arrivals = [x for x in loads if x["scenario"] == "k6-arrival"]
-    rates = [(x["configuration"]["target_rate"], x["measurement"]) for x in arrivals]
+    rates: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
+    for run in sorted(arrivals, key=lambda x: x["configuration"]["target_rate"]):
+        config = run["configuration"]
+        label = f"{run['commit'][:7]} {config.get('mode', 'basic')} {config['duration']}"
+        rates[label].append((config["target_rate"], run["measurement"]))
     panels.extend(
         [
             chart(
@@ -353,7 +357,8 @@ def charts(
                 "Offered requests/s",
                 "Achieved requests/s",
                 {
-                    "k6": [(rate, x["achieved_rps"]) for rate, x in rates],
+                    label: [(rate, x["achieved_rps"]) for rate, x in windows]
+                    for label, windows in rates.items()
                 },
             ),
             chart(
@@ -361,8 +366,11 @@ def charts(
                 "Offered requests/s",
                 "Milliseconds",
                 {
-                    label: [(rate, x[field]) for rate, x in rates if x[field] is not None]
-                    for label, field in (("p95", "p95_ms"), ("p99", "p99_ms"))
+                    f"{label} {percentile}": [
+                        (rate, x[field]) for rate, x in windows if x[field] is not None
+                    ]
+                    for label, windows in rates.items()
+                    for percentile, field in (("p95", "p95_ms"), ("p99", "p99_ms"))
                 },
             ),
         ]

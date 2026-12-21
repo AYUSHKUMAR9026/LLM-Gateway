@@ -55,6 +55,37 @@ repeating a run. The output filename also determines the location of request-lev
 artifacts. The preflight file records the host and Docker Desktop limits separately
 from the container measurements.
 
+For Phase 12B.2, use a fresh benchmark Compose project and unused loopback ports for
+each qualification series. Keep previous volumes for diagnosis. Budget maintenance scans
+all budgeted tenants, including fixtures from earlier runs. Record the initial tenant count
+and include only synthetic tenants. The arrival and soak runner saves a line-buffered
+`.resources.jsonl` journal, and leaves `.partial.events.json` when interrupted before
+compression. The five-second sampler records both UTC and monotonic measurements. A
+duration-qualified run needs at least 95% complete periodic samples, resource sample gaps
+of at most ten seconds, a wall-versus-monotonic difference of at most two seconds, and
+an elapsed time from the requested duration through ten seconds beyond it.
+
+Use the same arrival profile and gateway configuration for short rate steps and the
+ten-minute repeat. Apply the original p95 limit of 250 ms, unexpected error rate below 1%,
+zero dropped iterations and usage records, zero settled reservations remaining, and at
+least 99% of the offered rate. Review resource and queue trends separately. The continuity
+checks and the rate threshold do not replace those reviews. Run the following commands
+with either shell helper from the fresh project setup above.
+
+```text
+perf_run scripts.performance_load arrival --duration 30s --rate 20 --output /evidence/raw/load/closeout-arrival-20.json
+perf_run scripts.performance_load arrival --duration 30s --rate 40 --output /evidence/raw/load/closeout-arrival-40.json
+```
+
+At the highest passing rate, substitute that rate for 40 in a separate invocation with
+`--duration 10m --output /evidence/raw/load/closeout-sustained.json`. Stop the sweep at
+the first failed threshold and preserve the output. The basic load profile measures
+streamed and non-streamed completions with the fixed powerful mock tier. Use
+`--mode supported` for the workload with exact caching, rules and cascade. It sends
+ordinary non-streaming requests through automatic routing and explicitly selects the
+powerful mock tier for streaming and structured requests. Check the accounting export
+for exact hits, multiple tiers and cascade escalations before accepting a mixed soak.
+
 ```text
 uv run --directory backend --frozen python -m scripts.performance manifest eval/reports/performance/benchmark-manifest.json
 uv run --directory backend --frozen python -m scripts.performance trace eval/reports/performance/raw/mixed-workload.json --profile mixed

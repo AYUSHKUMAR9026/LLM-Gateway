@@ -7,7 +7,11 @@
 - [x] Classified the first no-repeat exact-cache baseline. Of 1,000 requests, 373 received `budget_unavailable` and 497 received `redis_unavailable`, with zero policy rejections and 45,059 acquire commands.
 - [x] Reproduced a rebuild cancellation leaving an owned Redis lease without cleanup. Added owner-checked release and regression cases for cancellation and a successor lease.
 - [x] Added monotonic duration and UTC continuity checks with a five-second sample journal and recoverable partial k6 files.
-- [ ] Current milestone: run the focused suite against isolated PostgreSQL and Redis, then verify the journal with a short topology B arrival diagnostic.
+- [x] Focused Windows regression batch passed 67 tests with isolated PostgreSQL and both Redis endpoints set. The subsequent cleanup-failure and interruption tests still need a focused run on the final revision.
+- [x] Both 20 rps diagnostics had complete journal coverage, no failures and zero reservations after flush. Fresh-fixture arrival sweep passed the short-window thresholds through 70 rps and failed the latency target at 80 rps.
+- [x] Ten-minute 70 rps repeat passed the basic-profile targets on this host. It recorded 42,000 requests, 143 ms p95, 248 ms p99, one unexpected failure and zero reservations after flush.
+- [x] Supported-mode smoke passed 12/12 with three escalations after configuring the scripted truncation case to respect the evaluator cap and the bounded cascade length. The two earlier failed smoke reports remain in raw evidence.
+- [ ] Current milestone: confirm Linux focused validation and try the supported 20 rps pre-soak window before long-duration qualification.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
@@ -21,7 +25,7 @@ The Phase 12B.2 preflight is in `raw/closeout-environment.json`. It was taken in
 - Gateway overhead, exact cache, experimental semantic cache, routing, cascade, comparative 1,000-request, load, replica, dashboard, database and fault-injection experiments have saved artifacts. Invalid and failed trials remain preserved.
 - Corrected database fixtures at 10k, 100k and 1M request rows across 50 synthetic tenants match raw and rollup aggregate totals.
 - Dependency fault matrix and sustained traffic runs cover provider outage/rate limiting/slow response, both Redis roles, PostgreSQL and replica stop/recovery.
-- Soak clock audit identifies the host sleep/wall-clock discontinuity and the insufficient resource sampler. The run is marked partial, not a continuous soak qualification.
+- The historical soak contained 356 internal and 17 external resource records. The event clock discontinuity invalidates continuous qualification.
 - Backend suite: 2,224 passed, 8 skipped; runtime coverage 99.54%. Combined runtime and offline coverage: 9,531/9,532 = 99.989509%, above the existing 99.9808% gate.
 - Ruff, format check, strict mypy, OpenAPI drift, frontend lint/typecheck/unit tests/build/bundle scan, Playwright and accessibility paths passed locally.
 - Benchmark tooling CI smoke passed; final aggregate JSON and 21 chart panels were generated.

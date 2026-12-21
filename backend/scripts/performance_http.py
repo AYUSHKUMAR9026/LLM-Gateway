@@ -125,6 +125,7 @@ class Upstream:
     reject_percent: int = 0
     tiered: bool = False
     calls: int = 0
+    rejection_tiers: tuple[str, ...] = ("small", "medium")
 
     def app(self) -> FastAPI:
         app = FastAPI()
@@ -140,7 +141,7 @@ class Upstream:
             await asyncio.sleep(max(0, delay) / 1000)
             prompt = payload["messages"][-1]["content"]
             rejected = (
-                tier != "powerful"
+                tier in self.rejection_tiers
                 and int.from_bytes(hashlib.sha256(prompt.encode()).digest()[:4]) % 100
                 < self.reject_percent
             )

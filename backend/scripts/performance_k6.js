@@ -19,10 +19,10 @@ const failures = new Rate("benchmark_unexpected_failures");
 const failureCount = new Counter("benchmark_failure_count");
 const failureKinds = new Set(["redis_unavailable", "budget_unavailable", "upstream_timeout"]);
 const latency = new Trend("benchmark_success_latency_ms", true);
-const stageLatency = new Map(
+const stageLatency = __ENV.PERF_STAGE_TIMING === "1" ? new Map(
   ["auth", "route", "admission", "cache_lookup", "execute", "evaluate", "settle", "log_enqueue"]
     .map((stage) => [stage, new Trend(`benchmark_stage_${stage}_ms`, true)]),
-);
+) : null;
 const maxVUs = Number(__ENV.PERF_MAX_VUS || 120);
 const stages = [5, 10, 20, 50, 100, 200].filter((target) => target <= maxVUs);
 const openLoop = {
@@ -72,10 +72,12 @@ export default function () {
   const index = scenario.iterationInTest;
   const streaming = index % 11 === 0;
   const structured = index % 13 === 0;
+  const automatic = supported && !streaming && !structured;
   const payload = {
-    model: supported && !streaming && !structured ? "auto" : "powerful",
+    model: automatic ? "auto" : "powerful",
     messages: [{ role: "user", content: `Describe scenario ${index % 347} in one sentence.` }],
-    max_tokens: 32,
+    // The evaluator skips the truncation check for intentionally small caps.
+    max_tokens: automatic ? 256 : 32,
     temperature: 0,
     stream: streaming,
     ...(structured ? { response_format: { type: "json_object" } } : {}),
@@ -122,8 +124,10 @@ export default function () {
     }
     failureCount.add(1, { kind, status: String(res.status) });
   }
-  for (const match of (res.headers["Server-Timing"] || "").matchAll(/(\w+);dur=(\d+(?:\.\d+)?)/g)) {
-    stageLatency.get(match[1])?.add(Number(match[2]));
+  if (stageLatency) {
+    for (const match of (res.headers["Server-Timing"] || "").matchAll(/(\w+);dur=(\d+(?:\.\d+)?)/g)) {
+      stageLatency.get(match[1])?.add(Number(match[2]));
+    }
   }
   if (rejected) policy.add(1);
   if (valid) {
