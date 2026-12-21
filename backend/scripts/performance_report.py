@@ -465,8 +465,8 @@ def charts(
             if stats:
                 lookup[f"{source} {label}"] = [(q, stats[f"p{q}"]) for q in (50, 90, 95, 99)]
     panels.append(chart("Exact cache latency distributions", "Percentile", "Milliseconds", lookup))
-    for label, source in (("Historical", reports), ("Closeout", closeout)):
-        comparative = summarize_http(source.get("comparative-benchmark", {}))
+    for label, cost_reports in (("Historical", reports), ("Closeout", closeout)):
+        comparative = summarize_http(cost_reports.get("comparative-benchmark", {}))
         if not comparative:
             continue
         costs: dict[str, list[tuple[float, float]]] = {}

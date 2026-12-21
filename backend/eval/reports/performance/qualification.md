@@ -40,6 +40,14 @@ regression does not attribute every historical 503 to this path. The historical
 logs do not correlate individual Redis failures with command latency, event-loop
 delay or persistence stalls.
 
+A stable-clock comparative warm-up still returned both availability error
+codes. A separate deterministic regression reproduced an acquire command
+that installed a rebuild lease but lost the reply. The recovery now attempts
+the same owner-checked release after an unknown acquire outcome, preserving
+the original exception or fail-open result. If Redis remains unavailable,
+lease expiry still bounds the hold. The comparative series was already
+running on the preceding image. Its recorded revision is preserved.
+
 Cold-cache request records distinguish misses from admission failures. Among the
 4,500 repeat-labelled requests in the five 90% candidate arms, 3,310 hit,
 275 completed as misses, and 915 were skipped with 503. At 75%, the corresponding

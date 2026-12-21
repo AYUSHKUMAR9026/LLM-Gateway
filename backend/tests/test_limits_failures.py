@@ -1,8 +1,9 @@
 import asyncio
 import time
+from collections.abc import Awaitable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
 
@@ -179,13 +180,13 @@ async def test_lost_reservation_reply_fails_closed_and_budget_hold_expires(
     counter, reservations, expiry, *_ = limits.budget_keys(item.context.tenant_id, item.period)
     rate_hold = limits.rate_keys(item)[4]
     assert 0 < await client.ttl(rate_hold) <= limits.settings.reservation_ttl_seconds
-    assert await client.execute_command("HGET", reservations, item.id) is not None
+    assert await cast(Awaitable[str | None], client.hget(reservations, item.id)) is not None
     expiry_seconds = await client.zscore(expiry, item.id)
     assert expiry_seconds is not None
     assert await original("reap", [counter, reservations, expiry], [str(expiry_seconds)]) == 1
-    assert await client.execute_command("HGET", reservations, item.id) is None
-    assert await client.execute_command("HGET", counter, "reserved") == "0"
-    assert await client.execute_command("HGET", counter, "spend") == "0"
+    assert await cast(Awaitable[str | None], client.hget(reservations, item.id)) is None
+    counter_values = await cast(Awaitable[dict[str, str]], client.hgetall(counter))
+    assert counter_values["reserved"] == counter_values["spend"] == "0"
 
 
 async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> None:
