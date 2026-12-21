@@ -95,6 +95,17 @@ async def test_cancelled_budget_rebuild_releases_only_owned_lease(
     assert await limits.initialize(tenant, item.period)
 
 
+async def test_budget_rebuild_release_failure_preserves_unavailable_result(
+    limits: LimitService,
+) -> None:
+    item = admission(limits)
+    script = AsyncMock(side_effect=[1, None, GatewayError(503, "unavailable", "redis_unavailable")])
+    with patch.object(limits.redis, "script", new=script):
+        assert not await limits.initialize(item.context.tenant_id, item.period)
+    assert script.await_args_list[-1].args[0] == "release_rebuild"
+    assert limits.counters["rebuild_release_failed"] == 1
+
+
 async def test_admission_requires_accounting_result_in_fail_closed_mode(
     limits: LimitService,
 ) -> None:
