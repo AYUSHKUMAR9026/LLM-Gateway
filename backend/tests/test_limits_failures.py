@@ -106,6 +106,35 @@ async def test_budget_rebuild_release_failure_preserves_unavailable_result(
     assert limits.counters["rebuild_release_failed"] == 1
 
 
+@pytest.mark.parametrize("fail_open", [False, True])
+async def test_lost_rebuild_acquire_reply_releases_owned_lease(
+    limits: LimitService, fail_open: bool
+) -> None:
+    limits.settings.redis_fail_open = fail_open
+    item = admission(limits)
+    tenant = item.context.tenant_id
+    lock = limits.budget_keys(tenant, item.period)[0] + ":lock"
+    original = limits.redis.script
+
+    async def lose_reply(name: str, keys: list[str], args: list[str | int]) -> object:
+        result = await original(name, keys, args)
+        if name == "acquire":
+            assert result == 1 and await limits.redis.client.get(lock) == args[0]
+            if fail_open:
+                return None
+            raise GatewayError(503, "Redis accounting is unavailable.", "redis_unavailable")
+        return result
+
+    with patch.object(limits.redis, "script", new=lose_reply):
+        if fail_open:
+            assert not await limits.initialize(tenant, item.period)
+        else:
+            with pytest.raises(GatewayError, match="Redis accounting is unavailable"):
+                await limits.initialize(tenant, item.period)
+    assert await limits.redis.client.get(lock) is None
+    assert await limits.initialize(tenant, item.period)
+
+
 async def test_admission_requires_accounting_result_in_fail_closed_mode(
     limits: LimitService,
 ) -> None:

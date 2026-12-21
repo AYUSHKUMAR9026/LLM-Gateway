@@ -248,14 +248,15 @@ class LimitService:
         lock = keys[0] + ":lock"
         token = uuid4().hex
         for _ in range(100):
-            acquired = await self.redis.script("acquire", [keys[0], lock], [token])
-            if acquired is None:
-                return False
-            if acquired == 2:
-                return True
-            if acquired == 1:
-                initialized = False
-                try:
+            acquired = None
+            initialized = False
+            try:
+                acquired = await self.redis.script("acquire", [keys[0], lock], [token])
+                if acquired is None:
+                    return False
+                if acquired == 2:
+                    return True
+                if acquired == 1:
                     async with self.sessions() as session:
                         spend = await BudgetRepository(session).spend(
                             tenant_id, *period_bounds(period)
@@ -269,13 +270,15 @@ class LimitService:
                     )
                     self.counters["rebuilds"] += 1
                     return initialized
-                finally:
-                    if not initialized:
-                        try:
-                            await self.redis.script("release_rebuild", [lock], [token])
-                        except GatewayError:
-                            # An unavailable Redis still expires the lease.
-                            self.counters["rebuild_release_failed"] += 1
+            finally:
+                # A lost acquire reply can also leave a lease owned by this token.
+                if acquired is None or (acquired == 1 and not initialized):
+                    try:
+                        released = await self.redis.script("release_rebuild", [lock], [token])
+                    except GatewayError:
+                        released = None
+                    if released is None:
+                        self.counters["rebuild_release_failed"] += 1
             await asyncio.sleep(0.005)
         raise GatewayError(503, "Budget counter rebuild is busy.", "budget_unavailable")
 
