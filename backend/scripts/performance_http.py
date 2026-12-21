@@ -49,6 +49,7 @@ from scripts.performance import (
     paired_change,
     paired_order,
     percentiles,
+    read_values,
     reduction,
     trace,
     write_json,
@@ -680,6 +681,7 @@ async def arm_trial(
             cache_before = app.state.cache.counters.copy()
             drops_before = app.state.usage_logger.dropped_records
             limits_before = app.state.limits.counters.copy()
+            rss_before = (await asyncio.to_thread(read_values, "/proc/self/status")).get("VmRSS")
             started_cpu = time.process_time()
             started_utc = datetime.now(UTC)
             samples, seconds = await window(
@@ -694,6 +696,7 @@ async def arm_trial(
             ended_utc = datetime.now(UTC)
             drift_seconds = abs((ended_utc - started_utc).total_seconds() - seconds)
             cpu_seconds = time.process_time() - started_cpu
+            rss_after = (await asyncio.to_thread(read_values, "/proc/self/status")).get("VmRSS")
             count = upstream.calls - calls
             accounted = await records(app, tenants, samples) if tenants else None
             commands = dict(metrics.commands - before) if tenants else {}
@@ -719,6 +722,8 @@ async def arm_trial(
         started_utc=started_utc.isoformat(),
         ended_utc=ended_utc.isoformat(),
         clock_drift_seconds=drift_seconds,
+        process_rss_before_kib=int(rss_before.split()[0]) if rss_before else None,
+        process_rss_after_kib=int(rss_after.split()[0]) if rss_after else None,
         mode=asdict(mode),
         warmup_seconds=warm_seconds,
         preload_successful=primed,

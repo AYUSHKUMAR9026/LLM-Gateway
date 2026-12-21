@@ -151,6 +151,17 @@ def command(*args: str) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def read_values(path: str) -> dict[str, str]:
+    source = Path(path)
+    if not source.exists():
+        return {}
+    return dict(
+        line.replace(":", "", 1).split(maxsplit=1)
+        for line in source.read_text().splitlines()
+        if len(line.split()) >= 2
+    )
+
+
 def host() -> dict[str, Any]:
     resources: dict[str, Any]
     if sys.platform == "win32":

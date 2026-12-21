@@ -29,6 +29,7 @@ from scripts.performance import (
     REPORTS,
     SEED,
     evidence,
+    read_values,
     trace,
     write_json,
 )
@@ -91,17 +92,6 @@ def continuity(
         and drift <= CLOCK_DRIFT_LIMIT
         and coverage >= 0.95,
     }
-
-
-def read_values(path: str) -> dict[str, str]:
-    source = Path(path)
-    if not source.exists():
-        return {}
-    return dict(
-        line.replace(":", "", 1).split(maxsplit=1)
-        for line in source.read_text().splitlines()
-        if len(line.split()) >= 2
-    )
 
 
 def process_stats() -> dict[str, Any]:

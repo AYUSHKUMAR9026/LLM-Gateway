@@ -161,6 +161,10 @@ def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "total_windows": len(trials),
         "successful": sum(x["successful"] for x in valid),
         "requests": requests,
+        "policy_rejections": sum(x.get("policy_rejections", 0) for x in valid),
+        "scripted_rejection_responses": sum(
+            x.get("scripted_rejection_responses", 0) for x in valid
+        ),
         "unexpected_error_rate": errors / requests if requests else None,
         "mean_ms": average(x["mean"] for x in latency),
         "mean_window_p50_ms": average(x["p50"] for x in latency),
@@ -179,6 +183,15 @@ def arm_summary(trials: list[dict[str, Any]]) -> dict[str, Any]:
             x["process_cpu_core_percent"] for x in valid
         ),
         "peak_memory_bytes": None,
+        "max_sampled_window_endpoint_rss_kib": max(
+            (
+                x[key]
+                for x in valid
+                for key in ("process_rss_before_kib", "process_rss_after_kib")
+                if x.get(key) is not None
+            ),
+            default=None,
+        ),
         "mean_provider_call_reduction": average(
             x["provider_call_reduction"]
             for x in valid
@@ -316,6 +329,7 @@ def chart(
 def charts(
     root: Path,
     reports: dict[str, Any],
+    closeout: dict[str, Any],
     loads: list[dict[str, Any]],
     databases: list[dict[str, Any]],
     docker_stats: list[dict[str, Any]],
@@ -413,38 +427,43 @@ def charts(
             ),
         ]
     )
-    cache = reports.get("exact-cache", {})
-    cache_summary = summarize_http(cache)
+    cache_sources = {
+        "Historical cold": reports.get("exact-cache", {}),
+        "Closeout cold": closeout.get("exact-cache", {}),
+        "Closeout warm": closeout.get("exact-cache-warm", {}),
+    }
     panels.append(
         chart(
             "Exact hit rate vs provider-call reduction",
             "Observed hit rate (%)",
             "Provider calls avoided (%)",
             {
-                "Cold starting state": [
+                label: [
                     (
                         100 * row["candidate"]["observed_cache_hit_rate"],
                         100 * row["candidate"]["mean_provider_call_reduction"],
                     )
-                    for row in cache_summary
+                    for row in summarize_http(report)
                     if row["candidate"]["observed_cache_hit_rate"] is not None
                     and row["candidate"]["mean_provider_call_reduction"] is not None
-                ],
+                ]
+                for label, report in cache_sources.items()
             },
         )
     )
     lookup: dict[str, list[tuple[float, float]]] = {}
-    for label in ("hit", "miss"):
-        samples = [
-            value
-            for case in cache.get("cases", [])
-            for trial in case["trials"]
-            if trial["valid"] and trial["arm"] == "candidate" and trial.get("accounting")
-            for value in trial["accounting"][f"cache_{label}_samples_ms"]
-        ]
-        stats = percentiles(samples)
-        if stats:
-            lookup[label] = [(q, stats[f"p{q}"]) for q in (50, 90, 95, 99)]
+    for source, report in cache_sources.items():
+        for label in ("hit", "miss"):
+            samples = [
+                value
+                for case in report.get("cases", [])
+                for trial in case["trials"]
+                if trial["valid"] and trial["arm"] == "candidate" and trial.get("accounting")
+                for value in trial["accounting"][f"cache_{label}_samples_ms"]
+            ]
+            stats = percentiles(samples)
+            if stats:
+                lookup[f"{source} {label}"] = [(q, stats[f"p{q}"]) for q in (50, 90, 95, 99)]
     panels.append(chart("Exact cache latency distributions", "Percentile", "Milliseconds", lookup))
     comparative = summarize_http(reports.get("comparative-benchmark", {}))
     costs: dict[str, list[tuple[float, float]]] = {}
@@ -798,7 +817,7 @@ def publish(root: Path) -> None:
             "raw_artifacts": [receipt(file, root) for file in files],
         },
     )
-    charts(root, reports, loads, databases, docker_stats)
+    charts(root, reports, closeout, loads, databases, docker_stats)
 
 
 def main() -> None:

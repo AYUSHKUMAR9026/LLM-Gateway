@@ -23,7 +23,7 @@ from sqlalchemy import func, select
 from app.db.models import RequestLog
 from app.db.session import Database
 from app.main import create_app
-from scripts.performance import REPORTS, SEED, evidence, trace, write_json
+from scripts.performance import REPORTS, SEED, evidence, read_values, trace, write_json
 from scripts.performance_http import (
     ADMISSION_REDIS,
     CONTAINER,
@@ -35,7 +35,6 @@ from scripts.performance_http import (
     summary,
     window,
 )
-from scripts.performance_load import read_values
 
 
 async def worker(args: argparse.Namespace) -> None:

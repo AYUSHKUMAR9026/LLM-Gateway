@@ -160,6 +160,16 @@ reaper evidence are `raw/closeout-soak-interruption.json` and
 `raw/closeout-interrupted-soak-reservations.json`. Further continuous
 qualification requires a session with stable clocks.
 
+The cold C4 exact-cache retry captured a lost admission reply in the 50%
+candidate arm, pair 1. The request returned `503 redis_unavailable` after 92
+ms. Two outstanding keys counted after flush were the rate and budget
+holds for the same request ID. The rate hold's final observed TTL was
+3.3 seconds. A subsequent scan found zero holds for that tenant.
+This identifies Redis committing the reservation before the gateway
+received its reply. It explains the temporary accounting state without
+an admission bypass or a permanent leaked reservation. The window stays
+in the failure-inclusive results.
+
 ## Load, capacity and accounting
 
 The topology B arrival-rate windows used a 50 ms mock upstream, one gateway, two tenants,
