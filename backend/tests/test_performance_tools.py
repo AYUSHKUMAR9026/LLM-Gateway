@@ -17,8 +17,30 @@ from scripts.performance import (
     trace,
     workload_manifest,
 )
-from scripts.performance_load import metric
+from scripts.performance_load import continuity, metric
 from scripts.performance_report import soak_clock_audit, soak_minutes, summarize_http
+
+
+def test_load_continuity_requires_clock_agreement_and_complete_samples() -> None:
+    samples = [
+        {
+            "seconds": tick,
+            "wall_elapsed_seconds": tick,
+            "process_rss_kib": 100,
+            "file_descriptors": 10,
+            "postgres_connections": 2,
+            "active_budget_reservations": 0,
+            "admission_redis": {"connected_clients": 2},
+            "cache_redis": {"connected_clients": 2},
+        }
+        for tick in range(0, 30, 5)
+    ]
+    assert continuity(samples, 30, 30, 30)["valid"]
+    assert not continuity(samples, 30, 30, 7130)["valid"]
+    assert not continuity(samples[:3], 30, 12, 12)["valid"]
+    assert not continuity(samples[:3], 30, 30, 30)["valid"]
+    samples[2]["wall_elapsed_seconds"] = 3
+    assert not continuity(samples, 30, 30, 30)["valid"]
 
 
 @pytest.mark.parametrize("repeat", PROFILES)

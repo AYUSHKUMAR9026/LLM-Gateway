@@ -1,5 +1,18 @@
 # Phase 12B closeout status
 
+## Phase 12B.2 resume checklist
+
+- [x] Confirmed CI, Dashboard and Performance smoke succeeded for `396c42508f4eb89a0f52c54ff1a4f7edd7a4c58b` via the GitHub Actions API.
+- [x] Fetched remote branches and tags. Both `main` and `phase12a-system-hardening` still point to `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`. No reviewed Phase 12A.2 revision was located.
+- [x] Classified the first no-repeat exact-cache baseline. Of 1,000 requests, 373 received `budget_unavailable` and 497 received `redis_unavailable`, with zero policy rejections and 45,059 acquire commands.
+- [x] Reproduced a rebuild cancellation leaving an owned Redis lease without cleanup. Added owner-checked release and regression cases for cancellation and a successor lease.
+- [x] Added monotonic duration and UTC continuity checks with a five-second sample journal and recoverable partial k6 files.
+- [ ] Current milestone: run the focused suite against isolated PostgreSQL and Redis, then verify the journal with a short topology B arrival diagnostic.
+- [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
+- [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
+
+The Phase 12B.2 preflight is in `raw/closeout-environment.json`. It was taken in the OneDrive checkout with 18 logical CPUs, 2.62 GiB of available host RAM, 7% sampled background CPU and a 7.47 GiB Docker VM limit. Diagnostics remain provisional. The legacy measurements retain their original source revisions.
+
 ## Completed
 
 - Provisional baseline recorded: `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.

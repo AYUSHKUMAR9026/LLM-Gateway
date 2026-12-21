@@ -5,18 +5,23 @@ import asyncio
 import gzip
 import json
 import os
+import re
 import shutil
 import time
+from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any
+from uuid import UUID
 
 import httpx
 from fastapi import FastAPI
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.main import create_app
+from app.services.limits import period_bounds
 from scripts.performance import (
     ERROR_LIMIT,
     P95_LIMIT_MS,
@@ -38,6 +43,54 @@ from scripts.performance_http import (
     setup,
     window,
 )
+
+SAMPLE_INTERVAL = 5.0
+MAX_SAMPLE_GAP = 2 * SAMPLE_INTERVAL
+CLOCK_DRIFT_LIMIT = 2.0
+
+
+def duration_seconds(value: str) -> float:
+    match = re.fullmatch(r"([1-9][0-9]*)([smh])", value)
+    if not match:
+        raise ValueError("Use a positive whole number followed by s, m or h.")
+    return int(match[1]) * {"s": 1.0, "m": 60.0, "h": 3600.0}[match[2]]
+
+
+def continuity(
+    samples: list[dict[str, Any]], expected: float, elapsed: float, wall_elapsed: float
+) -> dict[str, Any]:
+    times = [0.0, *(sample["seconds"] for sample in samples), elapsed]
+    gap = max(right - left for left, right in zip(times, times[1:], strict=False))
+    drift = max(
+        abs(wall_elapsed - elapsed),
+        *(abs(sample["wall_elapsed_seconds"] - sample["seconds"]) for sample in samples),
+        0.0,
+    )
+    complete_samples = sum(
+        sample.get("process_rss_kib") is not None
+        and sample.get("file_descriptors") is not None
+        and "postgres_connections" in sample
+        and "active_budget_reservations" in sample
+        and all(
+            "connected_clients" in sample.get(name, {})
+            for name in ("admission_redis", "cache_redis")
+        )
+        for sample in samples
+    )
+    coverage = complete_samples / max(1, int(expected / SAMPLE_INTERVAL))
+    return {
+        "expected_seconds": expected,
+        "monotonic_seconds": elapsed,
+        "wall_seconds": wall_elapsed,
+        "max_sample_gap_seconds": gap,
+        "max_clock_drift_seconds": drift,
+        "complete_samples": complete_samples,
+        "sample_coverage": min(1.0, coverage),
+        "valid": expected <= elapsed <= expected + MAX_SAMPLE_GAP
+        and gap <= MAX_SAMPLE_GAP
+        and drift <= CLOCK_DRIFT_LIMIT
+        and coverage >= 0.95,
+    }
 
 
 def read_values(path: str) -> dict[str, str]:
@@ -67,7 +120,7 @@ def process_stats() -> dict[str, Any]:
     }
 
 
-async def resource_sample(app: FastAPI) -> dict[str, Any]:
+async def resource_sample(app: FastAPI, tenants: dict[str, UUID]) -> dict[str, Any]:
     data = await asyncio.to_thread(process_stats)
     pool = app.state.database.engine.pool
     data.update(
@@ -87,7 +140,7 @@ async def resource_sample(app: FastAPI) -> dict[str, Any]:
     try:
         async with asyncio.timeout(2), app.state.database.sessions() as session:
             data["postgres_connections"] = await session.scalar(text(query))
-    except (TimeoutError, OSError) as exc:
+    except (TimeoutError, OSError, SQLAlchemyError) as exc:
         data["postgres_sample_error"] = type(exc).__name__
     for label, location in (("admission_redis", ADMISSION_REDIS), ("cache_redis", CACHE_REDIS)):
         try:
@@ -103,7 +156,18 @@ async def resource_sample(app: FastAPI) -> dict[str, Any]:
                         "total_commands_processed",
                     )
                 }
-        except (TimeoutError, OSError) as exc:
+                if label == "admission_redis":
+                    period, _ = period_bounds(datetime.now(UTC))
+                    counts = [
+                        int(
+                            await redis.execute_command(
+                                "HLEN", app.state.limits.budget_keys(tenant, period)[1]
+                            )
+                        )
+                        for tenant in tenants.values()
+                    ]
+                    data["active_budget_reservations"] = sum(counts)
+        except (TimeoutError, OSError, RedisError) as exc:
             data[label] = {"sample_error": type(exc).__name__}
     return data
 
@@ -121,6 +185,7 @@ async def k6(
     app: FastAPI,
     base: str,
     keys: dict[str, dict[str, str]],
+    tenants: dict[str, UUID],
     output: Path,
     series: list[dict[str, Any]],
 ) -> dict[str, Any]:
@@ -128,9 +193,13 @@ async def k6(
     if executable is None:
         raise RuntimeError("k6 executable is required")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="gateway-k6-") as folder:
-        summary = Path(folder) / "summary.json"
-        raw = Path(folder) / "events.json"
+    journal = output.with_suffix(".resources.jsonl")
+    raw = output.with_suffix(".partial.events.json")
+    summary = output.with_suffix(".partial.k6-summary.json")
+    packed = output.with_suffix(".events.json.gz")
+    if any(path.exists() for path in (output, journal, raw, summary, packed)):
+        raise FileExistsError(f"Choose a fresh evidence path: {output}")
+    with journal.open("x", encoding="utf-8", buffering=1) as stream:
         env = dict(
             os.environ,
             PERF_URL=base,
@@ -156,27 +225,52 @@ async def k6(
             stdout=asyncio.subprocess.DEVNULL,
         )
         started = time.monotonic()
+        started_utc = datetime.now(UTC)
+        tick = started
         wait_task = asyncio.create_task(process.wait())
         try:
             while not wait_task.done():
-                sample = await resource_sample(app)
-                sample["seconds"] = time.monotonic() - started
+                stamp = time.monotonic()
+                stamp_utc = datetime.now(UTC)
+                sample = await resource_sample(app, tenants)
+                sample["seconds"] = stamp - started
+                sample["utc"] = stamp_utc.isoformat()
+                sample["wall_elapsed_seconds"] = (stamp_utc - started_utc).total_seconds()
                 series.append(sample)
-                await asyncio.wait({wait_task}, timeout=5)
+                stream.write(json.dumps(sample) + "\n")
+                tick += SAMPLE_INTERVAL
+                while tick <= time.monotonic():
+                    tick += SAMPLE_INTERVAL
+                await asyncio.wait({wait_task}, timeout=tick - time.monotonic())
             result_code = await wait_task
         finally:
             if process.returncode is None:
                 process.terminate()
                 await process.wait()
-        packed = output.with_suffix(".events.json.gz")
+        elapsed = time.monotonic() - started
+        ended_utc = datetime.now(UTC)
         if raw.exists():
             with raw.open("rb") as source, gzip.open(packed, "wb") as destination:
                 shutil.copyfileobj(source, destination)
+            raw.unlink()
         result = json.loads(summary.read_bytes()) if summary.exists() else {}
+        if summary.exists():
+            summary.unlink()
         total = metric(result, "benchmark_requests", "count")
         return {
             "exit_code": result_code,
-            "elapsed_seconds": time.monotonic() - started,
+            "elapsed_seconds": elapsed,
+            "started_utc": started_utc.isoformat(),
+            "ended_utc": ended_utc.isoformat(),
+            "resource_journal": journal.name,
+            "continuity": continuity(
+                series,
+                duration_seconds(args.duration),
+                elapsed,
+                (ended_utc - started_utc).total_seconds(),
+            )
+            if args.profile in {"arrival", "soak"}
+            else None,
             "requested_arrival_rps": args.rate
             if args.profile in {"arrival", "stress", "spike", "soak"}
             else None,
@@ -211,6 +305,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
             "stream_transport": "k6 buffered SSE, completion only",
         },
     )
+    report["phase_utc"] = {"startup": datetime.now(UTC).isoformat()}
     if CONTAINER:
         report.update(
             commit=os.environ["PERFORMANCE_COMMIT"],
@@ -229,6 +324,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
             ):
                 (await client.get("/readyz")).raise_for_status()
                 await asyncio.sleep(1)
+                report["phase_utc"]["warmup"] = datetime.now(UTC).isoformat()
                 _, warm_keys = await setup(gateway, client, MODES["basic"], ("a", "b"))
                 warm, warmup_seconds = await window(
                     client,
@@ -243,16 +339,22 @@ async def run(args: argparse.Namespace, output: Path) -> None:
                 upstream_before = mock.calls
                 drops_before = gateway.state.usage_logger.dropped_records
                 limits_before = gateway.state.limits.counters.copy()
-                result = await k6(args, gateway, url, keys, output, series)
+                redis_before = gateway.state.limits.redis.counters.copy()
+                report["phase_utc"]["measurement"] = datetime.now(UTC).isoformat()
+                result = await k6(args, gateway, url, keys, tenants, output, series)
                 result["upstream_calls"] = mock.calls - upstream_before
+                report["phase_utc"]["cleanup"] = datetime.now(UTC).isoformat()
                 accounting = await records(gateway, tenants)
                 result["usage_drops"] = gateway.state.usage_logger.dropped_records - drops_before
                 result["admission_counters"] = dict(gateway.state.limits.counters - limits_before)
+                result["redis_runtime_counters"] = dict(
+                    gateway.state.limits.redis.counters - redis_before
+                )
                 series.append(
                     {
                         "seconds": result["elapsed_seconds"],
                         "after_flush": True,
-                        **await resource_sample(gateway),
+                        **await resource_sample(gateway, tenants),
                     }
                 )
                 if accounting["active_reservations_after_flush"]:
@@ -281,8 +383,15 @@ async def run(args: argparse.Namespace, output: Path) -> None:
                             "active_reservations_after_flush"
                         ]
                         == 0,
+                        "arrival_continuity": result["continuity"]["valid"]
+                        if result["continuity"] is not None
+                        else None,
+                        "offered_rate_within_1_percent": result["achieved_rps"] >= 0.99 * args.rate
+                        if args.profile in {"arrival", "soak"}
+                        else None,
                     },
                 )
+    report["phase_utc"]["finished"] = datetime.now(UTC).isoformat()
     write_json(output, report)
     if not report["measurement"]["requests"] or report["measurement"]["exit_code"] != 0:
         raise SystemExit(1)
@@ -298,6 +407,10 @@ def main() -> None:
     parser.add_argument("--max-vus", type=int, choices=range(5, 201), default=100, metavar="N")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    try:
+        duration_seconds(args.duration)
+    except ValueError as exc:
+        parser.error(str(exc))
     asyncio.run(run(args, args.output or REPORTS / "raw" / "load" / f"{args.profile}.json"))
 
 
