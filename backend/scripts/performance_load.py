@@ -206,6 +206,7 @@ async def k6(
             PERF_KEY_A=keys["a"]["Authorization"].removeprefix("Bearer "),
             PERF_KEY_B=keys["b"]["Authorization"].removeprefix("Bearer "),
             PERF_PROFILE=args.profile,
+            PERF_MODE=args.mode,
             PERF_DURATION=args.duration,
             PERF_RATE=str(args.rate),
             PERF_MAX_VUS=str(args.max_vus),
@@ -236,6 +237,7 @@ async def k6(
                 sample["seconds"] = stamp - started
                 sample["utc"] = stamp_utc.isoformat()
                 sample["wall_elapsed_seconds"] = (stamp_utc - started_utc).total_seconds()
+                sample["scheduler_delay_seconds"] = max(0.0, stamp - tick)
                 series.append(sample)
                 stream.write(json.dumps(sample) + "\n")
                 tick += SAMPLE_INTERVAL
@@ -245,8 +247,13 @@ async def k6(
             result_code = await wait_task
         finally:
             if process.returncode is None:
-                process.terminate()
-                await process.wait()
+                try:
+                    process.terminate()
+                except ProcessLookupError:
+                    pass
+                if not (await asyncio.wait({wait_task}, timeout=5)).done:
+                    process.kill()
+                    await wait_task
         elapsed = time.monotonic() - started
         ended_utc = datetime.now(UTC)
         if raw.exists():
@@ -289,6 +296,10 @@ async def k6(
 
 
 async def run(args: argparse.Namespace, output: Path) -> None:
+    mode = MODES[args.mode]
+    partial = output.with_suffix(".partial.run.json")
+    if await asyncio.to_thread(output.exists) or await asyncio.to_thread(partial.exists):
+        raise FileExistsError(f"Choose a fresh evidence path: {output}")
     report = evidence(
         "k6-" + args.profile,
         "B" if CONTAINER else "A",
@@ -301,7 +312,9 @@ async def run(args: argparse.Namespace, output: Path) -> None:
             "gateway_workers": 1,
             "gateway_instances": 1,
             "warmup_requests": 10,
-            "fixed_tier": "powerful",
+            "mode": args.mode,
+            "mock_rejection_percent": mode.reject_percent,
+            "fixed_tier": "powerful" if args.mode == "basic" else "SSE and structured only",
             "stream_transport": "k6 buffered SSE, completion only",
         },
     )
@@ -314,7 +327,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
         report["environment"]["host_preflight"] = "environment.json"
     series: list[dict[str, Any]] = []
     with benchmark_configuration() as config:
-        mock = Upstream(50)
+        mock = Upstream(50, reject_percent=mode.reject_percent)
         async with serve(mock.app()) as mock_url:
             config.openai_base_url = mock_url + "/v1"
             gateway = create_app(config)
@@ -334,16 +347,18 @@ async def run(args: argparse.Namespace, output: Path) -> None:
                     2,
                     None,
                 )
-                tenants, keys = await setup(gateway, client, MODES["basic"], ("a", "b"))
+                tenants, keys = await setup(gateway, client, mode, ("a", "b"))
                 await gateway.state.usage_logger.flush()
                 upstream_before = mock.calls
                 drops_before = gateway.state.usage_logger.dropped_records
                 limits_before = gateway.state.limits.counters.copy()
                 redis_before = gateway.state.limits.redis.counters.copy()
                 report["phase_utc"]["measurement"] = datetime.now(UTC).isoformat()
+                write_json(partial, report)
                 result = await k6(args, gateway, url, keys, tenants, output, series)
                 result["upstream_calls"] = mock.calls - upstream_before
                 report["phase_utc"]["cleanup"] = datetime.now(UTC).isoformat()
+                write_json(partial, {**report, "measurement": result, "resource_series": series})
                 accounting = await records(gateway, tenants)
                 result["usage_drops"] = gateway.state.usage_logger.dropped_records - drops_before
                 result["admission_counters"] = dict(gateway.state.limits.counters - limits_before)
@@ -393,6 +408,7 @@ async def run(args: argparse.Namespace, output: Path) -> None:
                 )
     report["phase_utc"]["finished"] = datetime.now(UTC).isoformat()
     write_json(output, report)
+    partial.unlink()
     if not report["measurement"]["requests"] or report["measurement"]["exit_code"] != 0:
         raise SystemExit(1)
 
@@ -403,6 +419,7 @@ def main() -> None:
         "profile", choices=("smoke", "baseline", "arrival", "ramp", "stress", "spike", "soak")
     )
     parser.add_argument("--rate", type=int, choices=range(1, 101), default=30, metavar="RATE")
+    parser.add_argument("--mode", choices=("basic", "supported"), default="basic")
     parser.add_argument("--duration", default="30s")
     parser.add_argument("--max-vus", type=int, choices=range(5, 201), default=100, metavar="N")
     parser.add_argument("--output", type=Path)

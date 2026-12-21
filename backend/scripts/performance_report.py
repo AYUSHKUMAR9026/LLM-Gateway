@@ -663,7 +663,7 @@ def publish(root: Path) -> None:
     loads = [
         report
         for path in sorted((raw / "load").glob("*.json"))
-        if "measurement" in (report := load(path))
+        if ".partial." not in path.name and "measurement" in (report := load(path))
     ]
     for run in loads:
         if run["scenario"] == "k6-soak" and (events := run["measurement"].get("raw_events")):

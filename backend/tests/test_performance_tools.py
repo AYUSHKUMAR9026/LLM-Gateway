@@ -1,11 +1,15 @@
+import argparse
+import asyncio
 import gzip
 import json
 from collections import Counter
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from fastapi import FastAPI
 
-from scripts import performance
+from scripts import performance, performance_load
 from scripts.performance import (
     PROFILES,
     SEED,
@@ -41,6 +45,52 @@ def test_load_continuity_requires_clock_agreement_and_complete_samples() -> None
     assert not continuity(samples[:3], 30, 30, 30)["valid"]
     samples[2]["wall_elapsed_seconds"] = 3
     assert not continuity(samples, 30, 30, 30)["valid"]
+
+
+async def test_cancelled_load_preserves_completed_resource_samples(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stopped = asyncio.Event()
+    in_second_sample = asyncio.Event()
+    process = Mock(returncode=None)
+
+    async def wait() -> int:
+        await stopped.wait()
+        return 1
+
+    async def sample(*args: object) -> dict[str, int]:
+        if series:
+            in_second_sample.set()
+            await asyncio.Future[None]()
+        return {"file_descriptors": 10}
+
+    process.wait = wait
+    process.terminate = stopped.set
+    monkeypatch.setattr(performance_load.shutil, "which", lambda _: "k6")
+    monkeypatch.setattr(performance_load, "SAMPLE_INTERVAL", 0.01)
+    monkeypatch.setattr(performance_load, "resource_sample", sample)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", AsyncMock(return_value=process))
+    output = tmp_path / "run.json"
+    series: list[dict[str, object]] = []
+    task = asyncio.create_task(
+        performance_load.k6(
+            argparse.Namespace(profile="smoke", mode="basic", duration="30s", rate=20, max_vus=5),
+            FastAPI(),
+            "http://127.0.0.1:12345",
+            {name: {"Authorization": "Bearer synthetic"} for name in ("a", "b")},
+            {},
+            output,
+            series,
+        )
+    )
+    await asyncio.wait_for(in_second_sample.wait(), 2)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    saved = output.with_suffix(".resources.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line) for line in saved] == series
+    assert len(saved) == 1
+    assert stopped.is_set()
 
 
 @pytest.mark.parametrize("repeat", PROFILES)
