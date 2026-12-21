@@ -348,7 +348,8 @@ def charts(
     rates: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     for run in sorted(arrivals, key=lambda x: x["configuration"]["target_rate"]):
         config = run["configuration"]
-        label = f"{run['commit'][:7]} {config.get('mode', 'basic')} {config['duration']}"
+        revision = run.get("commit") or "unrecorded"
+        label = f"{revision[:7]} {config.get('mode', 'basic')} {config['duration']}"
         rates[label].append((config["target_rate"], run["measurement"]))
     panels.extend(
         [
@@ -621,6 +622,11 @@ def publish(root: Path) -> None:
     reports = {
         name: load(raw / f"{name}.json") for name in HTTP_NAMES if (raw / f"{name}.json").exists()
     }
+    closeout = {
+        name: load(raw / f"closeout-{name}.json")
+        for name in HTTP_NAMES
+        if (raw / f"closeout-{name}.json").is_file()
+    }
     routing_decision = raw / "routing-isolated-v2.json"
     if not routing_decision.is_file():
         routing_decision = raw / "routing-isolated.json"
@@ -687,7 +693,10 @@ def publish(root: Path) -> None:
     )
     databases = [load(path) for path in sorted(raw.glob("db-*.json"))]
     for name, report in reports.items():
-        write_json(root / f"{name}.json", strip_samples(report))
+        combined = (
+            {**report, "closeout_measurement": closeout[name]} if name in closeout else report
+        )
+        write_json(root / f"{name}.json", strip_samples(combined))
     grouped = {
         "load-testing": [x for x in loads if x["scenario"] != "k6-soak"],
         "soak-test": [x for x in loads if x["scenario"] == "k6-soak"],
@@ -742,6 +751,11 @@ def publish(root: Path) -> None:
             "http": {
                 name: summarize_http(report)
                 for name, report in reports.items()
+                if summarize_http(report)
+            },
+            "closeout_http": {
+                name: summarize_http(report)
+                for name, report in closeout.items()
                 if summarize_http(report)
             },
             "arrival_windows": [

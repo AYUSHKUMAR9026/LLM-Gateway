@@ -87,6 +87,21 @@ powerful mock tier for streaming and structured requests. Check the accounting e
 for exact hits, multiple tiers and cascade escalations before accepting a mixed soak.
 
 ```text
+perf_run scripts.performance_load arrival --mode supported --duration 30s --rate 20 --output /evidence/raw/load/closeout-supported-arrival-20.json
+perf_run scripts.performance_load soak --mode supported --duration 30m --rate 20 --output /evidence/raw/load/closeout-supported-soak-20.json
+perf_run scripts.performance_http exact-cache --repeat-profiles 0 50 75 90 --concurrencies 4 --output /evidence/raw/closeout-exact-cache.json
+perf_run scripts.performance_http exact-cache --repeat-profiles 0 50 75 90 --concurrencies 4 --warm-cache --output /evidence/raw/closeout-exact-cache-warm.json
+perf_run scripts.performance_http comparative-benchmark --concurrencies 4 --output /evidence/raw/closeout-comparative-benchmark.json
+perf_run scripts.performance_http comparative-benchmark --comparative-modes semantic-experimental --concurrencies 4 --output /evidence/raw/closeout-semantic-experimental.json
+```
+
+The comparative runner uses the same scripted rejection share for both arms of
+every case. Scripted rejection responses are counted separately from transport
+successes and policy rejections. The new comparison uses the frozen trace and
+mock pricing, with a lower concurrency than the earlier C20 windows. Report the
+two configurations separately. The experimental semantic mode runs independently.
+
+```text
 uv run --directory backend --frozen python -m scripts.performance manifest eval/reports/performance/benchmark-manifest.json
 uv run --directory backend --frozen python -m scripts.performance trace eval/reports/performance/raw/mixed-workload.json --profile mixed
 perf_run scripts.performance_load smoke

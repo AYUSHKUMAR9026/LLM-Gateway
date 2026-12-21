@@ -21,6 +21,7 @@ from scripts.performance import (
     trace,
     workload_manifest,
 )
+from scripts.performance_http import cases
 from scripts.performance_load import continuity, metric
 from scripts.performance_report import soak_clock_audit, soak_minutes, summarize_http
 
@@ -124,6 +125,21 @@ def test_mixed_manifest_freezes_composition_and_order() -> None:
     assert report["streaming"] == sum(row["streaming"] for row in items) > 0
     assert report["structured"] > 0
     assert workload_manifest(SEED + 1)["profiles"]["mixed"]["sha256"] != report["sha256"]
+
+
+def test_comparative_modes_share_scripted_upstream_behavior() -> None:
+    args = argparse.Namespace(
+        suite="comparative-benchmark",
+        comparative_modes=("direct", "exact", "rules", "cascade", "supported"),
+        requests=1000,
+        concurrencies=[4],
+    )
+    trials = list(cases(args))
+    assert [case[-1] for case in trials] == list(args.comparative_modes)
+    for baseline, candidate, items, delay, concurrency, _ in trials:
+        assert baseline.reject_percent == candidate.reject_percent == 30
+        assert items == trace(SEED, "mixed")
+        assert (delay, concurrency) == (50, 4)
 
 
 def test_paired_statistics_use_window_differences() -> None:

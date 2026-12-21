@@ -13,7 +13,7 @@ import time
 from collections import Counter
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from itertools import groupby
 from pathlib import Path
@@ -465,6 +465,9 @@ def summary(samples: list[dict[str, Any]], seconds: float) -> dict[str, Any]:
     return {
         "requests": len(samples),
         "successful": len(successes),
+        "scripted_rejection_responses": sum(
+            row.get("expected_content") is False for row in successes
+        ),
         "policy_rejections": policy,
         "unexpected_failures": len(samples) - len(successes) - policy,
         "failures": dict(failures),
@@ -742,7 +745,7 @@ def cases(args: argparse.Namespace) -> Iterator[tuple[Mode, Mode, list[WorkItem]
                         f"{delay}ms-c{concurrency}-stream{int(stream)}",
                     )
     elif args.suite == "exact-cache":
-        for repeats in PROFILES:
+        for repeats in args.repeat_profiles:
             cache_mode = Mode(cache="exact", preload=args.warm_cache)
             baseline_mode = Mode(preload=args.warm_cache)
             yield (
@@ -754,10 +757,10 @@ def cases(args: argparse.Namespace) -> Iterator[tuple[Mode, Mode, list[WorkItem]
                 f"repeats-{repeats}",
             )
     elif args.suite == "comparative-benchmark":
-        for name in ("direct", "exact", "semantic-experimental", "rules", "cascade", "supported"):
+        for name in args.comparative_modes:
             yield (
-                MODES["basic"],
-                MODES[name],
+                replace(MODES["basic"], reject_percent=30),
+                replace(MODES[name], reject_percent=30),
                 trace(SEED, "mixed", args.requests),
                 50,
                 args.concurrencies[0],
@@ -824,6 +827,15 @@ def main() -> None:
         metavar="N",
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--repeat-profiles", nargs="+", type=int, choices=PROFILES, default=PROFILES
+    )
+    parser.add_argument(
+        "--comparative-modes",
+        nargs="+",
+        choices=("direct", "exact", "semantic-experimental", "rules", "cascade", "supported"),
+        default=("direct", "exact", "rules", "cascade", "supported"),
+    )
     parser.add_argument(
         "--warm-cache", action="store_true", help="Prime first-generation exact keys"
     )
