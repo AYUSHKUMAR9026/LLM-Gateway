@@ -268,6 +268,27 @@ of command amplification during the failure. The observations do not establish w
 failed to settle in that window. No production admission or timeout change was made based on this
 diagnostic.
 
+### Closeout cold-cache pairs
+
+The C4 closeout used the frozen 1,000-request trace per arm in a fresh
+Compose database. It recorded 39,998 successful requests from 40,000
+issued on `d90a0241da3c0a874d4eab6b9b37565095652e8a`. The table shows
+valid-window cache outcomes and failure-inclusive matched comparisons.
+Latency percentiles for hits and misses pool gateway request records.
+
+| Eligible repeats | Valid pairs / all-success pairs | Observed exact hit rate | Provider calls avoided | Hit p50 / p95 / p99 ms | Miss p50 / p95 / p99 ms | Paired mean difference ms, 95% interval |
+| ---: | ---: | ---: | ---: | --- | --- | --- |
+| 0% | 5 / 5 | 0% | 0% | — | 71.43 / 115.11 / 142.43 | +3.08, +1.15 to +5.00 |
+| 50% | 5 / 4 | 46.28% | 46.30% | 8.87 / 34.09 / 65.31 | 72.67 / 122.11 / 152.27 | −23.82, −26.46 to −20.91 |
+| 75% | 4 / 3 | 70.45% | 70.44% | 8.63 / 30.88 / 54.07 | 70.22 / 118.53 / 134.91 | −44.45, four valid pairs |
+| 90% | 5 / 5 | 88.84% | 88.84% | 9.04 / 29.41 / 49.84 | 66.06 / 111.94 / 131.04 | −51.21, −54.81 to −47.65 |
+
+No window dropped usage records or recorded provider cost on a cache hit.
+The 50% and 75% profiles each had one measured Redis-unavailable response.
+One separate 75% window had ten warm-up failures and remains invalid.
+The 0% and 90% profiles met the five all-success pair target. Source data
+and individual HTTP samples are indexed from `raw/closeout-exact-cache.json`.
+
 ## Dashboard interference
 
 The backend HTTP reader tests kept the rollup worker enabled. At concurrency 20, two continuous
@@ -422,7 +443,7 @@ their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actio
 | ---: | --- | --- |
 | 1 | Reproducible baseline and environment | PARTIAL - environment and exact baseline are recorded; Phase 12A.2 approval is unavailable |
 | 2 | Fair direct upstream comparison | PARTIAL - direct and gateway measurements exist; high-concurrency retries contain failures |
-| 3 | Exact cache workloads | FAIL - matrix ran, but most profiles did not reach five all-success pairs |
+| 3 | Exact cache workloads | PARTIAL - cold 0% and 90% met five all-success pairs; 50% and 75% fell short |
 | 4 | Experimental semantic performance and limitations | PARTIAL - fake-embedder performance measured; held-out safety exceeds target and real embedding latency is unmeasured |
 | 5 | Routing decision and end-to-end timings | PARTIAL - 10,000 decision timings and system windows recorded; HTTP comparisons are incomplete |
 | 6 | Cascade overhead and accounting | PARTIAL - scripted escalation/top-up/accounting results recorded; matched latency remains unqualified |

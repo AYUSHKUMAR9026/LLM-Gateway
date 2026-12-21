@@ -17,7 +17,8 @@
 - [x] Ran the existing reaper in the interrupted benchmark's synthetic Redis namespace. It cleared one expired budget hold; no rate hold remained.
 - [x] Full local Linux backend validation passed 2,230 tests with 8 skips. The two offline routing tests passed, and the combined coverage gate passed at 9,539 of 9,540 statements. Linux strict mypy, Ruff, formatting, OpenAPI drift, dashboard lint/types/unit/build/bundle scan and Playwright accessibility passed.
 - [x] Backend CI, Dashboard and Performance smoke succeeded for `d90a0241da3c0a874d4eab6b9b37565095652e8a`.
-- [ ] Current milestone: run the cold exact-cache matrix in fresh Compose project `gateway-phase12b2-pairs` on ports 18732, 18779 and 18780. The clock-checked five-pair results publish after each trial in `raw/closeout-exact-cache.json`.
+- [x] Cold exact cache finished in fresh Compose project `gateway-phase12b2-pairs`. The 0% and 90% rows met five all-success pairs. The 50% and 75% rows retained failures. All records are indexed in `raw/closeout-exact-cache.json`.
+- [ ] Current milestone: warm-cache checks at 50% and 90%, followed by the supported comparative matrix and dashboard pairs. The series use separate Compose projects and write to the `raw/closeout-*.json` paths in the runbook.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
