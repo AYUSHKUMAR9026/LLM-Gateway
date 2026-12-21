@@ -465,25 +465,31 @@ def charts(
             if stats:
                 lookup[f"{source} {label}"] = [(q, stats[f"p{q}"]) for q in (50, 90, 95, 99)]
     panels.append(chart("Exact cache latency distributions", "Percentile", "Milliseconds", lookup))
-    comparative = summarize_http(reports.get("comparative-benchmark", {}))
-    costs: dict[str, list[tuple[float, float]]] = {}
-    if (
-        comparative
-        and (basic_cost := comparative[0]["baseline"]["mean_notional_cost_usd"]) is not None
-    ):
-        costs["Basic gateway"] = [(1, basic_cost)]
-    for i, row in enumerate(comparative, 2):
-        cost = row["candidate"]["mean_notional_cost_usd"]
-        if cost is not None and row["case"] != "semantic-experimental":
-            costs[row["case"]] = [(i, cost)]
-    panels.append(
-        chart(
-            "Observed notional cost per issued window",
-            "Configuration index",
-            "Notional USD/window",
-            costs,
+    for label, source in (("Historical", reports), ("Closeout", closeout)):
+        comparative = summarize_http(source.get("comparative-benchmark", {}))
+        if not comparative:
+            continue
+        costs: dict[str, list[tuple[float, float]]] = {}
+        basic_cost = comparative[0]["baseline"]["mean_notional_cost_usd"]
+        if basic_cost is not None:
+            costs["Basic gateway"] = [(1, basic_cost)]
+        for i, row in enumerate(comparative, 2):
+            cost = row["candidate"]["mean_notional_cost_usd"]
+            if cost is not None and row["case"] != "semantic-experimental":
+                costs[row["case"]] = [(i, cost)]
+        panels.append(
+            chart(
+                f"{label} observed notional cost per issued window",
+                "Configuration index",
+                "Notional USD/window",
+                costs,
+            )
         )
-    )
+    soak = {
+        f"{run['timestamp'][:16]} {run['configuration'].get('mode', 'basic')}": run
+        for run in loads
+        if run["scenario"] == "k6-soak"
+    }
     for resource in (
         "process_rss_kib",
         "file_descriptors",
@@ -496,28 +502,23 @@ def charts(
                 "Elapsed seconds",
                 resource,
                 {
-                    "5-second samples": [
+                    label: [
                         (row["seconds"], row[resource])
-                        for run in loads
-                        if run["scenario"] == "k6-soak"
                         for row in run["resource_series"]
                         if row.get(resource) is not None
-                    ],
+                    ]
+                    for label, run in soak.items()
                 },
             )
         )
-    soak = [run for run in loads if run["scenario"] == "k6-soak"]
     panels.append(
         chart(
             "Soak requests per minute",
             "Elapsed minute",
             "Issued requests",
             {
-                "k6": [
-                    (row["minute"], row["requests"])
-                    for run in soak
-                    for row in run.get("minute_buckets", [])
-                ],
+                label: [(row["minute"], row["requests"]) for row in run.get("minute_buckets", [])]
+                for label, run in soak.items()
             },
         )
     )
@@ -527,12 +528,12 @@ def charts(
             "Elapsed minute",
             "Milliseconds",
             {
-                field: [
+                f"{label} {field}": [
                     (row["minute"], row["successful_latency_ms"][field])
-                    for run in soak
                     for row in run.get("minute_buckets", [])
                     if row["successful_latency_ms"] is not None
                 ]
+                for label, run in soak.items()
                 for field in ("p95", "p99")
             },
         )
@@ -596,8 +597,11 @@ def charts(
             "Window pair",
             "Mean candidate minus idle (ms)",
             {
-                x["polling"]: list(enumerate(x["paired"]["mean_latency_ms"]["differences"], 1))
-                for x in reports.get("dashboard-impact", {}).get("cases", [])
+                f"{label} {x['polling']}": list(
+                    enumerate(x["paired"]["mean_latency_ms"]["differences"], 1)
+                )
+                for label, report in (("Historical", reports), ("Closeout", closeout))
+                for x in report.get("dashboard-impact", {}).get("cases", [])
                 if x.get("paired")
             },
         )
