@@ -23,7 +23,9 @@ at `396c42508f4eb89a0f52c54ff1a4f7edd7a4c58b`.
 
 The first no-repeat cold-cache baseline had 373 `budget_unavailable` and 497
 `redis_unavailable` responses, with zero policy rejects. The former reports a
-busy rebuild. The latter includes transport and accounting availability failures.
+busy rebuild after 100 unsuccessful acquire attempts. The 373 responses therefore
+account for 37,300 of the 45,059 recorded acquire commands. The latter error code
+includes transport and accounting availability failures.
 The historical cascade evidence has 1,793 Redis-unavailable and 545
 budget-unavailable responses across all its arms, as well as two trials with
 failed preflight. These responses cannot be attributed to the evaluator.
@@ -119,6 +121,14 @@ response. The supported load fixture now rejects on the small tier only
 and uses the existing production evaluator. Its third smoke passed 12/12,
 including three recorded escalations. The changes are limited to the new
 k6 supported workload. The older comparative workload remains frozen.
+
+The first 20 rps supported arrival window had 601 successes and 160 escalations,
+but it did not exercise a cache hit. Cycling through 347 prompt IDs alternated
+tenants on reuse, so the first same-tenant repeat fell outside that window. The
+corrected supported profile uses 128 prompt IDs and preserves the original basic
+profile. A second 20 rps window returned 601/601 successes at 161 ms p95 and
+recorded 376 exact hits, 37 escalations and zero post-flush reservations. Neither
+window is included in the primary cache-disabled versus enabled pairs.
 
 ## Load, capacity and accounting
 
@@ -359,7 +369,7 @@ Phase 12C work. [Cascade evidence](raw/cascade.json)
 | 6 | Cascade overhead and accounting | PARTIAL - scripted escalation/top-up/accounting results recorded; matched latency remains unqualified |
 | 7 | Comparable 1,000-request matrix | FAIL - workloads ran, but feature comparisons did not reach five all-success pairs |
 | 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
-| 9 | Sustainable throughput and saturation boundary | PARTIAL - 60 rps passed a 30-second window; 100 rps saturated; soak discontinuity prevents sustained-rate qualification |
+| 9 | Sustainable throughput and saturation boundary | PASS - the basic 50 ms mock profile met the targets at 70 offered rps for ten minutes; 80 rps failed p95 |
 | 10 | Long-duration resource stability | PARTIAL - nominal soak evidence has a 7,100-second wall-clock gap despite periodic resource samples |
 | 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
 | 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |

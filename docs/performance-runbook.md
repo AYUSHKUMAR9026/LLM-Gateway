@@ -101,6 +101,17 @@ successes and policy rejections. The new comparison uses the frozen trace and
 mock pricing, with a lower concurrency than the earlier C20 windows. Report the
 two configurations separately. The experimental semantic mode runs independently.
 
+For strict mypy, use the Linux test image and its locked runtime and development
+dependencies. The Windows environment with the offline evaluation group installed
+loaded NumPy stubs that could not be parsed with the project's Python 3.11 target.
+The Docker environment passed strict mypy without an override. From the checkout
+root in Bash or PowerShell:
+
+```text
+docker compose -p phase12b-validation --profile test build tests
+docker compose -p phase12b-validation --profile test run --no-deps --rm -T --entrypoint /app/.venv/bin/mypy tests app tests scripts ../examples
+```
+
 ```text
 uv run --directory backend --frozen python -m scripts.performance manifest eval/reports/performance/benchmark-manifest.json
 uv run --directory backend --frozen python -m scripts.performance trace eval/reports/performance/raw/mixed-workload.json --profile mixed
