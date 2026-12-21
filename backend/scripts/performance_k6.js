@@ -73,9 +73,10 @@ export default function () {
   const streaming = index % 11 === 0;
   const structured = index % 13 === 0;
   const automatic = supported && !streaming && !structured;
+  const subject = index % (supported ? 128 : 347);
   const payload = {
     model: automatic ? "auto" : "powerful",
-    messages: [{ role: "user", content: `Describe scenario ${index % 347} in one sentence.` }],
+    messages: [{ role: "user", content: `Describe scenario ${subject} in one sentence.` }],
     // The evaluator skips the truncation check for intentionally small caps.
     max_tokens: automatic ? 256 : 32,
     temperature: 0,
