@@ -289,6 +289,29 @@ One separate 75% window had ten warm-up failures and remains invalid.
 The 0% and 90% profiles met the five all-success pair target. Source data
 and individual HTTP samples are indexed from `raw/closeout-exact-cache.json`.
 
+### Closeout warm-cache pairs
+
+The warm retry used separate synthetic tenants and primed the first-generation
+keys before each timed arm. All primes completed, with 21 keys in the 50%
+profile and 98 in the 90% profile. Prime time and provider calls are outside
+the measured window.
+
+| Eligible repeats | Valid pairs / all-success pairs | Observed exact hit rate | Provider calls avoided | Paired mean difference ms, 95% interval |
+| ---: | ---: | ---: | ---: | --- |
+| 50% | 2 / 2 | 48.75% | 48.80% | −24.46, two valid pairs |
+| 90% | 5 / 4 | 99.76% | 99.76% | −58.26, −61.92 to −55.58 |
+
+All 10,000 issued requests completed successfully in the 50% matrix, but
+three windows crossed the clock limit during Modern Standby and remain
+invalid. The 90% profile recorded 20 Redis-unavailable responses in one
+baseline window and zero active holds after every arm. Those errors
+remain in the failure-inclusive comparison. The warm runs do not meet
+the five all-success pair target. See `raw/closeout-exact-cache-warm.json`.
+
+The resumed session used a bounded, process-scoped Windows system execution
+request on AC power. This avoided editing power-plan settings. Manual sleep
+and clock invalidation checks still apply.
+
 ## Dashboard interference
 
 The backend HTTP reader tests kept the rollup worker enabled. At concurrency 20, two continuous

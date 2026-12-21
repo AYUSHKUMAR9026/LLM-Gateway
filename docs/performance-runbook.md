@@ -87,11 +87,12 @@ powerful mock tier for streaming and structured requests. Check the accounting e
 for exact hits, multiple tiers and cascade escalations before accepting a mixed soak.
 
 ```text
-perf_run scripts.performance_load arrival --mode supported --duration 30s --rate 20 --output /evidence/raw/load/closeout-supported-arrival-20.json
-perf_run scripts.performance_load soak --mode supported --duration 30m --rate 20 --output /evidence/raw/load/closeout-supported-soak-20.json
+perf_run scripts.performance_load arrival --mode supported --duration 30s --rate 20 --output /evidence/raw/load/closeout-supported-arrival-20-v3.json
+perf_run scripts.performance_load soak --mode supported --duration 30m --rate 20 --output /evidence/raw/load/closeout-final-soak-20.json
 perf_run scripts.performance_http exact-cache --repeat-profiles 0 50 75 90 --concurrencies 4 --output /evidence/raw/closeout-exact-cache.json
-perf_run scripts.performance_http exact-cache --repeat-profiles 0 50 75 90 --concurrencies 4 --warm-cache --output /evidence/raw/closeout-exact-cache-warm.json
+perf_run scripts.performance_http exact-cache --repeat-profiles 50 90 --concurrencies 4 --warm-cache --output /evidence/raw/closeout-exact-cache-warm.json
 perf_run scripts.performance_http comparative-benchmark --concurrencies 4 --output /evidence/raw/closeout-comparative-benchmark.json
+perf_run scripts.performance_dashboard --output /evidence/raw/closeout-dashboard-impact.json
 perf_run scripts.performance_http comparative-benchmark --comparative-modes semantic-experimental --concurrencies 4 --output /evidence/raw/closeout-semantic-experimental.json
 ```
 
@@ -100,6 +101,13 @@ every case. Scripted rejection responses are counted separately from transport
 successes and policy rejections. The new comparison uses the frozen trace and
 mock pricing, with a lower concurrency than the earlier C20 windows. Report the
 two configurations separately. The experimental semantic mode runs independently.
+
+In supported mode, every fifth request uses a unique prompt so the cache cannot
+warm to an all-hit workload. The pre-soak report must show hits, misses and
+escalations. On a Windows host, check `Microsoft-Windows-Kernel-Power` events
+506 and 507 against the journal if the clock guard trips. The guard stops arrival
+and soak runs when sampled UTC and monotonic elapsed time differ by more than two
+seconds. Resume from a fresh evidence filename and an awake host session.
 
 For strict mypy, use the Linux test image and its locked runtime and development
 dependencies. The Windows environment with the offline evaluation group installed
