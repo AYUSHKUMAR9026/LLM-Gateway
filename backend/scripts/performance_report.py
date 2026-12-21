@@ -703,6 +703,7 @@ def publish(root: Path) -> None:
         "database-scaling": databases,
     }
     interrupted_soak = raw / "closeout-soak-interruption.json"
+    interrupted_holds = raw / "closeout-interrupted-soak-reservations.json"
     for name, data in grouped.items():
         write_json(
             root / f"{name}.json",
@@ -715,6 +716,11 @@ def publish(root: Path) -> None:
                 **(
                     {"interrupted_run": load(interrupted_soak)}
                     if name == "soak-test" and interrupted_soak.is_file()
+                    else {}
+                ),
+                **(
+                    {"interrupted_run_reservations": load(interrupted_holds)}
+                    if name == "soak-test" and interrupted_holds.is_file()
                     else {}
                 ),
             },
@@ -765,7 +771,16 @@ def publish(root: Path) -> None:
                 if summarize_http(report)
             },
             "arrival_windows": [
-                strip_samples(x["measurement"]) for x in loads if x["scenario"] == "k6-arrival"
+                {
+                    **strip_samples(x["measurement"]),
+                    "commit": x["commit"],
+                    "baseline_commit": x["baseline_commit"],
+                    "topology": x["topology"],
+                    "duration": x["configuration"]["duration"],
+                    "mode": x["configuration"].get("mode", "basic"),
+                }
+                for x in loads
+                if x["scenario"] == "k6-arrival"
             ],
             "fixture_sizes": [x["rows"] for x in databases],
         },
@@ -773,7 +788,7 @@ def publish(root: Path) -> None:
     files = [
         file
         for file in sorted(raw.rglob("*"))
-        if file.is_file() and file.suffix in {".gz", ".json", ".jsonl", ".log"}
+        if file.is_file() and file.suffix in {".gz", ".json", ".jsonl", ".log", ".prof", ".txt"}
     ]
     write_json(
         root / "artifact-manifest.json",

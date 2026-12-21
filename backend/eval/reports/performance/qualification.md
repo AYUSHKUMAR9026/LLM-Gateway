@@ -139,6 +139,10 @@ monotonic seconds with 182 saved samples and 18,197 issued requests.
 k6 counted 18,180 successful responses. Peak sampled RSS was 116.3 MiB,
 file descriptors peaked at 170 and the usage queue peaked at one. The
 observed clock jumps invalidate continuous duration and rate qualification.
+The host's Kernel-Power log recorded Modern Standby entry at 07:59:11 UTC
+and exit at 08:18:41 UTC. It recorded another idle-timeout entry at
+08:28:24 UTC and wake at 08:28:37 UTC. The events overlap the recorded
+clock gaps. The event extract is in `raw/closeout-host-clock-events.json`.
 
 The final database observation had 18,183 request rows, including 17,795
 exact hits, 38 escalations and zero hits with provider cost. A recent

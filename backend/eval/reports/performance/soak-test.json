@@ -886,6 +886,167 @@
       "topology": "B"
     }
   ],
+  "interrupted_run": {
+    "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+    "baseline_status": "provisional",
+    "clock_gaps": [
+      {
+        "after_utc": "2026-12-21T08:16:30.959604+00:00",
+        "at_monotonic_seconds": 190.0010338639986,
+        "before_utc": "2026-12-21T07:59:08.353803+00:00",
+        "drift_seconds": 1037.6055791690017
+      },
+      {
+        "after_utc": "2026-12-21T08:18:47.295840+00:00",
+        "at_monotonic_seconds": 195.00131731299916,
+        "before_utc": "2026-12-21T08:16:30.959604+00:00",
+        "drift_seconds": 131.33595255099954
+      },
+      {
+        "after_utc": "2026-12-21T08:28:44.392068+00:00",
+        "at_monotonic_seconds": 780.0006372509997,
+        "before_utc": "2026-12-21T08:28:27.235360+00:00",
+        "drift_seconds": 12.156946941000342
+      }
+    ],
+    "commit": "7d060a24cbf9640bea675355fcf34b2cef3077b9",
+    "configuration": {
+      "collect_stage_timing": false,
+      "duration": "30m",
+      "fixed_tier": "SSE and structured only",
+      "gateway_instances": 1,
+      "gateway_workers": 1,
+      "max_vus": 100,
+      "mock_latency_ms": 50,
+      "mock_rejection_percent": 30,
+      "mode": "supported",
+      "seed": 12002,
+      "stream_transport": "k6 buffered SSE, completion only",
+      "target_rate": 20,
+      "warmup_requests": 10
+    },
+    "elapsed_at_last_sample_seconds": 905.0007877899989,
+    "environment": {
+      "available_cores": 18,
+      "available_ram_bytes": 6476722176,
+      "background_cpu_percent_sample": null,
+      "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+      "docker_client": null,
+      "docker_server_cores_memory_bytes": null,
+      "host_preflight": "environment.json",
+      "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+      "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+      "python": "3.12.16",
+      "repo_disk_free_bytes": 923625648128,
+      "warnings": [
+        "docker_daemon_unavailable"
+      ]
+    },
+    "invalid_reasons": [
+      "clock_discontinuity",
+      "interrupted_before_configured_duration",
+      "cache_warmed_to_all_hits_in_recent_slice"
+    ],
+    "issued": 18197,
+    "phase_utc": {
+      "measurement": "2026-12-21T07:56:03.332214+00:00",
+      "startup": "2026-12-21T07:56:00.496557+00:00",
+      "warmup": "2026-12-21T07:56:01.962203+00:00"
+    },
+    "raw_events": "raw/load/closeout-supported-soak-20.partial.events.json",
+    "resource_journal": "raw/load/closeout-supported-soak-20.resources.jsonl",
+    "sample_count": 182,
+    "sample_maxima": {
+      "file_descriptors": 170,
+      "pending_reconciliations": 0,
+      "process_rss_kib": 119140,
+      "scheduler_delay_seconds": 0.012772361000315868,
+      "usage_drops": 0,
+      "usage_queue": 1
+    },
+    "scenario": "k6-soak",
+    "schema_version": 1,
+    "status": "INVALID",
+    "successful": 18180,
+    "timestamp": "2026-12-21T07:56:00.457272+00:00",
+    "topology": "B",
+    "tracked_tree_clean": true
+  },
+  "interrupted_run_reservations": {
+    "after": {
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "budget_hash_entries": 0,
+      "budget_reservation_hashes": [],
+      "commit": "6beee4dbaacd7f6bb70291804126ef94ad9c94ac",
+      "configuration": {
+        "redis": "dedicated admission Redis",
+        "scope": "synthetic perf-* namespaces"
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6293540864,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 923590840320,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "interpretation": "A stopped benchmark process does not run its namespace's reaper. This snapshot cannot determine whether a live worker would reconcile the holds.",
+      "rate_hold_keys": 0,
+      "scenario": "reservation-after-load-diagnostic",
+      "schema_version": 1,
+      "timestamp": "2026-12-21T08:32:55.648060+00:00",
+      "topology": "B",
+      "tracked_tree_clean": false
+    },
+    "before": {
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "baseline_status": "provisional",
+      "budget_hash_entries": 1,
+      "budget_reservation_hashes": [
+        {
+          "expired_zset_entries": 1,
+          "fixture_key": "perf-b66f58eb7d90409ba51f94376f392718:{41036552-1267-490e-addc-0733a853b6a5}:budget:2026-12:reservations",
+          "hash_entries": 1,
+          "hash_ttl_ms": 5356679393
+        }
+      ],
+      "commit": "6beee4dbaacd7f6bb70291804126ef94ad9c94ac",
+      "configuration": {
+        "redis": "dedicated admission Redis",
+        "scope": "synthetic perf-* namespaces"
+      },
+      "environment": {
+        "available_cores": 18,
+        "available_ram_bytes": 6295171072,
+        "background_cpu_percent_sample": null,
+        "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+        "docker_client": null,
+        "docker_server_cores_memory_bytes": null,
+        "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+        "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+        "python": "3.12.16",
+        "repo_disk_free_bytes": 923590348800,
+        "warnings": [
+          "docker_daemon_unavailable"
+        ]
+      },
+      "interpretation": "A stopped benchmark process does not run its namespace's reaper. This snapshot cannot determine whether a live worker would reconcile the holds.",
+      "rate_hold_keys": 0,
+      "scenario": "reservation-after-load-diagnostic",
+      "schema_version": 1,
+      "timestamp": "2026-12-21T08:32:54.805167+00:00",
+      "topology": "B",
+      "tracked_tree_clean": false
+    }
+  },
   "runs": [
     {
       "accounting": {
