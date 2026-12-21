@@ -184,6 +184,13 @@ if redis.call('SET',KEYS[2],ARGV[1],'NX','PX',30000) then return 1 end
 return 0
 """
 
+RELEASE_REBUILD = """
+if redis.call('GET',KEYS[1]) == ARGV[1] then
+    return redis.call('DEL',KEYS[1])
+end
+return 0
+"""
+
 OUTBOX_READ = """
 if redis.call('EXISTS',KEYS[2])==1 then return {} end
 return redis.call('HGETALL',KEYS[1])

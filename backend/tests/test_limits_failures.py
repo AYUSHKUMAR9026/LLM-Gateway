@@ -65,6 +65,36 @@ async def test_counter_evicted_between_acquisition_and_script(limits: LimitServi
     assert result is not None and result[2] == "10"
 
 
+@pytest.mark.parametrize("replace_owner", [False, True])
+async def test_cancelled_budget_rebuild_releases_only_owned_lease(
+    limits: LimitService, replace_owner: bool
+) -> None:
+    item = admission(limits)
+    tenant = item.context.tenant_id
+    lock = limits.budget_keys(tenant, item.period)[0] + ":lock"
+    started = asyncio.Event()
+
+    async def blocked_spend(*args: Any) -> Decimal:
+        started.set()
+        await asyncio.Future[None]()
+        return Decimal(0)
+
+    with patch.object(BudgetRepository, "spend", new=blocked_spend):
+        task = asyncio.create_task(limits.initialize(tenant, item.period))
+        await asyncio.wait_for(started.wait(), 2)
+        assert await limits.redis.client.get(lock)
+        if replace_owner:
+            await limits.redis.client.set(lock, "successor", ex=30)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    assert await limits.redis.client.get(lock) == ("successor" if replace_owner else None)
+    if replace_owner:
+        await limits.redis.client.delete(lock)
+    assert await limits.initialize(tenant, item.period)
+
+
 async def test_admission_requires_accounting_result_in_fail_closed_mode(
     limits: LimitService,
 ) -> None:
