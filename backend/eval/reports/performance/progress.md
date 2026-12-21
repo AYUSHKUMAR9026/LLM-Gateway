@@ -22,6 +22,13 @@
 - [x] All six C4 comparative configurations ran, with 49,971 successful transport responses from 50,000 measured requests. Rules, cascade and fully supported met five all-success pairs. The direct and exact-cache pairs fell short.
 - [x] Dashboard completed five valid pairs per reader pattern. The continuous Overview result was +75.05 ms mean proxy latency with a 95% interval of +57.91 to +93.03 ms. Normal-cadence windows only covered the first refresh.
 - [ ] Current milestone: fresh 20 rps supported preflight and guarded 30-minute soak with the rebuilt recovery image. Final Linux runtime, offline and combined coverage checks are queued after the soak.
+
+The preflight passed 600/600 responses at 159 ms p95 with 275 exact hits,
+325 misses, 66 escalations and zero outstanding reservations after flush.
+The final soak uses `b1bdc85ca8520c79d9993c4514899e08d7a6570c` and isolated
+project `gateway-phase12b2-final-soak`. The journal and partial artifacts use
+the stem `raw/load/closeout-final-soak-20`. The application recovery code
+also passed hosted CI on `446c221`.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
