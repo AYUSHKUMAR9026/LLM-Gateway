@@ -31,6 +31,15 @@
     "settlement_replay": "backend/tests/test_budget_outbox.py::test_outbox_failed_commit_replays",
     "baseline_coverage": "backend/tests/test_dashboard_api.py::test_baseline_coverage_reports_mixed_prices"
   },
+  "final_closeout": {
+    "evidence": "closeout-accounting-probe.json",
+    "scope": "Two isolated production-mode gateways on the default timeouts with synthetic tenants and mock providers.",
+    "atomic_admission": "Each of the separate RPM, TPM, and hard-budget pairs returned one 200 and one 429. The budgeted success settled 0.00001000 against a 0.00000500 threshold. The peer budget snapshot showed zero reserved and admin usage read the same cost.",
+    "isolation": "The peer returned an exact hit for the original tenant and a miss for a different tenant with the identical request. A tenant key received an authorization error from admin usage.",
+    "savings": "For 61 tenant request rows, dashboard and SQL agreed on 0.00056000 accounted cost, 0.00060000 baseline, and 0.00004000 cache savings. Total savings were 0.00004000 and routing/cascade savings were zero.",
+    "component_regression": "20 focused tests passed for exact and semantic hits, fallback, cascade accept and escalation, judge rebuild settlement, disconnect, stream failures, and historical rollup arithmetic. Redis replay and duplicate settlement were also verified in the separate fault regression.",
+    "remaining": "There is no unified two-instance ledger for semantic hits, cascade top-ups and discards, judge calls, failed streams and disconnects, or live historical rows without baseline snapshots. They retain separate component evidence."
+  },
   "scope": "Reference fixtures and component tests cover individual accounting layers. Joint reconciliation of all listed cases across client, provider, ledger, rollup and browser is incomplete.",
   "interpretation": {
     "provider_usage": "Actual when furnished by the provider; estimates are marked where usage is inferred.",

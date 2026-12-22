@@ -11,6 +11,8 @@ import time
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -139,6 +141,7 @@ def main() -> None:
     parser.add_argument("--traffic-rps", type=int, default=0, choices=range(0, 41), metavar="RPS")
     parser.add_argument("--traffic-window", type=float, default=5)
     parser.add_argument("--admission-diagnostics", action="store_true")
+    parser.add_argument("--accounting", action="store_true")
     args = parser.parse_args()
     if args.redis_timeout is not None and not 0 < args.redis_timeout <= 1:
         parser.error("--redis-timeout must be greater than zero and at most one second")
@@ -349,6 +352,7 @@ def main() -> None:
                 tenant, tenant_auth = provision(api, admin, "qualification")
                 limited, limited_auth = provision(api, admin, "concurrent")
                 budgeted, budget_auth = provision(api, admin, "budgeted")
+                tenant_count = 3
 
                 def chat(
                     client: httpx.Client = api, auth: dict[str, str] = tenant_auth, **body: object
@@ -382,12 +386,12 @@ def main() -> None:
 
                 # The estimator reserves eight input and five output tokens. The mock
                 # actually returns two input and four output tokens at prices one and two.
-                # The documented threshold applies to existing spend plus reservations.
-                # Either the first reservation or its settled cost blocks the second request.
+                # Existing spend plus reservations is the threshold. The first request
+                # may overshoot it, including when both gateways attempt admission at once.
                 result = api.put(
                     f"/admin/tenants/{budgeted}/budget",
                     headers=admin,
-                    json={"monthly_budget": "0.00001000", "enforcement": "hard"},
+                    json={"monthly_budget": "0.00000500", "enforcement": "hard"},
                 )
                 assert result.status_code == 200, result.status_code
                 with ThreadPoolExecutor(max_workers=2) as threads:
@@ -400,6 +404,32 @@ def main() -> None:
                 accounting_id = UUID(
                     next(r for r in budget_replies if r.is_success).headers["X-Gateway-Request-ID"]
                 )
+                if args.accounting:
+                    token_tenant, token_auth = provision(api, admin, "token-limit")
+                    isolated, isolated_auth = provision(api, admin, "cache-isolation")
+                    tenant_count += 2
+                    assert api.put(
+                        f"/admin/tenants/{token_tenant}/rate-limits",
+                        json={"tpm_limit": 13},
+                        headers=admin,
+                    ).is_success
+                    with ThreadPoolExecutor(max_workers=2) as threads:
+                        token_replies = list(
+                            threads.map(lambda c: chat(c, token_auth), (api, other))
+                        )
+                    checks["two_instance_tpm"] = sorted(
+                        reply.status_code for reply in token_replies
+                    )
+                    assert checks["two_instance_tpm"] == [200, 429], checks["two_instance_tpm"]
+                    refused = next(r for r in token_replies if r.status_code == 429)
+                    assert "tpm" in refused.json()["error"]["message"]
+                    assert other.get("/admin/usage", headers=isolated_auth).status_code in (
+                        401,
+                        403,
+                    )
+                    assert api.patch(
+                        f"/admin/tenants/{isolated}/cache", headers=admin, json={"mode": "exact"}
+                    ).is_success
 
                 def under_traffic(
                     name: str,
@@ -469,6 +499,18 @@ def main() -> None:
                     raise RuntimeError("Exact-cache hit did not appear")
 
                 cache_hit()
+                if args.accounting:
+                    peer_hit = chat(other)
+                    assert peer_hit.headers.get("X-Gateway-Cache") == "hit-exact", (
+                        peer_hit.status_code
+                    )
+                    isolated_miss = chat(other, isolated_auth)
+                    assert isolated_miss.headers.get("X-Gateway-Cache") == "miss"
+                    checks["tenant_cache_isolation"] = {
+                        "same_tenant_other_instance": peer_hit.headers["X-Gateway-Cache"],
+                        "different_tenant_same_payload": isolated_miss.headers["X-Gateway-Cache"],
+                        "tenant_key_denied_admin_usage": True,
+                    }
                 compose("stop", "redis-cache")
                 result = chat()
                 assert result.status_code == 200, result.status_code
@@ -522,8 +564,56 @@ def main() -> None:
                     }
                 )
 
+                if args.accounting:
+                    budget_path = f"/admin/tenants/{budgeted}/budget"
+                    budget = other.get(budget_path, headers=admin).json()
+                    assert budget["accounting_available"]
+                    assert Decimal(budget["spend"]) == Decimal("0.00001000")
+                    assert Decimal(budget["reserved"]) == 0
+                    assert Decimal(budget["spend"]) > Decimal(budget["monthly_budget"])
+                    usage = other.get("/admin/usage", headers=admin, params={"tenant_id": budgeted})
+                    assert usage.status_code == 200
+                    assert Decimal(usage.json()["data"][0]["total_cost"]) == Decimal(
+                        budget["spend"]
+                    )
+                    checks["threshold_overshoot"] = {
+                        name: budget[name] for name in ("spend", "reserved", "monthly_budget")
+                    }
+                    checks["threshold_overshoot"]["admin_usage_cost"] = usage.json()["data"][0][
+                        "total_cost"
+                    ]
+                    compose("exec", "-T", "api", "python", "-m", "app.cli", "rollup")
+                    hour = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+                    params = {
+                        "from": (hour - timedelta(hours=1)).isoformat(),
+                        "to": (hour + timedelta(hours=1)).isoformat(),
+                        "tenant_id": tenant,
+                    }
+                    savings = other.get("/admin/savings", params=params, headers=admin)
+                    assert savings.status_code == 200
+                    values = savings.json()["metrics"]
+                    ledger = sql(
+                        "select count(*), sum(cost), sum(baseline_cost), "
+                        "sum(saved_cost) filter "
+                        "(where cache_status in ('hit_exact','hit_semantic')) "
+                        f"from request_logs where tenant_id = '{UUID(tenant)}' "
+                        f"and created_at >= '{params['from']}' and created_at < '{params['to']}'"
+                    ).split("|")
+                    assert values["requests"] == int(ledger[0])
+                    assert Decimal(values["cost"]) == Decimal(ledger[1])
+                    assert Decimal(values["baseline_cost"]) == Decimal(ledger[2])
+                    assert Decimal(values["cache_saved_cost"]) == Decimal(ledger[3])
+                    assert Decimal(values["total_savings"]) == Decimal(ledger[2]) - Decimal(
+                        ledger[1]
+                    )
+                    assert Decimal(values["routing_cascade_savings"]) == (
+                        Decimal(values["total_savings"]) - Decimal(ledger[3])
+                    )
+                    checks["dashboard_reconciliation"] = values
+
                 if args.traffic_rps:
                     load_id, traffic_auth = provision(api, admin, "sustained-traffic")
+                    tenant_count += 1
                     response = api.put(
                         f"/admin/tenants/{load_id}/budget",
                         headers=admin,
@@ -546,7 +636,7 @@ def main() -> None:
                     )
 
             compose("stop", "api")
-            assert sql("select count(*) from tenants") == ("4" if args.traffic_rps else "3")
+            assert sql("select count(*) from tenants") == str(tenant_count)
             for label, identity, expected in (
                 ("ordinary", accounting_id, "2|4|0.00001000||0.00001000"),
                 ("exact_hit", cache_id, "0|0|0.00000000|0.00001000|0.00001000"),
