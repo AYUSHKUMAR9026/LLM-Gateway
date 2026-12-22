@@ -24,7 +24,7 @@ services:
       args:
         WITH_SEMANTIC: ${WITH_SEMANTIC:-true}
     env_file:
-      - path: .env
+      - path: ${GATEWAY_COMPOSE_ENV_FILE:-.env}
         required: false
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gateway}:${POSTGRES_PASSWORD:-gateway-dev-password}@postgres:5432/${POSTGRES_DB:-gateway}

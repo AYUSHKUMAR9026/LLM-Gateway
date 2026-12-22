@@ -1,5 +1,148 @@
 # LLM Gateway
 
+LLM Gateway is a self-hostable OpenAI-compatible API and operator console for routing chat requests across model providers. It gives one service responsibility for tenant access, admission limits, provider retries and fallback, caching, request accounting and operations visibility.
+
+The repository includes a deterministic mock mode. You can run and demonstrate the gateway without provider credentials, paid APIs, or external model calls.
+
+## Features
+
+- OpenAI-compatible chat completions and streaming.
+- OpenAI, Gemini, Groq and mock provider adapters. OpenAI-compatible services can use the OpenAI adapter with a configured base URL.
+- Per tenant API keys, model allowlists, rate limits, monthly budget thresholds, cache and routing policies.
+- Bounded retries, provider health tracking, deployment balancing, circuit breakers and ordered fallback.
+- Exact response caching, generation based invalidation, freshness controls, and separately opted in semantic caching.
+- Rules based automatic model routing. ML routing is available only as an experimental opt in.
+- Deterministic quality checks, optional cascading, and an optional provider judge. Cascading is limited to eligible non-streaming automatic requests.
+- Prometheus metrics, structured logs, rollups, savings estimates and an authenticated administrator dashboard.
+
+Semantic cache serving stays off by default. Its held out false hit rate was 2.08% against a 1% target. Routing and cascade quality on real providers has not been qualified. Mock costs and savings are synthetic or notional and do not describe a provider bill.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client[OpenAI compatible client] --> API[FastAPI gateway]
+  Admin[Administrator browser] --> BFF[Next.js dashboard BFF]
+  BFF --> API
+  API --> Auth[Tenant auth and admission]
+  Auth --> Route[Rules router and eligible cascade]
+  Route --> Exec[Retries, health, balancing and fallback]
+  Exec --> Providers[OpenAI, Gemini, Groq or MockProvider]
+  API --> Exact[(Redis exact cache)]
+  API --> Semantic[(PostgreSQL pgvector, optional)]
+  Auth --> Budget[(Persistent Redis limits and reservations)]
+  API --> DB[(PostgreSQL request and admin records)]
+  DB --> Rollup[Usage rollups]
+  API --> Metrics[Prometheus metrics]
+  Metrics --> Dash[Prometheus and Grafana]
+```
+
+The gateway uses FastAPI, Pydantic, SQLAlchemy async, PostgreSQL with pgvector, Redis, Next.js, React and TypeScript. The dashboard calls the API through server components and a same-origin backend-for-frontend. Browser JavaScript does not receive the administrator bearer token.
+
+## Quick start
+
+Requirements: Docker Desktop with the Linux engine, Docker Compose, and a terminal. The commands create a fresh `llm-gateway` development stack using the repository's mock model configuration. They do not require `.env` provider keys.
+
+**Bash**
+
+```bash
+export WITH_SEMANTIC=false
+docker compose up -d --build --wait
+docker compose exec -T api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+docker compose --profile dashboard up -d --build --wait
+```
+
+**PowerShell**
+
+```powershell
+$env:WITH_SEMANTIC = 'false'
+docker compose up -d --build --wait
+docker compose exec -T api alembic upgrade head
+docker compose exec api python -m app.cli create-admin --username administrator
+docker compose --profile dashboard up -d --build --wait
+```
+
+The admin command prompts for a password. Open [http://localhost:3100](http://localhost:3100) and sign in. There are no default credentials. The API health endpoints are `http://localhost:8000/healthz` and `http://localhost:8000/readyz`.
+
+For the guided mock walkthrough, including tenant and key creation, caching, routing, fallback, limits, invalidation, request history, synthetic savings and monitoring, see [docs/demo-guide.md](docs/demo-guide.md).
+
+## API example
+
+Create a tenant and one-time API key in the dashboard. The key is displayed once. Set `GATEWAY_TENANT_KEY` in your shell, then call the mock alias:
+
+```bash
+curl http://localhost:8000/v1/chat/completions \
+  -H "Authorization: Bearer $GATEWAY_TENANT_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"mock-echo","messages":[{"role":"user","content":"Reply with hello."}]}'
+```
+
+PowerShell:
+
+```powershell
+$body = @{model='mock-echo'; messages=@(@{role='user'; content='Reply with hello.'})} | ConvertTo-Json -Depth 5
+Invoke-RestMethod http://localhost:8000/v1/chat/completions -Method Post `
+  -Headers @{Authorization="Bearer $env:GATEWAY_TENANT_KEY"} -ContentType 'application/json' -Body $body
+```
+
+Streaming uses the OpenAI `stream: true` request field and returns server-sent events. See [OpenAPI](docs/openapi.json) for the full contract and [examples](examples/) for a client sample.
+
+## Providers, routing and caching
+
+Provider aliases and deployment settings live in `backend/models.yaml`. OpenAI, Gemini and Groq credentials are read by environment variable name. Never place provider credentials in the model registry. Mock aliases need no credentials and can script deterministic failures and outputs.
+
+`auto` routing is tenant controlled and uses enabled, allowed aliases that satisfy the request's context and capability needs. Rules routing is the qualified default. ML routing is unqualified. Provider retries and fallback apply within the selected model chain; quality cascade escalation is separate and can request a higher eligible tier after deterministic checks reject or mark an answer uncertain. The optional judge is off by default. See the [routing runbook](docs/routing-runbook.md) and [cascade runbook](docs/cascade-runbook.md).
+
+Exact caching is the supported cache path. Tenant, model and tag generation bumps provide an invalidation barrier across workers. Exact request deletion remains best effort around concurrent stores. Semantic cache serving requires an explicit tenant opt in and semantic dependencies; keep it disabled for the supported profile. See the [operations runbook](docs/operations-runbook.md) for cache operations and limits.
+
+## Dashboard
+
+The console covers Overview, Insights, Tenants, API Keys, Limits and Budget, Cache, Routing and Quality, Models and Providers, Requests, Audit, Account and System. Screenshots and the browser verification guide are in [docs/dashboard.md](docs/dashboard.md#screenshots). Demo tenants and synthetic analytics are marked in the UI. Savings compare configured or snapshotted notional baselines with recorded cost; they are not a claim of real money saved.
+
+## Testing and CI
+
+Backend checks use the disposable PostgreSQL and Redis services in Compose. From the repository root:
+
+```bash
+uv run --directory backend --frozen ruff check . ../examples
+uv run --directory backend --frozen ruff format --check . ../examples
+uv run --directory backend --frozen mypy app tests scripts ../examples
+uv run --directory backend --frozen python -m scripts.export_openapi --check
+uv run --directory backend --frozen pytest
+```
+
+The dashboard workflow runs lint, TypeScript, unit tests, production build, bundle scanning and Compose backed Playwright accessibility checks. GitHub Actions runs backend validation on Python 3.11, 3.12 and 3.13, offline routing evaluation, combined coverage, dashboard CI and deterministic performance tooling checks. Comprehensive performance qualification is **deferred: developer measures manually**. Existing performance reports are experimental, synthetic and hardware specific. Their results do not establish deployment capacity or a production SLO.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Guided demo](docs/demo-guide.md)
+- [Production deployment](docs/production-deployment.md)
+- [Security boundaries](docs/security.md)
+- [Operations runbook](docs/operations-runbook.md)
+- [Routing evaluation](docs/routing-runbook.md)
+- [Quality cascade evaluation](docs/cascade-runbook.md)
+- [Performance evidence and limitations](backend/eval/reports/performance/qualification.md)
+- [Release readiness and blockers](backend/eval/reports/hardening/release-readiness.md)
+
+## Known limitations
+
+- Monthly hard budgets are admission thresholds. A request admitted below the threshold can overshoot it when it settles.
+- Usage and quality queues are best effort. A dependency outage can drop records that have not persisted.
+- Failed provider attempts with unavailable usage are unknown charges, not verified zero cost.
+- Request-scope cache deletion can race an in-flight store. Use generation invalidation when old responses must become unreachable.
+- Semantic serving and ML routing remain experimental. Real model, provider interoperability, cascade quality and judge evaluation remain pending.
+- Residual base-image vulnerabilities remain. This portfolio project is not a production-security certification; review the [security report](docs/security.md) and [deployment restrictions](docs/production-deployment.md) for an intended environment.
+
+## License and release
+
+See [CHANGELOG.md](CHANGELOG.md) for project milestones. The release candidate remains subject to exact revision validation and review; this repository does not publish a release automatically.
+
+## Phase history and detailed references
+
+The following maintained project history and operational reference material predates this release overview.
+
 ## Phase 12A system hardening
 
 - [Qualification report](backend/eval/reports/hardening/qualification.md)
@@ -245,8 +388,8 @@ Real-output collection, real training and real evaluation remain pending the dev
 
 Final paired mock measurements: auto difference **-1.66 ms** (95% interval
 [-11.65, 8.34] ms), explicit/off **+4.84 ms** ([-6.48, 16.17] ms), with Redis
-unchanged at two calls/request. Rules p95 is **47.93 Âµs**, bootstrap ML p95
-**198.82 Âµs**, over 10,000 decisions each. See the
+unchanged at two calls/request. Rules p95 is **47.93 µs**, bootstrap ML p95
+**198.82 µs**, over 10,000 decisions each. See the
 [qualification report](backend/eval/reports/routing/qualification.md),
 [raw observations](backend/eval/reports/routing/benchmark.json.gz), and
 [verification record](backend/eval/reports/routing/verification.json) for checks
@@ -453,7 +596,7 @@ flowchart LR
     L --> Q[Admission and embedding]
     Q --> V[Tenant-filtered nearest candidate]
     V --> C[Similarity at least candidate threshold]
-    C --> G[Numbers â†’ entities â†’ order â†’ polarity â†’ qualifiers â†’ task â†’ code â†’ overlap]
+    C --> G[Numbers ? entities ? order ? polarity ? qualifiers ? task ? code ? overlap]
     G --> A[Similarity at least accept threshold]
     A --> O[Optional bounded verifier]
     O --> D{Tenant mode}
@@ -2014,7 +2157,7 @@ establish a strict five-millisecond upper bound.
 | 200/C20, Phase 4 | 31.439 | 24.528 | 80.373 | 592.433 | 0 |
 | 200/C20, Phase 5.1 | 35.148 | 30.128 | 76.428 | 534.581 | 0 |
 | 1000/C50, Phase 4 | 75.190 | 54.264 | 201.098 | 629.447 | 0 |
-| 1000/C50, Phase 5.1 â€” invalid enforcement | 74.093 | 62.976 | 145.232 | 640.474 | 2 |
+| 1000/C50, Phase 5.1 — invalid enforcement | 74.093 | 62.976 | 145.232 | 640.474 | 2 |
 
 A C20 paired difference: **+3.709 ms, 95% interval [-2.807, 10.224] ms**.
 A C50 observed difference: -1.097 ms, interval [-16.567, 14.373] ms; **not a valid enforced
@@ -2026,11 +2169,11 @@ admissions skipped enforcement.
 | 200/C20, Phase 4 | 34.108 | 26.366 | 88.785 | 539.756 | 0 |
 | 200/C20, Phase 5.1 | 37.437 | 30.898 | 86.383 | 501.297 | 0 |
 | 1000/C50, Phase 4 | 77.386 | 54.314 | 225.505 | 617.829 | 0 |
-| 1000/C50, Phase 5.1 â€” invalid enforcement | 94.054 | 81.839 | 180.834 | 495.981 | 1396 |
+| 1000/C50, Phase 5.1 — invalid enforcement | 94.054 | 81.839 | 180.834 | 495.981 | 1396 |
 
 B C20 paired difference: **+3.329 ms, 95% interval [-0.334, 6.992] ms**.
 B C50 observed difference: +16.667 ms, interval [9.778, 23.556] ms; **invalid enforcement**.
-There were 136 logical Redis errors. Recorded transport failures waited approximately 30â€“48 ms
+There were 136 logical Redis errors. Recorded transport failures waited approximately 30–48 ms
 before returning the 25 ms socket timeout under Windows scheduling. The concurrent Redis-local
 CLI probe remained much faster (maximum 9 ms across its recorded ranges); unloaded PING cannot
 predict this loaded host path. Its network/virtualization versus scheduling split is unresolved.
@@ -2079,14 +2222,14 @@ TPM rows show actual admitted tokens, with two tokens per successful mock reques
 
 | Topology / burst / workers | Admitted requests | Actual tokens if TPM | Allowed bound | Skipped enforcement |
 | --- | ---: | ---: | ---: | ---: |
-| A / RPM / 1 | 101 | â€” | 101 requests | 0 |
-| A / RPM / 2 | 101 | â€” | 101 requests | 0 |
+| A / RPM / 1 | 101 | — | 101 requests | 0 |
+| A / RPM / 2 | 101 | — | 101 requests | 0 |
 | A / TPM / 1 | 98 | 196 | 202 tokens | 0 |
 | A / TPM / 2 | 98 | 196 | 202 tokens | 0 |
-| B / RPM / 1 | 101 | â€” | 101 requests | 0 |
-| B / RPM / 2 â€” failed | 474 | â€” | 101 requests | 374 |
-| B / TPM / 1 â€” failed | 462 | 924 | 202 tokens | 406 |
-| B / TPM / 2 â€” failed | 196 | 392 | 203 tokens | 98 |
+| B / RPM / 1 | 101 | — | 101 requests | 0 |
+| B / RPM / 2 — failed | 474 | — | 101 requests | 374 |
+| B / TPM / 1 — failed | 462 | 924 | 202 tokens | 406 |
+| B / TPM / 2 — failed | 196 | 392 | 203 tokens | 98 |
 
 The host failures are real quota bypass during fail-open, not a passing accuracy result. Atomic
 Lua tests, including fixed-clock bursts, every key/tenant RPM/TPM rejection combination, soft/hard
@@ -2287,8 +2430,8 @@ and nullable tenant TTL/threshold use the environment defaults. Existing tenants
 | `CACHE_COOLDOWN_SECONDS` | `1` | Local guard cooldown |
 | `CACHE_MAX_TEMPERATURE` | `0.2` | Explicit temperature ceiling |
 | `CACHE_MAX_ENTRY_BYTES` | `262144` | Maximum serialized response bytes; bounded stream accumulation |
-| `CACHE_DEFAULT_TTL_SECONDS` | `86400` | Entry lifetime, tenant-overridable (1â€“31536000) |
-| `CACHE_SIMILARITY_THRESHOLD` | `0.95` | Uncalibrated threshold, tenant-overridable (0.5â€“1) |
+| `CACHE_DEFAULT_TTL_SECONDS` | `86400` | Entry lifetime, tenant-overridable (1–31536000) |
+| `CACHE_SIMILARITY_THRESHOLD` | `0.95` | Uncalibrated threshold, tenant-overridable (0.5–1) |
 | `CACHE_LOOKUP_TIMEOUT_MS` | `150` | Total Redis/embedding/vector lookup deadline |
 | `CACHE_WRITER_QUEUE_SIZE` | `10000` | Pending cache operations, drop when full |
 | `CACHE_WRITER_BATCH_SIZE` | `50` | Maximum operations per writer batch |
@@ -2416,8 +2559,8 @@ Student t estimate over the five trial mean differences.
 | Unique prompts | Phase 5.1 | 62.17 | 51.13 | 145.53 | 323.33 | 2 | 0 |
 | Unique prompts | Phase 6 semantic misses | 197.72 | 172.06 | 433.89 | 96.03 | 3 | 0.168 |
 
-Cache-off mean difference (Phase 6 minus Phase 5.1) was **âˆ’2.65 ms** with a 95% interval
-of **[âˆ’8.46, +3.16] ms**. The run detected no increase and allows a small overhead. Five
+Cache-off mean difference (Phase 6 minus Phase 5.1) was **-2.65 ms** with a 95% interval
+of **[-8.46, +3.16] ms**. The run detected no increase and allows a small overhead. Five
 pairs on this host are insufficient to establish a tighter equivalence margin. Semantic
 miss overhead was **+135.55 ms** with a 95% interval of **[+116.00, +155.10] ms**.
 951 of 1,000 enabled misses reached the lookup deadline under the cold embedding load.
@@ -2609,9 +2752,9 @@ is shorter than the mixed-length inputs in the larger batches.
 | 4 | 256 | 14.42 / 69.36 | 41.37 / 24.17 | 46.09 / 21.70 | 65.87 / 15.18 |
 | 4 | 128 | 21.95 / 45.55 | 37.54 / 26.64 | 32.87 / 30.42 | 28.29 / 35.35 |
 
-The evaluated dynamic-int8 ONNX export gave 1.76â€“2.51Ã— throughput across four batches
-on 200 texts per batch size. Mean cosine fidelity was 0.9426â€“0.9432 and minima were
-0.9069â€“0.9146. This export failed both fidelity gates, so Phase 6.1 retains Torch.
+The evaluated dynamic-int8 ONNX export gave 1.76–2.51× throughput across four batches
+on 200 texts per batch size. Mean cosine fidelity was 0.9426–0.9432 and minima were
+0.9069–0.9146. This export failed both fidelity gates, so Phase 6.1 retains Torch.
 See [CPU trials](backend/benchmark-phase61-cpu.json), [baseline trace](backend/benchmark-phase61-before.json),
 [shedding probe](backend/benchmark-phase61-shed.json), and [ONNX fidelity samples](backend/benchmark-phase61-onnx.json).
 
@@ -2654,7 +2797,7 @@ Raw capacity samples are available for [Phase 6](backend/benchmark-phase61-capac
 [CPU-sized batches](backend/benchmark-phase61-capacity-batch.json).
 
 The first paired HTTP session measured +46.76 ms mean C20 overhead. Two of those
-trials spent an average of 14â€“21 ms on cache Redis GETs, and several in-flight
+trials spent an average of 14–21 ms on cache Redis GETs, and several in-flight
 model batches finished hundreds of milliseconds after dispatch. The subsequent
 writer change coalesces duplicate cache keys, compresses once per writer batch,
 and gives the existing Redis pipeline a group of writes. Admission also sheds
@@ -2695,8 +2838,8 @@ trials use the fake embedder at startup because those paths make no embedding ca
 | --- | --- | ---: | ---: | ---: | --- |
 | C5 unique misses | Phase 5.1 | 9.02 / 8.27 / 14.92 | 18.93 / 14.87 / 46.32 | 529.88 / 270.37 | +9.92 [4.26, 15.57] |
 | C20 unique misses | Phase 5.1 | 51.12 / 41.16 / 116.00 | 77.28 / 47.34 / 321.71 | 369.24 / 250.27 | +26.16 [18.11, 34.22] |
-| C20 cache off | Phase 5.1 | 45.90 / 37.58 / 106.15 | 45.22 / 39.26 / 101.60 | 408.36 / 415.55 | âˆ’0.68 [âˆ’6.78, 5.41] |
-| C20 exact hits | Phase 6 | 52.40 / 44.36 / 117.76 | 50.49 / 42.03 / 113.04 | 359.58 / 375.76 | âˆ’1.91 [âˆ’10.72, 6.91] |
+| C20 cache off | Phase 5.1 | 45.90 / 37.58 / 106.15 | 45.22 / 39.26 / 101.60 | 408.36 / 415.55 | -0.68 [-6.78, 5.41] |
+| C20 exact hits | Phase 6 | 52.40 / 44.36 / 117.76 | 50.49 / 42.03 / 113.04 | 359.58 / 375.76 | -1.91 [-10.72, 6.91] |
 
 | Workload | Semantic attempts | Completed | Shed | Timed out |
 | --- | ---: | ---: | ---: | ---: |
@@ -2720,7 +2863,7 @@ so pgvector execution did not contribute to that workload's overhead.
 
 | Lookup duration bin | C1 count | C20 count |
 | --- | ---: | ---: |
-| â‰¤2 ms | 0 | 179 |
+| =2 ms | 0 | 179 |
 | (2, 5] ms | 0 | 279 |
 | (5, 10] ms | 0 | 318 |
 | (10, 20] ms | 0 | 160 |
@@ -2747,11 +2890,11 @@ mock model's USD 1 per million input tokens and USD 2 per million output tokens.
 
 | Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 500 ms | Off | 521.33 / 509.14 / 602.15 | 37.76 | 0 / 0 | â€” | 0 |
-| 500 ms | Exact | 268.60 / 276.58 / 539.51 | 73.04 | 100 / 0 | â€” | 0.00250000 |
+| 500 ms | Off | 521.33 / 509.14 / 602.15 | 37.76 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 268.60 / 276.58 / 539.51 | 73.04 | 100 / 0 | — | 0.00250000 |
 | 500 ms | Semantic | 284.40 / 297.98 / 582.73 | 68.57 | 100 / 0 | 86.0% | 0.00250000 |
-| 1,500 ms | Off | 1,516.72 / 1,507.30 / 1,566.64 | 13.14 | 0 / 0 | â€” | 0 |
-| 1,500 ms | Exact | 771.35 / 789.28 / 1,559.17 | 25.72 | 100 / 0 | â€” | 0.00250000 |
+| 1,500 ms | Off | 1,516.72 / 1,507.30 / 1,566.64 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.35 / 789.28 / 1,559.17 | 25.72 | 100 / 0 | — | 0.00250000 |
 | 1,500 ms | Semantic | 814.99 / 915.05 / 1,836.72 | 24.24 | 100 / 0 | 85.71% | 0.00250000 |
 
 All 9,200 timed requests in the paired and mixed workloads returned successfully.
@@ -2774,10 +2917,10 @@ column is the paired mean difference and its 95% Student t interval.
 
 | Workload | Reference | Reference mean / p50 / p95 ms | Follow-up mean / p50 / p95 ms | Reference / follow-up req/s | Mean delta ms and 95% interval |
 | --- | --- | ---: | ---: | ---: | --- |
-| C5 unique misses | Phase 5.1 | 17.77 / 16.56 / 26.93 | 29.02 / 23.57 / 52.77 | 300.36 / 174.99 | +11.24 [âˆ’2.99, 25.48] |
+| C5 unique misses | Phase 5.1 | 17.77 / 16.56 / 26.93 | 29.02 / 23.57 / 52.77 | 300.36 / 174.99 | +11.24 [-2.99, 25.48] |
 | C20 unique misses | Phase 5.1 | 61.18 / 51.50 / 130.25 | 105.37 / 70.14 / 382.52 | 318.16 / 193.36 | +44.18 [8.36, 80.00] |
-| C20 cache off | Phase 5.1 | 49.62 / 42.99 / 109.11 | 48.92 / 41.06 / 110.95 | 379.57 / 387.69 | âˆ’0.70 [âˆ’8.28, 6.87] |
-| C20 exact hits | Phase 6 | 47.93 / 40.51 / 100.20 | 50.52 / 42.86 / 108.91 | 395.44 / 375.45 | +2.60 [âˆ’5.51, 10.71] |
+| C20 cache off | Phase 5.1 | 49.62 / 42.99 / 109.11 | 48.92 / 41.06 / 110.95 | 379.57 / 387.69 | -0.70 [-8.28, 6.87] |
+| C20 exact hits | Phase 6 | 47.93 / 40.51 / 100.20 | 50.52 / 42.86 / 108.91 | 395.44 / 375.45 | +2.60 [-5.51, 10.71] |
 
 | Unique misses | Semantic attempts | Completed | Shed | Timed out |
 | --- | ---: | ---: | ---: | ---: |
@@ -2804,7 +2947,7 @@ request path. The C20 mean exceeded the 10 ms overhead target.
 
 | Lookup duration bin | C1 count | C20 count |
 | --- | ---: | ---: |
-| â‰¤2 ms | 0 | 166 |
+| =2 ms | 0 | 166 |
 | (2, 5] ms | 0 | 279 |
 | (5, 10] ms | 0 | 257 |
 | (10, 20] ms | 0 | 207 |
@@ -2820,18 +2963,18 @@ accounting for 3.44 worker-seconds after caller abandonment.
 
 | Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 500 ms | Off | 519.38 / 513.64 / 554.00 | 37.97 | 0 / 0 | â€” | 0 |
-| 500 ms | Exact | 273.46 / 291.88 / 545.66 | 71.35 | 100 / 0 | â€” | 0.00250000 |
+| 500 ms | Off | 519.38 / 513.64 / 554.00 | 37.97 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 273.46 / 291.88 / 545.66 | 71.35 | 100 / 0 | — | 0.00250000 |
 | 500 ms | Semantic | 319.86 / 492.38 / 939.13 | 60.86 | 100 / 0 | 87.0% | 0.00250000 |
-| 1,500 ms | Off | 1,518.84 / 1,515.80 / 1,538.69 | 13.14 | 0 / 0 | â€” | 0 |
-| 1,500 ms | Exact | 771.74 / 787.18 / 1,545.80 | 25.71 | 100 / 0 | â€” | 0.00250000 |
+| 1,500 ms | Off | 1,518.84 / 1,515.80 / 1,538.69 | 13.14 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 771.74 / 787.18 / 1,545.80 | 25.71 | 100 / 0 | — | 0.00250000 |
 | 1,500 ms | Semantic | 840.39 / 1,508.49 / 1,951.51 | 20.67 | 97 / 0 | 84.5% | 0.00242500 |
 
 Each mixed run had 200 C20 requests, including 50 paraphrases drawn from 20 hand-built
 pairs. Use the results for the observed latency and cost on this workload. The small
 sample and heavy shedding preclude estimating a broader semantic hit rate. All 9,400
 requests in the paired, mixed, and C1 follow-up trials returned HTTP 200.
-[Paired and mixed raw samples](backend/benchmark-phase61-deadline-http.json) Â·
+[Paired and mixed raw samples](backend/benchmark-phase61-deadline-http.json) ·
 [C1 raw samples](backend/benchmark-phase61-deadline-c1.json)
 
 Separate C20 controls measured 233.46 ms mean with the standard Torch batch limit
@@ -2844,7 +2987,7 @@ An experimental admission estimate scaled its EWMA by the number of texts in eac
 batch. In five alternating pairs of C20 requests with semantic caching enabled in
 both builds, peak queue depth fell from 18 to 3 and timed-out lookups fell from 56 to
 29 per 1,000 requests. HTTP mean moved from 89.90 to 86.83 ms and p95 from 340.43 to
-346.02 ms. The paired delta was âˆ’3.06 ms with a 95% interval of [âˆ’21.32, 15.19]. The
+346.02 ms. The paired delta was -3.06 ms with a 95% interval of [-21.32, 15.19]. The
 candidate had three lookups beyond the scheduling margin, compared with zero in its
 reference runs. Phase 6.1 keeps the existing admission estimate.
 [Batch-cost experiment raw samples](backend/benchmark-phase61-batch-cost-paired.json)
@@ -2869,11 +3012,11 @@ pause was 1.25 ms, peak loop lag was 16.67 ms and the longest lookup took
 This incurs startup work once per model load. Automatic GC remains enabled for
 the lifetime of the process. Set `P61_TRACE_GC=1` on the benchmark driver to
 record GC generation and duration alongside request and stage timings.
-[Before collection](backend/benchmark-phase61-gc-before.json.gz) Â·
+[Before collection](backend/benchmark-phase61-gc-before.json.gz) ·
 [After collection](backend/benchmark-phase61-gc-warm.json.gz)
 
 A separate five-pair C20 control with serial tokenization and the original GC
-behavior measured +24.51 ms versus Phase 5.1 (95% interval âˆ’16.87 to +65.90).
+behavior measured +24.51 ms versus Phase 5.1 (95% interval -16.87 to +65.90).
 It still had a lookup longer than 290 ms. The deployed tokenizer settings retain
 their model defaults. [Tokenizer control](backend/benchmark-phase61-tokenizer-control.json.gz)
 
@@ -2888,10 +3031,10 @@ The last column uses a paired Student t interval on the five trial means.
 
 | Workload | Reference mean / p50 / p95 ms | Final mean / p50 / p95 ms | Reference / final req/s | Mean difference ms (95% interval) |
 | --- | ---: | ---: | ---: | ---: |
-| C5 misses vs Phase 5.1 | 10.54 / 9.12 / 17.18 | 16.34 / 13.40 / 38.74 | 476.44 / 306.88 | +5.80 [âˆ’0.49, 12.08] |
-| C20 misses vs Phase 5.1 | 52.81 / 43.74 / 117.59 | 53.14 / 46.16 / 101.67 | 357.88 / 355.06 | +0.33 [âˆ’6.62, 7.28] |
-| C20 cache off vs Phase 5.1 | 52.17 / 44.71 / 121.59 | 52.35 / 43.11 / 127.50 | 357.98 / 357.36 | +0.18 [âˆ’10.60, 10.97] |
-| C20 exact hits vs Phase 6 | 63.43 / 51.17 / 147.79 | 57.92 / 48.46 / 125.82 | 295.87 / 330.66 | âˆ’5.50 [âˆ’22.11, 11.10] |
+| C5 misses vs Phase 5.1 | 10.54 / 9.12 / 17.18 | 16.34 / 13.40 / 38.74 | 476.44 / 306.88 | +5.80 [-0.49, 12.08] |
+| C20 misses vs Phase 5.1 | 52.81 / 43.74 / 117.59 | 53.14 / 46.16 / 101.67 | 357.88 / 355.06 | +0.33 [-6.62, 7.28] |
+| C20 cache off vs Phase 5.1 | 52.17 / 44.71 / 121.59 | 52.35 / 43.11 / 127.50 | 357.98 / 357.36 | +0.18 [-10.60, 10.97] |
+| C20 exact hits vs Phase 6 | 63.43 / 51.17 / 147.79 | 57.92 / 48.46 / 125.82 | 295.87 / 330.66 | -5.50 [-22.11, 11.10] |
 
 At C5, 6 of 1,000 semantic lookups completed, 951 were shed and 43 timed out.
 At C20, 0 of 1,000 completed, 954 were shed and 46 timed out. The modest C5
@@ -2913,11 +3056,11 @@ model's rates of $1 per million input tokens and $2 per million output tokens.
 
 | Mock delay | Mode | Mean / p50 / p95 ms | Req/s | Exact / semantic hits | Shed | USD saved |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 500 ms | Off | 520.41 / 509.39 / 581.28 | 37.71 | 0 / 0 | â€” | 0 |
-| 500 ms | Exact | 274.07 / 322.44 / 549.32 | 70.37 | 100 / 0 | â€” | 0.002500 |
+| 500 ms | Off | 520.41 / 509.39 / 581.28 | 37.71 | 0 / 0 | — | 0 |
+| 500 ms | Exact | 274.07 / 322.44 / 549.32 | 70.37 | 100 / 0 | — | 0.002500 |
 | 500 ms | Semantic | 280.33 / 303.51 / 570.79 | 69.66 | 100 / 0 | 95% | 0.002500 |
-| 1,500 ms | Off | 1,521.56 / 1,510.54 / 1,561.99 | 13.06 | 0 / 0 | â€” | 0 |
-| 1,500 ms | Exact | 777.26 / 817.83 / 1,555.93 | 25.39 | 100 / 0 | â€” | 0.002500 |
+| 1,500 ms | Off | 1,521.56 / 1,510.54 / 1,561.99 | 13.06 | 0 / 0 | — | 0 |
+| 1,500 ms | Exact | 777.26 / 817.83 / 1,555.93 | 25.39 | 100 / 0 | — | 0.002500 |
 | 1,500 ms | Semantic | 788.01 / 794.10 / 1,595.14 | 25.07 | 100 / 0 | 80% | 0.002500 |
 
 Exact hits accounted for all observed savings. These data support using exact-only
@@ -2932,7 +3075,7 @@ threshold and heavy shedding limit any inference about production semantic hit r
 | Worker inference, including abandoned work | 20.92 / 38.72 / 101.70 | 99.79 / 162.36 / 169.29 |
 | Vector query including pool acquisition | 4.70 / 14.31 / 21.29 | 36.01 / 36.01 / 36.01 (one call) |
 
-| Lookup duration | â‰¤2 ms | (2, 5] | (5, 10] | (10, 20] | (20, 40] | (40, 75] | (75, 150] | >150 ms |
+| Lookup duration | =2 ms | (2, 5] | (5, 10] | (10, 20] | (20, 40] | (40, 75] | (75, 150] | >150 ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | C1, 200 requests | 26 | 0 | 0 | 0 | 153 | 21 | 0 | 0 |
 | C20, 1,000 requests | 120 | 369 | 277 | 182 | 7 | 45 | 0 | 0 |
@@ -3152,7 +3295,7 @@ Stable TTL starts from tenant `ttl` or `CACHE_DEFAULT_TTL_SECONDS` (86400).
 `CACHE_SEMI_VOLATILE_TTL_SECONDS` defaults to 3600. Optional model
 `cache_ttl_seconds`, tenant `cache_max_ttl_seconds` and global
 `CACHE_MAX_TTL_SECONDS` (31536000) cap the result. Each stored TTL receives uniform
-Â±10% jitter, rounded down to an integer, with a one-second minimum. Hard ceilings
+±10% jitter, rounded down to an integer, with a one-second minimum. Hard ceilings
 apply after jitter, so jitter is clipped at those ceilings. The request header
 `X-Gateway-Cache-TTL` is another hard ceiling and only shortens TTL; invalid or
 non-positive values are ignored. Lookup also enforces the incoming request's TTL

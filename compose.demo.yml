@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      MODELS_PATH: /config/models.mock-demo.yaml
+    volumes:
+      - ./examples/models.mock-demo.yaml:/config/models.mock-demo.yaml:ro
+  dashboard:
+    volumes:
+      - ./examples/models.mock-demo.yaml:/config/models.yaml:ro

@@ -1,0 +1,36 @@
+{
+  "source_revision": "104389c8f0e21358256b0394cd14cbac16d556cf",
+  "environment": "fresh isolated gateway-demo Compose project; PostgreSQL, Redis, cache Redis, API and mock registry",
+  "provider_calls": 0,
+  "mock_fallback": {
+    "requested_alias": "demo-fallback",
+    "http_status": 200,
+    "served_alias": "demo-small",
+    "response_text": "0"
+  },
+  "exact_cache": {
+    "first_outcome": "miss",
+    "second_outcome": "hit-exact",
+    "first_cost": "0.00000040",
+    "hit_cost": "0.00000000",
+    "saved_cost": "0.00000040",
+    "provider_attempts_on_hit": 0,
+    "price_interpretation": "synthetic mock configuration; not provider billing"
+  },
+  "mock_auto_cascade": {
+    "prompt": "6 * 7",
+    "http_status": 200,
+    "routed_alias": "demo-small",
+    "final_tier": "powerful",
+    "quality_verdict": "reject at the initial candidate",
+    "response_text": "42",
+    "request_attempts": 3,
+    "cascade_steps": 3,
+    "judge_calls": 0
+  },
+  "notes": [
+    "Demo model prices are synthetic, not provider billing.",
+    "Scripted mock responses demonstrate evaluator flow and do not qualify model quality.",
+    "Tenant routing and cascade were enabled through the documented admin APIs for the smoke."
+  ]
+}

@@ -23,14 +23,13 @@
 
 ## Current milestone and remaining commands
 
-- **Current:** final local validation, report consolidation, exact-SHA hosted CI, and release branch/PR preparation.
-- Docker Desktop's Linux engine is unavailable and local PostgreSQL/Redis ports are closed. The prior active pytest process handle is gone. Do not count the full suite as passed. Restore the disposable Linux services, run the backend suite and combined coverage gate, then rerun exact-SHA hosted CI.
-- Host Windows strict mypy stopped before project checking on an installed NumPy stub syntax error. Run the supported Linux/Docker mypy command after restoring Docker.
-- The attempted deterministic performance-tooling test command could not collect test results because the suite-wide PostgreSQL fixture was unavailable at `127.0.0.1:55432`; all 15 cases errored at setup. Re-run it against the disposable fixture stack. No performance or benchmark workload was run.
-- Recheck candidate image smoke and dependency audit on the final Torch 2.13.0 image if the earlier semantic smoke did not complete. Current container and scan evidence is in `closeout-image-scan.json`.
-- Complete full backend and offline evaluation tests, tooling tests, Ruff, formatting, strict mypy, OpenAPI drift, coverage, dashboard lint/type/unit/build/bundle/browser/accessibility checks; publish only if all exact-SHA hosted workflows complete successfully.
-- `gh` has no authenticated session. The final commit is not fully tested, so no RC branch or PR was created. After the final validation gate, create and push `release/v1.0-rc`, then open the PR if credentials become available. Otherwise use the commands in the final response. Do not merge.
-- The joint per-scenario accounting receipt is still incomplete. Keep acceptance partial and release readiness blocked until reviewed.
+- **Current:** push the completed development branch, verify hosted CI on the exact commit, then prepare `release/v1.0-rc` and a draft PR if GitHub authentication is available.
+- The resumed backend suite passed 2,240 tests with 8 skips. Offline routing evaluation passed 2 tests. Combined coverage passed at 99.9895%, above the unchanged 99.9808% gate. Strict Linux mypy checked 245 files; Ruff, formatting and OpenAPI drift passed.
+- Dashboard lint, strict typecheck, 6 unit tests, API drift, production build and 19-asset bundle scan passed. Compose-backed Playwright passed 5 console tests including accessibility checks for Overview, Tenants, Requests, Insights, Providers and System.
+- The fresh mock demo stack migrated successfully. Fallback returned HTTP 200. `auto` cascade returned `42` after three attempts and three cascade steps. A repeated exact request changed from miss to hit with zero attempts on the hit. [Demo receipt](phase12c-demo-smoke.json). No provider calls were made.
+- Final validation details: [phase12c-validation.json](phase12c-validation.json). Per-scenario cross-layer reconciliation for all semantic, judge, disconnect, stream and historical cases remains partial; existing component evidence is retained in [accounting verification](accounting-verification.json).
+- GitHub CLI has no authenticated session. Push the validated commit with Git credentials if available; if the CLI remains unauthenticated, the developer must authenticate before opening the requested draft PR. Do not merge.
+- The performance workflow skips mock HTTP and k6 execution on this closeout branch and on `release/v1.0-rc`. Its deterministic tooling tests and manifest check remain enabled.
 
 Performance qualification is deferred: developer measures manually. Do not run k6, paired or scalability workloads. The release workflow skips those workloads and retains deterministic tooling tests and manifest validation.
 

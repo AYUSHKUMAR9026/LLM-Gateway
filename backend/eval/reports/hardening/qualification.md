@@ -58,8 +58,8 @@ The warmed PostgreSQL pool retained eight open connections within its ten normal
 | 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain, synthetic archive restore, 0014 to 0013 to 0014 round trip with populated data, and small-fixture plan inspection. Broader historical fixtures and scale plans remain open. |
 | 11 | Production-oriented configuration and smoke | PASS | Separate explicit migration/run configuration. Isolated mock rollout and dependency smoke. Single-host topology. Public TLS termination and real deployment are operator tasks. |
 | 12 | Failure metrics and representative alerts | PASS | Prometheus rules and fixtures passed. The representative `RedisFailOpen` alert fired and cleared against a live isolated Redis outage. |
-| 13 | Backend and frontend regression | PASS | Local Linux shards passed 2,212 backend tests with 8 skips. The patched dashboard build, unit suite, and Chromium accessibility and console checks passed. |
-| 14 | Final local and hosted CI | PARTIAL | Local runtime per-module and combined gates passed. Hosted completion is revision-specific and tracked on the branch workflow. |
+| 13 | Backend and frontend regression | PASS | Phase 12C local Docker run passed 2,240 backend tests with 8 skips; 2 offline routing tests passed; dashboard lint, strict types, 6 unit tests, build, bundle scan, and 5 Playwright console tests passed. See [validation receipt](phase12c-validation.json). |
+| 14 | Final local and hosted CI | PARTIAL | Full local runtime, offline and combined coverage gates passed. Hosted completion remains pending for the final commit. |
 | 15 | Experimental and real-model requirements | PASS | [Previous phase audit](previous-phase-audit.md), [routing runbook](../../../../docs/routing-runbook.md) and [cascade runbook](../../../../docs/cascade-runbook.md). |
 
 ## Recovery, accounting and resources
