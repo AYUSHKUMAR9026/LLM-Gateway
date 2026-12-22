@@ -19,14 +19,17 @@
 - The bounded mixed mock resource sample and exact-request invalidation analysis are recorded in [closeout-resource-check.json](closeout-resource-check.json) and [qualification.md](qualification.md). No pending reservations, queue entries, checked-out DB connections, or active slots remained after cleanup. RSS stayed about 5 MiB above warm-up and is not attributed conclusively.
 - Queue saturation and rollup interruption receipts are saved in [closeout-queue-rollup.json](closeout-queue-rollup.json). A blocked usage writer persisted 3 of 12 and dropped 9 best-effort rows, recovering in 82 ms. The interrupted rollup transaction recovered in 109 ms; repeating backfill created no further batches.
 - A dashboard-to-backend outage returned sanitized 502 and recovered after the API restart. See [closeout-dashboard-outage.json](closeout-dashboard-outage.json) and [failure-matrix.json](failure-matrix.json).
+- Resumed host checks passed dashboard lint, strict typecheck, 6 unit tests, OpenAPI drift, production build and the 19-asset bundle scan. Backend Ruff and format checks passed on 277 files. OpenAPI drift also passed.
 
 ## Current milestone and remaining commands
 
 - **Current:** final local validation, report consolidation, exact-SHA hosted CI, and release branch/PR preparation.
-- Docker Desktop's Linux engine became unavailable when resuming this turn. The prior active pytest process handle was also gone. Do not count the full suite as passed or rerun until the engine is available. Re-run the CI backend container job and combined coverage gate, then rerun exact-SHA hosted CI.
+- Docker Desktop's Linux engine is unavailable and local PostgreSQL/Redis ports are closed. The prior active pytest process handle is gone. Do not count the full suite as passed. Restore the disposable Linux services, run the backend suite and combined coverage gate, then rerun exact-SHA hosted CI.
+- Host Windows strict mypy stopped before project checking on an installed NumPy stub syntax error. Run the supported Linux/Docker mypy command after restoring Docker.
+- The attempted deterministic performance-tooling test command could not collect test results because the suite-wide PostgreSQL fixture was unavailable at `127.0.0.1:55432`; all 15 cases errored at setup. Re-run it against the disposable fixture stack. No performance or benchmark workload was run.
 - Recheck candidate image smoke and dependency audit on the final Torch 2.13.0 image if the earlier semantic smoke did not complete. Current container and scan evidence is in `closeout-image-scan.json`.
 - Complete full backend and offline evaluation tests, tooling tests, Ruff, formatting, strict mypy, OpenAPI drift, coverage, dashboard lint/type/unit/build/bundle/browser/accessibility checks; publish only if all exact-SHA hosted workflows complete successfully.
-- `gh` has no authenticated session. After final validation, push `release/v1.0-rc` and open the PR if credentials become available. Otherwise use the commands in the final response. Do not merge.
+- `gh` has no authenticated session. The final commit is not fully tested, so no RC branch or PR was created. After the final validation gate, create and push `release/v1.0-rc`, then open the PR if credentials become available. Otherwise use the commands in the final response. Do not merge.
 - The joint per-scenario accounting receipt is still incomplete. Keep acceptance partial and release readiness blocked until reviewed.
 
 Performance qualification is deferred: developer measures manually. Do not run k6, paired or scalability workloads. The release workflow skips those workloads and retains deterministic tooling tests and manifest validation.
