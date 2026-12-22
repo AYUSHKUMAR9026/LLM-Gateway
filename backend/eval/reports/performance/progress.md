@@ -7,7 +7,7 @@
 - [x] Classified the first no-repeat exact-cache baseline. Of 1,000 requests, 373 received `budget_unavailable` and 497 received `redis_unavailable`, with zero policy rejections and 45,059 acquire commands.
 - [x] Reproduced a rebuild cancellation leaving an owned Redis lease without cleanup. Added owner-checked release and regression cases for cancellation and a successor lease.
 - [x] Added monotonic duration and UTC continuity checks with a five-second sample journal and recoverable partial k6 files.
-- [x] Focused Windows regression batch passed 67 tests with isolated PostgreSQL and both Redis endpoints set. The subsequent cleanup-failure and interruption tests still need a focused run on the final revision.
+- [x] Focused Windows and Linux batches passed with isolated PostgreSQL and Redis. The final Linux suite passed the cleanup-failure, interrupted-resource and lost-reply regressions.
 - [x] Both 20 rps diagnostics had complete journal coverage, no failures and zero reservations after flush. Fresh-fixture arrival sweep passed the short-window thresholds through 70 rps and failed the latency target at 80 rps.
 - [x] Ten-minute 70 rps repeat passed the basic-profile targets on this host. It recorded 42,000 requests, 143 ms p95, 248 ms p99, one unexpected failure and zero reservations after flush.
 - [x] Supported-mode smoke passed 12/12 with three escalations after configuring the scripted truncation case to respect the evaluator cap and the bounded cascade length. The two earlier failed smoke reports remain in raw evidence.
@@ -22,7 +22,7 @@
 - [x] All six C4 comparative configurations ran, with 49,971 successful transport responses from 50,000 measured requests. Rules, cascade and fully supported met five all-success pairs. The direct and exact-cache pairs fell short.
 - [x] Dashboard completed five valid pairs per reader pattern. The continuous Overview result was +75.05 ms mean proxy latency with a 95% interval of +57.91 to +93.03 ms. Normal-cadence windows only covered the first refresh.
 - [x] Guarded supported soak on the rebuilt image saved 900.09 monotonic seconds before stopping for a 336.68-second UTC jump. Windows standby is confirmed by the power log. Zero reservations remained after flush. The result stays invalid for continuous soak qualification.
-- [ ] Current milestone: finish final Linux runtime, offline and combined coverage checks, regenerate the report bundle and verify hosted CI for the pushed report revision.
+- [x] Final Linux suite passed 2,233 tests with eight skips, both offline routing tests passed, and combined coverage reached 9,542 of 9,543 statements. All three workflows passed at report checkpoint `0fb7e3f8a8e363a431357f38eb5af2e581bbcc69`.
 
 The preflight passed 600/600 responses at 159 ms p95 with 275 exact hits,
 325 misses, 66 escalations and zero outstanding reservations after flush.
@@ -34,12 +34,10 @@ also passed hosted CI on `446c221`.
 The remaining 30-minute qualification requires an awake host session. The
 guarded run and the prior invalid attempts are preserved. The approved
 Phase 12A.2 review and unresolved paired availability findings remain open.
-- [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
-- [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 
 The Phase 12B.2 preflight is in `raw/closeout-environment.json`. It was taken in the OneDrive checkout with 18 logical CPUs, 2.62 GiB of available host RAM, 7% sampled background CPU and a 7.47 GiB Docker VM limit. Diagnostics remain provisional. The legacy measurements retain their original source revisions.
 
-## Completed
+## Historical Phase 12B checkpoint
 
 - Provisional baseline recorded: `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`.
 - Branch `phase12b-performance-scalability` contains the benchmark framework, deterministic workloads, measurement aggregation, charts, runbook and qualification evidence.
@@ -52,17 +50,11 @@ The Phase 12B.2 preflight is in `raw/closeout-environment.json`. It was taken in
 - Ruff, format check, strict mypy, OpenAPI drift, frontend lint/typecheck/unit tests/build/bundle scan, Playwright and accessibility paths passed locally.
 - Benchmark tooling CI smoke passed; final aggregate JSON and 21 chart panels were generated.
 
-## Current milestone
+## Remaining qualification
 
-Final report reconciliation, focused revalidation, commit and branch push. Do not merge to `main`: the Phase 12A.2 reviewed baseline is still unavailable, and several performance criteria are partial or failed.
-
-## Remaining commands
-
-1. Run the focused benchmark tooling test, static checks and `git diff --check` after report edits.
-2. Regenerate aggregates and charts from the preserved raw evidence.
-3. Commit all report, tooling and documentation changes; confirm raw evidence remains gitignored and present locally.
-4. Push `phase12b-performance-scalability` and check hosted CI on the exact pushed SHA. If GitHub authentication prevents this, record that blocker instead of claiming CI passed.
-5. Keep the qualification provisional and complete the outstanding Phase 12C real-model work separately.
+1. Locate the reviewed Phase 12A.2 checkpoint before changing baseline provenance.
+2. Use a stable host for the supported preflight and 30-minute soak in the runbook.
+3. Investigate the remaining Redis availability bursts, then repeat the affected pairs.
 
 ## Saved evidence
 
@@ -79,4 +71,3 @@ Final report reconciliation, focused revalidation, commit and branch push. Do no
 - Horizontal scaling is sublinear under the measured shared-host topology.
 - Semantic cache held-out false-hit rate remains 2.08% against a <=1% target. Serving stays disabled.
 - Dashboard readers measurably increase proxy latency in the paired runs.
-- Final hosted CI status requires checking the pushed final revision.

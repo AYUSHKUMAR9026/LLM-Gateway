@@ -559,12 +559,14 @@ Phase 12C work. [Cascade evidence](raw/cascade.json)
 
 ## Closeout validation
 
-The local Linux suite passed 2,230 tests and skipped eight. Runtime line coverage
-was 99.54%. Both offline routing tests passed. Combined coverage was 9,539 of
-9,540 statements, or 99.9895%, above the unchanged 99.9808% gate. Linux strict
+The final local Linux suite passed 2,233 tests and skipped eight. Runtime line
+coverage was 99.54%. Both offline routing tests passed. Combined coverage was
+9,542 of 9,543 statements, or 99.9895%, above the unchanged 99.9808% gate. Linux strict
 mypy passed for 244 source files. Ruff, formatting and OpenAPI drift checks
-passed. The focused Linux batch passed 69 tests, and all 15 benchmark tooling
-tests passed in the full suite.
+passed. All 18 admission-failure regressions and all 15 benchmark tooling
+tests passed in the full suite. See `raw/validation/resume-final-backend.log`,
+`raw/validation/resume-final-offline.log` and
+`raw/validation/resume-final-combined-coverage.json`.
 
 Dashboard lint, type checking, six unit tests, the generated API check and the
 production build passed. The bundle scan checked 19 client assets. Playwright
@@ -573,8 +575,12 @@ The failed initial Vitest worker startup during standby remains in the raw
 validation logs alongside the successful retry.
 
 GitHub Actions verified Backend CI, Dashboard and Performance smoke for
-`d90a0241da3c0a874d4eab6b9b37565095652e8a`. Subsequent report commits have
-their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions?query=branch%3Aphase12b-performance-scalability).
+`0fb7e3f8a8e363a431357f38eb5af2e581bbcc69`, the published benchmark
+report checkpoint. The local rerun used the same runtime and test source.
+The validation receipt is in `raw/validation/closeout-report-hosted-checks.json`.
+[Backend CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50978851900)
+[Dashboard](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50978851842)
+[Performance smoke](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/50978852058)
 
 ## Acceptance
 
@@ -596,7 +602,7 @@ their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actio
 | 14 | Resilience under sustained traffic | PARTIAL - nine dependency fault cases and replica stop/recovery measured; injected outages produced expected failures and recovery |
 | 15 | No accounting, reservation, or tenant-isolation regression | PARTIAL - normal and exact-hit accounting checks passed; saturation and transient budget-lock issues remain |
 | 16 | Reproducible raw artifacts and charts | PASS - the publisher regenerates summaries and charts from measured artifacts and indexes invalid runs separately |
-| 17 | Full local and exact revision hosted validation | PARTIAL - the Phase 12B checkpoint passed all three hosted workflows; Phase 12B.2 requires separate validation |
+| 17 | Full local and exact revision hosted validation | PASS - final local suites and coverage gate passed; all three hosted workflows passed on the published report checkpoint |
 | 18 | Limitations and experimental features documented | PASS - semantic serving remains experimental and Phase 12C real-model claims are pending |
 
 ## Release decision

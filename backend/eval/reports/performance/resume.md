@@ -1,5 +1,8 @@
 # Paste-ready Phase 12B continuation
 
+This is the earlier Phase 12B handoff. Use the [Phase 12B.2 progress checklist](progress.md)
+and [qualification report](qualification.md) for current results and remaining work.
+
 Resume Phase 12B of LLM Gateway on `phase12b-performance-scalability` in
 `C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway`. Do not restart the phase or merge into
 `main`. The exact provisional hardening baseline is

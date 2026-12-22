@@ -247,6 +247,11 @@
       "sha256": "7108fa955db1073344c99a5d8a10c5e2009cd743f481791affb40ea88b8bd7b6"
     },
     {
+      "bytes": 275,
+      "path": "raw/closeout-report-determinism-reference.json",
+      "sha256": "985f6c9b9efd1718db848ad3a514ecfaa29ee5a0b17bfff2aa9f5f472d608e71"
+    },
+    {
       "bytes": 2885,
       "path": "raw/closeout-soak-interruption.json",
       "sha256": "9d357c41d23355e613b1998b0f3b803316ab488dfe80ff0742a7c69a6a974cb0"
@@ -4442,6 +4447,11 @@
       "sha256": "0513e62bcb09572b8d909391dd7b9d736b7fd3c488b07f535b0198796e83d49c"
     },
     {
+      "bytes": 834,
+      "path": "raw/validation/closeout-report-hosted-checks.json",
+      "sha256": "a971a38aec3c5ca7145ef83e07b45d754d37078d5eb5b661bbb2922ad2c3b011"
+    },
+    {
       "bytes": 548121,
       "path": "raw/validation/closeout-runtime-coverage.json",
       "sha256": "e5dfc5191b437ab9b6c15b1d59bceaa69a3166399a4e631966210f288407504f"
@@ -4472,9 +4482,19 @@
       "sha256": "0507d07e9993ec6cd4bfee9fb446b8368ac4e7fdaf88215c4eaae7e2a6b082d8"
     },
     {
-      "bytes": 1946,
+      "bytes": 37792,
       "path": "raw/validation/resume-final-backend.log",
-      "sha256": "c96475be3f2e1c602cf2dbdb8c7f7244fe8444dbaa99c87f96fd3f07dc86b964"
+      "sha256": "897451ccfc9048550791f7909cf9b08f767dd705a51c5d3f1aa56670323c9776"
+    },
+    {
+      "bytes": 548442,
+      "path": "raw/validation/resume-final-combined-coverage.json",
+      "sha256": "9eea16376b1b0273aed8843deff4773de155439dd4b599959d019d7c49f03a87"
+    },
+    {
+      "bytes": 16246,
+      "path": "raw/validation/resume-final-combined.log",
+      "sha256": "01fbb677f7383fa186c4b1e36b394cb6355d1a17d8d05c6dd080071a5556a2a2"
     },
     {
       "bytes": 1030,
@@ -4482,9 +4502,19 @@
       "sha256": "5bedf42ffa07de6eb67076abca9c50d54c80f0e7246c69edc01ebbb8d857a193"
     },
     {
-      "bytes": 1932,
+      "bytes": 26060,
+      "path": "raw/validation/resume-final-offline.log",
+      "sha256": "0965e201905afe8a89090718d6ba0e61f91ec06a3cc6fdc5652431b55c9bc066"
+    },
+    {
+      "bytes": 548166,
+      "path": "raw/validation/resume-final-runtime-coverage.json",
+      "sha256": "5a6890659be0743a7b4b3f310df80c3f56c499d45c66104390fe0671b434ab16"
+    },
+    {
+      "bytes": 3242,
       "path": "raw/validation/resume-final-setup.log",
-      "sha256": "1c49e670457d3952968f895091abe982a2384d8bcf414f4f6427e6ee6866c8db"
+      "sha256": "2e0588f99af5dad5f9d74ba06cc2016f7cdc50d9d44cc515686396d004b12743"
     }
   ],
   "schema_version": 1
