@@ -142,6 +142,7 @@ def main() -> None:
     parser.add_argument("--traffic-window", type=float, default=5)
     parser.add_argument("--admission-diagnostics", action="store_true")
     parser.add_argument("--accounting", action="store_true")
+    parser.add_argument("--failure-checks", action="store_true")
     args = parser.parse_args()
     if args.redis_timeout is not None and not 0 < args.redis_timeout <= 1:
         parser.error("--redis-timeout must be greater than zero and at most one second")
@@ -202,7 +203,12 @@ def main() -> None:
             "  - name: primary-probe\n    provider: mock\n    upstream_model: echo-primary\n"
             "    input_price_per_1m: 1\n    output_price_per_1m: 2\n"
             "    tier: medium\n    context_window: 8192\n    enabled: true\n"
-            "    fallbacks: [qualification]\n",
+            "    fallbacks: [qualification]\n"
+            "  - name: restart-probe\n    provider: mock\n    upstream_model: slow\n"
+            "    input_price_per_1m: 1\n    output_price_per_1m: 2\n"
+            "    tier: small\n    context_window: 8192\n    enabled: true\n"
+            "    deployments:\n      - id: restart\n        provider: mock\n"
+            "        upstream_model: slow\n        mock: {latency_ms: 4500}\n",
             encoding="ascii",
         )
         env = dict(os.environ)
@@ -489,10 +495,10 @@ def main() -> None:
                 )
                 assert result.status_code == 200, result.status_code
 
-                def cache_hit() -> httpx.Response:
+                def cache_hit(worker: httpx.Client = api) -> httpx.Response:
                     started = time.monotonic()
                     while time.monotonic() - started < 10:
-                        candidate = chat()
+                        candidate = chat(worker)
                         if candidate.headers.get("X-Gateway-Cache") == "hit-exact":
                             return candidate
                         time.sleep(0.1)
@@ -635,7 +641,163 @@ def main() -> None:
                         streaming=True,
                     )
 
+                if args.failure_checks:
+                    restart_tenant, restart_auth = provision(api, admin, "restart-probe")
+                    tenant_count += 1
+                    budget_path = f"/admin/tenants/{restart_tenant}/budget"
+                    assert api.put(
+                        budget_path,
+                        headers=admin,
+                        json={"monthly_budget": "1", "enforcement": "hard"},
+                    ).is_success
+                    with ThreadPoolExecutor(max_workers=1) as threads:
+                        request = threads.submit(chat, api, restart_auth, model="restart-probe")
+                        started = time.monotonic()
+                        while time.monotonic() - started < 4:
+                            snapshot = other.get(budget_path, headers=admin).json()
+                            if Decimal(snapshot["reserved"]) > 0:
+                                break
+                            time.sleep(0.025)
+                        else:
+                            raise RuntimeError("No observable in-flight admission before restart")
+                        assert not request.done()
+                        started = time.monotonic()
+                        compose("restart", "api")
+                        wait_response(api, "/readyz", 200)
+                        response = request.result()
+                        assert (
+                            response.status_code == 200
+                            and response.json()["usage"]["total_tokens"] == 6
+                        )
+                        scenarios.append(
+                            {
+                                "scenario": "API graceful restart during non-stream completion",
+                                "in_flight_http": response.status_code,
+                                "recovery_seconds": round(time.monotonic() - started, 3),
+                                "accounting_id": response.headers["X-Gateway-Request-ID"],
+                            }
+                        )
+
+                    with api.stream(
+                        "POST",
+                        "/v1/chat/completions",
+                        json={**CHAT, "stream": True},
+                        headers={**restart_auth, "X-Mock-Failure": "stall_2_4500"},
+                    ) as stream:
+                        assert stream.status_code == 200
+                        lines = stream.iter_lines()
+                        for line in lines:
+                            if line.startswith("data: {") and any(
+                                choice.get("delta", {}).get("content")
+                                for choice in json.loads(line[6:]).get("choices", [])
+                            ):
+                                break
+                        else:
+                            raise RuntimeError("No stream content before restart")
+                        started = time.monotonic()
+                        restart = subprocess.Popen(
+                            [*docker, "restart", "api"],
+                            cwd=ROOT,
+                            env=env,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                        )
+                        try:
+                            assert "data: [DONE]" in list(lines)
+                        finally:
+                            assert restart.wait(timeout=45) == 0
+                        wait_response(api, "/readyz", 200)
+                        scenarios.append(
+                            {
+                                "scenario": "API graceful restart during active stream",
+                                "stream_received_done": True,
+                                "recovery_seconds": round(time.monotonic() - started, 3),
+                                "accounting_id": stream.headers["X-Gateway-Request-ID"],
+                            }
+                        )
+
+                    cache_hit(other)
+                    for service in ("redis", "redis-cache"):
+                        assert (
+                            compose(
+                                "exec",
+                                "-T",
+                                service,
+                                "redis-cli",
+                                "ACL",
+                                "SETUSER",
+                                "default",
+                                "-publish",
+                            )
+                            == "OK"
+                        )
+                    try:
+                        started = time.monotonic()
+                        response = api.post(
+                            "/admin/cache/invalidate",
+                            headers=admin,
+                            json={
+                                "scope": "tenant",
+                                "tenant_id": tenant,
+                                "reason": "closeout pubsub test",
+                            },
+                        )
+                        assert response.status_code == 200, response.status_code
+                        while time.monotonic() - started < 5.25:
+                            response = chat(other)
+                            assert response.status_code == 200
+                            if response.headers.get("X-Gateway-Cache") != "hit-exact":
+                                break
+                            time.sleep(0.05)
+                        else:
+                            raise RuntimeError("Cache generation did not refresh within its window")
+                        generation_seconds = round(time.monotonic() - started, 3)
+
+                        assert other.get("/v1/models", headers=restart_auth).status_code == 200
+                        keys = api.get(f"/admin/tenants/{restart_tenant}/keys", headers=admin)
+                        key_id = UUID(keys.json()["data"][0]["id"])
+                        started = time.monotonic()
+                        assert api.post(f"/admin/keys/{key_id}/revoke", headers=admin).is_success
+                        auth_reply = other.get("/v1/models", headers=restart_auth)
+                        stale = auth_reply.status_code == 200
+                        while auth_reply.status_code == 200 and time.monotonic() - started < 10.25:
+                            time.sleep(0.05)
+                            auth_reply = other.get("/v1/models", headers=restart_auth)
+                        assert auth_reply.status_code in (401, 403)
+                        scenarios.append(
+                            {
+                                "scenario": "Redis pub/sub publications denied",
+                                "cache_miss_after_seconds": generation_seconds,
+                                "peer_auth_initially_stale": stale,
+                                "peer_revocation_http": auth_reply.status_code,
+                                "peer_revocation_after_seconds": round(
+                                    time.monotonic() - started, 3
+                                ),
+                            }
+                        )
+                    finally:
+                        for service in ("redis", "redis-cache"):
+                            assert (
+                                compose(
+                                    "exec",
+                                    "-T",
+                                    service,
+                                    "redis-cli",
+                                    "ACL",
+                                    "SETUSER",
+                                    "default",
+                                    "+publish",
+                                )
+                                == "OK"
+                            )
+
             compose("stop", "api")
+            for scenario in scenarios:
+                if scenario.get("accounting_id"):
+                    request_uuid = UUID(str(scenario["accounting_id"]))
+                    observed = sql(f"select status from request_logs where id = '{request_uuid}'")
+                    assert observed == "success"
+                    scenario["persisted_request"] = observed
             assert sql("select count(*) from tenants") == str(tenant_count)
             for label, identity, expected in (
                 ("ordinary", accounting_id, "2|4|0.00001000||0.00001000"),

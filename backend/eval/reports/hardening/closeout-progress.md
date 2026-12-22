@@ -11,11 +11,12 @@
 - Redis admission replay, fail-closed fault tests, and a default-timeout production Compose probe. The change and caveats are in [qualification.md](qualification.md). Raw diagnostic observations are in [closeout-redis-probe.json](closeout-redis-probe.json).
 - Windows Python 3.12 passed 82 Redis, batch, and settlement tests and 11 targeted reruns including actual pool exhaustion. An earlier overlapping Redis and cascade run passed 96 tests. Linux strict mypy checked 244 files.
 - Two-instance RPM, TPM, hard-threshold overshoot, cache isolation and dashboard sums passed at default timeouts. The joint accounting gate remains partial. See [accounting-verification.json](accounting-verification.json) for the 20 separate focused passes and unjoined scenarios.
+- Graceful restart during non-stream and streaming requests and missed Redis publications passed in [closeout-failure-probe.json](closeout-failure-probe.json). The [failure matrix](failure-matrix.json) retains open outage and worker checks.
 
 ## Current milestone
 
-- Missing end-to-end failure checks. Reuse the isolated PostgreSQL and Redis fixtures in `gateway-rc-deps` and the production Compose probe.
-- Remaining in order are container comparison and dependency audits, invalidation and the bounded resource diagnostic, final validation and release consolidation. Return to the unjoined accounting paths before declaring the accounting gate complete.
+- Container comparison and dependency audits. Reuse the isolated PostgreSQL and Redis fixtures in `gateway-rc-deps` and the production Compose probe.
+- Remaining are invalidation and the bounded resource diagnostic, final validation and release consolidation. Return to the unjoined accounting and outage paths before declaring those gates complete.
 
 Performance qualification is deferred: developer measures manually. Preserve the existing synthetic measurements and run the deterministic benchmark-tooling tests only.
 
