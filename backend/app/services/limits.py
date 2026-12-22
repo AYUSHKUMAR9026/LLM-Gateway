@@ -347,9 +347,12 @@ class LimitService:
             *self.rate_args(admission, "reserve" if mode == "reserve" else "finish", tokens, now),
             *self.budget_args(admission, mode, amount, now),
         ]
-        keys = self.rate_keys(admission) + self.budget_keys(
-            admission.context.tenant_id, admission.period
-        )
+        tenant = admission.context.tenant_id
+        keys = [
+            *self.rate_keys(admission),
+            *self.budget_keys(tenant, admission.period),
+            f"{self.base(tenant)}:rate-settled:{admission.id}",
+        ]
         result = cast(list[Any] | None, await self.redis.script("combined", keys, args))
         if result and result[0] == "missing":
             if not await self.initialize(admission.context.tenant_id, admission.period):
@@ -387,6 +390,8 @@ class LimitService:
             admission.headers = self.rate_headers([1, 0, 0, [[0, 0, 0]] * 4])
             return admission
         outcome, result, budget = combined
+        if outcome == "settled":
+            raise GatewayError(503, "Admission has already been settled.", "redis_unavailable")
         admission.headers = self.rate_headers(result)
         if outcome == "rate_limited":
             self.counters["rate_limited"] += 1

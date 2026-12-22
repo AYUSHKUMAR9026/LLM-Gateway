@@ -138,6 +138,7 @@ def main() -> None:
     )
     parser.add_argument("--traffic-rps", type=int, default=0, choices=range(0, 41), metavar="RPS")
     parser.add_argument("--traffic-window", type=float, default=5)
+    parser.add_argument("--admission-diagnostics", action="store_true")
     args = parser.parse_args()
     if args.redis_timeout is not None and not 0 < args.redis_timeout <= 1:
         parser.error("--redis-timeout must be greater than zero and at most one second")
@@ -268,8 +269,56 @@ def main() -> None:
             ).splitlines()
             return {"fds": int(output[0]), "rss_kib": int(output[1])}
 
+        def redis(*command: str) -> str:
+            return compose("exec", "-T", "redis", "redis-cli", *command)
+
+        def admission_diagnostics() -> dict[str, object]:
+            persistence = dict(
+                line.split(":", 1)
+                for line in redis("INFO", "persistence").splitlines()
+                if ":" in line
+            )
+            metrics = compose(
+                "exec",
+                "-T",
+                "api",
+                "python",
+                "-c",
+                "import urllib.request; print(urllib.request.urlopen("
+                "'http://127.0.0.1:9100/metrics', timeout=2).read().decode())",
+            )
+            return {
+                "redis_latency_events": redis("--json", "LATENCY", "LATEST"),
+                "redis_slowlog_length": int(redis("SLOWLOG", "LEN")),
+                "redis_persistence": {
+                    key: persistence[key]
+                    for key in (
+                        "rdb_bgsave_in_progress",
+                        "aof_rewrite_in_progress",
+                        "aof_pending_bio_fsync",
+                        "aof_delayed_fsync",
+                        "aof_last_write_status",
+                    )
+                },
+                "api_metrics": [
+                    line
+                    for line in metrics.splitlines()
+                    if not line.startswith("#")
+                    and any(
+                        name in line.split(" ", 1)[0]
+                        for name in (
+                            "redis_errors",
+                            "redis_duration_seconds",
+                            "event_loop_lag_seconds",
+                        )
+                    )
+                ],
+            }
+
         try:
             compose("up", "-d", "--wait", "postgres", "redis", "redis-cache")
+            if args.admission_diagnostics:
+                assert redis("CONFIG", "SET", "latency-monitor-threshold", "1") == "OK"
             compose("build", "api", "migrate")
             compose("run", "--rm", "-T", "migrate", "alembic", "upgrade", "0013")
             assert sql("select version_num from alembic_version") == "0013"
@@ -311,11 +360,24 @@ def main() -> None:
                     f"/admin/tenants/{limited}/rate-limits", headers=admin, json={"rpm_limit": 1}
                 )
                 assert result.status_code == 200, result.status_code
+                diagnostics: dict[str, object] = {}
+                if args.admission_diagnostics:
+                    checks["admission_diagnostics"] = diagnostics
+                    diagnostics["before_concurrent_admission"] = admission_diagnostics()
                 with ThreadPoolExecutor(max_workers=2) as threads:
-                    replies = list(
-                        threads.map(lambda c: chat(c, limited_auth).status_code, (api, other))
-                    )
+                    rate_replies = list(threads.map(lambda c: chat(c, limited_auth), (api, other)))
+                replies = [reply.status_code for reply in rate_replies]
                 checks["two_instance_rate_limit"] = sorted(replies)
+                if args.admission_diagnostics:
+                    diagnostics["after_concurrent_admission"] = admission_diagnostics()
+                    diagnostics["concurrent_admission_replies"] = [
+                        {
+                            "status": reply.status_code,
+                            "accounting_id": reply.headers.get("X-Gateway-Request-ID"),
+                            "error_code": reply.json().get("error", {}).get("code"),
+                        }
+                        for reply in rate_replies
+                    ]
                 assert sorted(replies) == [200, 429], replies
 
                 # The estimator reserves eight input and five output tokens. The mock

@@ -1,6 +1,7 @@
 import asyncio
 import time
 from collections.abc import Awaitable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
@@ -10,7 +11,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from redis.exceptions import ConnectionError
+from redis.exceptions import ConnectionError, TimeoutError
 from sqlalchemy import select
 from test_api import BODY
 from test_limits import admin, admission, limits, tenant_id
@@ -24,7 +25,8 @@ from app.repositories.budgets import BudgetRepository
 from app.schemas.chat import ChatRequest
 from app.services.auth import Authenticator
 from app.services.invalidation import AuthInvalidation
-from app.services.limits import LimitService
+from app.services.limits import Admission, LimitService
+from app.services.redis_runtime import RedisRuntime
 from app.services.usage_logger import UsageLogger
 
 __all__ = ["limits"]
@@ -187,6 +189,116 @@ async def test_lost_reservation_reply_fails_closed_and_budget_hold_expires(
     assert await cast(Awaitable[str | None], client.hget(reservations, item.id)) is None
     counter_values = await cast(Awaitable[dict[str, str]], client.hgetall(counter))
     assert counter_values["reserved"] == counter_values["spend"] == "0"
+
+
+@pytest.mark.parametrize(
+    ("fault", "budgeted"),
+    [
+        ("undelivered", True),
+        ("before_commit", True),
+        ("lost_reply", True),
+        ("lost_reply", False),
+        ("pool", True),
+        ("deadline", True),
+        ("cancelled", True),
+    ],
+)
+async def test_admission_fault_replay_across_independent_pools(
+    limits: LimitService, fault: str, budgeted: bool
+) -> None:
+    limits.settings.redis_fail_open = False
+    item = admission(limits, key_rpm=1, key_tpm=100_000, tenant_rpm=1, tenant_tpm=100_000)
+    if not budgeted:
+        item.context = replace(item.context, monthly_budget=None)
+    request_id = uuid4()
+    item.id = str(request_id)
+    chat = ChatRequest(**BODY)
+    item.tokens, item.estimated_cost = limits.estimate(chat, item.context, "mock-echo")
+    if budgeted:
+        assert await limits.initialize(item.context.tenant_id, item.period)
+    redis = limits.redis
+    send = redis.batcher.execute
+    redis_client = redis.client
+    budget_keys = limits.budget_keys(item.context.tenant_id, item.period)
+    rate_keys = limits.rate_keys(item)
+    committed = asyncio.Event()
+
+    async def inject(sha: str, keys: list[str], args: list[str | int]) -> object:
+        if fault == "undelivered":
+            raise ConnectionError("disconnected before write")
+        if fault == "pool":
+            pool = redis.batcher.pool
+            connection = await asyncio.to_thread(pool.get_connection)
+            try:
+                return await send(sha, keys, args)
+            finally:
+                pool.release(connection)
+        if fault == "deadline":
+            raise TimeoutError("transport deadline expired")
+        if fault == "before_commit":
+            rejected = "return redis.error_reply('ERR admission refused before writes')"
+            return await cast(Awaitable[object], redis_client.eval(rejected, 0))
+        await send(sha, keys, args)
+        committed.set()
+        if fault == "cancelled":
+            await asyncio.Future[None]()
+        raise ConnectionError("reply lost after writes")
+
+    async def reserve(service: LimitService) -> Admission:
+        return await service.admit(
+            item.context, chat, "mock-echo", request_id, created_at=item.period
+        )
+
+    with patch.object(redis.batcher, "execute", new=inject):
+        if fault == "cancelled":
+            task = asyncio.create_task(reserve(limits))
+            await asyncio.wait_for(committed.wait(), 2)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        else:
+            with pytest.raises(GatewayError) as failure:
+                await reserve(limits)
+            assert (failure.value.status, failure.value.code) == (503, "redis_unavailable")
+            kind = {
+                "before_commit": "script",
+                "deadline": "timeout",
+            }.get(fault, "connection")
+            assert redis.counters[f"errors:{kind}"] == 1
+
+    assert bool(await redis_client.exists(rate_keys[4])) == committed.is_set()
+    held_budget = await cast(Awaitable[int], redis_client.hlen(budget_keys[1]))
+    assert held_budget == int(budgeted and committed.is_set())
+    held_rate = [await cast(Awaitable[Any], redis_client.hgetall(key)) for key in rate_keys[:4]]
+    other_redis = RedisRuntime(limits.settings)
+    other = LimitService(other_redis, limits.sessions, limits.settings, limits.models)
+    try:
+        await other.start()
+        await other.close()
+        admitted = await reserve(other)
+        assert admitted.rate_reserved and admitted.budget_reserved == budgeted
+        assert await redis_client.get(rate_keys[4]) == str(item.tokens)
+        actual_rate = [
+            await cast(Awaitable[Any], redis_client.hgetall(key)) for key in rate_keys[:4]
+        ]
+        if committed.is_set():
+            assert actual_rate == held_rate
+        assert await cast(Awaitable[int], redis_client.hlen(budget_keys[1])) == int(budgeted)
+        if budgeted:
+            reserved = await cast(Awaitable[str], redis_client.hget(budget_keys[0], "reserved"))
+            assert reserved == str(item.estimated_cost)
+        for worker in (other, limits):
+            await worker.finish(admitted, item.tokens, Decimal("0.00001000"))
+        counter = await cast(Awaitable[dict[str, str]], redis_client.hgetall(budget_keys[0]))
+        if budgeted:
+            assert counter["reserved"] == "0" and counter["spend"] == "1000"
+        else:
+            assert not counter
+        with pytest.raises(GatewayError, match="already been settled"):
+            await reserve(other)
+    finally:
+        await other.close()
+        await other_redis.close()
 
 
 async def test_reconcile_failure_keeps_served_response(limits: LimitService) -> None:

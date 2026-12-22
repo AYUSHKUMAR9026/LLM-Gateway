@@ -1,0 +1,221 @@
+{
+  "redis_timeout_override_seconds": null,
+  "checks": {
+    "schema_chain": [
+      "0013",
+      "0014"
+    ],
+    "admission_diagnostics": {
+      "before_concurrent_admission": {
+        "redis_latency_events": "[[\"command\",1797920226,1,1]]",
+        "redis_slowlog_length": 0,
+        "redis_persistence": {
+          "rdb_bgsave_in_progress": "0",
+          "aof_rewrite_in_progress": "0",
+          "aof_pending_bio_fsync": "0",
+          "aof_delayed_fsync": "0",
+          "aof_last_write_status": "ok"
+        },
+        "api_metrics": [
+          "llmgw_redis_errors_total{reason=\"other\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"timeout\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"script\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"connection\"} 0.0",
+          "llmgw_redis_errors_created{reason=\"other\"} 1.7979202263591607e+09",
+          "llmgw_redis_errors_created{reason=\"timeout\"} 1.7979202263591821e+09",
+          "llmgw_redis_errors_created{reason=\"script\"} 1.7979202263591976e+09",
+          "llmgw_redis_errors_created{reason=\"connection\"} 1.797920226359211e+09",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.001\",stage=\"settle\"} 9.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.003\",stage=\"settle\"} 13.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.01\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.025\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.05\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.1\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.25\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.5\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"1.0\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"2.5\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"5.0\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"10.0\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"30.0\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"60.0\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"+Inf\",stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_count{stage=\"settle\"} 16.0",
+          "llmgw_redis_duration_seconds_sum{stage=\"settle\"} 0.02586370200242527",
+          "llmgw_redis_duration_seconds_created{stage=\"settle\"} 1.7979202266317222e+09",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.001\"} 138.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.003\"} 142.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.01\"} 142.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.025\"} 142.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.05\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.1\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.25\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.5\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"1.0\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"2.5\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"5.0\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"10.0\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"30.0\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"60.0\"} 143.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"+Inf\"} 143.0",
+          "llmgw_event_loop_lag_seconds_count 143.0",
+          "llmgw_event_loop_lag_seconds_sum 0.08976776200506661",
+          "llmgw_event_loop_lag_seconds_created 1.7979202263447614e+09"
+        ]
+      },
+      "after_concurrent_admission": {
+        "redis_latency_events": "[[\"aof-write\",1797920242,2,2],[\"fast-command\",1797920242,1,1],[\"aof-write-alone\",1797920242,2,2],[\"command\",1797920242,1,1]]",
+        "redis_slowlog_length": 0,
+        "redis_persistence": {
+          "rdb_bgsave_in_progress": "0",
+          "aof_rewrite_in_progress": "0",
+          "aof_pending_bio_fsync": "0",
+          "aof_delayed_fsync": "0",
+          "aof_last_write_status": "ok"
+        },
+        "api_metrics": [
+          "llmgw_redis_errors_total{reason=\"other\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"timeout\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"script\"} 0.0",
+          "llmgw_redis_errors_total{reason=\"connection\"} 0.0",
+          "llmgw_redis_errors_created{reason=\"other\"} 1.7979202263591607e+09",
+          "llmgw_redis_errors_created{reason=\"timeout\"} 1.7979202263591821e+09",
+          "llmgw_redis_errors_created{reason=\"script\"} 1.7979202263591976e+09",
+          "llmgw_redis_errors_created{reason=\"connection\"} 1.797920226359211e+09",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.001\",stage=\"settle\"} 10.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.003\",stage=\"settle\"} 14.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.01\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.025\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.05\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.1\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.25\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.5\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"1.0\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"2.5\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"5.0\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"10.0\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"30.0\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"60.0\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"+Inf\",stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_count{stage=\"settle\"} 18.0",
+          "llmgw_redis_duration_seconds_sum{stage=\"settle\"} 0.031881868001619296",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.001\",stage=\"admission\"} 0.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.003\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.01\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.025\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.05\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.1\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.25\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"0.5\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"1.0\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"2.5\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"5.0\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"10.0\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"30.0\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"60.0\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_bucket{le=\"+Inf\",stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_count{stage=\"admission\"} 1.0",
+          "llmgw_redis_duration_seconds_sum{stage=\"admission\"} 0.0021315129997674376",
+          "llmgw_redis_duration_seconds_created{stage=\"settle\"} 1.7979202266317222e+09",
+          "llmgw_redis_duration_seconds_created{stage=\"admission\"} 1.7979202425073085e+09",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.001\"} 159.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.003\"} 165.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.01\"} 165.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.025\"} 165.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.05\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.1\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.25\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"0.5\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"1.0\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"2.5\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"5.0\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"10.0\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"30.0\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"60.0\"} 167.0",
+          "llmgw_event_loop_lag_seconds_bucket{le=\"+Inf\"} 167.0",
+          "llmgw_event_loop_lag_seconds_count 167.0",
+          "llmgw_event_loop_lag_seconds_sum 0.13044049099971675",
+          "llmgw_event_loop_lag_seconds_created 1.7979202263447614e+09"
+        ]
+      },
+      "concurrent_admission_replies": [
+        {
+          "status": 200,
+          "accounting_id": "fde2aad3-d228-4a55-ab5b-a86dd9cd48ae",
+          "error_code": null
+        },
+        {
+          "status": 429,
+          "accounting_id": "2e90f74c-3343-4294-bbb6-6ed479debf0d",
+          "error_code": "rate_limited"
+        }
+      ]
+    },
+    "two_instance_rate_limit": [
+      200,
+      429
+    ],
+    "two_instance_hard_budget": [
+      200,
+      429
+    ],
+    "mock_fallback": 200,
+    "resources_warm": {
+      "fds": 33,
+      "rss_kib": 110700
+    },
+    "resources_after": {
+      "fds": 33,
+      "rss_kib": 110844
+    },
+    "resource_requests": 1,
+    "accounting": {
+      "ordinary": [
+        "2",
+        "4",
+        "0.00001000",
+        "",
+        "0.00001000"
+      ],
+      "exact_hit": [
+        "0",
+        "0",
+        "0.00000000",
+        "0.00001000",
+        "0.00001000"
+      ]
+    },
+    "restored_counts": {
+      "tenants": 3,
+      "api_keys": 3,
+      "request_logs": 64,
+      "request_attempts": 62,
+      "alembic_version": 1
+    }
+  },
+  "failure_scenarios": [
+    {
+      "scenario": "cache Redis",
+      "outage_http": 200,
+      "recovery_seconds": 5.078
+    },
+    {
+      "scenario": "admission Redis",
+      "outage_http": 503,
+      "recovery_seconds": 3.953,
+      "additional_seconds_until_completion": 0.016,
+      "completion_probe_statuses": [
+        200
+      ]
+    },
+    {
+      "scenario": "PostgreSQL",
+      "outage_http": 503,
+      "recovery_seconds": 0.672,
+      "additional_seconds_until_completion": 0.016,
+      "completion_probe_statuses": [
+        200
+      ]
+    }
+  ]
+}
