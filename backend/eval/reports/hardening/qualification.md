@@ -27,6 +27,21 @@ Before this change, the combined script deduplicated the budget hold but could d
 
 The default-timeout probe returned `200` and `429` for both concurrent pairs. It did not reproduce the historical `503` or a burst. The primary gateway recorded zero Redis errors across the RPM pair and one measured admission command taking 2.13 ms. Redis recorded a 1 ms command event and a 2 ms AOF write event with zero slow-log entries, zero delayed fsyncs, and no save or rewrite in progress at the snapshots. The primary event-loop histogram included two samples above 25 ms and at most 50 ms, without a failed request. These samples cannot attribute the earlier bursts to Redis execution, persistence, connection pooling, or event-loop delay. The earlier recorded lost reply establishes one request's commit outcome. It does not establish the cause of the reply loss or the separate default-timeout 503. [Default-timeout probe](closeout-redis-probe.json)
 
+## Exact-request invalidation and bounded cleanup
+
+Exact deletion removes the Redis value and matching PostgreSQL record. A completion already in flight can enqueue a replacement, and an already queued writer can run after deletion. A local writer check would miss other instances. A Redis-only marker would leave the PostgreSQL store and read-through path unprotected. The closeout documents the operational barrier through tenant, model or tag generation and leaves request deletion best effort. [Operations runbook](../../../../docs/operations-runbook.md)
+
+A Linux gateway on Docker Desktop processed one 1,000-request mixed mock workload with up to eight concurrent client requests after a 40-request warm-up. It observed 216 exact hits, 100 completed streams, 100 client disconnects, 100 stream errors, 95 successful second-attempt replies, and 96 successful fallbacks. The 3 HTTP 503 rows in PostgreSQL were `provider_unavailable`. Admission Redis had one prewarm error and recorded no command errors during the run. Combined Redis client counts include the other disposable gateway on the same dependency stack. [Resource observations](closeout-resource-check.json)
+
+| Sample | FDs | RSS KiB | PostgreSQL connections | Admission / cache Redis clients | Async tasks | Pending budget / usage / cache writer |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Before warm-up | 57 | 105,208 | 2 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After warm-up | 71 | 108,088 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After mixed requests | 71 | 113,272 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After client close and 12 s cleanup | 61 | 113,128 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+
+The warmed PostgreSQL pool retained eight open connections within its ten normal slots. No DB connections were checked out at cleanup. All deployment slots, queue depths, pending settlements and batch tasks returned zero. The warmed connection pool, bounded 1,000-entry request diagnostics buffer and Python allocator retention are consistent with RSS remaining above baseline. The samples do not isolate their individual memory contributions or establish a long-duration bound.
+
 ## Acceptance
 
 | # | Criterion | Result | Evidence |

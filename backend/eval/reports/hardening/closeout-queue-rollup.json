@@ -1,0 +1,18 @@
+{
+  "usage_queue": {
+    "fault": "PostgreSQL request-log writes blocked by exclusive lock",
+    "configured_capacity": 2,
+    "successful_http": 12,
+    "persisted": 3,
+    "dropped": 9,
+    "recovery_seconds": 0.082
+  },
+  "rollup": {
+    "fault": "Terminated PostgreSQL session blocked on rollup destination",
+    "error_type": "OperationalError",
+    "rolled_up": 5,
+    "request_logs": 5,
+    "second_backfill_batches": 0,
+    "recovery_seconds": 0.109
+  }
+}
