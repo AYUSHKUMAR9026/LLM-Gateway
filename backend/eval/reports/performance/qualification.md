@@ -168,6 +168,40 @@ reaper evidence are `raw/closeout-soak-interruption.json` and
 `raw/closeout-interrupted-soak-reservations.json`. Further continuous
 qualification requires a session with stable clocks.
 
+### Guarded soak on the rebuilt image
+
+The fresh supported preflight on
+`b1bdc85ca8520c79d9993c4514899e08d7a6570c` passed 600/600 requests at
+159 ms p95 with 275 exact hits, 325 misses, 66 escalations and zero
+reservations after flush. This image includes both lease cleanup fixes.
+
+The 30-minute run used 20 offered rps and stopped automatically at
+900.09 monotonic seconds after a 336.68-second UTC discontinuity.
+Windows logged Modern Standby entry at 15:00:53 UTC and exit at
+15:06:31 UTC. Despite the temporary execution request, this session
+did not qualify for continuous soak. The run had 181 complete periodic
+samples, a 5.003-second maximum sampling gap and 50.28% duration coverage.
+The exported k6 rate and latency belong to the interrupted run.
+
+The run issued 17,999 requests and recorded 17,992 successes. All seven
+failed outcomes were k6 transport failures with no HTTP status. The
+database held 17,992 request rows and 4,984 accounted attempts, matching
+the aggregate success and mock call counts. It recorded 14,008 exact hits,
+3,984 misses, 1,000 escalations and zero exact hits with provider cost.
+Redis recorded one timeout and one reconciliation retry. There were no
+usage drops, no active reservations after flush and no pending
+reconciliations at the end. The usage queue stayed at zero in the samples,
+with at most one pending reconciliation and two active budget holds.
+
+Measurement RSS ran from 105.3 to 118.3 MiB. File descriptors peaked at
+169 and were 62 after flush. Post-flush RSS was 178.4 MiB during accounting
+export. At five and ten minutes, separate 30-second database slices still
+showed 119 misses each, with 25 and 35 escalations and two active tenants.
+These measurements characterize the observed segment. A valid 30-minute
+resource-stability claim requires a host that stays awake for the entire
+window. See `raw/load/closeout-final-soak-20.json`,
+`raw/closeout-final-soak-mix.jsonl` and `raw/closeout-last-soak-power-events.json`.
+
 The cold C4 exact-cache retry captured a lost admission reply in the 50%
 candidate arm, pair 1. The request returned `503 redis_unavailable` after 92
 ms. Two outstanding keys counted after flush were the rate and budget
@@ -555,12 +589,19 @@ their own [workflow records](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actio
 | 7 | Comparable 1,000-request matrix | PARTIAL - all six configurations ran; rules, cascade and supported met five all-success pairs, while exact and direct had four |
 | 8 | k6 smoke, baseline, ramp, stress and spike | PARTIAL - smoke, baseline, ramp, stress and spike executed; ramp/stress failed targets |
 | 9 | Sustainable throughput and saturation boundary | PASS - the basic 50 ms mock profile met the targets at 70 offered rps for ten minutes; 80 rps failed p95 |
-| 10 | Long-duration resource stability | PARTIAL - both long runs showed clock discontinuities; the supported run stopped at 905 monotonic seconds |
+| 10 | Long-duration resource stability | PARTIAL - the rebuilt mixed soak was clock-invalid and stopped automatically at 900.09 monotonic seconds |
 | 11 | One and two replicas | PARTIAL - measured bounded windows; scaling is sublinear and not sustainable-capacity qualification |
 | 12 | Database scaling to 1M rows and 50 tenants | PASS - corrected 10k/100k/1M fixtures, real HTTP endpoints, plans and aggregate parity recorded |
 | 13 | Paired dashboard interference | PARTIAL - all three patterns have five valid pairs and contention measurements; normal windows capture the initial poll only |
 | 14 | Resilience under sustained traffic | PARTIAL - nine dependency fault cases and replica stop/recovery measured; injected outages produced expected failures and recovery |
 | 15 | No accounting, reservation, or tenant-isolation regression | PARTIAL - normal and exact-hit accounting checks passed; saturation and transient budget-lock issues remain |
-| 16 | Reproducible raw artifacts and charts | PARTIAL - aggregate reports and 21 charts generated; invalid and incomplete runs are preserved |
+| 16 | Reproducible raw artifacts and charts | PASS - the publisher regenerates summaries and charts from measured artifacts and indexes invalid runs separately |
 | 17 | Full local and exact revision hosted validation | PARTIAL - the Phase 12B checkpoint passed all three hosted workflows; Phase 12B.2 requires separate validation |
 | 18 | Limitations and experimental features documented | PASS - semantic serving remains experimental and Phase 12C real-model claims are pending |
+
+## Release decision
+
+Phase 12B.2 remains provisional. A reviewed Phase 12A.2 checkpoint is still
+unavailable. Redis availability bursts prevented several all-success
+comparisons, and this host's standby events prevented a continuous
+30-minute soak. These gaps keep the Phase 12C release handoff open.

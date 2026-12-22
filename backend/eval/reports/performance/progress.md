@@ -21,7 +21,8 @@
 - [x] Warm-cache checks at 50% and 90% finished in a separate fixture. The 50% sweep retained three clock-invalid windows. The 90% sweep retained one baseline window with 20 Redis-unavailable responses and zero outstanding holds. Both sweeps remain provisional.
 - [x] All six C4 comparative configurations ran, with 49,971 successful transport responses from 50,000 measured requests. Rules, cascade and fully supported met five all-success pairs. The direct and exact-cache pairs fell short.
 - [x] Dashboard completed five valid pairs per reader pattern. The continuous Overview result was +75.05 ms mean proxy latency with a 95% interval of +57.91 to +93.03 ms. Normal-cadence windows only covered the first refresh.
-- [ ] Current milestone: fresh 20 rps supported preflight and guarded 30-minute soak with the rebuilt recovery image. Final Linux runtime, offline and combined coverage checks are queued after the soak.
+- [x] Guarded supported soak on the rebuilt image saved 900.09 monotonic seconds before stopping for a 336.68-second UTC jump. Windows standby is confirmed by the power log. Zero reservations remained after flush. The result stays invalid for continuous soak qualification.
+- [ ] Current milestone: finish final Linux runtime, offline and combined coverage checks, regenerate the report bundle and verify hosted CI for the pushed report revision.
 
 The preflight passed 600/600 responses at 159 ms p95 with 275 exact hits,
 325 misses, 66 escalations and zero outstanding reservations after flush.
@@ -29,6 +30,10 @@ The final soak uses `b1bdc85ca8520c79d9993c4514899e08d7a6570c` and isolated
 project `gateway-phase12b2-final-soak`. The journal and partial artifacts use
 the stem `raw/load/closeout-final-soak-20`. The application recovery code
 also passed hosted CI on `446c221`.
+
+The remaining 30-minute qualification requires an awake host session. The
+guarded run and the prior invalid attempts are preserved. The approved
+Phase 12A.2 review and unresolved paired availability findings remain open.
 - [ ] Diagnose remaining Redis timeout and settlement failures, qualify arrival and soak on a stable host, then rerun the exact-cache, comparative and dashboard pairs.
 - [ ] Run full final Linux and dashboard validation, regenerate measured reports, and verify hosted status for the pushed closeout SHA.
 

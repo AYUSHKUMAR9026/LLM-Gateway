@@ -303,6 +303,47 @@
       "usage_drops": 0
     },
     {
+      "achieved_rps": 19.999835310022817,
+      "admission_counters": {
+        "rebuilds": 3,
+        "top_up:ok": 66
+      },
+      "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+      "commit": "b1bdc85ca8520c79d9993c4514899e08d7a6570c",
+      "continuity": {
+        "complete_samples": 7,
+        "expected_seconds": 30.0,
+        "max_clock_drift_seconds": 0.0007961710001289646,
+        "max_sample_gap_seconds": 5.000543482000012,
+        "monotonic_seconds": 30.124216568000065,
+        "sample_coverage": 1.0,
+        "valid": true,
+        "wall_seconds": 30.123437
+      },
+      "dropped_iterations": 0,
+      "duration": "30s",
+      "elapsed_seconds": 30.124216568000065,
+      "ended_utc": "2026-12-21T14:45:51.827943+00:00",
+      "exit_code": 0,
+      "max_active_vus": 3,
+      "mode": "supported",
+      "p95_ms": 159.0,
+      "p99_ms": 203.01,
+      "policy_rejections": 0,
+      "raw_events": "closeout-supported-arrival-20-v3.events.json.gz",
+      "redis_runtime_counters": {},
+      "requested_arrival_rps": 20,
+      "requests": 600,
+      "resource_journal": "closeout-supported-arrival-20-v3.resources.jsonl",
+      "started_utc": "2026-12-21T14:45:21.704506+00:00",
+      "stopped_for_clock_discontinuity": false,
+      "successes": 600,
+      "topology": "B",
+      "unexpected_error_rate": 0.0,
+      "upstream_calls": 391,
+      "usage_drops": 0
+    },
+    {
       "achieved_rps": 19.960387949859737,
       "admission_counters": {
         "rebuilds": 3,
@@ -389,7 +430,1769 @@
     }
   ],
   "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
-  "closeout_http": {},
+  "closeout_http": {
+    "comparative-benchmark": [
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 4,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 116236,
+          "mean_ms": 114.66254503024624,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 39.15582330222941,
+          "mean_window_p50_ms": 108.16769175005447,
+          "mean_window_p95_ms": 152.6322247498797,
+          "mean_window_p99_ms": 166.68462925014182,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 4000,
+          "scripted_rejection_responses": 0,
+          "successful": 4000,
+          "successful_rps": 32.42094274309811,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 4
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 117492,
+          "mean_ms": 96.61663810899908,
+          "mean_notional_cost_usd": null,
+          "mean_notional_savings_usd": null,
+          "mean_provider_call_reduction": 0.0,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 13.923141778509777,
+          "mean_window_p50_ms": 96.21397519990751,
+          "mean_window_p95_ms": 102.63591939997241,
+          "mean_window_p99_ms": 113.33903879985883,
+          "observed_cache_hit_rate": null,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 40.54530322020065,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "direct",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": null,
+            "differences": [
+              -17.318492639002443,
+              -17.865937686994116,
+              -19.31870314799562,
+              -17.862889626997912
+            ],
+            "mean_change": -18.091505775247523,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          },
+          "successful_rps": {
+            "ci95": null,
+            "differences": [
+              7.687729585657181,
+              8.2336086126125,
+              8.605146954440656,
+              8.016360963066703
+            ],
+            "mean_change": 8.13571152894426,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [
+              -19.20770172882378,
+              -16.032895525413707,
+              -18.520145677947298,
+              -20.29499700000673
+            ],
+            "mean_change": -18.51393498304788,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          },
+          "window_p95_ms": {
+            "ci95": null,
+            "differences": [
+              -50.20134799997322,
+              -50.43211199972575,
+              -51.84498800008441,
+              -47.98545699986789
+            ],
+            "mean_change": -50.11597624991282,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -17.318492639002443,
+            -17.865937686994116,
+            -19.31870314799562,
+            -17.862889626997912
+          ],
+          "mean_change": -18.091505775247523,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_change": 0.0,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -15.19258579981617,
+            -15.634713404880651,
+            -16.737258929947327,
+            -15.537970659588115
+          ],
+          "mean_change": -15.775632198558066,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 4,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 126540,
+          "mean_ms": 113.86570225319983,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 38.68943353482614,
+          "mean_window_p50_ms": 107.6989526000034,
+          "mean_window_p95_ms": 151.5368526000202,
+          "mean_window_p99_ms": 162.3289584000304,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 32.508775292649894,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 2,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 127552,
+          "mean_ms": 105.43609890845642,
+          "mean_notional_cost_usd": 0.0743616,
+          "mean_notional_savings_usd": 0.0210816,
+          "mean_provider_call_reduction": 0.2254,
+          "mean_provider_calls": 774.6,
+          "mean_shared_process_cpu_core_percent": 45.68144015716206,
+          "mean_window_p50_ms": 106.60676620000231,
+          "mean_window_p95_ms": 156.37210440008857,
+          "mean_window_p99_ms": 174.85680460004005,
+          "observed_cache_hit_rate": 0.21960000000000002,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 4971,
+          "successful_rps": 34.78966198661014,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0058,
+          "valid_windows": 5
+        },
+        "case": "exact",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -9.670687823880531,
+              -7.180886609403467
+            ],
+            "differences": [
+              -9.490708397993785,
+              -6.390002114007515,
+              -10.348434418700265,
+              -8.675153486014551,
+              -7.243718307001004
+            ],
+            "mean_change": -8.429603344743423,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              1.8698646158520418,
+              2.6728230764541423
+            ],
+            "differences": [
+              2.8413137761456397,
+              2.1379566349118093,
+              1.4677265872623906,
+              2.7022174189219825,
+              2.2552190525594398
+            ],
+            "mean_change": 2.2808866939602526,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": [
+              3.1308523534093524,
+              10.81304483388244
+            ],
+            "differences": [
+              3.5631322372741465,
+              14.51957466100393,
+              1.249701526879278,
+              8.342024949134782,
+              6.255408576319084
+            ],
+            "mean_change": 6.785968390122244,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "window_p95_ms": {
+            "ci95": [
+              3.3066202000554767,
+              7.102627600124833
+            ],
+            "differences": [
+              3.777637999974104,
+              9.325236000222503,
+              4.592658000092342,
+              2.7209350000703125,
+              3.7597919999825535
+            ],
+            "mean_change": 4.835251800068363,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -9.490708397993785,
+            -6.390002114007515,
+            -8.675153486014551,
+            -7.243718307001004
+          ],
+          "mean_change": -7.949895576254214,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            22.2,
+            22.1,
+            22.0,
+            21.9
+          ],
+          "mean_change": 22.05,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -8.266947518494959,
+            -5.710101936166172,
+            -7.650013552015817,
+            -6.371263335510992
+          ],
+          "mean_change": -6.999581585546985,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": true,
+        "all_success_pairs": 5,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 132404,
+          "mean_ms": 114.14711256479941,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 39.588453072182446,
+          "mean_window_p50_ms": 106.28391180007384,
+          "mean_window_p95_ms": 152.07070980013668,
+          "mean_window_p99_ms": 171.22168239993698,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 32.7295961401222,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 132648,
+          "mean_ms": 101.56880399780229,
+          "mean_notional_cost_usd": 0.031776,
+          "mean_notional_savings_usd": 0.064224,
+          "mean_provider_call_reduction": 0.0,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 42.96216883504748,
+          "mean_window_p50_ms": 92.9109244000756,
+          "mean_window_p95_ms": 138.9635551999163,
+          "mean_window_p99_ms": 155.45938940003907,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 1520,
+          "successful": 5000,
+          "successful_rps": 36.54809196510279,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "rules",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -14.090619954402246,
+              -11.375419100790888
+            ],
+            "differences": [
+              -15.283523924006658,
+              -12.81670327700067,
+              -11.89699223598926,
+              -10.59305939799333,
+              -12.301263999995626
+            ],
+            "mean_change": -12.578308566997109,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              3.3518754542029243,
+              4.405346267501843
+            ],
+            "differences": [
+              4.944320574365825,
+              3.5327957542933177,
+              3.5968848072058677,
+              3.1040517638416674,
+              3.9144262251963013
+            ],
+            "mean_change": 3.818495824980596,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": [
+              -16.261359142409074,
+              -10.246300932210598
+            ],
+            "differences": [
+              -15.529278220359842,
+              -17.91478013562437,
+              -10.625612220329927,
+              -14.41867900007695,
+              -8.358871406787742
+            ],
+            "mean_change": -13.369444196635765,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "window_p95_ms": {
+            "ci95": [
+              -14.753223200114007,
+              -11.009365000336402
+            ],
+            "differences": [
+              -14.93949599989719,
+              -15.070658000240655,
+              -12.68163300028391,
+              -9.098178000385815,
+              -13.745808000294346
+            ],
+            "mean_change": -13.107154600220383,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": [
+            -14.090619954402246,
+            -11.375419100790888
+          ],
+          "differences": [
+            -15.283523924006658,
+            -12.81670327700067,
+            -11.89699223598926,
+            -10.59305939799333,
+            -12.301263999995626
+          ],
+          "mean_change": -12.578308566997109,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "differences": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_change": 0.0,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": [
+            -12.226241238308518,
+            -9.981310786398193
+          ],
+          "differences": [
+            -13.229820947099222,
+            -11.10930999267226,
+            -10.332433357572665,
+            -9.454626929636488,
+            -10.918925263934584
+          ],
+          "mean_change": -11.009023298183044,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": true,
+        "all_success_pairs": 5,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 134972,
+          "mean_ms": 112.5339884495992,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 37.23478169279904,
+          "mean_window_p50_ms": 104.48822700000164,
+          "mean_window_p95_ms": 150.98673179991238,
+          "mean_window_p99_ms": 163.9758866000193,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 33.16320270968619,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 135272,
+          "mean_ms": 103.20361791260493,
+          "mean_notional_cost_usd": 0.0333216,
+          "mean_notional_savings_usd": 0.0626784,
+          "mean_provider_call_reduction": -0.021,
+          "mean_provider_calls": 1021.0,
+          "mean_shared_process_cpu_core_percent": 40.51800069285041,
+          "mean_window_p50_ms": 92.58789119994617,
+          "mean_window_p95_ms": 141.340439600026,
+          "mean_window_p99_ms": 198.3612405999338,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 1465,
+          "successful": 5000,
+          "successful_rps": 36.07762542442126,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "cascade",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -9.810329388994441,
+              -8.922220122395165
+            ],
+            "differences": [
+              -9.626282031995757,
+              -8.67250965798894,
+              -9.183868387992774,
+              -9.041106454002588,
+              -10.128086152991287
+            ],
+            "mean_change": -9.33037053699427,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              2.7513748779479057,
+              3.0774705515222207
+            ],
+            "differences": [
+              3.1673679903082146,
+              2.6840970997821643,
+              3.0251890179704333,
+              2.693220724560696,
+              3.0022387410538087
+            ],
+            "mean_change": 2.914422714735063,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": [
+              -16.546796698319177,
+              -7.637760806771391
+            ],
+            "differences": [
+              -4.97336455932242,
+              -8.986976338970422,
+              -15.461887389847107,
+              -19.428373254259455,
+              -10.268122237271271
+            ],
+            "mean_change": -11.823744755934134,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "window_p95_ms": {
+            "ci95": [
+              -10.764511199977278,
+              -8.308104199841182
+            ],
+            "differences": [
+              -10.568616000000475,
+              -11.005386000306316,
+              -8.594343999448029,
+              -10.621583999636641,
+              -7.441531000040413
+            ],
+            "mean_change": -9.646292199886375,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": [
+            -9.810329388994441,
+            -8.922220122395165
+          ],
+          "differences": [
+            -9.626282031995757,
+            -8.67250965798894,
+            -9.183868387992774,
+            -9.041106454002588,
+            -10.128086152991287
+          ],
+          "mean_change": -9.33037053699427,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": [
+            -2.1,
+            -2.1
+          ],
+          "differences": [
+            -2.1,
+            -2.1,
+            -2.1,
+            -2.1,
+            -2.1
+          ],
+          "mean_change": -2.1,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": [
+            -8.659329059832091,
+            -7.925143504829206
+          ],
+          "differences": [
+            -8.594155464403002,
+            -7.701874755052801,
+            -8.273868813704294,
+            -7.974049600168068,
+            -8.909480078196461
+          ],
+          "mean_change": -8.290685742304925,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": true,
+        "all_success_pairs": 5,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 137748,
+          "mean_ms": 112.9726582444051,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 36.664159892524104,
+          "mean_window_p50_ms": 104.21992759993373,
+          "mean_window_p95_ms": 151.07037620000483,
+          "mean_window_p99_ms": 167.15768280000702,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 33.03489153129108,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 139040,
+          "mean_ms": 98.92841601959927,
+          "mean_notional_cost_usd": 0.02808,
+          "mean_notional_savings_usd": 0.06792000000000001,
+          "mean_provider_call_reduction": 0.13620000000000002,
+          "mean_provider_calls": 863.8,
+          "mean_shared_process_cpu_core_percent": 50.09524337454292,
+          "mean_window_p50_ms": 92.48748140007592,
+          "mean_window_p95_ms": 146.82487999998557,
+          "mean_window_p99_ms": 198.63207199996396,
+          "observed_cache_hit_rate": 0.1552,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 1465,
+          "successful": 5000,
+          "successful_rps": 37.49177826154346,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "supported",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -15.765187484407122,
+              -12.486002264600751
+            ],
+            "differences": [
+              -15.772183732016401,
+              -12.996684031008954,
+              -16.735679715006427,
+              -11.869949100997474,
+              -12.846714544999926
+            ],
+            "mean_change": -14.044242224805837,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              3.907293611984535,
+              5.035966106902704
+            ],
+            "differences": [
+              5.1563644451831365,
+              4.081903996556363,
+              5.313854030924674,
+              3.6403488882122232,
+              4.091962290385503
+            ],
+            "mean_change": 4.45688673025238,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": [
+              -11.686991172885786,
+              -4.009307820324162
+            ],
+            "differences": [
+              -7.804538016983514,
+              -14.69865933900033,
+              -6.623358254196546,
+              -1.5087938304686332,
+              -7.715619593231395
+            ],
+            "mean_change": -7.6701938067760835,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "window_p95_ms": {
+            "ci95": [
+              -5.526968999856763,
+              -3.0575290001252142
+            ],
+            "differences": [
+              -5.069013000138511,
+              -3.205481999884796,
+              -4.12239099978251,
+              -6.453449999753502,
+              -2.3771450005369843
+            ],
+            "mean_change": -4.245496200019261,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": [
+            -15.765187484407122,
+            -12.486002264600751
+          ],
+          "differences": [
+            -15.772183732016401,
+            -12.996684031008954,
+            -16.735679715006427,
+            -11.869949100997474,
+            -12.846714544999926
+          ],
+          "mean_change": -14.044242224805837,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": [
+            13.52,
+            13.719999999999999
+          ],
+          "differences": [
+            13.5,
+            13.5,
+            13.6,
+            13.8,
+            13.7
+          ],
+          "mean_change": 13.62,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": [
+            -13.814129945041747,
+            -11.157910195621001
+          ],
+          "differences": [
+            -13.771660894115572,
+            -11.399023596431629,
+            -14.633321744887182,
+            -10.721635149264355,
+            -11.548233486713036
+          ],
+          "mean_change": -12.414774974282356,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "requests_per_window": 1000
+      }
+    ],
+    "exact-cache": [
+      {
+        "all_success_pair_target_met": true,
+        "all_success_pairs": 5,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 114.38521442679978,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 37.56911369621331,
+          "mean_window_p50_ms": 107.10395620002373,
+          "mean_window_p95_ms": 153.0848092000042,
+          "mean_window_p99_ms": 171.25665920003144,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 31.337405843881015,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 117.46021506560021,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": 0.0,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 46.34183112278905,
+          "mean_window_p50_ms": 110.20876779999753,
+          "mean_window_p95_ms": 157.09321700001055,
+          "mean_window_p99_ms": 181.91230299999006,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 30.500500074278172,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "repeats-0",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              1.1474909168010412,
+              5.002510360799829
+            ],
+            "differences": [
+              -0.021600127998709695,
+              5.730764048000935,
+              1.719966856001406,
+              5.60515128999873,
+              2.3407211279998137
+            ],
+            "mean_change": 3.075000638800435,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              -1.4148542834020907,
+              -0.26862673351571403
+            ],
+            "differences": [
+              0.060679535669965645,
+              -1.7329626720955247,
+              -0.41381521402685095,
+              -1.4615681866970291,
+              -0.6368623108647995
+            ],
+            "mean_change": -0.8369057696028477,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": [
+              1.4940123999735988,
+              6.964705200016397
+            ],
+            "differences": [
+              0.9484709999583174,
+              6.390723000038179,
+              2.0513060000553196,
+              8.890632000031928,
+              1.7609069999480198
+            ],
+            "mean_change": 4.008407800006353,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": [
+            1.1474909168010412,
+            5.002510360799829
+          ],
+          "differences": [
+            -0.021600127998709695,
+            5.730764048000935,
+            1.719966856001406,
+            5.60515128999873,
+            2.3407211279998137
+          ],
+          "mean_change": 3.075000638800435,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "differences": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_change": 0.0,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": [
+            1.0090479284646114,
+            4.439734395578034
+          ],
+          "differences": [
+            -0.018068241699234305,
+            5.053434874830545,
+            1.47056492637953,
+            4.975777977633306,
+            2.140246272962466
+          ],
+          "mean_change": 2.7243911620213224,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 4,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 114.33844778799994,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 39.424090122252764,
+          "mean_window_p50_ms": 106.17428100001689,
+          "mean_window_p95_ms": 151.99093939997965,
+          "mean_window_p99_ms": 168.10237939998842,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 33.60311606849245,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 2,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 90.51791633094948,
+          "mean_notional_cost_usd": 0.051552,
+          "mean_notional_savings_usd": 0.044428800000000004,
+          "mean_provider_call_reduction": 0.46299999999999997,
+          "mean_provider_calls": 537.0,
+          "mean_shared_process_cpu_core_percent": 52.27383385609155,
+          "mean_window_p50_ms": 100.10898739999448,
+          "mean_window_p95_ms": 155.67355139999108,
+          "mean_window_p99_ms": 177.80393759999242,
+          "observed_cache_hit_rate": 0.4628,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 4999,
+          "successful_rps": 41.94086459250794,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0002,
+          "valid_windows": 5
+        },
+        "case": "repeats-50",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -26.459711457049018,
+              -20.909950561051613
+            ],
+            "differences": [
+              -24.349374181004578,
+              -24.24766888924873,
+              -28.09808871299947,
+              -18.650903245001587,
+              -23.756622256997957
+            ],
+            "mean_change": -23.820531457050464,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              6.950063707038593,
+              9.665218141615817
+            ],
+            "differences": [
+              8.306672760978955,
+              8.214325847343304,
+              10.587103637784857,
+              5.977676156939658,
+              8.602964217030689
+            ],
+            "mean_change": 8.337748524015492,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": [
+              0.6407170000102269,
+              8.104471400042712
+            ],
+            "differences": [
+              1.183439999977054,
+              3.202698999984932,
+              -0.7594449999714925,
+              12.045406000083858,
+              2.740959999982806
+            ],
+            "mean_change": 3.6826120000114315,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -24.349374181004578,
+            -28.09808871299947,
+            -18.650903245001587,
+            -23.756622256997957
+          ],
+          "mean_change": -23.713747099000898,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            46.1,
+            46.5,
+            46.1,
+            46.5
+          ],
+          "mean_change": 46.3,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -21.10361183653896,
+            -24.78286239855886,
+            -16.25646507454182,
+            -20.927686651468218
+          ],
+          "mean_change": -20.767656490276963,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 3,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 2,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 116.07314775488203,
+          "mean_notional_cost_usd": 0.0959808,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 999.8,
+          "mean_shared_process_cpu_core_percent": 39.56971349462471,
+          "mean_window_p50_ms": 106.54342479997467,
+          "mean_window_p95_ms": 152.3574263999535,
+          "mean_window_p99_ms": 170.56538159999945,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 4999,
+          "successful_rps": 33.51100380736683,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0002,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 72.78516652325013,
+          "mean_notional_cost_usd": 0.028368,
+          "mean_notional_savings_usd": 0.067632,
+          "mean_provider_call_reduction": 0.7044251751751751,
+          "mean_provider_calls": 295.5,
+          "mean_shared_process_cpu_core_percent": 55.89303670056066,
+          "mean_window_p50_ms": 55.48426700002551,
+          "mean_window_p95_ms": 144.17965700002355,
+          "mean_window_p99_ms": 161.4260927499913,
+          "observed_cache_hit_rate": 0.7044999999999999,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 4000,
+          "scripted_rejection_responses": 0,
+          "successful": 4000,
+          "successful_rps": 52.48891082986174,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 4
+        },
+        "case": "repeats-75",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": null,
+            "differences": [
+              -45.73151007540335,
+              -46.64022815200167,
+              -44.0269509090009,
+              -41.417000232001556
+            ],
+            "mean_change": -44.45392234210187,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          },
+          "successful_rps": {
+            "ci95": null,
+            "differences": [
+              19.37990554310042,
+              19.439493694470237,
+              19.557455473307144,
+              18.87261296460425
+            ],
+            "mean_change": 19.312366918870513,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": null,
+            "differences": [
+              -11.039053999979842,
+              -10.386717000073986,
+              -7.5563089998240685,
+              -8.331225999882008
+            ],
+            "mean_change": -9.328326499939976,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 4
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -46.64022815200167,
+            -44.0269509090009,
+            -41.417000232001556
+          ],
+          "mean_change": -44.02805976433471,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 3
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            70.5,
+            70.6,
+            70.6
+          ],
+          "mean_change": 70.56666666666666,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 3
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -38.914722410060016,
+            -37.7735067259677,
+            -36.63890639928201
+          ],
+          "mean_change": -37.77571184510324,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 3
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": true,
+        "all_success_pairs": 5,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 112.1116082148018,
+          "mean_notional_cost_usd": 0.096,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 39.04524121968603,
+          "mean_window_p50_ms": 104.77648760002012,
+          "mean_window_p95_ms": 147.285973399903,
+          "mean_window_p99_ms": 158.30732019994684,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 35.65721095422152,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": null,
+          "mean_ms": 60.906788532799695,
+          "mean_notional_cost_usd": 0.0107136,
+          "mean_notional_savings_usd": 0.08528640000000001,
+          "mean_provider_call_reduction": 0.8884000000000001,
+          "mean_provider_calls": 111.6,
+          "mean_shared_process_cpu_core_percent": 58.276635414359895,
+          "mean_window_p50_ms": 52.47255500007668,
+          "mean_window_p95_ms": 108.02453140004218,
+          "mean_window_p99_ms": 146.69319240001641,
+          "observed_cache_hit_rate": 0.8884000000000001,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 65.56981585462475,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "repeats-90",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -54.8078387650015,
+              -47.64704933740195
+            ],
+            "differences": [
+              -57.02746321500126,
+              -46.56693702000143,
+              -49.47289399500416,
+              -47.81423932600137,
+              -55.14256485400233
+            ],
+            "mean_change": -51.20481968200211,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              28.273926135157787,
+              31.551283665648704
+            ],
+            "differences": [
+              31.36623431864669,
+              27.72838128023446,
+              29.87108649412538,
+              28.020890810597308,
+              32.57643159841238
+            ],
+            "mean_change": 29.912604900403245,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": [
+              -42.3532483998315,
+              -36.28341779985931
+            ],
+            "differences": [
+              -43.81664799984719,
+              -34.57218499988812,
+              -37.60207899995294,
+              -37.33531999978368,
+              -42.98097799983225
+            ],
+            "mean_change": -39.261441999860835,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": [
+            -54.8078387650015,
+            -47.64704933740195
+          ],
+          "differences": [
+            -57.02746321500126,
+            -46.56693702000143,
+            -49.47289399500416,
+            -47.81423932600137,
+            -55.14256485400233
+          ],
+          "mean_change": -51.20481968200211,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": [
+            88.76,
+            88.9
+          ],
+          "differences": [
+            88.7,
+            88.9,
+            88.9,
+            88.9,
+            88.8
+          ],
+          "mean_change": 88.84,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": [
+            -47.61365167212369,
+            -43.59904224066415
+          ],
+          "differences": [
+            -48.22187914449196,
+            -42.92831021350346,
+            -45.11821024991266,
+            -43.510190263200585,
+            -48.25314491086094
+          ],
+          "mean_change": -45.60634695639392,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 5
+        },
+        "requests_per_window": 1000
+      }
+    ],
+    "exact-cache-warm": [
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 2,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 121892,
+          "mean_ms": 111.45861823033003,
+          "mean_notional_cost_usd": 0.09600000000000002,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 1000.0,
+          "mean_shared_process_cpu_core_percent": 37.01115481727667,
+          "mean_window_p50_ms": 104.07355266662914,
+          "mean_window_p95_ms": 149.2085773332595,
+          "mean_window_p99_ms": 164.77433166664923,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 3000,
+          "scripted_rejection_responses": 0,
+          "successful": 3000,
+          "successful_rps": 34.19827056671059,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 3
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 122392,
+          "mean_ms": 86.01515069850143,
+          "mean_notional_cost_usd": 0.0492,
+          "mean_notional_savings_usd": 0.0468,
+          "mean_provider_call_reduction": 0.488,
+          "mean_provider_calls": 512.5,
+          "mean_shared_process_cpu_core_percent": 49.772387591838665,
+          "mean_window_p50_ms": 89.57185750011831,
+          "mean_window_p95_ms": 151.08103799997252,
+          "mean_window_p99_ms": 162.83958950003807,
+          "observed_cache_hit_rate": 0.4875,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 4000,
+          "scripted_rejection_responses": 0,
+          "successful": 4000,
+          "successful_rps": 44.21440391684118,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 4
+        },
+        "case": "repeats-50",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": null,
+            "differences": [
+              -26.097216380990176,
+              -22.81894115799514
+            ],
+            "mean_change": -24.45807876949266,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 2
+          },
+          "successful_rps": {
+            "ci95": null,
+            "differences": [
+              10.242176869568205,
+              8.664905639242676
+            ],
+            "mean_change": 9.45354125440544,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 2
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": null,
+            "differences": [
+              -0.4359569998086954,
+              5.702720000044792
+            ],
+            "mean_change": 2.6333815001180483,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 2
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -26.097216380990176,
+            -22.81894115799514
+          ],
+          "mean_change": -24.45807876949266,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 2
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            48.7,
+            48.9
+          ],
+          "mean_change": 48.8,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 2
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -23.52624193552475,
+            -20.350674390026402
+          ],
+          "mean_change": -21.938458162775575,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 2
+        },
+        "requests_per_window": 1000
+      },
+      {
+        "all_success_pair_target_met": false,
+        "all_success_pairs": 4,
+        "baseline": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 127092,
+          "mean_ms": 117.77122993433633,
+          "mean_notional_cost_usd": 0.095616,
+          "mean_notional_savings_usd": 0.0,
+          "mean_provider_call_reduction": null,
+          "mean_provider_calls": 996.0,
+          "mean_shared_process_cpu_core_percent": 41.66871171268146,
+          "mean_window_p50_ms": 108.88309840006514,
+          "mean_window_p95_ms": 152.85410679998677,
+          "mean_window_p99_ms": 170.98940779997065,
+          "observed_cache_hit_rate": 0.0,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 4980,
+          "successful_rps": 33.83994762321798,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.004,
+          "valid_windows": 5
+        },
+        "candidate": {
+          "accounting": {
+            "nonzero_cost_cache_hits": 0,
+            "outstanding_reservations_sum": 0,
+            "usage_drops": 0
+          },
+          "max_sampled_window_endpoint_rss_kib": 127588,
+          "mean_ms": 59.516075330598866,
+          "mean_notional_cost_usd": 0.00023040000000000002,
+          "mean_notional_savings_usd": 0.09576960000000001,
+          "mean_provider_call_reduction": 0.9975918367346939,
+          "mean_provider_calls": 2.4,
+          "mean_shared_process_cpu_core_percent": 61.31225085179965,
+          "mean_window_p50_ms": 56.510282399949574,
+          "mean_window_p95_ms": 80.46277439993901,
+          "mean_window_p99_ms": 96.85568459999558,
+          "observed_cache_hit_rate": 0.9975999999999999,
+          "peak_memory_bytes": null,
+          "policy_rejections": 0,
+          "requests": 5000,
+          "scripted_rejection_responses": 0,
+          "successful": 5000,
+          "successful_rps": 67.10020508052072,
+          "total_windows": 5,
+          "unexpected_error_rate": 0.0,
+          "valid_windows": 5
+        },
+        "case": "repeats-90",
+        "concurrency": 4,
+        "mock_latency_ms": 50,
+        "paired": {
+          "mean_latency_ms": {
+            "ci95": [
+              -61.91506962620706,
+              -55.58047978780114
+            ],
+            "differences": [
+              -55.334442168000564,
+              -55.989976915008356,
+              -59.373924656003055,
+              -55.6217688439981,
+              -64.95566043567723
+            ],
+            "mean_change": -58.25515460373746,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "successful_rps": {
+            "ci95": [
+              32.12927123856482,
+              34.729933734856125
+            ],
+            "differences": [
+              33.535962209887366,
+              31.77880422700074,
+              32.105096782996085,
+              32.878554172830455,
+              36.00286989379906
+            ],
+            "mean_change": 33.26025745730274,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          },
+          "ttft_mean_ms": {
+            "ci95": null,
+            "differences": [],
+            "mean_change": null,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 0
+          },
+          "window_p95_ms": {
+            "ci95": [
+              -78.92316500010566,
+              -65.85949979998986
+            ],
+            "differences": [
+              -71.62698100000853,
+              -68.14058800000566,
+              -60.69467099996473,
+              -81.26654400007283,
+              -80.22787800018705
+            ],
+            "mean_change": -72.39133240004776,
+            "method": "percentile bootstrap of paired window differences (10000 resamples)",
+            "pairs": 5
+          }
+        },
+        "paired_mean_ms_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -55.334442168000564,
+            -55.989976915008356,
+            -59.373924656003055,
+            -55.6217688439981
+          ],
+          "mean_change": -56.58002814575252,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_provider_call_reduction_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            99.7,
+            99.7,
+            99.8,
+            99.8
+          ],
+          "mean_change": 99.75,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "paired_relative_mean_percent_all_success_windows": {
+          "ci95": null,
+          "differences": [
+            -48.77413540721413,
+            -48.0966618818068,
+            -49.233881485218326,
+            -48.545923713173096
+          ],
+          "mean_change": -48.66265062185309,
+          "method": "percentile bootstrap of paired window differences (10000 resamples)",
+          "pairs": 4
+        },
+        "requests_per_window": 1000
+      }
+    ]
+  },
   "fixture_sizes": [
     10000,
     100000,
@@ -406,6 +2209,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 208.78773449063215,
           "mean_notional_cost_usd": 0.0037007999999999997,
           "mean_notional_savings_usd": 0.0075888,
@@ -417,7 +2221,9 @@
           "mean_window_p99_ms": 401.20619599989976,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 588,
           "successful_rps": 45.83017757192651,
           "total_windows": 5,
@@ -430,6 +2236,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 200.97468224748923,
           "mean_notional_cost_usd": 0.0025152,
           "mean_notional_savings_usd": 0.0051648,
@@ -441,7 +2248,9 @@
           "mean_window_p99_ms": 388.600135499928,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 400,
           "successful_rps": 33.03742408812561,
           "total_windows": 5,
@@ -521,6 +2330,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 187.66208019806925,
           "mean_notional_cost_usd": 0.004944,
           "mean_notional_savings_usd": 0.010128,
@@ -532,7 +2342,9 @@
           "mean_window_p99_ms": 366.73401875009404,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 785,
           "successful_rps": 68.23479650993485,
           "total_windows": 5,
@@ -545,6 +2357,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 198.0464106169651,
           "mean_notional_cost_usd": 0.005064,
           "mean_notional_savings_usd": 0.0101616,
@@ -556,7 +2369,9 @@
           "mean_window_p99_ms": 384.4643212499932,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 793,
           "successful_rps": 63.199806523070194,
           "total_windows": 5,
@@ -650,6 +2465,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 213.79217781403344,
           "mean_notional_cost_usd": 0.0061776,
           "mean_notional_savings_usd": 0.012676799999999998,
@@ -661,7 +2477,9 @@
           "mean_window_p99_ms": 387.4575845999061,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 982,
           "successful_rps": 75.05530056013632,
           "total_windows": 5,
@@ -674,6 +2492,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 225.81451866817324,
           "mean_notional_cost_usd": 0.0064896,
           "mean_notional_savings_usd": 0.012287999999999999,
@@ -685,7 +2504,9 @@
           "mean_window_p99_ms": 464.28607620009643,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 978,
           "successful_rps": 70.16781623221003,
           "total_windows": 5,
@@ -793,6 +2614,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 198.43176596666734,
           "mean_notional_cost_usd": 0.0061584,
           "mean_notional_savings_usd": 0.0126384,
@@ -804,7 +2626,9 @@
           "mean_window_p99_ms": 339.44492359987635,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 979,
           "successful_rps": 78.45189892314681,
           "total_windows": 5,
@@ -817,6 +2641,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 208.26765283852544,
           "mean_notional_cost_usd": 0.004848,
           "mean_notional_savings_usd": 0.009072,
@@ -828,7 +2653,9 @@
           "mean_window_p99_ms": 418.85267566673673,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 800,
+          "scripted_rejection_responses": 0,
           "successful": 580,
           "successful_rps": 54.824288570952746,
           "total_windows": 5,
@@ -922,6 +2749,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 189.23387493989236,
           "mean_notional_cost_usd": 0.006249599999999999,
           "mean_notional_savings_usd": 0.0128352,
@@ -933,7 +2761,9 @@
           "mean_window_p99_ms": 341.0668156000611,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 994,
           "successful_rps": 81.96768245601466,
           "total_windows": 5,
@@ -946,6 +2776,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 190.6365797706767,
           "mean_notional_cost_usd": 0.005520000000000001,
           "mean_notional_savings_usd": 0.008784,
@@ -957,7 +2788,9 @@
           "mean_window_p99_ms": 366.66369000022314,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 800,
+          "scripted_rejection_responses": 0,
           "successful": 596,
           "successful_rps": 58.4967463899791,
           "total_windows": 5,
@@ -1051,6 +2884,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 224.43368941425896,
           "mean_notional_cost_usd": 0.0050112,
           "mean_notional_savings_usd": 0.010272,
@@ -1062,7 +2896,9 @@
           "mean_window_p99_ms": 438.5997385001019,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 796,
           "successful_rps": 57.39400198613451,
           "total_windows": 5,
@@ -1075,6 +2911,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 206.27893356751656,
           "mean_notional_cost_usd": 0.0050304,
           "mean_notional_savings_usd": 0.0103296,
@@ -1086,7 +2923,9 @@
           "mean_window_p99_ms": 408.2528617502703,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 800,
           "successful_rps": 62.35241335610315,
           "total_windows": 5,
@@ -1185,6 +3024,7 @@
             "outstanding_reservations_sum": 6,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 211.84845800317134,
           "mean_notional_cost_usd": 0.095808,
           "mean_notional_savings_usd": 0.0,
@@ -1196,7 +3036,9 @@
           "mean_window_p99_ms": 431.84561824989487,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 4000,
+          "scripted_rejection_responses": 0,
           "successful": 3992,
           "successful_rps": 75.97002012820204,
           "total_windows": 5,
@@ -1209,6 +3051,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 109.25669880760024,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -1220,7 +3063,9 @@
           "mean_window_p99_ms": 222.2247761998915,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 5000,
           "successful_rps": 161.0778235273669,
           "total_windows": 5,
@@ -1324,6 +3169,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 196.7650232817351,
           "mean_notional_cost_usd": 0.06432,
           "mean_notional_savings_usd": 0.0,
@@ -1335,7 +3181,9 @@
           "mean_window_p99_ms": 437.8828966664514,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 3000,
+          "scripted_rejection_responses": 0,
           "successful": 2010,
           "successful_rps": 50.155903616991964,
           "total_windows": 5,
@@ -1348,6 +3196,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 223.39756528206195,
           "mean_notional_cost_usd": 0.0670272,
           "mean_notional_savings_usd": 0.009657599999999999,
@@ -1359,7 +3208,9 @@
           "mean_window_p99_ms": 443.0087896000259,
           "observed_cache_hit_rate": 0.1006,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3994,
           "successful_rps": 53.66789481752164,
           "total_windows": 5,
@@ -1451,6 +3302,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 205.34516968532006,
           "mean_notional_cost_usd": 0.0958464,
           "mean_notional_savings_usd": 0.0,
@@ -1462,7 +3314,9 @@
           "mean_window_p99_ms": 414.08086659994296,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4992,
           "successful_rps": 78.33797798710263,
           "total_windows": 5,
@@ -1475,6 +3329,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 337.70589363060583,
           "mean_notional_cost_usd": 0.06919679999999999,
           "mean_notional_savings_usd": 0.006816,
@@ -1486,7 +3341,9 @@
           "mean_window_p99_ms": 655.3579674998673,
           "observed_cache_hit_rate": 0.071,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3959,
           "successful_rps": 37.44450216536178,
           "total_windows": 5,
@@ -1578,6 +3435,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 192.8759234108682,
           "mean_notional_cost_usd": 0.09552000000000001,
           "mean_notional_savings_usd": 0.0,
@@ -1589,7 +3447,9 @@
           "mean_window_p99_ms": 459.9198930000057,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4975,
           "successful_rps": 77.66637831757268,
           "total_windows": 5,
@@ -1602,6 +3462,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 171.76156775782934,
           "mean_notional_cost_usd": 0.0253728,
           "mean_notional_savings_usd": 0.051216000000000005,
@@ -1613,7 +3474,9 @@
           "mean_window_p99_ms": 362.2841860000335,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3989,
           "successful_rps": 71.44507337602083,
           "total_windows": 5,
@@ -1726,6 +3589,7 @@
             "outstanding_reservations_sum": 2,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 193.6876255527458,
           "mean_notional_cost_usd": 0.0954624,
           "mean_notional_savings_usd": 0.0,
@@ -1737,7 +3601,9 @@
           "mean_window_p99_ms": 438.1240423998861,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4972,
           "successful_rps": 76.66426903124538,
           "total_windows": 5,
@@ -1750,6 +3616,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 199.33299990812958,
           "mean_notional_cost_usd": 0.03305280000000001,
           "mean_notional_savings_usd": 0.062179200000000004,
@@ -1761,7 +3628,9 @@
           "mean_window_p99_ms": 481.0174628000823,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4960,
           "successful_rps": 75.24789362449312,
           "total_windows": 5,
@@ -1869,6 +3738,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 212.61428381327863,
           "mean_notional_cost_usd": 0.07902719999999999,
           "mean_notional_savings_usd": 0.0,
@@ -1880,7 +3750,9 @@
           "mean_window_p99_ms": 498.67638479991,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4116,
           "successful_rps": 60.38908472939291,
           "total_windows": 5,
@@ -1893,6 +3765,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 214.7465603899247,
           "mean_notional_cost_usd": 0.0300576,
           "mean_notional_savings_usd": 0.065904,
@@ -1904,7 +3777,9 @@
           "mean_window_p99_ms": 476.5835934000279,
           "observed_cache_hit_rate": 0.098,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4998,
           "successful_rps": 74.9964479097806,
           "total_windows": 5,
@@ -2023,6 +3898,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 221.94429575382438,
           "mean_notional_cost_usd": 0.07820160000000001,
           "mean_notional_savings_usd": 0.0,
@@ -2034,7 +3910,9 @@
           "mean_window_p99_ms": 511.3806315999682,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4073,
           "successful_rps": 42.131199774301024,
           "total_windows": 5,
@@ -2047,6 +3925,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 253.27610154889553,
           "mean_notional_cost_usd": 0.0953088,
           "mean_notional_savings_usd": 0.0,
@@ -2058,7 +3937,9 @@
           "mean_window_p99_ms": 508.7732969998797,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4964,
           "successful_rps": 53.60434587085962,
           "total_windows": 5,
@@ -2157,6 +4038,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 193.4544579232616,
           "mean_notional_cost_usd": 0.078432,
           "mean_notional_savings_usd": 0.0,
@@ -2168,7 +4050,9 @@
           "mean_window_p99_ms": 383.0118245999074,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4085,
           "successful_rps": 66.95258022305589,
           "total_windows": 5,
@@ -2181,6 +4065,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 211.24506322223837,
           "mean_notional_cost_usd": 0.082656,
           "mean_notional_savings_usd": 0.012940799999999999,
@@ -2192,7 +4077,9 @@
           "mean_window_p99_ms": 459.0651084000456,
           "observed_cache_hit_rate": 0.1348,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4979,
           "successful_rps": 76.47476954256783,
           "total_windows": 5,
@@ -2297,6 +4184,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 200.34570584069346,
           "mean_notional_cost_usd": 0.0767616,
           "mean_notional_savings_usd": 0.0,
@@ -2308,7 +4196,9 @@
           "mean_window_p99_ms": 420.11610039990046,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3998,
           "successful_rps": 65.3073966010556,
           "total_windows": 5,
@@ -2321,6 +4211,7 @@
             "outstanding_reservations_sum": 6,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 193.3203253552009,
           "mean_notional_cost_usd": 0.064416,
           "mean_notional_savings_usd": 0.031391999999999996,
@@ -2332,7 +4223,9 @@
           "mean_window_p99_ms": 420.59399640002084,
           "observed_cache_hit_rate": 0.327,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4990,
           "successful_rps": 89.67112243732217,
           "total_windows": 5,
@@ -2443,6 +4336,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 217.47525644375133,
           "mean_notional_cost_usd": 0.0954816,
           "mean_notional_savings_usd": 0.0,
@@ -2454,7 +4348,9 @@
           "mean_window_p99_ms": 415.43205220004893,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 4973,
           "successful_rps": 83.09064631711223,
           "total_windows": 5,
@@ -2467,6 +4363,7 @@
             "outstanding_reservations_sum": 2,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 201.3295998359262,
           "mean_notional_cost_usd": 0.0355008,
           "mean_notional_savings_usd": 0.0410496,
@@ -2478,7 +4375,9 @@
           "mean_window_p99_ms": 428.3992145999946,
           "observed_cache_hit_rate": 0.4276,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3987,
           "successful_rps": 70.25490328513803,
           "total_windows": 5,
@@ -2577,6 +4476,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 209.4516721770328,
           "mean_notional_cost_usd": 0.0765696,
           "mean_notional_savings_usd": 0.0,
@@ -2588,7 +4488,9 @@
           "mean_window_p99_ms": 407.3023865000778,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3988,
           "successful_rps": 75.77365458326008,
           "total_windows": 5,
@@ -2601,6 +4503,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 153.8899764887899,
           "mean_notional_cost_usd": 0.0129024,
           "mean_notional_savings_usd": 0.063552,
@@ -2612,7 +4515,9 @@
           "mean_window_p99_ms": 383.4058325001024,
           "observed_cache_hit_rate": 0.6619999999999999,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 5000,
+          "scripted_rejection_responses": 0,
           "successful": 3982,
           "successful_rps": 105.72210342071855,
           "total_windows": 5,
@@ -2698,6 +4603,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 202.38548231799905,
           "mean_notional_cost_usd": 0.0192,
           "mean_notional_savings_usd": 0.0,
@@ -2709,7 +4615,9 @@
           "mean_window_p99_ms": 393.0189184002302,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 67.56168611305604,
           "total_windows": 5,
@@ -2722,6 +4630,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 202.6288379390253,
           "mean_notional_cost_usd": 0.0157248,
           "mean_notional_savings_usd": 0.0034752,
@@ -2733,7 +4642,9 @@
           "mean_window_p99_ms": 412.1442682000634,
           "observed_cache_hit_rate": 0.181,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 66.49502368534024,
           "total_windows": 5,
@@ -2859,6 +4770,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 192.69069256498915,
           "mean_notional_cost_usd": 0.0192,
           "mean_notional_savings_usd": 0.0,
@@ -2870,7 +4782,9 @@
           "mean_window_p99_ms": 410.3839526000229,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 82.07618182915039,
           "total_windows": 5,
@@ -2883,6 +4797,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 135.14059409799393,
           "mean_notional_cost_usd": 0.0060672,
           "mean_notional_savings_usd": 0.0131328,
@@ -2894,7 +4809,9 @@
           "mean_window_p99_ms": 299.48253499987914,
           "observed_cache_hit_rate": 0.6839999999999999,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 103.10202955293296,
           "total_windows": 5,
@@ -3020,6 +4937,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 194.72041124500356,
           "mean_notional_cost_usd": 0.0192,
           "mean_notional_savings_usd": 0.0,
@@ -3031,7 +4949,9 @@
           "mean_window_p99_ms": 370.02729840041866,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 90.16493747061733,
           "total_windows": 5,
@@ -3044,6 +4964,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 138.22911615600515,
           "mean_notional_cost_usd": 0.004896,
           "mean_notional_savings_usd": 0.014304,
@@ -3055,7 +4976,9 @@
           "mean_window_p99_ms": 361.9846029998371,
           "observed_cache_hit_rate": 0.745,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 121.85884427287627,
           "total_windows": 5,
@@ -3181,6 +5104,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 187.98678183699485,
           "mean_notional_cost_usd": 0.0192,
           "mean_notional_savings_usd": 0.0,
@@ -3192,7 +5116,9 @@
           "mean_window_p99_ms": 337.780501999805,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 104.05783955914035,
           "total_windows": 5,
@@ -3205,6 +5131,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 111.15102992702123,
           "mean_notional_cost_usd": 0.0005184,
           "mean_notional_savings_usd": 0.0186816,
@@ -3216,7 +5143,9 @@
           "mean_window_p99_ms": 214.68788640013372,
           "observed_cache_hit_rate": 0.9730000000000001,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 176.4055301400889,
           "total_windows": 5,
@@ -3342,6 +5271,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 174.1044278840027,
           "mean_notional_cost_usd": 0.0192,
           "mean_notional_savings_usd": 0.0,
@@ -3353,7 +5283,9 @@
           "mean_window_p99_ms": 299.4541969999773,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 1000,
           "successful_rps": 109.93619193762925,
           "total_windows": 5,
@@ -3366,6 +5298,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 107.90769213374915,
           "mean_notional_cost_usd": 0.00024,
           "mean_notional_savings_usd": 0.01896,
@@ -3377,7 +5310,9 @@
           "mean_window_p99_ms": 219.47752775008667,
           "observed_cache_hit_rate": 0.9875,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 800,
+          "scripted_rejection_responses": 0,
           "successful": 800,
           "successful_rps": 179.46286073798885,
           "total_windows": 5,
@@ -3481,6 +5416,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 45.205721867994725,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -3492,7 +5428,9 @@
           "mean_window_p99_ms": 53.69802219993289,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 22.11338113347,
           "total_windows": 5,
@@ -3505,6 +5443,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 52.62747374399987,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -3516,7 +5455,9 @@
           "mean_window_p99_ms": 94.50154359983571,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 17.98563828380805,
           "total_windows": 5,
@@ -3642,6 +5583,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 44.6279613839979,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -3653,7 +5595,9 @@
           "mean_window_p99_ms": 54.79708539987769,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 22.33943100099098,
           "total_windows": 5,
@@ -3666,6 +5610,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 52.455083479995665,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -3677,7 +5622,9 @@
           "mean_window_p99_ms": 71.16762320019916,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 18.031289127091075,
           "total_windows": 5,
@@ -3812,6 +5759,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 48.10386046795975,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -3823,7 +5771,9 @@
           "mean_window_p99_ms": 62.5651624000966,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 95.89722098949153,
           "total_windows": 5,
@@ -3836,6 +5786,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 86.48869010402268,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -3847,7 +5798,9 @@
           "mean_window_p99_ms": 114.4703196001501,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 47.33293843116066,
           "total_windows": 5,
@@ -3973,6 +5926,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 47.72900266400393,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -3984,7 +5938,9 @@
           "mean_window_p99_ms": 63.58739659990533,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 97.02514048653208,
           "total_windows": 5,
@@ -3997,6 +5953,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 62.860435175975,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -4008,7 +5965,9 @@
           "mean_window_p99_ms": 118.36845180005184,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 62.40380569988739,
           "total_windows": 5,
@@ -4143,6 +6102,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 50.90395630404237,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4154,7 +6114,9 @@
           "mean_window_p99_ms": 72.28281620009511,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 166.08285511746365,
           "total_windows": 5,
@@ -4167,6 +6129,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 93.76015089202701,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -4178,7 +6141,9 @@
           "mean_window_p99_ms": 169.59094440026092,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 72.02783036726655,
           "total_windows": 5,
@@ -4304,6 +6269,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 63.68917516800866,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4315,7 +6281,9 @@
           "mean_window_p99_ms": 134.7497229999135,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 136.39084774541274,
           "total_windows": 5,
@@ -4328,6 +6296,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 94.94115963596778,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -4339,7 +6308,9 @@
           "mean_window_p99_ms": 169.9896809996062,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 74.72925963713918,
           "total_windows": 5,
@@ -4474,6 +6445,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 48.46118142399064,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4485,7 +6457,9 @@
           "mean_window_p99_ms": 92.56734119990142,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 227.05742733940497,
           "total_windows": 5,
@@ -4498,6 +6472,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 156.0032830864629,
           "mean_notional_cost_usd": 0.0043584,
           "mean_notional_savings_usd": 0.0,
@@ -4509,7 +6484,9 @@
           "mean_window_p99_ms": 280.8385766000356,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 227,
           "successful_rps": 73.44042975001096,
           "total_windows": 5,
@@ -4614,6 +6591,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 72.38636607198714,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4625,7 +6603,9 @@
           "mean_window_p99_ms": 126.16048099971522,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 175.6701855047093,
           "total_windows": 5,
@@ -4638,6 +6618,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 229.15730907376474,
           "mean_notional_cost_usd": 0.004248,
           "mean_notional_savings_usd": 0.0,
@@ -4649,7 +6630,9 @@
           "mean_window_p99_ms": 412.16219274997457,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 200,
+          "scripted_rejection_responses": 0,
           "successful": 177,
           "successful_rps": 54.771931895815875,
           "total_windows": 5,
@@ -4741,6 +6724,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 107.01686513202003,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4752,7 +6736,9 @@
           "mean_window_p99_ms": 159.19218360013474,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 198.47587229349466,
           "total_windows": 5,
@@ -4765,6 +6751,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": null,
           "mean_notional_cost_usd": 0.0,
           "mean_notional_savings_usd": 0.0,
@@ -4776,7 +6763,9 @@
           "mean_window_p99_ms": null,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 200,
+          "scripted_rejection_responses": 0,
           "successful": 0,
           "successful_rps": 0.0,
           "total_windows": 5,
@@ -4848,6 +6837,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 123.69478660400637,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4859,7 +6849,9 @@
           "mean_window_p99_ms": 188.1092235998949,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 200.79612354854405,
           "total_windows": 5,
@@ -4872,6 +6864,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 254.3069739564168,
           "mean_notional_cost_usd": 0.000552,
           "mean_notional_savings_usd": 0.0,
@@ -4883,7 +6876,9 @@
           "mean_window_p99_ms": 370.20218500038027,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 200,
+          "scripted_rejection_responses": 0,
           "successful": 23,
           "successful_rps": 9.911711883203823,
           "total_windows": 5,
@@ -4963,6 +6958,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 96.87194242802798,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -4974,7 +6970,9 @@
           "mean_window_p99_ms": 136.75490959994931,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 10.32081843343008,
           "total_windows": 5,
@@ -4987,6 +6985,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 104.60427956797866,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -4998,7 +6997,9 @@
           "mean_window_p99_ms": 166.06993400000647,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 9.304378385208656,
           "total_windows": 5,
@@ -5124,6 +7125,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 97.12404127603077,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5135,7 +7137,9 @@
           "mean_window_p99_ms": 134.23797420000483,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 10.294637789423119,
           "total_windows": 5,
@@ -5148,6 +7152,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 104.24394101995858,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -5159,7 +7164,9 @@
           "mean_window_p99_ms": 158.19659319968196,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 9.341675728612975,
           "total_windows": 5,
@@ -5294,6 +7301,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 95.87518145999638,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5305,7 +7313,9 @@
           "mean_window_p99_ms": 113.33327099982853,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 47.595556057816246,
           "total_windows": 5,
@@ -5318,6 +7328,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 128.68702225997913,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -5329,7 +7340,9 @@
           "mean_window_p99_ms": 212.93116540000483,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 33.30647242270696,
           "total_windows": 5,
@@ -5455,6 +7468,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 96.07305232802173,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5466,7 +7480,9 @@
           "mean_window_p99_ms": 111.86053560013534,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 47.704492303184786,
           "total_windows": 5,
@@ -5479,6 +7495,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 129.60729074000483,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -5490,7 +7507,9 @@
           "mean_window_p99_ms": 192.4398494000343,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 33.63389915391015,
           "total_windows": 5,
@@ -5625,6 +7644,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 96.79725615600182,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5636,7 +7656,9 @@
           "mean_window_p99_ms": 121.21497859989177,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 84.53758101176943,
           "total_windows": 5,
@@ -5649,6 +7671,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 150.0175671439756,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -5660,7 +7683,9 @@
           "mean_window_p99_ms": 239.36327839983278,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 51.432875686083186,
           "total_windows": 5,
@@ -5786,6 +7811,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 100.84873480000351,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5797,7 +7823,9 @@
           "mean_window_p99_ms": 138.44714380002188,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 82.33444478785006,
           "total_windows": 5,
@@ -5810,6 +7838,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 153.97269179199975,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -5821,7 +7850,9 @@
           "mean_window_p99_ms": 227.3669544000768,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 50.60140286359974,
           "total_windows": 5,
@@ -5956,6 +7987,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 98.72455124799853,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -5967,7 +7999,9 @@
           "mean_window_p99_ms": 143.86308680000184,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 136.4906156983584,
           "total_windows": 5,
@@ -5980,6 +8014,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 214.7721301949514,
           "mean_notional_cost_usd": 0.0028991999999999998,
           "mean_notional_savings_usd": 0.0,
@@ -5991,7 +8026,9 @@
           "mean_window_p99_ms": 251.1650480000185,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 151,
           "successful_rps": 47.124178440542735,
           "total_windows": 5,
@@ -6090,6 +8127,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 109.80554310800562,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6101,7 +8139,9 @@
           "mean_window_p99_ms": 152.18394039998202,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 127.32990547996383,
           "total_windows": 5,
@@ -6114,6 +8154,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 184.69704355844777,
           "mean_notional_cost_usd": 0.0047808,
           "mean_notional_savings_usd": 0.0,
@@ -6125,7 +8166,9 @@
           "mean_window_p99_ms": 261.34041099999195,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 249,
           "successful_rps": 70.47931802684896,
           "total_windows": 5,
@@ -6248,6 +8291,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 153.50599643200349,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6259,7 +8303,9 @@
           "mean_window_p99_ms": 200.6935844000509,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 156.66649627232715,
           "total_windows": 5,
@@ -6272,6 +8318,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 193.45639322664584,
           "mean_notional_cost_usd": 0.0020544,
           "mean_notional_savings_usd": 0.0,
@@ -6283,7 +8330,9 @@
           "mean_window_p99_ms": 262.17524924999225,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 107,
           "successful_rps": 41.13960239963524,
           "total_windows": 5,
@@ -6370,6 +8419,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 124.79083377599363,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6381,7 +8431,9 @@
           "mean_window_p99_ms": 152.320218199975,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 190.87196589582223,
           "total_windows": 5,
@@ -6394,6 +8446,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 190.43251596298836,
           "mean_notional_cost_usd": 0.0005184,
           "mean_notional_savings_usd": 0.0,
@@ -6405,7 +8458,9 @@
           "mean_window_p99_ms": 215.75523499996052,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 27,
           "successful_rps": 10.699156088609492,
           "total_windows": 5,
@@ -6485,6 +8540,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 346.41816358800133,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6496,7 +8552,9 @@
           "mean_window_p99_ms": 375.96441999999115,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 2.886472894920454,
           "total_windows": 5,
@@ -6509,6 +8567,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 353.28311745599876,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -6520,7 +8579,9 @@
           "mean_window_p99_ms": 404.1006709999692,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 2.8086116646968224,
           "total_windows": 5,
@@ -6646,6 +8707,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 347.034868948007,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6657,7 +8719,9 @@
           "mean_window_p99_ms": 380.62345620005544,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 2.881305434187527,
           "total_windows": 5,
@@ -6670,6 +8734,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 353.56918474000213,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -6681,7 +8746,9 @@
           "mean_window_p99_ms": 393.6305526000069,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 2.8062754023950567,
           "total_windows": 5,
@@ -6816,6 +8883,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 346.1905889319969,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6827,7 +8895,9 @@
           "mean_window_p99_ms": 357.41454340004566,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 13.185359671201075,
           "total_windows": 5,
@@ -6840,6 +8910,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 365.04089022000244,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -6851,7 +8922,9 @@
           "mean_window_p99_ms": 425.69515420000243,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 12.226924336390995,
           "total_windows": 5,
@@ -6977,6 +9050,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 350.3874213400013,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -6988,7 +9062,9 @@
           "mean_window_p99_ms": 385.1517798000714,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 13.02240934627687,
           "total_windows": 5,
@@ -7001,6 +9077,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 366.67580630000157,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -7012,7 +9089,9 @@
           "mean_window_p99_ms": 421.99327480007014,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 12.09935785993873,
           "total_windows": 5,
@@ -7147,6 +9226,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 347.8077266920109,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7158,7 +9238,9 @@
           "mean_window_p99_ms": 388.8365692000207,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 23.82830034152907,
           "total_windows": 5,
@@ -7171,6 +9253,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 376.559367367294,
           "mean_notional_cost_usd": 0.0047231999999999994,
           "mean_notional_savings_usd": 0.0,
@@ -7182,7 +9265,9 @@
           "mean_window_p99_ms": 440.0863095999739,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 246,
           "successful_rps": 21.281488754018216,
           "total_windows": 5,
@@ -7296,6 +9381,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 356.023844148006,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7307,7 +9393,9 @@
           "mean_window_p99_ms": 412.61872179998136,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 23.35521759438175,
           "total_windows": 5,
@@ -7320,6 +9408,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 401.80523947466975,
           "mean_notional_cost_usd": 0.0047615999999999995,
           "mean_notional_savings_usd": 0.0,
@@ -7331,7 +9420,9 @@
           "mean_window_p99_ms": 505.4482862000441,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 248,
           "successful_rps": 20.919580469707668,
           "total_windows": 5,
@@ -7454,6 +9545,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 347.50728587599406,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7465,7 +9557,9 @@
           "mean_window_p99_ms": 379.05854220002766,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 36.227376415903066,
           "total_windows": 5,
@@ -7478,6 +9572,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 439.41831475072286,
           "mean_notional_cost_usd": 0.0046656,
           "mean_notional_savings_usd": 0.0,
@@ -7489,7 +9584,9 @@
           "mean_window_p99_ms": 548.5241505999966,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 243,
           "successful_rps": 29.808121233322737,
           "total_windows": 5,
@@ -7600,6 +9697,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 355.71758843200314,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7611,7 +9709,9 @@
           "mean_window_p99_ms": 392.681249799989,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 35.965532332749866,
           "total_windows": 5,
@@ -7624,6 +9724,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 477.4421178558838,
           "mean_notional_cost_usd": 0.004396799999999999,
           "mean_notional_savings_usd": 0.0,
@@ -7635,7 +9736,9 @@
           "mean_window_p99_ms": 616.766975200062,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 229,
           "successful_rps": 26.4611084100327,
           "total_windows": 5,
@@ -7755,6 +9858,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 358.92932680802096,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7766,7 +9870,9 @@
           "mean_window_p99_ms": 380.5138118000741,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 66.35629414596946,
           "total_windows": 5,
@@ -7779,6 +9885,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 467.4314364897109,
           "mean_notional_cost_usd": 0.0010752,
           "mean_notional_savings_usd": 0.0,
@@ -7790,7 +9897,9 @@
           "mean_window_p99_ms": 504.288239666721,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 56,
           "successful_rps": 9.929281490412448,
           "total_windows": 5,
@@ -7874,6 +9983,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 378.4590007119841,
           "mean_notional_cost_usd": null,
           "mean_notional_savings_usd": null,
@@ -7885,7 +9995,9 @@
           "mean_window_p99_ms": 406.4662597998904,
           "observed_cache_hit_rate": null,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 250,
           "successful_rps": 64.2517654433978,
           "total_windows": 5,
@@ -7898,6 +10010,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 585.854419000043,
           "mean_notional_cost_usd": 1.92e-05,
           "mean_notional_savings_usd": 0.0,
@@ -7909,7 +10022,9 @@
           "mean_window_p99_ms": 585.854419000043,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 250,
+          "scripted_rejection_responses": 0,
           "successful": 1,
           "successful_rps": 0.13818700895320735,
           "total_windows": 5,
@@ -7991,6 +10106,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 212.01939533001453,
           "mean_notional_cost_usd": 0.0048,
           "mean_notional_savings_usd": 0.0,
@@ -8002,7 +10118,9 @@
           "mean_window_p99_ms": 357.38856600028157,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 800,
+          "scripted_rejection_responses": 0,
           "successful": 200,
           "successful_rps": 19.19492665496668,
           "total_windows": 5,
@@ -8015,6 +10133,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 210.04638872371373,
           "mean_notional_cost_usd": 0.005006399999999999,
           "mean_notional_savings_usd": 0.010276799999999999,
@@ -8026,7 +10145,9 @@
           "mean_window_p99_ms": 430.21882874984385,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 796,
           "successful_rps": 62.012578772554356,
           "total_windows": 5,
@@ -8106,6 +10227,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 212.80776151908657,
           "mean_notional_cost_usd": 0.019128,
           "mean_notional_savings_usd": 0.0,
@@ -8117,7 +10239,9 @@
           "mean_window_p99_ms": 407.5765065000496,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 800,
+          "scripted_rejection_responses": 0,
           "successful": 797,
           "successful_rps": 73.84926346143251,
           "total_windows": 5,
@@ -8130,6 +10254,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 207.39531808180595,
           "mean_notional_cost_usd": 0.0152064,
           "mean_notional_savings_usd": 0.0,
@@ -8141,7 +10266,9 @@
           "mean_window_p99_ms": 381.843853749956,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 792,
           "successful_rps": 61.60368188693235,
           "total_windows": 5,
@@ -8238,6 +10365,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 217.94170332965732,
           "mean_notional_cost_usd": 0.0187776,
           "mean_notional_savings_usd": 0.0,
@@ -8249,7 +10377,9 @@
           "mean_window_p99_ms": 407.7980074000152,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 978,
           "successful_rps": 72.73024661054028,
           "total_windows": 5,
@@ -8262,6 +10392,7 @@
             "outstanding_reservations_sum": 0,
             "usage_drops": 0
           },
+          "max_sampled_window_endpoint_rss_kib": null,
           "mean_ms": 227.76710958739488,
           "mean_notional_cost_usd": 0.0151488,
           "mean_notional_savings_usd": 0.0,
@@ -8273,7 +10404,9 @@
           "mean_window_p99_ms": 442.3660627500112,
           "observed_cache_hit_rate": 0.0,
           "peak_memory_bytes": null,
+          "policy_rejections": 0,
           "requests": 1000,
+          "scripted_rejection_responses": 0,
           "successful": 789,
           "successful_rps": 54.46364211515525,
           "total_windows": 5,
