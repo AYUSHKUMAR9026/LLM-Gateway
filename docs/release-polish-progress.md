@@ -6,7 +6,7 @@ Base `ca21d3591e6e93ad66dc19839bac78128b03db5e` from `origin/main`. No preflight
 | --- | --- |
 | Legal and community | Complete |
 | README | Pending |
-| Architecture decisions | Pending |
+| Architecture decisions | Complete |
 | Reference and configuration drift | Pending |
 | Evidence index | Pending |
 | Mock client examples | Pending |
