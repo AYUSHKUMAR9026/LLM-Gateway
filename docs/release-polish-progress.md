@@ -5,7 +5,7 @@ Base `ca21d3591e6e93ad66dc19839bac78128b03db5e` from `origin/main`. No preflight
 | Item | State |
 | --- | --- |
 | Legal and community | Complete |
-| README | Pending |
+| README | Complete |
 | Architecture decisions | Complete |
 | Reference and configuration drift | Complete |
 | Evidence index | Complete |
