@@ -94,7 +94,7 @@ Future work includes a tenant portal, provider-key editing in the UI, semantic c
 
 ## Testing
 
-Run `make lint typecheck` and `make test-docker` from the root. The [contribution guide](CONTRIBUTING.md) covers dashboard checks and local development. See [API](docs/api.md), [configuration](docs/configuration.md), [operations](docs/operations-runbook.md), and the [design comparison](docs/comparison.md) for more detail.
+Run `make lint typecheck` from the root. The [contribution guide](CONTRIBUTING.md) covers test database setup, `make test-docker`, and dashboard checks. See [API](docs/api.md), [configuration](docs/configuration.md), [operations](docs/operations-runbook.md), and the [design comparison](docs/comparison.md) for more detail.
 
 ## License
 
