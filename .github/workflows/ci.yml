@@ -21,6 +21,8 @@ jobs:
       - run: uv sync --directory backend --frozen --python ${{ matrix.python }}
       - name: Check committed OpenAPI schema
         run: uv run --directory backend --frozen python -m scripts.export_openapi --check
+      - name: Check generated configuration reference
+        run: uv run --directory backend --frozen python -m scripts.export_configuration --check
       - run: |
           for attempt in 1 2 3; do
             if docker compose up --detach --wait postgres redis redis-cache; then break; fi
