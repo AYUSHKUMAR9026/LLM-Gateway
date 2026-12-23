@@ -1,6 +1,6 @@
 [project]
 name = "llm-gateway"
-version = "0.2.0"
+version = "1.0.0"
 description = "Unified LLM gateway with tenant authentication and request accounting"
 requires-python = ">=3.11"
 dependencies = [

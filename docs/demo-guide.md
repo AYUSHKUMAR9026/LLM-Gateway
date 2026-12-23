@@ -9,21 +9,21 @@ From the repository root, start a separate project so existing development and v
 **Bash**
 
 ```bash
-export WITH_SEMANTIC=false
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml up -d --build --wait postgres redis redis-cache api
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml exec -T api alembic upgrade head
+bash scripts/quickstart.sh
+bash scripts/smoke-demo.sh
 docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml exec api python -m app.cli create-admin --username administrator
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml --profile dashboard up -d --build --wait dashboard
 ```
 
 **PowerShell**
 
 ```powershell
 $env:WITH_SEMANTIC = 'false'
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml up -d --build --wait postgres redis redis-cache api
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml exec -T api alembic upgrade head
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml exec api python -m app.cli create-admin --username administrator
-docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml --profile dashboard up -d --build --wait dashboard
+$demo = @('compose', '-p', 'gateway-demo', '--env-file', '.env.demo', '-f', 'docker-compose.yml', '-f', 'compose.demo.yml')
+docker @demo up -d --wait postgres redis redis-cache
+docker @demo --profile dashboard build api dashboard
+docker @demo run --rm -T --no-deps api alembic upgrade head
+docker @demo --profile dashboard up -d --wait api dashboard
+docker @demo exec api python -m app.cli create-admin --username administrator
 ```
 
 The CLI prompts for the admin password. Sign in at [http://localhost:3100](http://localhost:3100). Select **Tenants**, create a tenant, open its **API Keys** page, create a key and store the one-time value in a shell variable.

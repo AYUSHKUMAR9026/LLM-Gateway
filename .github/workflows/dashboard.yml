@@ -34,7 +34,11 @@ jobs:
           npm run build
           npx --no-install playwright install --with-deps --only-shell chromium
       - name: Start the Compose stack
-        run: docker compose --profile dashboard up -d --build --wait
+        run: |
+          docker compose up -d --wait postgres redis redis-cache
+          docker compose --profile dashboard build api dashboard
+          docker compose run --rm -T --no-deps api alembic upgrade head
+          docker compose --profile dashboard up -d --wait api dashboard
       - name: Seed with the gateway demo-data CLI and exercise the console
         working-directory: dashboard
         run: node scripts/run-compose-e2e.mjs

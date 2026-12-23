@@ -1,0 +1,88 @@
+name: Draft release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - name: Verify version and extract changelog
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import tomllib
+          from pathlib import Path
+
+          changelog = Path("CHANGELOG.md").read_text()
+          project = tomllib.loads(Path("backend/pyproject.toml").read_text())["project"]
+          dashboard = json.loads(Path("dashboard/package.json").read_text())
+          schema = json.loads(Path("docs/openapi.json").read_text())
+          version = project["version"]
+          assert dashboard["version"] == schema["info"]["version"] == version
+          assert os.environ["RELEASE_TAG"] == f"v{version}"
+          notes = changelog.split(f"\n## {version}\n", 1)[1].split("\n## ", 1)[0].strip()
+          assert notes
+          Path("release-notes.md").write_text(notes + "\n")
+          PY
+      - name: Build release images and start clean mock Compose
+        run: bash scripts/quickstart.sh
+      - name: Run mock-provider smoke
+        run: bash scripts/smoke-demo.sh
+      - uses: anchore/sbom-action@v0
+        with:
+          image: gateway-demo-api:latest
+          format: spdx-json
+          output-file: api.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - uses: anchore/sbom-action@v0
+        with:
+          image: gateway-demo-dashboard:latest
+          format: spdx-json
+          output-file: dashboard.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sboms
+          path: '*.spdx.json'
+          if-no-files-found: error
+      - name: Publish images when enabled
+        if: vars.RELEASE_PUSH_IMAGES == 'true'
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          repository=${GITHUB_REPOSITORY,,}
+          for service in api dashboard; do
+            target="ghcr.io/$repository-$service:$RELEASE_TAG"
+            docker tag "gateway-demo-$service:latest" "$target"
+            docker push "$target"
+          done
+      - name: Create draft GitHub release
+        run: |
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "$RELEASE_TAG" \
+            --notes-file release-notes.md api.spdx.json dashboard.spdx.json
+      - name: Stop the mock stack
+        if: always()
+        run: docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml --profile dashboard --profile test down --volumes

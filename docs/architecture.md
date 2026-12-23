@@ -13,14 +13,16 @@ sequenceDiagram
   participant Provider as Provider adapter
   participant DB as PostgreSQL
   Client->>API: POST /v1/chat/completions
-  API->>Auth: Authenticate key and atomically admit RPM, TPM and budget
-  Auth-->>API: Tenant context and reservation
+  API->>Auth: Authenticate key
+  Auth-->>API: Tenant context
+  API->>Router: Resolve explicit model or tenant-enabled auto route
+  Router-->>API: Eligible alias and route decision
+  API->>Auth: Atomically admit RPM, TPM and budget
+  Auth-->>API: Reservation
   API->>Cache: Lookup exact key when tenant policy allows
   alt cache hit
     Cache-->>API: Stored response and original accounting snapshot
   else eligible miss
-    API->>Router: Resolve explicit model or tenant-enabled auto route
-    Router-->>API: Eligible alias and route decision
     API->>Executor: Request with deadline and reservation
     Executor->>Provider: Call adapter, retry eligible failure, then fallback
     Provider-->>Executor: Response, stream, or provider failure
@@ -32,6 +34,8 @@ sequenceDiagram
 ```
 
 The request path is asynchronous. Admission and budget reservation are fail closed in the production Compose profile. Settlement and reservation identities are server generated. Usage details and some monitoring records use bounded best-effort queues, so outage recovery is not lossless.
+
+The [architecture decisions](adr/) describe the design tradeoffs. The [evidence index](evidence-index.md) links to the scenarios used to validate them.
 
 ## Services and data
 

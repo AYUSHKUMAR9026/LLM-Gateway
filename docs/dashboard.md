@@ -1,11 +1,11 @@
 # Phase 11 admin dashboard
 
-Follow the [README](../README.md#phase-11-admin-console) for Compose startup,
+Follow the [demo guide](demo-guide.md#start-a-fresh-demo-stack) for Compose startup,
 migration, and interactive administrator creation. The dashboard listens on
 localhost port 3100 by default. If changing the published port with
 `DASHBOARD_PORT`, also set `DASHBOARD_ORIGIN` to the browser-facing origin.
 `DASHBOARD_PROMETHEUS_URL` and `DASHBOARD_GRAFANA_URL` configure the System page
-links. Start the `observability` profile separately using the README commands.
+links. Start the `observability` profile separately using the demo guide.
 
 The dashboard's model view reads display fields from the same read-only
 `backend/models.yaml` mounted by the API. Provider deployment state and

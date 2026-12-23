@@ -52,10 +52,8 @@ uv run --directory backend --frozen mypy app tests scripts ../examples
 uv run --directory backend --frozen pytest
 ```
 
-Start the application with `docker compose up --build --detach --wait`, then
-`docker compose exec -T api alembic upgrade head`. The existing
-[clean-clone setup](../README.md#start-from-a-clean-clone) includes separate bash
-and PowerShell seed/key commands. For local `uv` migration commands below, use
+Follow the [mock quickstart](../README.md#quickstart) to start and migrate the
+application. For local `uv` migration commands below, use
 the configured development database environment. Set BASE, TENANT_ID and
 ADMIN_TOKEN for the intended tenant; enable its existing routing configuration
 before using `auto`. Cascading does not grant access to additional model aliases.

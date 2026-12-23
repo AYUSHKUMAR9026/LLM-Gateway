@@ -53,6 +53,7 @@ def headers(token: str) -> dict[str, str]:
 
 
 def test_session_lifecycle_and_static_admin(client: TestClient) -> None:
+    assert client.get("/admin/system").status_code == 401
     seed(client)
     token = login(client)
     assert len(token) >= 43
@@ -61,6 +62,9 @@ def test_session_lifecycle_and_static_admin(client: TestClient) -> None:
         client.get("/auth/admin/me", headers=session_headers).json()["username"] == "administrator"
     )
     assert client.get("/admin/tenants", headers=session_headers).status_code == 200
+    system = client.get("/admin/system", headers=session_headers)
+    assert system.status_code == 200
+    assert system.json() == {"version": client.get("/openapi.json").json()["info"]["version"]}
     settings = cast(FastAPI, client.app).state.settings
     assert (
         client.get(
