@@ -237,7 +237,7 @@ initial usage and cache drain. There were 60 reconciliation enqueues and 29 stil
 last immediate sample. The separate stress ramp dropped 243 iterations, recorded 1.42% unexpected
 failures, and left eight reservations at the first drain sample. The accounting gate did not pass
 for these windows. A short normal-load window with zero outstanding holds is insufficient to
-close the saturation finding. [Load evidence](raw/load/)
+close the saturation finding. [Tracked load summary](load-testing.json)
 
 The ramp repeat completed 5,293/5,293 requests and observed zero active reservations at drain.
 Its p95 was 916 ms. It recorded 368 budget rebuilds. The original reservation outcome and the
@@ -260,7 +260,7 @@ For SSE, the gateway added 7.71 ms to mean first-content latency with the zero-d
 7.06 ms with the 50 ms mock. Their intervals were +6.59 to +8.83 ms and +5.30 to +8.72 ms.
 These are synthetic local TCP measurements. The first sweep saved 154 windows before a
 permission error on replacing the JSON report. The retry uses independent filenames and retains
-the first sweep and its interrupted snapshot. [Initial overhead evidence](raw/gateway-overhead.json)
+the first sweep and its interrupted snapshot. [Tracked overhead summary](gateway-overhead.json)
 
 ## Horizontal scaling and recovery
 
@@ -277,7 +277,7 @@ demonstrates measured closed-loop behavior and does not establish sustainable re
 The replica-stop run served 300/300 before the stop, 150/300 with the dead backend in rotation, and
 300/300 after explicit removal. It found zero missing successful request IDs and zero active budget
 reservations in its measured tenants. The stop phase is excluded from normal failure-rate figures.
-[Replica evidence](raw/scalability.json) [Recovery evidence](raw/resilience-under-load.json)
+[Tracked replica summary](scalability.json) [Tracked recovery summary](resilience-under-load.json)
 
 ## Exact cache
 
@@ -301,7 +301,7 @@ hits and zero flagged cache-control mismatches.
 The data do not support a qualified five-pair cache speedup or no-repeat cost estimate. The
 published window records retain unsuccessful trials, observed hit counts, cost snapshots,
 and request-level cache attribution. The admission prime diagnostic isolates tenant initialization
-from the cache comparison. [Exact cache evidence](raw/exact-cache.json)
+from the cache comparison. [Tracked exact cache summary](exact-cache.json)
 
 The first no-repeat baseline recorded 45,059 Redis budget-lock acquisition commands and
 49 budget rebuilds across 1,000 issued requests. An all-success baseline window with the same
@@ -370,7 +370,7 @@ increased it by 31.72 ms, interval 19.86–44.12 ms over five pairs. The 30-seco
 yielded four valid pairs and no confidence interval. These short windows capture the initial
 refresh at that cadence. The measurements apply to authenticated
 backend requests. The earlier Phase 11 browser estimate was +4.78 ms with interval −9.99 to +19.55 ms.
-[Dashboard evidence](raw/dashboard-impact.json) [Phase 11 dashboard](../../../../docs/dashboard.md)
+[Tracked dashboard summary](dashboard-impact.json) [Phase 11 dashboard](../../../../docs/dashboard.md)
 
 ### Closeout dashboard diagnosis
 
@@ -423,7 +423,7 @@ that the rules-only arm omits. Availability errors remain in the valid-window co
 Peak RSS was collected in the load and replica suites. The comparative HTTP suite recorded
 shared process CPU. The direct/basic comparison yielded three all-success pairs. None of the
 feature comparisons reached five all-success pairs. The table preserves measured behavior
-without qualifying a 1,000-request production comparison. [Comparative evidence](raw/comparative-benchmark.json)
+without qualifying a 1,000-request production comparison. [Tracked comparative summary](comparative-benchmark.json)
 
 ### Closeout comparative pairs
 
@@ -538,7 +538,7 @@ The C20 routing HTTP windows returned 796/1,000 successes in rules mode, 792/1,0
 shadow mode, and 789/1,000 in ML mode. Mean successful-response latencies were
 210.0 ms, 207.4 ms, and 227.8 ms. Shadow mode yielded two all-success pairs with a
 mean difference of −6.97 ms. Rules and ML yielded no all-success pairs, leaving
-their HTTP overhead unqualified. [Routing evidence](raw/routing.json)
+their HTTP overhead unqualified. [Tracked routing summary](routing.json)
 
 The C20 cascade trials used scripted rejection shares of 0%, 10%, 30%, 60%, and 100%.
 These shares control responses from lower tiers. They also include requests that route
@@ -555,7 +555,7 @@ to the strongest tier or are ineligible for cascading.
 The shadow candidate recorded no top-ups or escalations. System load failures limit
 accept- and escalation-path latency comparisons. The aggregate report retains evaluator
 time, mock usage, and discarded-response cost. Real-model quality and savings remain
-Phase 12C work. [Cascade evidence](raw/cascade.json)
+Phase 12C work. [Tracked cascade summary](cascade.json)
 
 ## Closeout validation
 
