@@ -35,10 +35,9 @@ def python_license(package: tuple[str, str]) -> str:
         pass
     else:
         if installed.version == version:
-            label = license_label(
-                installed.metadata.get("License-Expression") or installed.metadata.get("License"),
-                installed.metadata.get_all("Classifier", []),
-            )
+            headers = installed.metadata
+            licenses = headers.get_all("License-Expression") or headers.get_all("License") or []
+            label = license_label(next(iter(licenses), None), headers.get_all("Classifier") or [])
             if label != "Unknown":
                 return label
     try:

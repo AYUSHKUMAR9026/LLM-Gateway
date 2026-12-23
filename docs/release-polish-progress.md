@@ -11,7 +11,7 @@ Base `ca21d3591e6e93ad66dc19839bac78128b03db5e` from `origin/main`. No preflight
 | Evidence index | Complete |
 | Mock client examples | Complete |
 | Version and release workflow | Complete |
-| Clean checkout quickstart CI | Pending |
+| Clean checkout quickstart CI | Complete |
 | Repository hygiene and links | Pending |
 | Local validation and exact-SHA hosted CI | Pending |
 

@@ -28,7 +28,8 @@ def render() -> str:
         "Generated from backend settings and their nested health settings.",
         "Environment variables use the names below. Nested fields use a double underscore.",
         "Compose and deployment files can override these defaults.",
-        "See [deployment](production-deployment.md) and [security](security.md) for operator guidance.",
+        "See [deployment](production-deployment.md) and [security](security.md)"
+        " for operator guidance.",
         "",
         "| Environment variable | Type or choices | Default | Constraints |",
         "| --- | --- | --- | --- |",
