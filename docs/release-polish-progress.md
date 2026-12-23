@@ -9,7 +9,7 @@ Base `ca21d3591e6e93ad66dc19839bac78128b03db5e` from `origin/main`. No preflight
 | Architecture decisions | Complete |
 | Reference and configuration drift | Complete |
 | Evidence index | Complete |
-| Mock client examples | Pending |
+| Mock client examples | Complete |
 | Version and release workflow | Complete |
 | Clean checkout quickstart CI | Pending |
 | Repository hygiene and links | Pending |
