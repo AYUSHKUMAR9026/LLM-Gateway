@@ -1,0 +1,318 @@
+{
+  "outcomes": {
+    "warmup/exact": {
+      "200 miss attempts=1 fallback=false": 4,
+      "200 hit-exact attempts=0 fallback=false": 4
+    },
+    "warmup/miss": {
+      "200 miss attempts=1 fallback=false": 8
+    },
+    "warmup/stream": {
+      "done": 4
+    },
+    "warmup/disconnect": {
+      "client_closed_after_content": 4
+    },
+    "warmup/provider_failure": {
+      "400 miss attempts=1 fallback=false": 4
+    },
+    "warmup/retry": {
+      "200 miss attempts=2 fallback=false": 4
+    },
+    "warmup/fallback": {
+      "200 miss attempts=4 fallback=true": 1,
+      "200 miss attempts=1 fallback=true": 3
+    },
+    "warmup/failed_stream": {
+      "stream_error": 4
+    },
+    "mixed/exact": {
+      "200 hit-exact attempts=0 fallback=false": 200
+    },
+    "mixed/miss": {
+      "200 hit-exact attempts=0 fallback=false": 8,
+      "200 miss attempts=1 fallback=false": 192
+    },
+    "mixed/stream": {
+      "done": 100
+    },
+    "mixed/disconnect": {
+      "client_closed_after_content": 100
+    },
+    "mixed/provider_failure": {
+      "400 miss attempts=1 fallback=false": 98,
+      "503 miss attempts=1 fallback=false": 2
+    },
+    "mixed/retry": {
+      "200 hit-exact attempts=0 fallback=false": 4,
+      "503 miss attempts=1 fallback=false": 1,
+      "200 miss attempts=2 fallback=false": 95
+    },
+    "mixed/fallback": {
+      "200 hit-exact attempts=0 fallback=false": 4,
+      "200 miss attempts=1 fallback=true": 95,
+      "200 miss attempts=2 fallback=true": 1
+    },
+    "mixed/failed_stream": {
+      "stream_error": 100
+    }
+  },
+  "samples": {
+    "before": {
+      "process_cpu_seconds": 5.287482308,
+      "process_rss_kib": 105208,
+      "file_descriptors": 57,
+      "container_memory_bytes": 96346112,
+      "container_memory_limit": "max",
+      "container_cpu_stat": {
+        "usage_usec": "5384427",
+        "user_usec": "4913546",
+        "system_usec": "470881",
+        "nr_periods": "0",
+        "nr_throttled": "0",
+        "throttled_usec": "0",
+        "nr_bursts": "0",
+        "burst_usec": "0"
+      },
+      "container_memory_events": {
+        "low": "0",
+        "high": "0",
+        "max": "0",
+        "oom": "0",
+        "oom_kill": "0",
+        "oom_group_kill": "0"
+      },
+      "async_tasks": 12,
+      "usage_queue": 0,
+      "usage_drops": 0,
+      "cache_writer_queue": 0,
+      "cache_writer_drops": 0,
+      "pending_reconciliations": 0,
+      "db_pool_checked_out": 0,
+      "db_pool_size": 10,
+      "db_pool_overflow": -8,
+      "postgres_connections": 2,
+      "admission_redis": {
+        "connected_clients": 87,
+        "used_memory": 3800736,
+        "used_cpu_sys": 2.103988,
+        "used_cpu_user": 7.555989,
+        "total_commands_processed": 52920
+      },
+      "active_budget_reservations": 0,
+      "cache_redis": {
+        "connected_clients": 6,
+        "used_memory": 1223800,
+        "used_cpu_sys": 1.165733,
+        "used_cpu_user": 6.623254,
+        "total_commands_processed": 686
+      },
+      "active_deployment_slots": {
+        "mock-primary": 0,
+        "mock-west": 0,
+        "mock-slow": 0,
+        "mock-east": 0,
+        "mock-flaky": 0,
+        "mock-echo": 0
+      },
+      "active_batch_tasks": 0,
+      "pending_batch_commands": 0,
+      "quality_queue": 0,
+      "redis_errors": {
+        "prewarm_errors": 1
+      }
+    },
+    "after_warmup": {
+      "process_cpu_seconds": 5.919696477,
+      "process_rss_kib": 108088,
+      "file_descriptors": 71,
+      "container_memory_bytes": 100134912,
+      "container_memory_limit": "max",
+      "container_cpu_stat": {
+        "usage_usec": "6022054",
+        "user_usec": "5456583",
+        "system_usec": "565470",
+        "nr_periods": "0",
+        "nr_throttled": "0",
+        "throttled_usec": "0",
+        "nr_bursts": "0",
+        "burst_usec": "0"
+      },
+      "container_memory_events": {
+        "low": "0",
+        "high": "0",
+        "max": "0",
+        "oom": "0",
+        "oom_kill": "0",
+        "oom_group_kill": "0"
+      },
+      "async_tasks": 12,
+      "usage_queue": 0,
+      "usage_drops": 0,
+      "cache_writer_queue": 0,
+      "cache_writer_drops": 0,
+      "pending_reconciliations": 0,
+      "db_pool_checked_out": 0,
+      "db_pool_size": 10,
+      "db_pool_overflow": -2,
+      "postgres_connections": 8,
+      "admission_redis": {
+        "connected_clients": 87,
+        "used_memory": 3526016,
+        "used_cpu_sys": 2.108501,
+        "used_cpu_user": 7.594764,
+        "total_commands_processed": 55698
+      },
+      "active_budget_reservations": 0,
+      "cache_redis": {
+        "connected_clients": 6,
+        "used_memory": 1270568,
+        "used_cpu_sys": 1.168258,
+        "used_cpu_user": 6.633957,
+        "total_commands_processed": 752
+      },
+      "active_deployment_slots": {
+        "mock-primary": 0,
+        "mock-west": 0,
+        "mock-slow": 0,
+        "mock-east": 0,
+        "mock-flaky": 0,
+        "mock-echo": 0
+      },
+      "active_batch_tasks": 0,
+      "pending_batch_commands": 0,
+      "quality_queue": 0,
+      "redis_errors": {
+        "prewarm_errors": 1
+      }
+    },
+    "after_workload": {
+      "process_cpu_seconds": 18.041555762,
+      "process_rss_kib": 113272,
+      "file_descriptors": 71,
+      "container_memory_bytes": 107356160,
+      "container_memory_limit": "max",
+      "container_cpu_stat": {
+        "usage_usec": "18142170",
+        "user_usec": "15473837",
+        "system_usec": "2668333",
+        "nr_periods": "0",
+        "nr_throttled": "0",
+        "throttled_usec": "0",
+        "nr_bursts": "0",
+        "burst_usec": "0"
+      },
+      "container_memory_events": {
+        "low": "0",
+        "high": "0",
+        "max": "0",
+        "oom": "0",
+        "oom_kill": "0",
+        "oom_group_kill": "0"
+      },
+      "async_tasks": 12,
+      "usage_queue": 0,
+      "usage_drops": 0,
+      "cache_writer_queue": 0,
+      "cache_writer_drops": 0,
+      "pending_reconciliations": 0,
+      "db_pool_checked_out": 0,
+      "db_pool_size": 10,
+      "db_pool_overflow": -2,
+      "postgres_connections": 8,
+      "admission_redis": {
+        "connected_clients": 87,
+        "used_memory": 2404384,
+        "used_cpu_sys": 2.36062,
+        "used_cpu_user": 8.223016,
+        "total_commands_processed": 122776
+      },
+      "active_budget_reservations": 0,
+      "cache_redis": {
+        "connected_clients": 6,
+        "used_memory": 1733968,
+        "used_cpu_sys": 1.267633,
+        "used_cpu_user": 6.758305,
+        "total_commands_processed": 2237
+      },
+      "active_deployment_slots": {
+        "mock-primary": 0,
+        "mock-west": 0,
+        "mock-slow": 0,
+        "mock-east": 0,
+        "mock-flaky": 0,
+        "mock-echo": 0
+      },
+      "active_batch_tasks": 0,
+      "pending_batch_commands": 0,
+      "quality_queue": 0,
+      "redis_errors": {
+        "prewarm_errors": 1
+      }
+    },
+    "after_client_close_and_12s_cleanup": {
+      "process_cpu_seconds": 18.114462377,
+      "process_rss_kib": 113128,
+      "file_descriptors": 61,
+      "container_memory_bytes": 105885696,
+      "container_memory_limit": "max",
+      "container_cpu_stat": {
+        "usage_usec": "18211407",
+        "user_usec": "15539126",
+        "system_usec": "2672280",
+        "nr_periods": "0",
+        "nr_throttled": "0",
+        "throttled_usec": "0",
+        "nr_bursts": "0",
+        "burst_usec": "0"
+      },
+      "container_memory_events": {
+        "low": "0",
+        "high": "0",
+        "max": "0",
+        "oom": "0",
+        "oom_kill": "0",
+        "oom_group_kill": "0"
+      },
+      "async_tasks": 12,
+      "usage_queue": 0,
+      "usage_drops": 0,
+      "cache_writer_queue": 0,
+      "cache_writer_drops": 0,
+      "pending_reconciliations": 0,
+      "db_pool_checked_out": 0,
+      "db_pool_size": 10,
+      "db_pool_overflow": -2,
+      "postgres_connections": 8,
+      "admission_redis": {
+        "connected_clients": 87,
+        "used_memory": 2414984,
+        "used_cpu_sys": 2.379219,
+        "used_cpu_user": 8.277155,
+        "total_commands_processed": 122874
+      },
+      "active_budget_reservations": 0,
+      "cache_redis": {
+        "connected_clients": 6,
+        "used_memory": 1712472,
+        "used_cpu_sys": 1.272233,
+        "used_cpu_user": 6.80773,
+        "total_commands_processed": 2243
+      },
+      "active_deployment_slots": {
+        "mock-primary": 0,
+        "mock-west": 0,
+        "mock-slow": 0,
+        "mock-east": 0,
+        "mock-flaky": 0,
+        "mock-echo": 0
+      },
+      "active_batch_tasks": 0,
+      "pending_batch_commands": 0,
+      "quality_queue": 0,
+      "redis_errors": {
+        "prewarm_errors": 1
+      }
+    }
+  }
+}

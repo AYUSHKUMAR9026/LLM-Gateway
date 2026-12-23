@@ -1,0 +1,58 @@
+# Deterministic multi-tier examples. All prices are synthetic demonstration values.
+max_chain_length: 4
+models:
+  - name: mock-echo
+    provider: mock
+    upstream_model: echo
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    tier: small
+    context_window: 8192
+    enabled: true
+    routing: false
+  - name: demo-small
+    input_price_per_1m: 0.10
+    output_price_per_1m: 0.10
+    tier: small
+    context_window: 8192
+    enabled: true
+    deployments:
+      - id: demo-small
+        provider: mock
+        upstream_model: demo-small
+        mock:
+          outputs: ["0"]
+  - name: demo-medium
+    input_price_per_1m: 0.20
+    output_price_per_1m: 0.20
+    tier: medium
+    context_window: 16384
+    enabled: true
+    deployments:
+      - id: demo-medium
+        provider: mock
+        upstream_model: demo-medium
+        mock:
+          outputs: ["0"]
+  - name: demo-powerful
+    input_price_per_1m: 0.40
+    output_price_per_1m: 0.40
+    tier: powerful
+    context_window: 32768
+    enabled: true
+    deployments:
+      - id: demo-powerful
+        provider: mock
+        upstream_model: demo-powerful
+        mock:
+          outputs: ["42"]
+  - name: demo-fallback
+    provider: mock
+    upstream_model: echo:unavailable
+    input_price_per_1m: 0.10
+    output_price_per_1m: 0.10
+    tier: small
+    context_window: 8192
+    enabled: true
+    routing: false
+    fallbacks: [demo-small]

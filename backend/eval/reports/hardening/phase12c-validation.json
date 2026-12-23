@@ -1,0 +1,51 @@
+{
+    "validated_tree_parent":  "104389c8f0e21358256b0394cd14cbac16d556cf",
+    "backend_runtime":  {
+                            "environment":  "Docker Linux, Python 3.12.16, PostgreSQL 16 with pgvector, Redis 7",
+                            "collected":  2248,
+                            "passed":  2240,
+                            "skipped":  8,
+                            "failed":  0,
+                            "runtime_coverage_percent":  99.538,
+                            "deterministic_performance_tool_tests":  15,
+                            "result":  "PASS"
+                        },
+    "offline_routing_evaluation":  {
+                                       "command":  "pytest tests/test_routing_training.py with the locked eval group",
+                                       "passed":  2,
+                                       "failed":  0,
+                                       "provider_calls":  0,
+                                       "result":  "PASS"
+                                   },
+    "combined_coverage":  {
+                              "covered_statements":  9545,
+                              "statements":  9546,
+                              "percent":  99.9895244081,
+                              "required_percent":  99.9808,
+                              "ci_per_module_floor_checks":  "PASS"
+                          },
+    "backend_static":  {
+                           "strict_mypy":  "PASS; 245 source files in Linux container",
+                           "ruff":  "PASS",
+                           "ruff_format":  "PASS; 245 files",
+                           "openapi_drift":  "PASS",
+                           "migration_upgrade":  "PASS; fresh demo and isolated validation databases"
+                       },
+    "dashboard":  {
+                      "lint":  "PASS",
+                      "strict_typescript":  "PASS",
+                      "unit_tests":  "PASS; 6 tests",
+                      "openapi_drift":  "PASS",
+                      "production_build":  "PASS",
+                      "bundle_secret_scan":  "PASS; 19 production client assets",
+                      "playwright_console":  "PASS; 5 tests including selected-page axe checks"
+                  },
+    "hosted_ci":  "PENDING; exact final SHA has not been pushed or verified",
+    "performance_qualification":  "deferred: developer measures manually; no load, k6, paired, scalability or soak workloads run in this phase",
+    "fixture_evaluation":  {
+                               "cascade_dev":  "PASS; committed synthetic fixtures, 16 examples",
+                               "cascade_test":  "PASS; committed synthetic fixtures, 24 examples",
+                               "routing_cli":  "NOT QUALIFIED; committed routing fixture has no complete labeled observations in requested split; no model or provider calls",
+                               "real_provider_evaluation":  "PENDING; no developer-supplied results and no authorized provider calls"
+                           }
+}

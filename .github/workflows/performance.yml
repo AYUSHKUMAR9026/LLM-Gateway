@@ -1,0 +1,83 @@
+name: Performance smoke
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'compose.performance.yml'
+      - 'docker-compose.yml'
+      - '.github/workflows/performance.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'compose.performance.yml'
+      - 'docker-compose.yml'
+      - '.github/workflows/performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mock-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      POSTGRES_DB: gateway_perf
+      POSTGRES_PORT: 18532
+      REDIS_PORT: 18579
+      CACHE_REDIS_PORT: 18580
+      PERFORMANCE_COMMIT: ${{ github.sha }}
+      PERFORMANCE_TREE_CLEAN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.19'
+      - name: Start disposable dependencies
+        run: |
+          docker compose --env-file /dev/null -p gateway-performance-ci up -d --wait postgres redis redis-cache
+          docker compose --env-file /dev/null -p gateway-performance-ci exec -T postgres createdb -U gateway gateway_test
+      - name: Verify deterministic traces, statistics and invalidation rules
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:18532/gateway_test
+        run: |
+          uv sync --directory backend --frozen --python 3.12
+          uv run --directory backend --frozen pytest --no-cov tests/test_performance_tools.py
+          python backend/scripts/performance.py manifest "$RUNNER_TEMP/benchmark-manifest.json"
+          diff backend/eval/reports/performance/benchmark-manifest.json "$RUNNER_TEMP/benchmark-manifest.json"
+      - name: Run mock HTTP and k6 smoke
+        if: github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout'
+        run: |
+          mkdir -p backend/eval/reports/performance/raw/ci
+          chmod a+w backend/eval/reports/performance/raw/ci
+          compose=(docker compose --env-file /dev/null -p gateway-performance-ci -f docker-compose.yml -f compose.performance.yml)
+          "${compose[@]}" build perf
+          "${compose[@]}" run --rm -T perf alembic upgrade head
+          "${compose[@]}" run --rm -T perf python -m scripts.performance_http gateway-overhead --pairs 1 --requests 5 --delays 0 --concurrencies 1 --output /evidence/raw/ci/gateway-overhead.json
+          "${compose[@]}" run --rm -T perf python -m scripts.performance_load smoke --output /evidence/raw/ci/smoke.json
+          python - <<'PY'
+          import json
+          from decimal import Decimal
+          from pathlib import Path
+          root = Path("backend/eval/reports/performance/raw/ci")
+          data = json.loads((root / "gateway-overhead.json").read_text())
+          assert data["schema_version"] == 1 and data["topology"] == "B"
+          assert len(data["cases"]) == 2
+          for case in data["cases"]:
+              for arm in case["trials"]:
+                  assert arm["valid"] and arm["successful"] == arm["provider_calls"] == 5, arm
+                  if arm["accounting"] is not None:
+                      accounting = arm["accounting"]
+                      assert accounting["active_reservations_after_flush"] == 0, accounting
+                      assert accounting["persisted_rows"] == 5, accounting
+                      assert Decimal(accounting["notional_total_savings"]) == 0, accounting
+          smoke = json.loads((root / "smoke.json").read_text())
+          assert smoke["measurement"]["successes"] == 12
+          assert smoke["measurement"]["upstream_calls"] == 12
+          assert smoke["accounting"]["persisted_rows"] == 12
+          PY
+      - if: always() && github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-performance-smoke
+          path: backend/eval/reports/performance/raw/ci
+      - if: always()
+        run: docker compose --env-file /dev/null -p gateway-performance-ci down -v

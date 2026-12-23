@@ -13,6 +13,35 @@ Phase 12A addresses accounting identity, ingress bounds, production defaults and
 | Medium | A cache-generation test shared its injected refresh error with live background tasks. Concurrent refreshes could change the asserted counter. | Fixed the test by stopping background tasks before measuring the explicit refresh. Separate propagation tests still exercise the workers. |
 | Medium | Scan cost of the rollup ledger at high cardinality, earlier Windows cache-inventory instability, and recovery of in-flight or dropped best-effort records remain incompletely characterized. | Retained as open evidence gaps. |
 
+## Final closeout Redis admission
+
+Before this change, the combined script deduplicated the budget hold but could debit the rate buckets again on a replay. A replay with a live rate reservation now reads the current rate headers without writing the buckets. Once settled, the budget completion record or expiring rate-only receipt rejects the same accounting ID. This is internal replay protection within the lifetime of the Redis records. Every HTTP request still gets its own server-generated ID. The gateway does not automatically retry ambiguous admission or top-up writes.
+
+| Fault | Observation |
+| --- | --- |
+| Command undelivered, Redis error before writes, or dispatch deadline expiry | Protected admission returned `503 redis_unavailable` and left no reservation. The pre-write failure is a server-side script error. The socket deadline failure is injected. The existing HTTP ingress deadline test verifies the separate request deadline. |
+| Pool exhaustion | Holding the batcher's only connection returned `503 redis_unavailable`. Admission recovered when the connection returned to the pool. |
+| Reply lost after commit | A real Redis write completed before the connection error was injected. Admission returned `503 redis_unavailable`. Replay with the same internal ID through an independent pool preserved the original RPM and TPM buckets and at most one budget hold. Duplicate settlement left zero reserved and recorded the charge once. The rate-only replay case also passed. |
+| Cancellation after a reservation committed | The canceled task did not return an admission. Replay preserved the same rate and budget holds. The separate recovery case expired the orphaned budget hold via Redis reaping and verified the rate hold TTL. |
+| Cancellation or lost reply during rebuild lease acquisition | Existing owner-checked cleanup removed the original lease and preserved a successor's lease. If cleanup cannot reach Redis, the 30-second lease expires. |
+
+The default-timeout probe returned `200` and `429` for both concurrent pairs. It did not reproduce the historical `503` or a burst. The primary gateway recorded zero Redis errors across the RPM pair and one measured admission command taking 2.13 ms. Redis recorded a 1 ms command event and a 2 ms AOF write event with zero slow-log entries, zero delayed fsyncs, and no save or rewrite in progress at the snapshots. The primary event-loop histogram included two samples above 25 ms and at most 50 ms, without a failed request. These samples cannot attribute the earlier bursts to Redis execution, persistence, connection pooling, or event-loop delay. The earlier recorded lost reply establishes one request's commit outcome. It does not establish the cause of the reply loss or the separate default-timeout 503. [Default-timeout probe](closeout-redis-probe.json)
+
+## Exact-request invalidation and bounded cleanup
+
+Exact deletion removes the Redis value and matching PostgreSQL record. A completion already in flight can enqueue a replacement, and an already queued writer can run after deletion. A local writer check would miss other instances. A Redis-only marker would leave the PostgreSQL store and read-through path unprotected. The closeout documents the operational barrier through tenant, model or tag generation and leaves request deletion best effort. [Operations runbook](../../../../docs/operations-runbook.md)
+
+A Linux gateway on Docker Desktop processed one 1,000-request mixed mock workload with up to eight concurrent client requests after a 40-request warm-up. It observed 216 exact hits, 100 completed streams, 100 client disconnects, 100 stream errors, 95 successful second-attempt replies, and 96 successful fallbacks. The 3 HTTP 503 rows in PostgreSQL were `provider_unavailable`. Admission Redis had one prewarm error and recorded no command errors during the run. Combined Redis client counts include the other disposable gateway on the same dependency stack. [Resource observations](closeout-resource-check.json)
+
+| Sample | FDs | RSS KiB | PostgreSQL connections | Admission / cache Redis clients | Async tasks | Pending budget / usage / cache writer |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Before warm-up | 57 | 105,208 | 2 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After warm-up | 71 | 108,088 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After mixed requests | 71 | 113,272 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+| After client close and 12 s cleanup | 61 | 113,128 | 8 | 87 / 6 | 12 | 0 / 0 / 0 |
+
+The warmed PostgreSQL pool retained eight open connections within its ten normal slots. No DB connections were checked out at cleanup. All deployment slots, queue depths, pending settlements and batch tasks returned zero. The warmed connection pool, bounded 1,000-entry request diagnostics buffer and Python allocator retention are consistent with RSS remaining above baseline. The samples do not isolate their individual memory contributions or establish a long-duration bound.
+
 ## Acceptance
 
 | # | Criterion | Result | Evidence |
@@ -29,8 +58,8 @@ Phase 12A addresses accounting identity, ingress bounds, production defaults and
 | 10 | Database migration and backup/restore | PARTIAL | Isolated clean chain, synthetic archive restore, 0014 to 0013 to 0014 round trip with populated data, and small-fixture plan inspection. Broader historical fixtures and scale plans remain open. |
 | 11 | Production-oriented configuration and smoke | PASS | Separate explicit migration/run configuration. Isolated mock rollout and dependency smoke. Single-host topology. Public TLS termination and real deployment are operator tasks. |
 | 12 | Failure metrics and representative alerts | PASS | Prometheus rules and fixtures passed. The representative `RedisFailOpen` alert fired and cleared against a live isolated Redis outage. |
-| 13 | Backend and frontend regression | PASS | Local Linux shards passed 2,212 backend tests with 8 skips. The patched dashboard build, unit suite, and Chromium accessibility and console checks passed. |
-| 14 | Final local and hosted CI | PARTIAL | Local runtime per-module and combined gates passed. Hosted completion is revision-specific and tracked on the branch workflow. |
+| 13 | Backend and frontend regression | PASS | Phase 12C local Docker run passed 2,240 backend tests with 8 skips; 2 offline routing tests passed; dashboard lint, strict types, 6 unit tests, build, bundle scan, and 5 Playwright console tests passed. See [validation receipt](phase12c-validation.json). |
+| 14 | Final local and hosted CI | PARTIAL | Full local runtime, offline and combined coverage gates passed. Hosted completion remains pending for the final commit. |
 | 15 | Experimental and real-model requirements | PASS | [Previous phase audit](previous-phase-audit.md), [routing runbook](../../../../docs/routing-runbook.md) and [cascade runbook](../../../../docs/cascade-runbook.md). |
 
 ## Recovery, accounting and resources

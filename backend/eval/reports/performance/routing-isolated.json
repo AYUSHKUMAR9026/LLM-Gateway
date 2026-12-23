@@ -1,0 +1,96 @@
+{
+  "artifact": {
+    "provenance": "Untrained conservative bootstrap; no real quality or cost metrics. Always selects highest tier. Replace with developer-trained artifact.",
+    "router_version": "bootstrap-v2",
+    "sha256": "64b6cefa2aee93c458e9785560b8b58ec303089af39b5215a399a1a5d72b7aad"
+  },
+  "baseline_commit": "bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de",
+  "baseline_status": "provisional",
+  "checks": {
+    "allowed_model_only": true,
+    "incompatible_artifact_uses_rules": true,
+    "structured_capability_rejected": true
+  },
+  "commit": null,
+  "configuration": {
+    "corpus": "built-in synthetic routing corpus",
+    "decisions_per_mode": 10000,
+    "warmup_per_mode": 1000
+  },
+  "environment": {
+    "available_cores": 18,
+    "available_ram_bytes": 6791225344,
+    "background_cpu_percent_sample": null,
+    "cpu_model": "Intel(R) Core(TM) Ultra 5 125H",
+    "docker_client": null,
+    "docker_server_cores_memory_bytes": null,
+    "k6": "k6 v1.0.0 (commit/41b4984b75-dirty, go1.24.2, linux/amd64)",
+    "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "python": "3.12.16",
+    "repo_disk_free_bytes": 924388196352,
+    "warnings": [
+      "docker_daemon_unavailable"
+    ]
+  },
+  "measurements": {
+    "feature_extraction": {
+      "latency_us": {
+        "max": 1071.066,
+        "mean": 16.4814251,
+        "p50": 14.67,
+        "p90": 19.184,
+        "p95": 23.959,
+        "p99": 36.189
+      }
+    },
+    "ml": {
+      "engines": {
+        "ml": 10000
+      },
+      "latency_us": {
+        "max": 11163.432,
+        "mean": 121.1279071,
+        "p50": 109.131,
+        "p90": 150.942,
+        "p95": 194.885,
+        "p99": 308.026
+      },
+      "tiers": {
+        "powerful": 10000
+      }
+    },
+    "ml_inference_with_sparse_conversion": {
+      "latency_us": {
+        "max": 9364.778,
+        "mean": 85.020886,
+        "p50": 74.585,
+        "p90": 108.062,
+        "p95": 137.323,
+        "p99": 200.93
+      }
+    },
+    "rules": {
+      "engines": {
+        "rules": 10000
+      },
+      "latency_us": {
+        "max": 9953.502,
+        "mean": 33.2093121,
+        "p50": 27.192,
+        "p90": 38.105,
+        "p95": 50.367,
+        "p99": 79.702
+      },
+      "tiers": {
+        "medium": 5942,
+        "powerful": 330,
+        "small": 3728
+      }
+    }
+  },
+  "scenario": "routing-isolated",
+  "schema_version": 1,
+  "timestamp": "2026-12-21T05:25:45.793365+00:00",
+  "topology": "microbenchmark",
+  "tracked_tree_clean": false
+}

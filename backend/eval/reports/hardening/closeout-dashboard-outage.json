@@ -1,0 +1,10 @@
+{
+  "before_http": 401,
+  "outage_http": 502,
+  "outage_message": "The gateway is unavailable. Try again shortly.",
+  "outage_response_seconds": 5.047,
+  "recovered_http": 401,
+  "recovery_seconds": 13.188,
+  "dashboard_upstream_timeout_seconds": 10,
+  "observer_read_timeout_seconds": 15
+}

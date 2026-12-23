@@ -1,0 +1,32 @@
+services:
+  perf-base:
+    profiles: [performance]
+    build:
+      context: ./backend
+      target: base
+      args:
+        WITH_SEMANTIC: "false"
+  perf:
+    profiles: [performance]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.performance
+      additional_contexts:
+        gateway_base: service:perf-base
+    environment:
+      PERFORMANCE_TOPOLOGY: B
+      PERFORMANCE_COMMIT: ${PERFORMANCE_COMMIT:-unrecorded}
+      PERFORMANCE_TREE_CLEAN: ${PERFORMANCE_TREE_CLEAN:-0}
+      PERFORMANCE_REPORTS: /evidence
+      DATABASE_URL: postgresql+asyncpg://gateway:gateway-dev-password@postgres:5432/gateway_perf
+    command: ["python", "-m", "scripts.performance_http", "--help"]
+    volumes:
+      - ./backend/scripts:/app/scripts:ro
+      - ./backend/eval/reports/performance:/evidence
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy

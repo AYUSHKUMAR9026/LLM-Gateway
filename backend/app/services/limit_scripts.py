@@ -34,9 +34,10 @@ for i=1,4 do
         local tokens = math.min(capacity, (tonumber(old[1]) or capacity)
             + math.max(0, now - (tonumber(old[2]) or now))*limit/60)
         local cost = (i == 1 or i == 3) and 1 or amount
+        if mode == 'replay' then cost = 0 end
         if mode == 'finish' and (i == 1 or i == 3) then cost = 0 end
         values[i] = math.min(capacity, tokens - cost)
-        if mode ~= 'finish' and tokens < cost then
+        if mode ~= 'finish' and mode ~= 'replay' and tokens < cost then
             local wait = (cost - tokens)*60/limit
             if wait > retry then failure = i; retry = wait end
         end
@@ -47,7 +48,7 @@ for i=1,4 do
     end
 end
 if failure > 0 then return {0, failure, math.ceil(retry), remaining} end
-if mode == 'check' then return {1, 0, 0, remaining} end
+if mode == 'check' or mode == 'replay' then return {1, 0, 0, remaining} end
 for i=1,4 do
     if values[i] then
         redis.call('HSET', KEYS[i], 'tokens', tostring(values[i]), 'time', tostring(now))
@@ -184,6 +185,13 @@ if redis.call('SET',KEYS[2],ARGV[1],'NX','PX',30000) then return 1 end
 return 0
 """
 
+RELEASE_REBUILD = """
+if redis.call('GET',KEYS[1]) == ARGV[1] then
+    return redis.call('DEL',KEYS[1])
+end
+return 0
+"""
+
 OUTBOX_READ = """
 if redis.call('EXISTS',KEYS[2])==1 then return {} end
 return redis.call('HGETALL',KEYS[1])
@@ -228,10 +236,17 @@ for i=6,11 do bk[i-5]=KEYS[i] end
 for i=4,15 do rates[i-3]=ARGV[i] end
 for i=16,#ARGV do budgets[i-15]=ARGV[i] end
 local has_rate=ARGV[2]=='1'; local has_budget=ARGV[3]=='1'
+local settled_rate=KEYS[12]
 if has_budget and redis.call('EXISTS',bk[1])==0 then return {'missing'} end
 local r={1,0,0,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}
 if ARGV[1]=='reserve' then
-    rates[2]='check'
+    -- A lost reply may leave a live hold. Return its admission without debiting again.
+    local rate_held=has_rate and redis.call('EXISTS',rk[5])==1
+    if (has_budget and redis.call('HEXISTS',bk[4],budgets[2])==1)
+        or (has_rate and not has_budget and redis.call('EXISTS',settled_rate)==1) then
+        return {'settled',r,{}}
+    end
+    rates[2]=rate_held and 'replay' or 'check'
     if has_rate then r=rate(rk,rates) end
     if r[1]==0 then return {'rate_limited',r,{}} end
     local b={}
@@ -240,10 +255,14 @@ if ARGV[1]=='reserve' then
         if b[1]=='blocked' then return {'blocked',r,b} end
     end
     rates[2]='reserve'
-    if has_rate then r=rate(rk,rates) end
+    if has_rate and not rate_held then r=rate(rk,rates) end
     return {'ok',r,b}
 else
-    if has_rate then r=rate(rk,rates) end
+    if has_rate then
+        r=rate(rk,rates)
+        -- A rate-only admission has no budget settlement marker.
+        if not has_budget and #r>1 then redis.call('SET',settled_rate,'1','EX',rates[4]) end
+    end
     local b={}
     if has_budget then b=budget(bk,budgets) end
     if ARGV[1]=='pending' and has_budget

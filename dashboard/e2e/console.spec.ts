@@ -90,6 +90,30 @@ test("overview, directory and request browser accessibility", async ({ page }) =
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("insights, provider health and system status pages", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Insights", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Insights", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cache", exact: true })).toBeVisible();
+  await expect(page.getByText("Cache savings", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Routing", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quality", exact: true })).toBeVisible();
+  await accessibility(page);
+
+  await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Models and Providers", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Models and Providers", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Provider deployments" })).toBeVisible();
+  await expect(page.getByText("Available", { exact: true }).first()).toBeVisible();
+  await accessibility(page);
+
+  await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "System", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "System", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Versions and flags", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rollups", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Observability", exact: true })).toBeVisible();
+  await accessibility(page);
+});
+
 test("tenant changes, one-time key, cache audit and deployment actions", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Tenants", exact: true }).click();

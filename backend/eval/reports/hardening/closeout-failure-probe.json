@@ -1,0 +1,96 @@
+{
+  "redis_timeout_override_seconds": null,
+  "checks": {
+    "schema_chain": [
+      "0013",
+      "0014"
+    ],
+    "two_instance_rate_limit": [
+      200,
+      429
+    ],
+    "two_instance_hard_budget": [
+      200,
+      429
+    ],
+    "mock_fallback": 200,
+    "resources_warm": {
+      "fds": 33,
+      "rss_kib": 110968
+    },
+    "resources_after": {
+      "fds": 33,
+      "rss_kib": 110968
+    },
+    "resource_requests": 1,
+    "accounting": {
+      "ordinary": [
+        "2",
+        "4",
+        "0.00001000",
+        "",
+        "0.00001000"
+      ],
+      "exact_hit": [
+        "0",
+        "0",
+        "0.00000000",
+        "0.00001000",
+        "0.00001000"
+      ]
+    },
+    "restored_counts": {
+      "tenants": 4,
+      "api_keys": 4,
+      "request_logs": 76,
+      "request_attempts": 45,
+      "alembic_version": 1
+    }
+  },
+  "failure_scenarios": [
+    {
+      "scenario": "cache Redis",
+      "outage_http": 200,
+      "recovery_seconds": 4.422
+    },
+    {
+      "scenario": "admission Redis",
+      "outage_http": 503,
+      "recovery_seconds": 4.0,
+      "additional_seconds_until_completion": 0.0,
+      "completion_probe_statuses": [
+        200
+      ]
+    },
+    {
+      "scenario": "PostgreSQL",
+      "outage_http": 503,
+      "recovery_seconds": 1.047,
+      "additional_seconds_until_completion": 0.094,
+      "completion_probe_statuses": [
+        200
+      ]
+    },
+    {
+      "scenario": "API graceful restart during non-stream completion",
+      "in_flight_http": 200,
+      "recovery_seconds": 13.421,
+      "accounting_id": "9d4086b8-af96-41ad-a02b-cb097a8d3743",
+      "persisted_request": "success"
+    },
+    {
+      "scenario": "API graceful restart during active stream",
+      "stream_received_done": true,
+      "recovery_seconds": 16.109,
+      "accounting_id": "96db015e-ca9d-4342-9d5d-e98065caf3b3",
+      "persisted_request": "success"
+    },
+    {
+      "scenario": "Redis pub/sub publications denied",
+      "cache_miss_after_seconds": 2.469,
+      "peer_auth_initially_stale": true,
+      "peer_revocation_http": 401,
+      "peer_revocation_after_seconds": 10.062
+    }
+  ]
+}

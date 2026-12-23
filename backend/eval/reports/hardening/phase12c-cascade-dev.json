@@ -1,0 +1,1518 @@
+{
+  "n": 16,
+  "strategies": {
+    "always_highest": {
+      "n": 16,
+      "passes": 16,
+      "pass_rate": 1.0,
+      "pass_rate_ci95": [
+        0.8063923194655637,
+        1
+      ],
+      "relative_pass_rate": 1.0,
+      "relative_pass_bootstrap_ci95": [
+        1.0,
+        1.0
+      ],
+      "notional_cost": 48.0,
+      "relative_cost": 1.0,
+      "tier_distribution": {
+        "small": 0,
+        "medium": 0,
+        "powerful": 16
+      },
+      "under_routing_rate": 0.0,
+      "over_routing_rate": 0.9375,
+      "escalations": 0,
+      "escalation_rate": 0.0,
+      "escalation_ci95": [
+        0,
+        0.1936076805344365
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "logic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 6.0,
+          "relative_cost": 1.0,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 0,
+            "powerful": 2
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 1.0
+        }
+      }
+    },
+    "always_lowest": {
+      "n": 16,
+      "passes": 8,
+      "pass_rate": 0.5,
+      "pass_rate_ci95": [
+        0.27999563610326017,
+        0.7200043638967398
+      ],
+      "relative_pass_rate": 0.5,
+      "relative_pass_bootstrap_ci95": [
+        0.25,
+        0.75
+      ],
+      "notional_cost": 16.0,
+      "relative_cost": 0.3333333333333333,
+      "tier_distribution": {
+        "small": 16,
+        "medium": 0,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.5,
+      "over_routing_rate": 0.0,
+      "escalations": 0,
+      "escalation_rate": 0.0,
+      "escalation_ci95": [
+        0,
+        0.1936076805344365
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 0,
+          "pass_rate": 0.0,
+          "pass_rate_ci95": [
+            0,
+            0.6576197724933469
+          ],
+          "relative_pass_rate": 0.0,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 1.0,
+          "over_routing_rate": 0.0
+        },
+        "logic": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 0,
+          "pass_rate": 0.0,
+          "pass_rate_ci95": [
+            0,
+            0.6576197724933469
+          ],
+          "relative_pass_rate": 0.0,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 1.0,
+          "over_routing_rate": 0.0
+        }
+      }
+    },
+    "routing_only": {
+      "n": 16,
+      "passes": 13,
+      "pass_rate": 0.8125,
+      "pass_rate_ci95": [
+        0.5699111903802586,
+        0.9340840092857187
+      ],
+      "relative_pass_rate": 0.8125,
+      "relative_pass_bootstrap_ci95": [
+        0.625,
+        1.0
+      ],
+      "notional_cost": 25.0,
+      "relative_cost": 0.5208333333333334,
+      "tier_distribution": {
+        "small": 7,
+        "medium": 9,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.1875,
+      "over_routing_rate": 0.1875,
+      "escalations": 0,
+      "escalation_rate": 0.0,
+      "escalation_ci95": [
+        0,
+        0.1936076805344365
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "logic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        }
+      }
+    },
+    "oracle": {
+      "n": 16,
+      "passes": 16,
+      "pass_rate": 1.0,
+      "pass_rate_ci95": [
+        0.8063923194655637,
+        1
+      ],
+      "relative_pass_rate": 1.0,
+      "relative_pass_bootstrap_ci95": [
+        1.0,
+        1.0
+      ],
+      "notional_cost": 25.0,
+      "relative_cost": 0.5208333333333334,
+      "tier_distribution": {
+        "small": 8,
+        "medium": 7,
+        "powerful": 1
+      },
+      "under_routing_rate": 0.0,
+      "over_routing_rate": 0.0,
+      "escalations": 0,
+      "escalation_rate": 0.0,
+      "escalation_ci95": [
+        0,
+        0.1936076805344365
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 5.0,
+          "relative_cost": 0.8333333333333334,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 1,
+            "powerful": 1
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "logic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        }
+      }
+    },
+    "cascade_only": {
+      "n": 16,
+      "passes": 10,
+      "pass_rate": 0.625,
+      "pass_rate_ci95": [
+        0.38641040545502714,
+        0.8151876744113636
+      ],
+      "relative_pass_rate": 0.625,
+      "relative_pass_bootstrap_ci95": [
+        0.375,
+        0.875
+      ],
+      "notional_cost": 20.0,
+      "relative_cost": 0.4166666666666667,
+      "tier_distribution": {
+        "small": 14,
+        "medium": 2,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.375,
+      "over_routing_rate": 0.0,
+      "escalations": 2,
+      "escalation_rate": 0.125,
+      "escalation_ci95": [
+        0.03497748774324047,
+        0.36022827265758695
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 0,
+          "pass_rate": 0.0,
+          "pass_rate_ci95": [
+            0,
+            0.6576197724933469
+          ],
+          "relative_pass_rate": 0.0,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            0.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 1.0,
+          "over_routing_rate": 0.0
+        },
+        "logic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        }
+      }
+    },
+    "routing_plus_cascade": {
+      "n": 16,
+      "passes": 13,
+      "pass_rate": 0.8125,
+      "pass_rate_ci95": [
+        0.5699111903802586,
+        0.9340840092857187
+      ],
+      "relative_pass_rate": 0.8125,
+      "relative_pass_bootstrap_ci95": [
+        0.625,
+        1.0
+      ],
+      "notional_cost": 25.0,
+      "relative_cost": 0.5208333333333334,
+      "tier_distribution": {
+        "small": 7,
+        "medium": 9,
+        "powerful": 0
+      },
+      "under_routing_rate": 0.1875,
+      "over_routing_rate": 0.1875,
+      "escalations": 0,
+      "escalation_rate": 0.0,
+      "escalation_ci95": [
+        0,
+        0.1936076805344365
+      ],
+      "categories": {
+        "arithmetic": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "classification": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "constraints": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 2.0,
+          "relative_cost": 0.3333333333333333,
+          "tier_distribution": {
+            "small": 2,
+            "medium": 0,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.0
+        },
+        "extraction": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        },
+        "logic": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "multiple_choice": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "snippet": {
+          "n": 2,
+          "passes": 2,
+          "pass_rate": 1.0,
+          "pass_rate_ci95": [
+            0.34238022750665303,
+            1
+          ],
+          "relative_pass_rate": 1.0,
+          "relative_pass_bootstrap_ci95": [
+            1.0,
+            1.0
+          ],
+          "notional_cost": 4.0,
+          "relative_cost": 0.6666666666666666,
+          "tier_distribution": {
+            "small": 0,
+            "medium": 2,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.0,
+          "over_routing_rate": 0.5
+        },
+        "transformation": {
+          "n": 2,
+          "passes": 1,
+          "pass_rate": 0.5,
+          "pass_rate_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "relative_pass_rate": 0.5,
+          "relative_pass_bootstrap_ci95": [
+            0.0,
+            1.0
+          ],
+          "notional_cost": 3.0,
+          "relative_cost": 0.5,
+          "tier_distribution": {
+            "small": 1,
+            "medium": 1,
+            "powerful": 0
+          },
+          "under_routing_rate": 0.5,
+          "over_routing_rate": 0.0
+        }
+      }
+    }
+  },
+  "detection": {
+    "overall": {
+      "n": 32,
+      "bad": 9,
+      "caught": 2,
+      "recall": 0.2222222222222222,
+      "recall_ci95": [
+        0.06322510711784671,
+        0.5474110308930111
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 23,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.14311661845042686
+      ],
+      "missed_wrong_fraction": 0.7777777777777778
+    },
+    "category:arithmetic": {
+      "n": 4,
+      "bad": 1,
+      "caught": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+        0,
+        0.7934506856227626
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 3,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "missed_wrong_fraction": 1.0
+    },
+    "failure_type:verifier_passed": {
+      "n": 23,
+      "bad": 0,
+      "caught": 0,
+      "recall": null,
+      "recall_ci95": [
+        0,
+        1
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 23,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.14311661845042686
+      ],
+      "missed_wrong_fraction": null
+    },
+    "failure_type:format_or_degeneration": {
+      "n": 7,
+      "bad": 7,
+      "caught": 2,
+      "recall": 0.2857142857142857,
+      "recall_ci95": [
+        0.08221892400405678,
+        0.6410655481673808
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 0,
+      "false_reject_rate": null,
+      "false_reject_ci95": [
+        0,
+        1
+      ],
+      "missed_wrong_fraction": 0.7142857142857143
+    },
+    "category:classification": {
+      "n": 4,
+      "bad": 0,
+      "caught": 0,
+      "recall": null,
+      "recall_ci95": [
+        0,
+        1
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 4,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.4898908364545973
+      ],
+      "missed_wrong_fraction": null
+    },
+    "category:extraction": {
+      "n": 4,
+      "bad": 3,
+      "caught": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 1,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.7934506856227626
+      ],
+      "missed_wrong_fraction": 1.0
+    },
+    "category:transformation": {
+      "n": 4,
+      "bad": 2,
+      "caught": 1,
+      "recall": 0.5,
+      "recall_ci95": [
+        0.09453120573423074,
+        0.9054687942657693
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 2,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.6576197724933469
+      ],
+      "missed_wrong_fraction": 0.5
+    },
+    "failure_type:well_formed_wrong": {
+      "n": 2,
+      "bad": 2,
+      "caught": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+        0,
+        0.6576197724933469
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 0,
+      "false_reject_rate": null,
+      "false_reject_ci95": [
+        0,
+        1
+      ],
+      "missed_wrong_fraction": 1.0
+    },
+    "category:constraints": {
+      "n": 4,
+      "bad": 0,
+      "caught": 0,
+      "recall": null,
+      "recall_ci95": [
+        0,
+        1
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 4,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        0,
+        0.4898908364545973
+      ],
+      "missed_wrong_fraction": null
+    },
+    "category:logic": {
+      "n": 4,
+      "bad": 1,
+      "caught": 1,
+      "recall": 1.0,
+      "recall_ci95": [
+        0.20654931437723745,
+        1
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 3,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "missed_wrong_fraction": 0.0
+    },
+    "category:snippet": {
+      "n": 4,
+      "bad": 1,
+      "caught": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+        0,
+        0.7934506856227626
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 3,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "missed_wrong_fraction": 1.0
+    },
+    "category:multiple_choice": {
+      "n": 4,
+      "bad": 1,
+      "caught": 0,
+      "recall": 0.0,
+      "recall_ci95": [
+        0,
+        0.7934506856227626
+      ],
+      "false_rejects": 0,
+      "verifier_passed": 3,
+      "false_reject_rate": 0.0,
+      "false_reject_ci95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "missed_wrong_fraction": 1.0
+    }
+  },
+  "evaluator_version": "deterministic-v1.2::20000:0",
+  "real_results": "PENDING unless the input provenance identifies real collected outputs",
+  "limitations": "Quality evaluation is not a correctness guarantee. Synthetic fixture outcomes are not model quality measurements. Wilson intervals treat correlated synthetic prompts as independent. Well-formed wrong answers often escape deterministic checks; see missed_wrong_fraction. No LLM judge calls.",
+  "max_escalations": 1,
+  "split": "dev"
+}

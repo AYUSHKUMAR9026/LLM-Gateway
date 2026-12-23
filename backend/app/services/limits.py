@@ -109,6 +109,7 @@ class LimitService:
             ("budget", limit_scripts.BUDGET),
             ("initialize", limit_scripts.INITIALIZE),
             ("acquire", limit_scripts.ACQUIRE),
+            ("release_rebuild", limit_scripts.RELEASE_REBUILD),
             ("outbox_read", limit_scripts.OUTBOX_READ),
             ("outbox_ack", limit_scripts.OUTBOX_ACK),
             ("reap", limit_scripts.REAP),
@@ -247,19 +248,37 @@ class LimitService:
         lock = keys[0] + ":lock"
         token = uuid4().hex
         for _ in range(100):
-            acquired = await self.redis.script("acquire", [keys[0], lock], [token])
-            if acquired is None:
-                return False
-            if acquired == 2:
-                return True
-            if acquired == 1:
-                async with self.sessions() as session:
-                    spend = await BudgetRepository(session).spend(tenant_id, *period_bounds(period))
-                result = await self.redis.script(
-                    "initialize", [keys[0], lock, keys[1]], [token, units(spend), PERIOD_TTL]
-                )
-                self.counters["rebuilds"] += 1
-                return bool(result)
+            acquired = None
+            initialized = False
+            try:
+                acquired = await self.redis.script("acquire", [keys[0], lock], [token])
+                if acquired is None:
+                    return False
+                if acquired == 2:
+                    return True
+                if acquired == 1:
+                    async with self.sessions() as session:
+                        spend = await BudgetRepository(session).spend(
+                            tenant_id, *period_bounds(period)
+                        )
+                    initialized = bool(
+                        await self.redis.script(
+                            "initialize",
+                            [keys[0], lock, keys[1]],
+                            [token, units(spend), PERIOD_TTL],
+                        )
+                    )
+                    self.counters["rebuilds"] += 1
+                    return initialized
+            finally:
+                # A lost acquire reply can also leave a lease owned by this token.
+                if acquired is None or (acquired == 1 and not initialized):
+                    try:
+                        released = await self.redis.script("release_rebuild", [lock], [token])
+                    except GatewayError:
+                        released = None
+                    if released is None:
+                        self.counters["rebuild_release_failed"] += 1
             await asyncio.sleep(0.005)
         raise GatewayError(503, "Budget counter rebuild is busy.", "budget_unavailable")
 
@@ -328,9 +347,12 @@ class LimitService:
             *self.rate_args(admission, "reserve" if mode == "reserve" else "finish", tokens, now),
             *self.budget_args(admission, mode, amount, now),
         ]
-        keys = self.rate_keys(admission) + self.budget_keys(
-            admission.context.tenant_id, admission.period
-        )
+        tenant = admission.context.tenant_id
+        keys = [
+            *self.rate_keys(admission),
+            *self.budget_keys(tenant, admission.period),
+            f"{self.base(tenant)}:rate-settled:{admission.id}",
+        ]
         result = cast(list[Any] | None, await self.redis.script("combined", keys, args))
         if result and result[0] == "missing":
             if not await self.initialize(admission.context.tenant_id, admission.period):
@@ -368,6 +390,8 @@ class LimitService:
             admission.headers = self.rate_headers([1, 0, 0, [[0, 0, 0]] * 4])
             return admission
         outcome, result, budget = combined
+        if outcome == "settled":
+            raise GatewayError(503, "Admission has already been settled.", "redis_unavailable")
         admission.headers = self.rate_headers(result)
         if outcome == "rate_limited":
             self.counters["rate_limited"] += 1
