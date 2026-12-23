@@ -1,3 +1,3 @@
-FROM grafana/k6:1.0.0@sha256:f21270290d702cbf0a7d6ba5d7ed100b63bcb233b558b885ed787547b3488279 AS k6
+FROM grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 AS k6
 FROM gateway_base
 COPY --from=k6 /usr/bin/k6 /app/.venv/bin/k6
