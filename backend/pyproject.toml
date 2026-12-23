@@ -33,7 +33,7 @@ torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platf
 [dependency-groups]
 eval = ["scikit-learn>=1.6,<2", "scipy>=1.15,<2", "numpy>=2,<3"]
 dev = [
-  "ruff>=0.11,<1", "mypy>=1.15,<2", "types-PyYAML>=6",
+  "ruff>=0.11,<1", "mypy>=1.15,<2", "types-PyYAML>=6.0.12.20261220",
   "pytest>=8,<10", "pytest-asyncio>=0.25,<2", "pytest-cov>=6,<8",
   "respx>=0.22,<1", "openai>=1.65,<3",
 ]
