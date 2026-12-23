@@ -75,7 +75,7 @@ jobs:
           assert smoke["accounting"]["persisted_rows"] == 12
           PY
       - if: always() && github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mock-performance-smoke
           path: backend/eval/reports/performance/raw/ci

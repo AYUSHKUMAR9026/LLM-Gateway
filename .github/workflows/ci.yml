@@ -38,7 +38,7 @@ jobs:
       - run: make lint typecheck test
         env:
           PYTEST_ADDOPTS: "-o faulthandler_timeout=60"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.python == '3.12'
         with:
           name: routing-runtime-coverage
@@ -108,7 +108,7 @@ jobs:
           done
           docker compose exec -T postgres createdb -U gateway gateway_test
       - run: uv run --directory backend --frozen --group eval pytest tests/test_routing_training.py --cov-fail-under=0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: routing-offline-coverage
           path: backend/.coverage
