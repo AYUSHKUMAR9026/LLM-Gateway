@@ -4,7 +4,7 @@ This is the earlier Phase 12B handoff. Use the [Phase 12B.2 progress checklist](
 and [qualification report](qualification.md) for current results and remaining work.
 
 Resume Phase 12B of LLM Gateway on `phase12b-performance-scalability` in
-`C:\Users\Ayush Kumar\OneDrive\Desktop\LLM Gateway`. Do not restart the phase or merge into
+`HOME/OneDrive\Desktop\LLM Gateway`. Do not restart the phase or merge into
 `main`. The exact provisional hardening baseline is
 `bd9ba23033d9ff5f9f6ea6444c7ba0b3187779de`. Baseline CI and Dashboard passed. No approved Phase
 12A.2 revision or checkpoint was found. Keep qualification provisional and do not bypass

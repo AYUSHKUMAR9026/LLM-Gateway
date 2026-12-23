@@ -109,4 +109,4 @@ Online counterfactual hit impact remains null to avoid extra Redis probes; this 
 - Diagnostic attempts are retained: paired-attempt1 had one invalid Phase 7A rate-accounting trial; propagation-attempt1 lacked explicit generation confirmation. Neither is silently substituted for final qualification.
 - Phase 7A match quality remains unchanged and experimental; routing and later roadmap phases were not started.
 
-Final paired measurements: [benchmark-final.json](benchmark-final.json). Original ancillary measurements: [benchmark.json](benchmark.json). Verification: [verification.json](verification.json).
+Final paired measurements: [benchmark-final.json.gz](benchmark-final.json.gz). Original ancillary measurements: [benchmark.json.gz](benchmark.json.gz). Verification: [verification.json](verification.json).

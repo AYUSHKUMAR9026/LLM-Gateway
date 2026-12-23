@@ -24,3 +24,6 @@ backend/eval/reports/routing-current.zip
 backend/eval/reports/routing-baseline.zip
 backend/phase10-*.txt
 backend/step0-*.txt
+/phase*.txt
+/backend/benchmark-*.json
+/backend/phase*-output*.txt
