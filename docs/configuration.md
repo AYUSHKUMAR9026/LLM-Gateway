@@ -58,7 +58,7 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `CACHE_MAX_ENTRY_BYTES` | integer | `262144` | > 0 |
 | `CACHE_MAX_TEMPERATURE` | number | `0.2` | >= 0, <= 2 |
 | `CACHE_MAX_TTL_SECONDS` | integer | `31536000` | >= 1, <= 31536000 |
-| `CACHE_MODEL_PATH` | string | `"\\opt\\models\\all-MiniLM-L6-v2"` |  |
+| `CACHE_MODEL_PATH` | string | `"/opt/models/all-MiniLM-L6-v2"` |  |
 | `CACHE_REDIS_PREFIX` | string | `"cache"` | matches ^[A-Za-z0-9:_-]+$ |
 | `CACHE_REDIS_URL` | secret | `redacted` |  |
 | `CACHE_SEMANTIC_GUARD_BACKOFF_FACTOR` | number | `1` | >= 1, <= 4 |
@@ -75,7 +75,7 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `CACHE_SIMILARITY_THRESHOLD` | number | `0.95` | >= 0.5, <= 1 |
 | `CACHE_STREAM_CHUNK_CHARACTERS` | integer | `64` | > 0 |
 | `CACHE_VERIFIER_ENABLED` | boolean | `false` |  |
-| `CACHE_VERIFIER_MODEL_PATH` | string | `"\\opt\\models\\semantic-verifier"` |  |
+| `CACHE_VERIFIER_MODEL_PATH` | string | `"/opt/models/semantic-verifier"` |  |
 | `CACHE_VERIFIER_QUEUE_SIZE` | integer | `8` | >= 1 |
 | `CACHE_VERIFIER_THRESHOLD` | number | `0` |  |
 | `CACHE_VERIFIER_TIMEOUT_MS` | number | `20` | > 0 |

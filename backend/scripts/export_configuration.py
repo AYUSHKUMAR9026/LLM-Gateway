@@ -49,6 +49,9 @@ def render() -> str:
         elif name == "models_path":
             default = "backend/models.yaml (relative to the backend source)"
             kind = "path"
+        elif field.get("format") == "path" and isinstance(field.get("default"), str):
+            default = json.dumps(field["default"].replace("\\", "/"))
+            kind = describe(field)
         else:
             default = json.dumps(field["default"]) if "default" in field else "required"
             kind = describe(field)
