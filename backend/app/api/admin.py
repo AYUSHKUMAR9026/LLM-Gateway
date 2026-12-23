@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import AwareDatetime
 
+from app import __version__
 from app.core.auth import authenticate_admin
 from app.core.errors import GatewayError
 from app.repositories.keys import KeyRepository
@@ -39,6 +40,11 @@ def service(request: Request) -> AdminService:
         request.app.state.authenticator,
         request.app.state.invalidation,
     )
+
+
+@router.get("/system")
+async def system() -> dict[str, str]:
+    return {"version": __version__}
 
 
 @router.post("/tenants", status_code=201)

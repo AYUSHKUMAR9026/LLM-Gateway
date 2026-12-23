@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased — Phase 12C portfolio completion
+## 1.0.0
+
+- Documented supported features and experimental semantic serving and ML routing.
+- Added a clean-clone mock quickstart, OpenAI SDK examples, an evidence index, and architecture decision records.
+- Added release automation for validated images, SBOM artifacts and draft release notes.
+- Published the gateway version through OpenAPI and the authenticated system endpoint.
 
 - Completed Redis ambiguous admission replay protection and deterministic fail-closed regression coverage.
 - Recorded two-instance admission/accounting, restart, invalidation, queue, rollup and dashboard-outage observations.
 - Compared candidate Trixie API and Alpine dashboard images, updated the optional semantic CPU Torch lock, and documented residual image findings.
 - Added bounded mock resource evidence and final reliability closeout report.
 - Updated the product README and added architecture and mock demo guides.
-- Release candidate and exact-SHA hosted validation remain pending until the complete final validation gate passes.
+- Kept real-provider evaluation, deployment security certification and performance qualification outside this release's evidence.
 
 ## Phase 12B — Performance and scalability tooling
 

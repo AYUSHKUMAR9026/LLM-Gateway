@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import Depends, FastAPI
 
+from app import __version__
 from app.api import (
     admin,
     admin_auth,
@@ -84,7 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runtime = Runtime(prometheus, config)
         prometheus.bind(
             "build_info",
-            "0.2.0",
+            __version__,
             os.getenv("GIT_SHA", "unknown"),
             CONFIG.router_version,
             EVALUATOR_VERSION,
@@ -172,7 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="LLM Gateway",
-        version="0.2.0",
+        version=__version__,
         lifespan=lifespan,
         responses={
             **{code: {"model": ErrorEnvelope} for code in (400, 401, 403, 404, 429, 500, 503)},
