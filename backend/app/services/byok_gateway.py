@@ -25,6 +25,7 @@ from app.registry.models import Deployment, MockScript, ModelEntry, ModelRegistr
 from app.schemas.chat import NormalizedChunk, NormalizedResponse
 from app.services.auth import active_customer_owner
 from app.services.balancing import BalancedSelector
+from app.services.byok_policy import WorkspacePolicy
 from app.services.credential_encryption import CredentialEncryption
 from app.services.executor import Executor
 from app.services.gateway import Gateway
@@ -41,8 +42,7 @@ return 1
 """
 
 
-async def reserve_concurrency(request: Request, context: AuthContext) -> None:
-    settings: Settings = request.app.state.settings
+async def reserve_concurrency(request: Request, context: AuthContext, settings: Settings) -> None:
     redis: RedisRuntime = request.app.state.redis
     key = f"{settings.redis_prefix}:{{{context.tenant_id}}}:byok:concurrent"
     identity = str(request.state.gateway_request_id)
@@ -148,6 +148,7 @@ def eligible_registry(
     registry: ModelRegistry,
     connections: list[ProviderConnection],
     allowed: tuple[str, ...] | None,
+    fallback_models: list[str] | None = None,
 ) -> tuple[ModelRegistry, dict[str, ProviderConnection]]:
     models: list[ModelEntry] = []
     targets: dict[str, ProviderConnection] = {}
@@ -186,6 +187,7 @@ def eligible_registry(
                     fallback.name
                     for fallback in registry.chain(original)[1:]
                     if fallback.name in enabled
+                    and (fallback_models is None or fallback.name in fallback_models)
                 ],
             }
         )
@@ -207,6 +209,7 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
             or not await active_customer_owner(db, context.tenant_id)
         ):
             raise GatewayError(403, "Workspace is unavailable.", "workspace_unavailable")
+        settings = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(settings)
         statuses = (
             ["mock_verified"]
             if settings.byok_mock_enabled and settings.app_env != "production"
@@ -230,7 +233,9 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
         allowed = tuple(
             name for name in settings.byok_allowed_models if allowed is None or name in allowed
         )
-    registry, targets = eligible_registry(original.models, connections, allowed)
+    registry, targets = eligible_registry(
+        original.models, connections, allowed, tenant.byok_fallback_models
+    )
     providers: dict[str, LLMProvider] = {
         f"deployment:{identity}": TenantProvider(
             connection, sessions, settings, request.app.state.http_client
@@ -242,6 +247,7 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
             (
                 [(str(c.id), c.revision) for c in connections],
                 [m.name for m in registry.models if m.enabled],
+                [(m.name, m.fallbacks) for m in registry.models if m.enabled],
             )
         ).encode()
     ).hexdigest()[:32]
@@ -252,6 +258,15 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
         judge_mode="off",
         routing_engine="rules",
         cache_mode=context.cache_mode if context.cache_mode in ("off", "exact") else "off",
+        key_rpm=min(context.key_rpm or settings.byok_max_rpm, settings.byok_max_rpm),
+        key_tpm=min(context.key_tpm or settings.byok_max_tpm, settings.byok_max_tpm),
+        tenant_rpm=min(context.tenant_rpm or settings.byok_max_rpm, settings.byok_max_rpm),
+        tenant_tpm=min(context.tenant_tpm or settings.byok_max_tpm, settings.byok_max_tpm),
+        resolved_limits=None,
+        cache_max_ttl_seconds=min(
+            context.cache_max_ttl_seconds or settings.cache_max_ttl_seconds,
+            settings.cache_max_ttl_seconds,
+        ),
     )
     health = request.app.state.byok_health
     available = set(targets)
@@ -266,5 +281,5 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
     )
     gateway.cache, gateway.limits = original.cache, original.limits
     if request.url.path in ("/v1/chat/completions", "/customer/playground"):
-        await reserve_concurrency(request, context)
+        await reserve_concurrency(request, context, settings)
     return gateway, context

@@ -25,6 +25,22 @@ const originalRequest = z.looseObject({
 export const adminSchemas = {
   customerStatus: z.object({ id, status: z.enum(["active", "suspended"]), ...confirmation }),
   customerProviderDisable: z.object({ tenant: id, id, ...confirmation }),
+  customerPolicy: z.object({ tenant: id, ...confirmation,
+    policy: z.string().transform((value, context) => {
+      try { return JSON.parse(value) as unknown; }
+      catch { context.addIssue({ code: "custom", message: "Enter valid policy JSON." }); return z.NEVER; }
+    }).pipe(z.object({
+      byok_allowed_providers: z.array(z.enum(["openai", "gemini", "groq"])).nullable().optional(),
+      byok_allowed_models: z.array(z.string()).nullable().optional(),
+      byok_max_rpm: z.number().int().positive().nullable().optional(),
+      byok_max_tpm: z.number().int().positive().nullable().optional(),
+      byok_max_connections: z.number().int().positive().nullable().optional(),
+      byok_max_api_keys: z.number().int().positive().nullable().optional(),
+      byok_max_concurrent: z.number().int().positive().nullable().optional(),
+      cache_max_ttl_seconds: z.number().int().positive().nullable().optional(),
+      byok_playground_enabled: z.boolean().nullable().optional(),
+    }).strict()),
+  }),
   tenant: z.object({ name, slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.").max(100) }),
   key: z.object({ id, name }),
   revoke: z.object({ id, ...confirmation }),

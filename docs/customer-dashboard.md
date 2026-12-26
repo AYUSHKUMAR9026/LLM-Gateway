@@ -13,6 +13,13 @@
 | `/dashboard/settings` | Profile, password, session revocation and deletion request |
 | `/dashboard/integration` | Copyable integration examples |
 
+Models can be enabled, selected as the playground default, and included in a
+restricted fallback list. An empty fallback list disables model fallback.
+The usage page offers UTC date presets, a request timeline, provider/model
+breakdowns, latency and accounted savings. Request history supports model,
+provider, status and cache filters. Connection names reflect the current
+connection metadata and may be unavailable after deletion.
+
 ## Mock-backed application screenshots
 
 - [Workspace overview](images/customer-overview.png)
@@ -23,8 +30,9 @@
 
 Account deletion requests suspend the user and workspace, revoke sessions
 and gateway API keys, and delete provider credentials. Accounting and audit
-records remain for administrator review. Final privacy retention and purge
-policy is deployment-specific and requires further implementation.
+records remain for administrator review until the operator fulfills the
+deletion request under the deployment's published retention policy. The
+application does not automatically purge those historical records.
 
 Exact cache generations protect namespace invalidation. Exact-request
 deletion is available to authenticated gateway keys and retains the existing

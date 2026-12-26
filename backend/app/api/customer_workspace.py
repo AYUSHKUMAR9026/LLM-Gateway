@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import func, select
 
 from app.api.cache_invalidation import invalidate
@@ -13,6 +13,7 @@ from app.api.chat import chat_completions
 from app.api.customer_auth import Mutation, User, ip, service
 from app.api.customer_providers import audit, encryption
 from app.api.dashboard import Filters, detail, distribution, overview, requests, savings, timeseries
+from app.api.limits_admin import service as limits_service
 from app.core.errors import GatewayError
 from app.core.keys import generate_key, hash_key
 from app.db.models import APIKey, ProviderConnection, Tenant
@@ -33,6 +34,7 @@ from app.schemas.dashboard import (
 )
 from app.services.auth import tenant_context
 from app.services.byok_gateway import eligible_registry, scoped_gateway
+from app.services.byok_policy import WorkspacePolicy
 
 router = APIRouter(prefix="/customer", tags=["Customer workspace"])
 
@@ -40,6 +42,8 @@ router = APIRouter(prefix="/customer", tags=["Customer workspace"])
 class WorkspaceSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     allowed_models: list[str] = Field(max_length=100)
+    byok_default_model: str | None = None
+    byok_fallback_models: list[str] | None = Field(default=None, max_length=100)
     routing_mode: Literal["off", "on"] = "off"
     routing_policy: Literal["cost", "balanced", "quality"] = "balanced"
     routing_default_tier: Literal["small", "medium", "powerful"] = "powerful"
@@ -57,6 +61,15 @@ class WorkspaceSettings(BaseModel):
         default_factory=lambda: [80, 95], max_length=10
     )
 
+    @model_validator(mode="after")
+    def validate_model_preferences(self) -> "WorkspaceSettings":
+        selected = set(self.allowed_models)
+        if self.byok_default_model is not None and self.byok_default_model not in selected:
+            raise ValueError("The default model must be enabled")
+        if self.byok_fallback_models is not None and not set(self.byok_fallback_models) <= selected:
+            raise ValueError("Fallback models must be enabled")
+        return self
+
 
 class ModelView(BaseModel):
     name: str
@@ -67,6 +80,31 @@ class ModelView(BaseModel):
     enabled: bool
     supports_tools: bool
     supports_json_mode: bool
+
+
+class CustomerRequestView(RequestView):
+    connection_display_name: str | None = None
+
+
+class CustomerRequestDetail(RequestDetail):
+    connection_display_name: str | None = None
+
+
+async def connection_names(request: Request, tenant_id: UUID) -> dict[str, str]:
+    async with service(request).sessions() as db:
+        rows = await db.execute(
+            select(ProviderConnection.id, ProviderConnection.display_name).where(
+                ProviderConnection.tenant_id == tenant_id
+            )
+        )
+        return {identity.hex: name for identity, name in rows}
+
+
+def connection_name(row: RequestView, names: dict[str, str]) -> str | None:
+    parts = (row.deployment_id or "").split("-")
+    if len(parts) == 3 and parts[0] == "byok":
+        return names.get(parts[1])
+    return None
 
 
 async def available_models(request: Request, tenant_id: UUID) -> list[ModelView]:
@@ -80,6 +118,7 @@ async def available_models(request: Request, tenant_id: UUID) -> list[ModelView]
         tenant = await db.get(Tenant, tenant_id)
         if tenant is None:
             raise GatewayError(404, "Workspace not found.", "workspace_not_found")
+        settings = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(settings)
         connections = list(
             await db.scalars(
                 select(ProviderConnection).where(
@@ -125,6 +164,13 @@ async def settings(user: User, request: Request) -> WorkspaceSettings:
         values = {name: getattr(tenant, name) for name in WorkspaceSettings.model_fields}
         values["cache_ttl_seconds"] = tenant.cache_ttl_seconds or 3600
         values["allowed_models"] = tenant.allowed_models or []
+        # An operator may have narrowed the enabled model list since the last edit.
+        if tenant.byok_default_model not in values["allowed_models"]:
+            values["byok_default_model"] = None
+        if tenant.byok_fallback_models is not None:
+            values["byok_fallback_models"] = [
+                model for model in tenant.byok_fallback_models if model in values["allowed_models"]
+            ]
         values["rpm_limit"] = tenant.rpm_limit or service(request).settings.byok_max_rpm
         values["tpm_limit"] = tenant.tpm_limit or service(request).settings.byok_max_tpm
         if tenant.cache_mode not in ("off", "exact"):
@@ -156,6 +202,13 @@ async def update_settings(
         tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
         if tenant is None or tenant.status != "active":
             raise GatewayError(403, "Workspace unavailable.", "workspace_unavailable")
+        restricted = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(config)
+        if (
+            data.rpm_limit > restricted.byok_max_rpm
+            or data.tpm_limit > restricted.byok_max_tpm
+            or data.cache_ttl_seconds > restricted.cache_max_ttl_seconds
+        ):
+            raise GatewayError(400, "Workspace policy limit exceeded.", "platform_limit")
         for name, value in data.model_dump().items():
             setattr(tenant, name, value)
         audit(db, user, request, "workspace.settings", tenant.id)
@@ -187,6 +240,7 @@ async def create_key(data: KeyCreate, user: User, request: Request) -> KeyCreate
         tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
         if tenant is None or tenant.status != "active":
             raise GatewayError(403, "Workspace unavailable.", "workspace_unavailable")
+        config = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(config)
         count = await db.scalar(
             select(func.count())
             .select_from(APIKey)
@@ -229,6 +283,12 @@ async def customer_overview(user: User, request: Request, filters: Filters) -> O
     return await overview(request, filters.model_copy(update={"tenant_id": user.tenant_id}))
 
 
+@router.get("/budget")
+async def customer_budget(user: User, request: Request) -> dict[str, Any]:
+    limits = limits_service(request)
+    return await limits.snapshot(await limits.tenant(user.tenant_id))
+
+
 @router.get("/savings")
 async def customer_savings(user: User, request: Request, filters: Filters) -> Savings:
     return await savings(request, filters.model_copy(update={"tenant_id": user.tenant_id}))
@@ -243,8 +303,11 @@ async def customer_requests(
     model: str | None = None,
     provider: str | None = None,
     status: Literal["success", "error", "rate_limited"] | None = None,
-) -> CursorPage[RequestView]:
-    return await requests(
+    cache_status: str | None = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+) -> CursorPage[CustomerRequestView]:
+    page = await requests(
         request,
         limit=limit,
         cursor=cursor,
@@ -252,12 +315,31 @@ async def customer_requests(
         model=model,
         provider=provider,
         status=status,
+        cache_status=cache_status,
+        start=start,
+        end=end,
+    )
+    names = await connection_names(request, user.tenant_id)
+    return CursorPage[CustomerRequestView](
+        data=[
+            CustomerRequestView(
+                **row.model_dump(), connection_display_name=connection_name(row, names)
+            )
+            for row in page.data
+        ],
+        next_cursor=page.next_cursor,
+        limit=page.limit,
+        window=page.window,
     )
 
 
 @router.get("/requests/{identity}")
-async def customer_request(identity: UUID, user: User, request: Request) -> RequestDetail:
-    return await detail(identity, request, user.tenant_id)
+async def customer_request(identity: UUID, user: User, request: Request) -> CustomerRequestDetail:
+    row = await detail(identity, request, user.tenant_id)
+    names = await connection_names(request, user.tenant_id)
+    return CustomerRequestDetail(
+        **row.model_dump(), connection_display_name=connection_name(row, names)
+    )
 
 
 @router.get("/timeseries")
@@ -298,6 +380,12 @@ async def playground(data: PlaygroundRequest, user: User, request: Request) -> R
         tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
         if tenant is None or tenant.status != "active":
             raise GatewayError(403, "Workspace unavailable.", "workspace_unavailable")
+        if (
+            not WorkspacePolicy.model_validate(tenant.byok_policy)
+            .restrict(config)
+            .byok_playground_enabled
+        ):
+            raise GatewayError(403, "Playground is disabled.", "playground_disabled")
         key = await db.scalar(
             select(APIKey).where(
                 APIKey.tenant_id == user.tenant_id,

@@ -83,6 +83,11 @@ def test_estimate() -> None:
         "rollup_processed_logs",
         "rollup_dirty_hours",
         "dashboard_rollup_state",
+        "customer_users",
+        "tenant_memberships",
+        "customer_sessions",
+        "customer_action_tokens",
+        "provider_connections",
     }
 
 

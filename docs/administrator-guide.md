@@ -31,8 +31,15 @@ request/token ceilings, concurrent request ceiling, provider and gateway key cou
 playground and mock-mode controls. These are enforced on the backend.
 Existing operator-managed tenants retain their existing configuration.
 
+The customer workspace detail page supports narrower per-workspace policies.
+Use `GET` and `PUT /admin/customers/{tenant_id}/policy` to inspect or change
+provider/model allowlists, request and token ceilings, connection and gateway
+key quotas, concurrency, cache TTL, and playground access. Omitted values
+inherit the deployment policy. Overrides can only restrict global ceilings.
+
 The platform does not collect provider payments. Aggregate accounting is
 notional usage and cannot be treated as operator expenditure. Customer-specific
 analytics use tenant filters. The Customers summary includes customer counts,
 recent registrations, provider connection counts and rollup requests and
-accounted cost by credential ownership.
+accounted cost and estimated savings by credential ownership, plus request and
+failure counts by provider.

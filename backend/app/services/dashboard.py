@@ -143,6 +143,7 @@ def metrics(row: dict[str, Any]) -> Metrics:
         error_rate=ratio(row["error_count"], row["requests"]),
         p50_latency_ms=percentile(buckets, 0.5),
         p95_latency_ms=percentile(buckets, 0.95),
+        average_latency_ms=ratio(row.get("latency_sum", 0), row["requests"]),
     )
 
 

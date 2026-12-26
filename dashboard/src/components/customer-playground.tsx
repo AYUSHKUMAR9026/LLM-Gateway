@@ -6,7 +6,7 @@ import type { components } from "@/lib/openapi";
 
 type Message = { role: "user" | "assistant"; content: string };
 
-export function Playground({ models, automatic }: { models: components["schemas"]["ModelView"][]; automatic: boolean }) {
+export function Playground({ models, automatic, defaultModel }: { models: components["schemas"]["ModelView"][]; automatic: boolean; defaultModel?: string | null }) {
   const [history, setHistory] = useState<Message[]>([]);
   const [output, setOutput] = useState("");
   const [metadata, setMetadata] = useState<Record<string, string>>({});
@@ -70,7 +70,7 @@ export function Playground({ models, automatic }: { models: components["schemas"
   }
   return <div className="grid-two">
     <form className="panel stack" onSubmit={submit}>
-      <label>Model<select name="model" required>{automatic && <option value="auto">Automatic routing</option>}
+      <label>Model<select name="model" required defaultValue={models.some(model => model.enabled && model.name === defaultModel) ? defaultModel ?? undefined : undefined}>{automatic && <option value="auto">Automatic routing</option>}
         {models.filter(model => model.enabled).map(model => <option key={model.name}>{model.name}</option>)}</select></label>
       <label>System prompt<textarea name="system" /></label>
       <label>Prompt<textarea name="prompt" required /></label>

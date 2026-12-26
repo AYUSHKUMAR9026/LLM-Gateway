@@ -88,6 +88,7 @@ class Metrics(BaseModel):
     error_rate: float | None = None
     p50_latency_ms: float | None = None
     p95_latency_ms: float | None = None
+    average_latency_ms: float | None = None
 
 
 class AnalyticsWindow(BaseModel):

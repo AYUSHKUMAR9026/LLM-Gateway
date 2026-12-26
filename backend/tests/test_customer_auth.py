@@ -5,7 +5,8 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
+from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -16,11 +17,559 @@ from fastapi.testclient import TestClient
 from httpx import Request, Response
 from pydantic import SecretStr
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.customer_auth import customer_user
+from app.api.customer_workspace import connection_name
 from app.core.config import Settings
-from app.db.models import CustomerActionToken, CustomerSession, ProviderConnection
+from app.core.errors import GatewayError
+from app.core.keys import generate_key, hash_key
+from app.db.models import (
+    APIKey,
+    CustomerActionToken,
+    CustomerSession,
+    CustomerUser,
+    ProviderConnection,
+    Tenant,
+)
 from app.main import create_app
+from app.providers.errors import ProviderAuthError
+from app.schemas.dashboard import RequestView
+from app.services.byok_gateway import TenantProvider, eligible_registry
 from app.services.credential_encryption import CredentialEncryption
+from app.services.customer_auth import CustomerPrincipal
+
+
+def verified_customer(client: TestClient, tmp_path: Path, email: str) -> dict[str, Any]:
+    assert register(client, email).status_code == 202
+    assert (
+        client.post(
+            "/auth/customer/verify-email", headers=ORIGIN, json={"token": latest_token(tmp_path)}
+        ).status_code
+        == 200
+    )
+    assert login(client, email).status_code == 200
+    return cast(dict[str, Any], client.get("/auth/customer/me").json())
+
+
+def test_connection_races_and_unavailable_credentials(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    app = cast(FastAPI, client.app)
+    state = app.state
+    assert client.portal is not None
+    info = verified_customer(client, tmp_path, "connection-race@example.com")
+    tenant_id = UUID(info["tenant_id"])
+    payload = {"provider": "gemini", "display_name": "Private", "api_key": "mock-secret-123456"}
+    identity = UUID(client.post("/customer/providers", headers=ORIGIN, json=payload).json()["id"])
+    path = f"/customer/providers/{identity}"
+    assert client.post(path + "/verify", headers=ORIGIN).status_code == 200
+
+    async def update_connection(**values: Any) -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(ProviderConnection).where(ProviderConnection.id == identity).values(**values)
+            )
+
+    async def check_adapters() -> None:
+        async with state.database.sessions() as db:
+            row = await db.get(ProviderConnection, identity)
+            assert row is not None
+        provider = TenantProvider(row, state.database.sessions, settings, state.http_client)
+        with pytest.raises(ProviderAuthError):
+            await provider.adapter("unsupported")
+        settings.byok_mock_enabled = False
+        with pytest.raises(ProviderAuthError):
+            await provider.adapter("gemini-2.5-flash")
+        await update_connection(status="verified", encrypted_key="corrupt")
+        with pytest.raises(ProviderAuthError):
+            await provider.adapter("gemini-2.5-flash")
+        registry = state.gateway.models
+        model = next(m for m in registry.models if m.name == "gemini-flash")
+        duplicate = model.model_copy(update={"deployments": model.routes() * 2})
+        scoped, targets = eligible_registry(
+            registry.model_copy(update={"models": [duplicate]}), [row], None
+        )
+        assert len(scoped.models[0].routes()) == len(targets) == 1
+
+    client.portal.call(check_adapters)
+    assert client.post(path + "/verify", headers=ORIGIN).status_code == 503
+    assert (
+        client.patch(path, headers=ORIGIN, json={"api_key": payload["api_key"]}).status_code == 200
+    )
+    with respx.mock(assert_all_mocked=True) as mocked:
+        mocked.get(settings.gemini_base_url + "/models").mock(
+            return_value=Response(200, text="invalid")
+        )
+        assert (
+            client.post(path + "/verify", headers=ORIGIN).json()["verification_error"]
+            == "verification_unavailable"
+        )
+
+    async def changed(*args: Any) -> tuple[str, list[str], None]:
+        await update_connection(revision=99)
+        return "verified", ["gemini-2.5-flash"], None
+
+    with patch("app.api.customer_providers.discover", new=changed):
+        assert client.post(path + "/verify", headers=ORIGIN).status_code == 409
+
+    async def internal_key() -> str:
+        prefix, raw = generate_key()
+        async with state.database.sessions.begin() as db:
+            db.add(
+                APIKey(
+                    tenant_id=tenant_id,
+                    name="Internal",
+                    is_internal=True,
+                    key_prefix=prefix,
+                    key_hash=hash_key(raw, settings.key_hash_secret.get_secret_value()),
+                    status="revoked",
+                )
+            )
+        return raw
+
+    raw = client.portal.call(internal_key)
+    assert client.get("/v1/models", headers={"Authorization": "Bearer " + raw}).status_code == 401
+    settings.byok_enabled = False
+    chat = {"model": "gemini-flash", "messages": [{"role": "user", "content": "hello"}]}
+    assert (
+        client.post(
+            "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+        ).status_code
+        == 403
+    )
+    settings.byok_enabled = True
+
+    async def suspend() -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(status="suspended")
+            )
+
+    client.portal.call(suspend)
+    principal = CustomerPrincipal(
+        UUID(info["user_id"]),
+        tenant_id,
+        UUID(info["session_id"]),
+        info["email"],
+        "Name",
+        "Workspace",
+    )
+    app.dependency_overrides[customer_user] = lambda: principal
+    try:
+        assert (
+            client.put(
+                "/customer/settings", headers=ORIGIN, json={"allowed_models": []}
+            ).status_code
+            == 403
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_customer_auth_failure_and_email_delivery(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    state = cast(FastAPI, client.app).state
+    assert client.portal is not None
+    settings.customer_registration_enabled = False
+    assert register(client, "closed@example.com").status_code == 403
+    settings.customer_registration_enabled = True
+    assert (
+        client.post(
+            "/auth/customer/register",
+            headers=ORIGIN,
+            json={
+                "email": "bad@example.com",
+                "full_name": "Name",
+                "workspace_name": "Workspace",
+                "password": PASSWORD,
+                "confirm_password": PASSWORD + "different",
+            },
+        ).status_code
+        == 400
+    )
+    for result, status in ((None, 503), (0, 429)):
+        with patch.object(state.customer_auth.redis, "call", new=AsyncMock(return_value=result)):
+            assert register(client, "limited@example.com").status_code == status
+    assert login(client, "missing@example.com").status_code == 401
+    assert (
+        client.post(
+            "/auth/customer/reset-password",
+            headers=ORIGIN,
+            json={"token": secrets.token_urlsafe(32), "password": PASSWORD},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/auth/customer/forgot-password", headers=ORIGIN, json={"email": "missing@example.com"}
+        ).status_code
+        == 202
+    )
+    email = "resend@example.com"
+    assert register(client, email).status_code == 202
+    original_token = latest_token(tmp_path)
+    assert (
+        client.post(
+            "/auth/customer/resend-verification", headers=ORIGIN, json={"email": email}
+        ).status_code
+        == 202
+    )
+    assert (
+        client.post(
+            "/auth/customer/verify-email", headers=ORIGIN, json={"token": original_token}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/auth/customer/verify-email", headers=ORIGIN, json={"token": latest_token(tmp_path)}
+        ).status_code
+        == 200
+    )
+    assert login(client, email).status_code == 200
+    principal = client.get("/auth/customer/me").json()
+    assert (
+        client.post(
+            "/auth/customer/resend-verification", headers=ORIGIN, json={"email": email}
+        ).status_code
+        == 202
+    )
+    assert (
+        client.patch(
+            "/auth/customer/profile",
+            headers=ORIGIN,
+            json={"full_name": " ", "workspace_name": "Name"},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/auth/customer/change-password",
+            headers=ORIGIN,
+            json={"current_password": "wrong", "new_password": PASSWORD},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/auth/customer/deletion-request",
+            headers=ORIGIN,
+            json={"password": "wrong", "confirmation": "DELETE MY WORKSPACE"},
+        ).status_code
+        == 401
+    )
+    original_get = AsyncSession.get
+
+    async def stale_get(self: AsyncSession, entity: Any, ident: Any, **kwargs: Any) -> Any:
+        if entity is CustomerUser and kwargs.get("with_for_update"):
+            return None
+        return await original_get(self, entity, ident, **kwargs)
+
+    with patch.object(AsyncSession, "get", new=stale_get):
+        assert (
+            client.post(
+                "/auth/customer/change-password",
+                headers=ORIGIN,
+                json={"current_password": PASSWORD, "new_password": PASSWORD},
+            ).status_code
+            == 401
+        )
+        assert (
+            client.post(
+                "/auth/customer/deletion-request",
+                headers=ORIGIN,
+                json={"password": PASSWORD, "confirmation": "DELETE MY WORKSPACE"},
+            ).status_code
+            == 401
+        )
+
+    async def suspend_workspace() -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(Tenant)
+                .where(Tenant.id == UUID(principal["tenant_id"]))
+                .values(status="suspended")
+            )
+
+    client.portal.call(suspend_workspace)
+    assert login(client, email).status_code == 401
+    assert (
+        client.post(
+            "/auth/customer/forgot-password", headers=ORIGIN, json={"email": email}
+        ).status_code
+        == 202
+    )
+    token = latest_token(tmp_path)
+
+    async def suspend_account() -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(CustomerUser)
+                .where(CustomerUser.id == UUID(principal["user_id"]))
+                .values(status="suspended")
+            )
+
+    client.portal.call(suspend_account)
+    assert (
+        client.post(
+            "/auth/customer/reset-password",
+            headers=ORIGIN,
+            json={"token": token, "password": PASSWORD},
+        ).status_code
+        == 401
+    )
+
+    settings.customer_email_directory = None
+    with pytest.raises(GatewayError, match="Email delivery"):
+        state.customer_auth.deliver(email, "verify_email", "test-token")
+    settings.customer_smtp_host = "smtp.example.invalid"
+    settings.customer_smtp_username = "test"
+    settings.customer_smtp_password = SecretStr("test-password")
+    with patch("app.services.customer_auth.smtplib.SMTP") as factory:
+        smtp = factory.return_value.__enter__.return_value
+        state.customer_auth.deliver(email, "verify_email", "test-token")
+        smtp.starttls.assert_called_once()
+        smtp.login.assert_called_once_with("test", "test-password")
+        smtp.send_message.assert_called_once()
+    with patch("app.services.customer_auth.smtplib.SMTP", side_effect=OSError):
+        with pytest.raises(GatewayError, match="Email delivery"):
+            state.customer_auth.deliver(email, "verify_email", "test-token")
+        client.portal.call(state.customer_auth.send_action, email, "verify_email", "test-token")
+
+
+def test_customer_workspace_policy_and_stale_principal(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    app = cast(FastAPI, client.app)
+    state = app.state
+    assert client.portal is not None
+    info = verified_customer(client, tmp_path, "policy@example.com")
+    tenant_id = UUID(info["tenant_id"])
+    principal = CustomerPrincipal(
+        UUID(info["user_id"]),
+        tenant_id,
+        UUID(info["session_id"]),
+        info["email"],
+        "Name",
+        "Workspace",
+    )
+    admin = {"Authorization": "Bearer " + settings.admin_token.get_secret_value()}
+    assert (
+        client.patch(
+            f"/admin/customers/{uuid4()}/status", headers=admin, json={"status": "suspended"}
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            f"/admin/customers/{tenant_id}/providers/{uuid4()}/disable", headers=admin
+        ).status_code
+        == 404
+    )
+    payload = {"provider": "gemini", "display_name": "Private", "api_key": "mock-test-secret"}
+    settings.byok_enabled = False
+    assert client.get("/customer/models").status_code == 403
+    settings.byok_enabled = True
+    original_providers = settings.byok_allowed_providers
+    settings.byok_allowed_providers = ("groq",)
+    assert client.post("/customer/providers", headers=ORIGIN, json=payload).status_code == 403
+    settings.byok_allowed_providers = original_providers
+    assert (
+        client.post(
+            "/customer/providers", headers=ORIGIN, json={**payload, "display_name": " "}
+        ).status_code
+        == 400
+    )
+    connection = client.post("/customer/providers", headers=ORIGIN, json=payload).json()
+    path = f"/customer/providers/{connection['id']}"
+    assert client.post("/customer/providers", headers=ORIGIN, json=payload).status_code == 409
+    settings.byok_max_connections = 1
+    assert (
+        client.post(
+            "/customer/providers", headers=ORIGIN, json={**payload, "display_name": "Second"}
+        ).status_code
+        == 409
+    )
+    assert client.patch(path, headers=ORIGIN, json={"enabled": False}).status_code == 200
+    assert client.post(path + "/verify", headers=ORIGIN).status_code == 409
+    assert client.patch(path, headers=ORIGIN, json={"enabled": True}).status_code == 200
+    settings.byok_allowed_providers = ("groq",)
+    assert client.post(path + "/verify", headers=ORIGIN).status_code == 403
+    settings.byok_allowed_providers = original_providers
+    assert client.post(path + "/verify", headers=ORIGIN).status_code == 200
+    assert (
+        client.put(
+            "/customer/settings", headers=ORIGIN, json={"allowed_models": ["unconfigured-model"]}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.put(
+            "/customer/settings",
+            headers=ORIGIN,
+            json={"allowed_models": [], "rpm_limit": settings.byok_max_rpm + 1},
+        ).status_code
+        == 400
+    )
+    assert client.get("/customer/timeseries").status_code == 200
+    assert client.get("/customer/distribution").status_code == 200
+    key = client.post("/customer/keys", headers=ORIGIN, json={"name": "App"}).json()["key"]
+    settings.byok_max_api_keys = 1
+    assert client.post("/customer/keys", headers=ORIGIN, json={"name": "Second"}).status_code == 409
+    assert client.get("/customer/keys").status_code == 200
+    assert client.post(f"/customer/keys/{uuid4()}/revoke", headers=ORIGIN).status_code == 404
+    headers = {"Authorization": "Bearer " + key}
+    settings.byok_enabled = False
+    assert client.get("/v1/models", headers=headers).status_code == 401
+    settings.byok_enabled = True
+    settings.byok_allowed_models = ("gemini-flash",)
+    assert (
+        client.put(
+            "/customer/settings", headers=ORIGIN, json={"allowed_models": ["gemini-flash"]}
+        ).status_code
+        == 200
+    )
+    assert client.get("/v1/models", headers=headers).status_code == 200
+    chat = {
+        "model": "gemini-flash",
+        "messages": [{"role": "user", "content": "hello"}],
+        "stream": True,
+    }
+    settings.byok_playground_enabled = False
+    assert (
+        client.post(
+            "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+        ).status_code
+        == 403
+    )
+    settings.byok_playground_enabled = True
+    assert (
+        client.post(
+            "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/customer/cache/invalidate", headers=ORIGIN, json={"scope": "global"}
+        ).status_code
+        == 400
+    )
+    with patch("app.services.byok_gateway.scoped_gateway", new=AsyncMock(side_effect=TimeoutError)):
+        assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 504
+    with patch.object(state.redis, "call", new=AsyncMock(return_value=None)):
+        assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 503
+    with patch.object(
+        state.redis.client, "zrem", new=AsyncMock(side_effect=RuntimeError("release failed"))
+    ):
+        assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 200
+
+    async def legacy_settings() -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(Tenant)
+                .where(Tenant.id == tenant_id)
+                .values(
+                    cache_mode="semantic",
+                    routing_mode="shadow",
+                    cascade_mode="shadow",
+                    freshness_policy="off",
+                    allow_self_service_invalidation=False,
+                )
+            )
+            prefix, raw = generate_key()
+            db.add(
+                APIKey(
+                    tenant_id=tenant_id,
+                    name="Internal",
+                    is_internal=True,
+                    key_prefix=prefix,
+                    key_hash=hash_key(raw, settings.key_hash_secret.get_secret_value()),
+                    status="revoked",
+                )
+            )
+
+    client.portal.call(legacy_settings)
+    assert client.get("/customer/settings").json()["cache_mode"] == "off"
+    assert (
+        client.post(
+            "/customer/cache/invalidate", headers=ORIGIN, json={"scope": "tenant"}
+        ).status_code
+        == 403
+    )
+    stale = CustomerPrincipal(
+        principal.user_id,
+        uuid4(),
+        principal.session_id,
+        principal.email,
+        principal.full_name,
+        principal.workspace_name,
+    )
+    app.dependency_overrides[customer_user] = lambda: stale
+    try:
+        assert client.get("/customer/models").status_code == 404
+        assert client.get("/customer/settings").status_code == 404
+        assert (
+            client.put(
+                "/customer/settings", headers=ORIGIN, json={"allowed_models": []}
+            ).status_code
+            == 404
+        )
+        assert client.post("/customer/providers", headers=ORIGIN, json=payload).status_code == 403
+        assert (
+            client.post("/customer/keys", headers=ORIGIN, json={"name": "Key"}).status_code == 403
+        )
+        assert (
+            client.post(
+                "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+            ).status_code
+            == 403
+        )
+        assert (
+            client.patch(
+                "/auth/customer/profile",
+                headers=ORIGIN,
+                json={"full_name": "Name", "workspace_name": "Name"},
+            ).status_code
+            == 404
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        ({"byok_mock_enabled": True}, "Mock BYOK"),
+        ({"customer_email_directory": Path("test-mail")}, "Development email"),
+        ({"customer_registration_enabled": True}, "requires SMTP"),
+        (
+            {
+                "customer_registration_enabled": True,
+                "customer_smtp_host": "smtp.example.invalid",
+                "customer_origin": "https://example.invalid",
+            },
+            "requires BYOK",
+        ),
+    ],
+)
+def test_production_customer_configuration(options: dict[str, Any], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        Settings.model_validate(
+            {
+                "app_env": "production",
+                "admin_token": "strong-admin-secret-0123456789-AbCdEf",
+                "key_hash_secret": "strong-hash-secret-0123456789-GhIjKl",
+                "database_url": "postgresql+asyncpg://test:fixture@localhost/test",
+                **options,
+            }
+        )
+
 
 PASSWORD = "customer-password-123"
 ORIGIN = {"Origin": "http://localhost:3100"}
@@ -35,6 +584,8 @@ def customer_client(
     settings.byok_enabled = True
     settings.byok_mock_enabled = True
     settings.cache_command_timeout = 0.5
+    settings.redis_command_timeout = 2
+    settings.redis_connect_timeout = 2
     settings.cache_lookup_timeout_ms = 2000
     settings.byok_encryption_keys = SecretStr(
         json.dumps({"1": base64.b64encode(secrets.token_bytes(32)).decode()})
@@ -796,3 +1347,129 @@ def test_mock_demo_fallback_and_cascade(
     )
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "insufficient_quota"
+
+
+def test_workspace_restrictions_and_keyring_rotation(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    import argparse
+
+    from app.cli import execute
+
+    client = customer_client
+    info = verified_customer(client, tmp_path, "restricted@example.com")
+    tenant_id = UUID(info["tenant_id"])
+    admin = {"Authorization": "Bearer " + settings.admin_token.get_secret_value()}
+    path = f"/admin/customers/{tenant_id}/policy"
+    missing = f"/admin/customers/{uuid4()}/policy"
+    assert client.get(missing, headers=admin).status_code == 404
+    assert client.put(missing, headers=admin, json={}).status_code == 404
+    assert client.get(path, headers=admin).status_code == 200
+    assert client.get("/customer/budget").json()["tenant_id"] == str(tenant_id)
+    assert client.get(path).status_code == 401
+    payload = {"provider": "gemini", "display_name": "Private", "api_key": "mock-secret-rotation"}
+    created = client.post("/customer/providers", headers=ORIGIN, json=payload)
+    assert created.status_code == 201
+    identity = UUID(created.json()["id"])
+    verify = f"/customer/providers/{identity}/verify"
+    assert client.post(verify, headers=ORIGIN).status_code == 200
+    assert connection_name(RequestView.model_construct(deployment_id=None), {}) is None
+    original_get = AsyncSession.get
+
+    async def missing_tenant(self: AsyncSession, entity: Any, ident: Any, **kwargs: Any) -> Any:
+        if entity is Tenant:
+            return None
+        return await original_get(self, entity, ident, **kwargs)
+
+    with patch.object(AsyncSession, "get", new=missing_tenant):
+        assert client.post(verify, headers=ORIGIN).status_code == 403
+    preferences = {
+        "allowed_models": ["gemini-flash"],
+        "byok_default_model": "gemini-flash",
+        "byok_fallback_models": ["gemini-flash"],
+    }
+    for name in ("byok_default_model", "byok_fallback_models"):
+        invalid = {**preferences, name: "unknown" if name == "byok_default_model" else ["unknown"]}
+        assert client.put("/customer/settings", headers=ORIGIN, json=invalid).status_code == 400
+    assert client.put("/customer/settings", headers=ORIGIN, json=preferences).status_code == 200
+    assert client.get("/customer/settings").json()["byok_default_model"] == "gemini-flash"
+    assert (
+        client.put(path, headers=admin, json={"byok_allowed_providers": ["groq"]}).status_code
+        == 200
+    )
+    assert client.post(verify, headers=ORIGIN).status_code == 403
+    assert client.post("/customer/providers", headers=ORIGIN, json=payload).status_code == 403
+    restriction = {
+        "byok_allowed_providers": ["gemini"],
+        "byok_allowed_models": ["gemini-flash"],
+        "byok_max_rpm": 2,
+        "byok_max_tpm": 1000,
+        "byok_max_connections": 1,
+        "byok_max_api_keys": 1,
+        "byok_max_concurrent": 1,
+        "cache_max_ttl_seconds": 60,
+        "byok_playground_enabled": False,
+    }
+    assert client.put(path, headers=admin, json=restriction).status_code == 200
+    assert client.get(path, headers=admin).json()["byok_max_rpm"] == 2
+    assert client.put("/customer/settings", headers=ORIGIN, json=preferences).status_code == 400
+    limits = {**preferences, "rpm_limit": 2, "tpm_limit": 1000, "cache_ttl_seconds": 60}
+    assert client.put("/customer/settings", headers=ORIGIN, json=limits).status_code == 200
+    assert (
+        client.post(
+            "/customer/providers", headers=ORIGIN, json={**payload, "display_name": "Second"}
+        ).status_code
+        == 409
+    )
+    key = client.post("/customer/keys", headers=ORIGIN, json={"name": "First"})
+    assert key.status_code == 201
+    assert client.post("/customer/keys", headers=ORIGIN, json={"name": "Second"}).status_code == 409
+    assert (
+        client.post(
+            "/customer/playground",
+            headers=ORIGIN,
+            json={
+                "confirmed": True,
+                "chat": {
+                    "model": "gemini-flash",
+                    "messages": [{"role": "user", "content": "Hello"}],
+                },
+            },
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            "/v1/models", headers={"Authorization": "Bearer " + key.json()["key"]}
+        ).status_code
+        == 200
+    )
+    assert client.portal is not None
+    state = cast(FastAPI, client.app).state
+    assert settings.byok_encryption_keys is not None
+    keyring = json.loads(settings.byok_encryption_keys.get_secret_value())
+    keyring["2"] = base64.b64encode(secrets.token_bytes(32)).decode()
+    settings.byok_encryption_keys = SecretStr(json.dumps(keyring))
+    settings.byok_key_version = 2
+
+    async def rotate() -> None:
+        with patch("app.cli.Settings", return_value=settings):
+            await execute(argparse.Namespace(command="rotate-provider-credentials"))
+        assert (
+            await CredentialEncryption.from_settings(settings).rotate_connections(
+                state.database.sessions
+            )
+            == 0
+        )
+        async with state.database.sessions() as db:
+            row = await db.get(ProviderConnection, identity)
+            assert row is not None
+            assert row.key_version == 2
+            assert (
+                CredentialEncryption.from_settings(settings).decrypt(
+                    row.encrypted_key, row.tenant_id, row.id, row.provider, row.key_version
+                )
+                == payload["api_key"]
+            )
+
+    client.portal.call(rotate)

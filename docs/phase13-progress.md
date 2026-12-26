@@ -13,9 +13,9 @@
 | --- | --- | --- |
 | 13A | Customer identity, registration, workspace provisioning, sessions, email lifecycle | Core implemented and focused tests passed |
 | 13B | Encrypted connections, tenant-scoped resolution, verification, routing and cache isolation | Core implemented and mock-backed tests passed |
-| 13C | Customer management APIs and dashboard | Core implemented; advanced controls pending |
+| 13C | Customer management APIs and dashboard | Implemented; ongoing final validation |
 | 13D | Playground, onboarding, public site and integration examples | Core implemented and browser workflow passed |
-| 13E | Administrator controls, suspension, documentation and closeout | Partial |
+| 13E | Administrator controls, suspension, documentation and closeout | Implemented; ongoing final validation |
 
 Use existing tenant entities, Argon2 authentication, Redis admission, provider adapters,
 registry, executor, cache generations, analytics and dashboard patterns.
@@ -103,15 +103,38 @@ The mock-only Compose override and customer Playwright specification have been a
   HTTP/k6 smoke step now excludes the Phase 13 branch, matching the existing
   release candidate exemption. Deterministic performance tool tests remain.
 
+### Resume and closeout checkpoint (2026-12-26)
+
+- Hosted dashboard, mock quickstart, Markdown links and performance workflow
+  passed on `e5f2c918dc07c386d05dcd2809ae114647d668e8`. The k6 step was skipped.
+  Backend CI failed on the legacy schema-inventory assertion (2,254 passed,
+  one failed, seven skipped on the logged runner; 98.74% runtime coverage).
+- Fixed the old table inventory test and expanded customer authentication,
+  workspace authorization, provider failure and encryption regression tests.
+- Migration 0019 introduces default/fallback model preferences and administrator
+  workspace policy overrides. Implemented per-workspace restrictions, bulk
+  keyring re-encryption, analytics by credential mode/provider, UTC usage
+  filters, request connection names, and aggregate latency and budget views.
+- The first focused run of updated code recorded 43 passed and one concurrent
+  registration failure caused by Redis unavailability during concurrent local
+  load. New customer modules measured 1,004 of 1,007 statements covered. Added
+  remaining targeted cases and increased the test-only Redis timeouts, followed
+  by a new focused run.
+- Strict mypy passed (258 files), frontend TypeScript and lint passed, and all
+  six frontend unit tests passed before the final budget/overview additions.
+- Full isolated Docker backend run is `phase13-full-functional`; collect logs
+  with `docker logs phase13-full-functional`. Runtime coverage data is stored
+  at `/tmp/phase13-runtime.coverage` inside that container.
+
 ### Pending qualification and limitations
 
 - Full local backend suite and existing combined coverage gate, hosted CI on
   the final commit, and additional coverage of new modules.
 - Additional comprehensive cross-tenant, all provider error and retry/fallback,
   cache/quality/budget and credential exposure regression cases.
-- Production SMTP integration qualification, account-retention purge policy,
-  bulk keyring re-encryption, platform-wide failure and savings analytics,
-  advanced model tier/fallback controls and additional dashboard filters.
+- Production SMTP integration qualification and operator-managed retention/purge
+  policy are deployment responsibilities. Semantic serving, experimental ML
+  routing and optional LLM judging are disabled for BYOK workspaces.
 - No real-provider integration calls have been made.
 
 The public site is at `/welcome` to preserve the existing admin root and login

@@ -14,6 +14,7 @@ from app.api.customer_auth import Mutation, User, ip, service
 from app.core.errors import GatewayError
 from app.db.models import AdminAuditLog, ProviderConnection, Tenant
 from app.registry.models import ModelRegistry
+from app.services.byok_policy import WorkspacePolicy
 from app.services.credential_encryption import CredentialEncryption
 
 router = APIRouter(prefix="/customer/providers", tags=["Customer provider connections"])
@@ -109,12 +110,19 @@ async def create(data: CreateConnection, user: User, request: Request) -> Connec
             tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
             if tenant is None or tenant.status != "active":
                 raise GatewayError(403, "Workspace is unavailable.", "workspace_unavailable")
+            policy = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(
+                service(request).settings
+            )
+            if data.provider not in policy.byok_allowed_providers:
+                raise GatewayError(
+                    403, "Provider disabled by platform policy.", "provider_forbidden"
+                )
             count = await db.scalar(
                 select(func.count())
                 .select_from(ProviderConnection)
                 .where(ProviderConnection.tenant_id == user.tenant_id)
             )
-            if count is None or count >= service(request).settings.byok_max_connections:
+            if count is None or count >= policy.byok_max_connections:
                 raise GatewayError(409, "Connection limit reached.", "connection_limit")
             row = ProviderConnection(
                 id=identifier,
@@ -215,6 +223,16 @@ async def verify_connection(connection_id: UUID, user: User, request: Request) -
         if not row.enabled or row.platform_disabled:
             raise GatewayError(409, "Enable the connection first.", "connection_disabled")
         if row.provider not in auth.settings.byok_allowed_providers:
+            raise GatewayError(403, "Provider disabled by platform policy.", "provider_forbidden")
+        tenant = await db.get(Tenant, user.tenant_id)
+        if tenant is None or tenant.status != "active":
+            raise GatewayError(403, "Workspace is unavailable.", "workspace_unavailable")
+        if (
+            row.provider
+            not in WorkspacePolicy.model_validate(tenant.byok_policy)
+            .restrict(auth.settings)
+            .byok_allowed_providers
+        ):
             raise GatewayError(403, "Provider disabled by platform policy.", "provider_forbidden")
         revision = row.revision
         try:

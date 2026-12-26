@@ -20,6 +20,8 @@ export function CustomerModels({ models, settings }: { models: Model[]; settings
     try {
       await customerMutation("settings", "PUT", {
         allowed_models: data.getAll("allowed_models"), routing_mode: data.get("routing_mode"),
+        byok_default_model: data.get("byok_default_model") || null,
+        byok_fallback_models: data.get("registry_fallbacks") === "on" ? null : data.getAll("byok_fallback_models"),
         routing_policy: data.get("routing_policy"), routing_default_tier: data.get("routing_default_tier"),
         cache_mode: data.get("cache_mode"), cache_ttl_seconds: Number(data.get("cache_ttl_seconds")),
         cache_scope: data.get("cache_scope"), freshness_policy: data.get("freshness_policy"),
@@ -38,6 +40,14 @@ export function CustomerModels({ models, settings }: { models: Model[]; settings
         <small>{model.tier} · {model.context_window} token context · ${model.input_price_per_1m} input / ${model.output_price_per_1m} output per million tokens</small></label>) : <p className="empty">Connect and verify a provider first.</p>}
     </section>
     <div className="grid-two"><section className="panel stack"><h2>Routing and quality</h2>
+      <label>Default playground model<select name="byok_default_model" defaultValue={settings.byok_default_model ?? ""}>
+        <option value="">No preference</option>{models.map(model => <option key={model.name}>{model.name}</option>)}
+      </select></label>
+      <label><span><input type="checkbox" name="registry_fallbacks" defaultChecked={settings.byok_fallback_models == null} /> Use eligible registry fallbacks</span></label>
+      <fieldset><legend>Restrict fallback models</legend>{models.map(model => <label key={model.name}>
+        <span><input type="checkbox" name="byok_fallback_models" value={model.name} defaultChecked={settings.byok_fallback_models?.includes(model.name)} /> {model.name}</span>
+      </label>)}</fieldset>
+      <small>Fallback restrictions apply when registry fallbacks are unchecked. Only enabled models in the configured fallback chain are eligible.</small>
       <label>Automatic routing<select name="routing_mode" defaultValue={settings.routing_mode}><option value="off">Off</option><option value="on">On</option></select></label>
       <label>Policy<select name="routing_policy" defaultValue={settings.routing_policy}><option>balanced</option><option>cost</option><option>quality</option></select></label>
       <label>Default tier<select name="routing_default_tier" defaultValue={settings.routing_default_tier}><option>small</option><option>medium</option><option>powerful</option></select></label>

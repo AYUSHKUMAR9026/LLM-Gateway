@@ -21,6 +21,7 @@ require an approved Origin and dashboard CSRF token.
 - `PATCH/DELETE /customer/providers/{connection_id}`
 - `POST /customer/providers/{connection_id}/verify`
 - `GET /customer/models`, `GET/PUT /customer/settings`
+- `GET /customer/budget`
 - `GET/POST /customer/keys`, `POST /customer/keys/{key_id}/revoke`
 - `GET /customer/overview`, `/savings`, `/timeseries`, `/distribution`, `/requests`, `/requests/{identity}`
 - `POST /customer/playground`, `/cache/invalidate`
@@ -31,6 +32,7 @@ require an approved Origin and dashboard CSRF token.
 - `GET /admin/customers/summary`
 - `PATCH /admin/customers/{customer_id}/status`
 - `GET /admin/customers/{tenant_id}/providers`
+- `GET/PUT /admin/customers/{tenant_id}/policy`
 - `POST /admin/customers/{tenant_id}/providers/{connection_id}/disable`
 
 Existing administrator and gateway APIs remain available. See the committed

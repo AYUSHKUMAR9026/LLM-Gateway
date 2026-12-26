@@ -14,6 +14,7 @@ from app.schemas.admin import KeyCreate, TenantCreate
 from app.services.admin import AdminService
 from app.services.admin_auth import AdminAuth
 from app.services.baseline import BaselinePricing
+from app.services.credential_encryption import CredentialEncryption
 from app.services.demo_data import seed_demo_data
 from app.services.redis_runtime import RedisRuntime
 from app.services.rollups import RollupJob
@@ -29,7 +30,12 @@ async def execute(args: argparse.Namespace) -> None:
     try:
         registry = ModelRegistry.load(settings.models_path)
         admin = AdminService(database.sessions, settings, registry)
-        if args.command == "rollup":
+        if args.command == "rotate-provider-credentials":
+            count = await CredentialEncryption.from_settings(settings).rotate_connections(
+                database.sessions
+            )
+            print(f"Re-encrypted {count} provider connections.")
+        elif args.command == "rollup":
             count = await RollupJob(database.sessions, registry).backfill(
                 args.since, wait_for_lock=True
             )
@@ -78,6 +84,9 @@ async def execute(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="LLM Gateway administration")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser(
+        "rotate-provider-credentials", help="Re-encrypt provider keys with the current key version"
+    )
     rollup = commands.add_parser("rollup")
     rollup.add_argument("--since", type=datetime.fromisoformat)
     demo = commands.add_parser("demo-data", help="Seed a tenant with synthetic dashboard usage")

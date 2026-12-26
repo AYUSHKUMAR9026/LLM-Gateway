@@ -8,9 +8,13 @@ from uuid import UUID
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sqlalchemy import select
+
+from app.db.models import ProviderConnection
 
 if TYPE_CHECKING:
     from app.core.config import Settings
+    from app.db.session import SessionFactory
 
 
 class CredentialEncryption:
@@ -62,3 +66,23 @@ class CredentialEncryption:
             )
         except (InvalidTag, KeyError, ValueError):
             raise ValueError("Provider credential cannot be decrypted") from None
+
+    async def rotate_connections(self, sessions: "SessionFactory") -> int:
+        """Re-encrypt old versions transactionally, without exposing credentials."""
+        count = 0
+        async with sessions.begin() as db:
+            rows = await db.scalars(
+                select(ProviderConnection)
+                .where(ProviderConnection.key_version != self.current)
+                .order_by(ProviderConnection.id)
+                .with_for_update()
+            )
+            for row in rows:
+                plaintext = self.decrypt(
+                    row.encrypted_key, row.tenant_id, row.id, row.provider, row.key_version
+                )
+                row.encrypted_key = self.encrypt(plaintext, row.tenant_id, row.id, row.provider)
+                row.key_version = self.current
+                row.revision += 1
+                count += 1
+        return count

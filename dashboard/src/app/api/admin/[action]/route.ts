@@ -28,6 +28,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }));
         break;
       }
+      case "customerPolicy": {
+        const { tenant, policy, reason } = adminSchemas.customerPolicy.parse(raw);
+        successful(await gateway(token, reason).PUT("/admin/customers/{tenant_id}/policy", {
+          params: { path: { tenant_id: tenant } }, body: policy,
+        }));
+        break;
+      }
       case "tenant": {
         const result = successful(await client.POST("/admin/tenants", { body: adminSchemas.tenant.parse(raw) }));
         return NextResponse.json({ id: result.id });

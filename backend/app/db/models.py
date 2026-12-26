@@ -176,6 +176,9 @@ class Tenant(Base):
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
     is_demo: Mapped[bool] = mapped_column(Boolean, server_default="false")
     allowed_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
+    byok_default_model: Mapped[str | None] = mapped_column(Text)
+    byok_fallback_models: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    byok_policy: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     routing_mode: Mapped[str] = mapped_column(Text, default="off", server_default="off")
     routing_policy: Mapped[str] = mapped_column(Text, default="balanced", server_default="balanced")
     routing_default_tier: Mapped[str] = mapped_column(

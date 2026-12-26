@@ -7,5 +7,5 @@ export default async function PlaygroundPage() {
     customerData(client.GET("/customer/models")), customerData(client.GET("/customer/settings")),
   ]);
   return <><h1>AI playground</h1><p className="muted">Test your workspace through the gateway with a session-authorized request.</p>
-    <Playground models={models} automatic={settings.routing_mode === "on"} /></>;
+    <Playground models={models} automatic={settings.routing_mode === "on"} defaultModel={settings.byok_default_model} /></>;
 }

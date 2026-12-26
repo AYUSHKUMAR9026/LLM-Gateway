@@ -15,9 +15,17 @@ export default async function Customers({ searchParams }: { searchParams: Promis
       ["New (30 days)", summary.registrations_last_30_days],
     ].map(([label, value]) => <section className="panel metric" key={label}><h2>{label}</h2><strong>{value}</strong></section>)}</div>
     <section className="panel stack"><h2>Accounted usage by credential ownership</h2><p className="muted">Customer provider costs are estimates of charges incurred on their own provider accounts.</p>
-      <div className="table-wrap"><table><thead><tr><th>Ownership mode</th><th>Tenants</th><th>Requests</th><th>Accounted cost</th></tr></thead><tbody>
-        {Object.entries(summary.tenants_by_mode).map(([mode, count]) => <tr key={mode}><td>{mode}</td><td>{count}</td><td>{summary.requests_by_mode[mode] ?? 0}</td><td>{summary.accounted_cost_by_mode[mode] ?? "0"}</td></tr>)}
+      <div className="table-wrap"><table><thead><tr><th>Ownership mode</th><th>Tenants</th><th>Requests</th><th>Accounted cost</th><th>Estimated savings</th></tr></thead><tbody>
+        {Object.entries(summary.tenants_by_mode).map(([mode, count]) => <tr key={mode}><td>{mode}</td><td>{count}</td><td>{summary.requests_by_mode[mode] ?? 0}</td><td>{summary.accounted_cost_by_mode[mode] ?? "0"}</td><td>{summary.estimated_savings_by_mode[mode] ?? "0"}</td></tr>)}
       </tbody></table></div>
+    </section>
+    <section className="panel stack"><h2>Provider activity</h2><div className="table-wrap"><table>
+      <thead><tr><th>Provider</th><th>Enabled connections</th><th>Accounted requests</th><th>Request failure rate</th></tr></thead>
+      <tbody>{Array.from(new Set([...Object.keys(summary.connections_by_provider), ...Object.keys(summary.requests_by_provider)])).map(provider => {
+        const requests = summary.requests_by_provider[provider] ?? 0;
+        return <tr key={provider}><td>{provider}</td><td>{summary.connections_by_provider[provider] ?? 0}</td><td>{requests}</td><td>{requests ? `${((summary.failures_by_provider[provider] ?? 0) / requests * 100).toFixed(1)}%` : "—"}</td></tr>;
+      })}</tbody></table></div>
+      <small>Failure rates use completed request rollups. Individual failed attempts are available in request history.</small>
     </section>
     <form className="panel filters"><label>Search customers<input name="search" defaultValue={search} /></label><button>Search</button></form>
     <section className="panel stack"><h2>{page.total} customers</h2>

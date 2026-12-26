@@ -20,6 +20,7 @@ from app.db.models import (
     UsageRollupHourly,
 )
 from app.schemas.admin import Page
+from app.services.byok_policy import WorkspacePolicy
 
 router = APIRouter(
     prefix="/admin/customers",
@@ -52,6 +53,9 @@ class CustomerSummary(BaseModel):
     connections_by_provider: dict[str, int]
     requests_by_mode: dict[str, int]
     accounted_cost_by_mode: dict[str, Decimal]
+    estimated_savings_by_mode: dict[str, Decimal]
+    requests_by_provider: dict[str, int]
+    failures_by_provider: dict[str, int]
 
 
 @router.get("/summary")
@@ -94,9 +98,19 @@ async def summary(request: Request) -> CustomerSummary:
                     Tenant.credential_mode,
                     func.sum(UsageRollupHourly.requests),
                     func.sum(UsageRollupHourly.cost),
+                    func.sum(UsageRollupHourly.baseline_cost - UsageRollupHourly.cost),
                 )
                 .join(Tenant, Tenant.id == UsageRollupHourly.tenant_id)
                 .group_by(Tenant.credential_mode)
+            )
+        ).all()
+        providers = (
+            await db.execute(
+                select(
+                    UsageRollupHourly.provider,
+                    func.sum(UsageRollupHourly.requests),
+                    func.sum(UsageRollupHourly.error_count),
+                ).group_by(UsageRollupHourly.provider)
             )
         ).all()
         return CustomerSummary(
@@ -106,8 +120,11 @@ async def summary(request: Request) -> CustomerSummary:
             registrations_last_30_days=recent or 0,
             tenants_by_mode=tenants,
             connections_by_provider=connections,
-            requests_by_mode={mode: requests for mode, requests, cost in usage},
-            accounted_cost_by_mode={mode: cost for mode, requests, cost in usage},
+            requests_by_mode={mode: requests for mode, requests, cost, savings in usage},
+            accounted_cost_by_mode={mode: cost for mode, requests, cost, savings in usage},
+            estimated_savings_by_mode={mode: savings for mode, requests, cost, savings in usage},
+            requests_by_provider={provider: requests for provider, requests, failures in providers},
+            failures_by_provider={provider: failures for provider, requests, failures in providers},
         )
 
 
@@ -209,6 +226,40 @@ async def provider_connections(tenant_id: UUID, request: Request) -> list[Connec
             select(ProviderConnection).where(ProviderConnection.tenant_id == tenant_id)
         )
         return [ConnectionView.model_validate(row) for row in rows]
+
+
+@router.get("/{tenant_id}/policy")
+async def customer_policy(tenant_id: UUID, request: Request) -> WorkspacePolicy:
+    async with request.app.state.database.sessions() as db:
+        tenant = await db.get(Tenant, tenant_id)
+        if tenant is None or tenant.credential_mode != "byok":
+            raise GatewayError(404, "Customer workspace not found.", "workspace_not_found")
+        return WorkspacePolicy.model_validate(tenant.byok_policy)
+
+
+@router.put("/{tenant_id}/policy")
+async def set_customer_policy(
+    tenant_id: UUID, data: WorkspacePolicy, request: Request
+) -> WorkspacePolicy:
+    async with request.app.state.database.sessions.begin() as db:
+        tenant = await db.get(Tenant, tenant_id, with_for_update=True)
+        if tenant is None or tenant.credential_mode != "byok":
+            raise GatewayError(404, "Customer workspace not found.", "workspace_not_found")
+        tenant.byok_policy = data.model_dump(mode="json", exclude_none=True)
+        db.add(
+            AdminAuditLog(
+                actor=request.state.admin_actor,
+                actor_type=request.state.admin_actor_type,
+                action="customer.policy",
+                target_type="workspace",
+                target_id=str(tenant_id),
+                tenant_id=tenant_id,
+                request_id=request.state.request_id,
+                outcome="success",
+            )
+        )
+    await request.app.state.invalidation.invalidate(tenant_id=tenant_id)
+    return data
 
 
 @router.post("/{tenant_id}/providers/{connection_id}/disable")

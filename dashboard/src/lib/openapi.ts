@@ -242,6 +242,24 @@ export interface paths {
         patch: operations["change_status_admin_customers__customer_id__status_patch"];
         trace?: never;
     };
+    "/admin/customers/{tenant_id}/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Policy */
+        get: operations["customer_policy_admin_customers__tenant_id__policy_get"];
+        /** Set Customer Policy */
+        put: operations["set_customer_policy_admin_customers__tenant_id__policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers/{tenant_id}/providers": {
         parameters: {
             query?: never;
@@ -1085,6 +1103,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customer/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Budget */
+        get: operations["customer_budget_customer_budget_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customer/cache/invalidate": {
         parameters: {
             query?: never;
@@ -1740,6 +1775,16 @@ export interface components {
             next_cursor: string | null;
             window: components["schemas"]["BrowserWindow"];
         };
+        /** CursorPage[CustomerRequestView] */
+        CursorPage_CustomerRequestView_: {
+            /** Data */
+            data: components["schemas"]["CustomerRequestView"][];
+            /** Limit */
+            limit: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+            window: components["schemas"]["BrowserWindow"];
+        };
         /** CursorPage[RequestView] */
         CursorPage_RequestView_: {
             /** Data */
@@ -1774,6 +1819,180 @@ export interface components {
             /** Workspace Name */
             workspace_name: string;
         };
+        /** CustomerRequestDetail */
+        CustomerRequestDetail: {
+            /**
+             * Api Key Id
+             * Format: uuid
+             */
+            api_key_id: string;
+            /** Attempts */
+            attempts: components["schemas"]["AttemptView"][];
+            /**
+             * Budget Snapshot
+             * @description Not retained in historical logs.
+             */
+            budget_snapshot?: null;
+            /** Cache Entry Id */
+            cache_entry_id: string | null;
+            /** Cache Similarity */
+            cache_similarity: string | null;
+            /** Cache Skip Reason */
+            cache_skip_reason: string | null;
+            /** Cache Status */
+            cache_status: string | null;
+            /** Cascade Outcome */
+            cascade_outcome: string | null;
+            /** Cascade Steps */
+            cascade_steps: components["schemas"]["CascadeStepView"][];
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Connection Display Name */
+            connection_display_name?: string | null;
+            /** Cost */
+            cost: string;
+            /** Cost Cascade Overhead */
+            cost_cascade_overhead: string | null;
+            /** Cost Final Step */
+            cost_final_step: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deployment Id */
+            deployment_id: string | null;
+            /** Error Type */
+            error_type: string | null;
+            /** Evaluation Latency Us */
+            evaluation_latency_us: number | null;
+            /** Final Tier */
+            final_tier: string | null;
+            /** Http Status */
+            http_status: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Judge Calls */
+            judge_calls: components["schemas"]["JudgeView"][];
+            /** Latency Ms */
+            latency_ms: string;
+            /**
+             * Limits Snapshot
+             * @description Not retained in historical logs.
+             */
+            limits_snapshot?: null;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Provider */
+            provider: string | null;
+            /** Quality Failed Checks */
+            quality_failed_checks: string[] | null;
+            /** Quality Score */
+            quality_score: number | null;
+            /** Quality Source */
+            quality_source: string | null;
+            /** Quality Verdict */
+            quality_verdict: string | null;
+            /** Requested Model */
+            requested_model: string;
+            /** Resolved Model */
+            resolved_model: string | null;
+            /** Route Confidence */
+            route_confidence: string | null;
+            /** Route Engine */
+            route_engine: string | null;
+            /** Route Latency Us */
+            route_latency_us: number | null;
+            /** Route Overridden By */
+            route_overridden_by: string | null;
+            /** Route Policy */
+            route_policy: string | null;
+            /** Route Reasons */
+            route_reasons: string[] | null;
+            /** Routed Tier */
+            routed_tier: string | null;
+            /** Router Version */
+            router_version: string | null;
+            /** Saved Cost */
+            saved_cost: string | null;
+            /** Status */
+            status: string;
+            /** Stream */
+            stream: boolean;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Time To First Token Ms */
+            time_to_first_token_ms: string | null;
+        };
+        /** CustomerRequestView */
+        CustomerRequestView: {
+            /**
+             * Api Key Id
+             * Format: uuid
+             */
+            api_key_id: string;
+            /** Cache Status */
+            cache_status: string | null;
+            /** Cascade Outcome */
+            cascade_outcome: string | null;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Connection Display Name */
+            connection_display_name?: string | null;
+            /** Cost */
+            cost: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deployment Id */
+            deployment_id: string | null;
+            /** Error Type */
+            error_type: string | null;
+            /** Final Tier */
+            final_tier: string | null;
+            /** Http Status */
+            http_status: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Latency Ms */
+            latency_ms: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Provider */
+            provider: string | null;
+            /** Quality Verdict */
+            quality_verdict: string | null;
+            /** Requested Model */
+            requested_model: string;
+            /** Resolved Model */
+            resolved_model: string | null;
+            /** Route Engine */
+            route_engine: string | null;
+            /** Routed Tier */
+            routed_tier: string | null;
+            /** Saved Cost */
+            saved_cost: string | null;
+            /** Status */
+            status: string;
+            /** Stream */
+            stream: boolean;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
         /** CustomerSummary */
         CustomerSummary: {
             /** Accounted Cost By Mode */
@@ -1786,12 +2005,24 @@ export interface components {
             connections_by_provider: {
                 [key: string]: number;
             };
+            /** Estimated Savings By Mode */
+            estimated_savings_by_mode: {
+                [key: string]: string;
+            };
+            /** Failures By Provider */
+            failures_by_provider: {
+                [key: string]: number;
+            };
             /** Registered */
             registered: number;
             /** Registrations Last 30 Days */
             registrations_last_30_days: number;
             /** Requests By Mode */
             requests_by_mode: {
+                [key: string]: number;
+            };
+            /** Requests By Provider */
+            requests_by_provider: {
                 [key: string]: number;
             };
             /** Suspended */
@@ -2041,6 +2272,8 @@ export interface components {
         };
         /** Metrics */
         Metrics: {
+            /** Average Latency Ms */
+            average_latency_ms?: number | null;
             /**
              * Baseline Cost
              * @default 0
@@ -2808,6 +3041,27 @@ export interface components {
             /** Total Tokens */
             total_tokens: number;
         };
+        /** WorkspacePolicy */
+        WorkspacePolicy: {
+            /** Byok Allowed Models */
+            byok_allowed_models?: string[] | null;
+            /** Byok Allowed Providers */
+            byok_allowed_providers?: ("openai" | "gemini" | "groq")[] | null;
+            /** Byok Max Api Keys */
+            byok_max_api_keys?: number | null;
+            /** Byok Max Concurrent */
+            byok_max_concurrent?: number | null;
+            /** Byok Max Connections */
+            byok_max_connections?: number | null;
+            /** Byok Max Rpm */
+            byok_max_rpm?: number | null;
+            /** Byok Max Tpm */
+            byok_max_tpm?: number | null;
+            /** Byok Playground Enabled */
+            byok_playground_enabled?: boolean | null;
+            /** Cache Max Ttl Seconds */
+            cache_max_ttl_seconds?: number | null;
+        };
         /** WorkspaceSettings */
         "WorkspaceSettings-Input": {
             /** Allowed Models */
@@ -2820,6 +3074,10 @@ export interface components {
             budget_enforcement: "soft" | "hard";
             /** Budget Warn Thresholds */
             budget_warn_thresholds?: number[];
+            /** Byok Default Model */
+            byok_default_model?: string | null;
+            /** Byok Fallback Models */
+            byok_fallback_models?: string[] | null;
             /**
              * Cache Mode
              * @default off
@@ -2897,6 +3155,10 @@ export interface components {
             budget_enforcement: "soft" | "hard";
             /** Budget Warn Thresholds */
             budget_warn_thresholds?: number[];
+            /** Byok Default Model */
+            byok_default_model?: string | null;
+            /** Byok Fallback Models */
+            byok_fallback_models?: string[] | null;
             /**
              * Cache Mode
              * @default off
@@ -4333,6 +4595,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_policy_admin_customers__tenant_id__policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePolicy"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    set_customer_policy_admin_customers__tenant_id__policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspacePolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspacePolicy"];
                 };
             };
             /** @description Bad Request */
@@ -9813,6 +10267,100 @@ export interface operations {
             };
         };
     };
+    customer_budget_customer_budget_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     customer_invalidate_customer_cache_invalidate_post: {
         parameters: {
             query?: never;
@@ -11071,6 +11619,9 @@ export interface operations {
                 model?: string | null;
                 provider?: string | null;
                 status?: ("success" | "error" | "rate_limited") | null;
+                cache_status?: string | null;
+                from?: string | null;
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -11084,7 +11635,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CursorPage_RequestView_"];
+                    "application/json": components["schemas"]["CursorPage_CustomerRequestView_"];
                 };
             };
             /** @description Bad Request */
@@ -11178,7 +11729,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RequestDetail"];
+                    "application/json": components["schemas"]["CustomerRequestDetail"];
                 };
             };
             /** @description Bad Request */
