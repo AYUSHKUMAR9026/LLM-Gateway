@@ -1,7 +1,8 @@
+import asyncio
 import base64
 import json
 import secrets
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 import respx
 from conftest import TEST_KEY
@@ -1647,3 +1649,149 @@ def test_real_mode_model_discovery_and_demo_reconciliation(
         assert client.get("/customer/models").json() == []
         assert client.get("/customer/providers").json() == []
         assert client.post(connections["groq"] + "/verify", headers=ORIGIN).status_code == 404
+
+
+@pytest.mark.parametrize("customer_client", ["real"], indirect=True)
+def test_real_playground_auto_stream_and_nonstream(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    settings.byok_mock_enabled = False
+    settings.mock_enabled = False
+    settings.first_chunk_timeout_seconds = 45
+    settings.retry_max_attempts_per_target = 1
+    settings.health.consecutive_failures = 1
+    state = cast(FastAPI, client.app).state
+    assert client.portal is not None
+
+    class DelayedStream(httpx.AsyncByteStream):
+        def __init__(self, model: str, delay: float) -> None:
+            self.model = model
+            self.delay = delay
+
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            await asyncio.sleep(self.delay)
+            for choices, usage in (
+                (
+                    [{"delta": {"role": "assistant", "content": "Answer"}, "finish_reason": None}],
+                    None,
+                ),
+                ([{"delta": {}, "finish_reason": "stop"}], None),
+                ([], {"prompt_tokens": 3, "completion_tokens": 1, "total_tokens": 4}),
+            ):
+                payload = {
+                    "id": "provider-stream",
+                    "model": self.model,
+                    "choices": choices,
+                    "usage": usage,
+                }
+                yield f"data: {json.dumps(payload)}\n\n".encode()
+            yield b"data: [DONE]\n\n"
+
+    with respx.mock(assert_all_mocked=True) as mocked:
+        for provider, alias, upstream in (
+            ("gemini", "gemini-3.8-flash", "gemini-3.8-flash"),
+            ("groq", "groq-gpt-oss-120b", "openai/gpt-oss-120b"),
+        ):
+            verified_customer(client, tmp_path, f"runtime-{provider}@example.com")
+            secret = f"tenant-runtime-{provider}-secret"
+            base = getattr(settings, f"{provider}_base_url")
+            mocked.get(base + "/models").mock(
+                return_value=Response(200, json={"data": [{"id": upstream}]})
+            )
+            row = client.post(
+                "/customer/providers",
+                headers=ORIGIN,
+                json={
+                    "provider": provider,
+                    "display_name": "Runtime",
+                    "api_key": secret,
+                },
+            ).json()
+            assert (
+                client.post(f"/customer/providers/{row['id']}/verify", headers=ORIGIN).json()[
+                    "status"
+                ]
+                == "verified"
+            )
+            assert (
+                client.put(
+                    "/customer/settings",
+                    headers=ORIGIN,
+                    json={
+                        "allowed_models": [alias],
+                        "routing_mode": "on",
+                        "cascade_mode": "on",
+                    },
+                ).status_code
+                == 200
+            )
+            route = mocked.post(base + "/chat/completions")
+            route.mock(
+                return_value=Response(
+                    200,
+                    json={
+                        "id": "provider-completion",
+                        "model": upstream,
+                        "choices": [
+                            {
+                                "message": {"role": "assistant", "content": "Answer"},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                        "usage": {"prompt_tokens": 3, "completion_tokens": 1, "total_tokens": 4},
+                    },
+                )
+            )
+            chat = {
+                "model": "auto",
+                "messages": [{"role": "user", "content": "hello"}],
+                "max_tokens": 256,
+                "temperature": 0,
+            }
+            response = client.post(
+                "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+            )
+            assert response.status_code == 200, response.text
+            assert response.json()["choices"][0]["message"]["content"] == "Answer"
+            assert response.headers["X-Gateway-Provider"] == provider
+            assert route.calls.last.request.headers["Authorization"] == "Bearer " + secret
+            assert json.loads(route.calls.last.request.content)["model"] == upstream
+            delay = 10.25 if provider == "gemini" else 0
+            route.mock(return_value=Response(200, stream=DelayedStream(upstream, delay)))
+            response = client.post(
+                "/customer/playground",
+                headers=ORIGIN,
+                json={"confirmed": True, "chat": {**chat, "stream": True}},
+            )
+            assert response.status_code == 200, response.text
+            assert '"content":"Answer"' in response.text
+            assert '"total_tokens":4' in response.text
+            assert response.text.endswith("data: [DONE]\n\n")
+            assert response.headers["X-Gateway-Provider"] == provider
+            payload = json.loads(route.calls.last.request.content)
+            assert payload["model"] == upstream and payload["stream"] is True
+            assert payload["stream_options"] == {"include_usage": True}
+            assert route.calls.last.request.headers["Authorization"] == "Bearer " + secret
+            route.mock(return_value=Response(503, json={"error": {"message": secret}}))
+            response = client.post(
+                "/customer/playground",
+                headers=ORIGIN,
+                json={"confirmed": True, "chat": {**chat, "stream": True}},
+            )
+            assert response.status_code == 503, response.text
+            assert response.json()["error"]["code"] == "provider_unavailable"
+            assert response.headers["X-Gateway-Upstream-Status"] == "503"
+            assert secret not in response.text
+            request_id = response.headers["X-Gateway-Request-ID"]
+            calls = route.call_count
+            blocked = client.post(
+                "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
+            )
+            assert blocked.status_code == 503, blocked.text
+            assert blocked.json()["error"]["code"] == "provider_circuit_open"
+            assert route.call_count == calls
+            client.portal.call(state.usage_logger.flush)
+            detail = client.get(f"/customer/requests/{request_id}").json()
+            assert detail["attempts"][0]["http_status"] == 503
+            assert detail["attempts"][0]["error_type"] == "provider_unavailable"

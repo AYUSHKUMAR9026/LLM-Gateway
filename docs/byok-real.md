@@ -126,3 +126,36 @@ if you use saved credentials or a third-party extension.
 
 The automated browser check uses fresh Chrome/Edge contexts and simulates both
 silent DOM autofill and input events. It does not import private browser profiles.
+
+## Real-provider runtime troubleshooting
+
+Automatic routing selects from the workspace's explicitly enabled eligible
+models. A verified connection alone does not create a fallback. Fallbacks must
+also be enabled in the registry and permitted by the workspace; there are no
+implicit cross-provider or mock fallbacks in real mode.
+
+Real-provider streaming allows up to 45 seconds for the initial chunk, within
+the gateway's 60-second total request deadline. Gemini 3.8 Flash is a reasoning
+model and may take longer before emitting its first chunk. The previous 10-second
+limit caused repeated cancellations even when the connection was verified.
+A first-chunk timeout on a real BYOK deployment is not retried against that same
+deployment during the request. Other eligible fallback deployments can still be
+tried within the remaining deadline. When the circuit is cooling down, the gateway
+returns a cooldown error until a new probe is permitted by the circuit breaker.
+
+If generation fails, the Playground displays the provider error category and the
+request metadata, including any recorded upstream HTTP status and the request ID.
+The execution attempt records use `http_status: null` when there was no captured
+upstream HTTP response. Older records may contain a synthesized HTTP status.
+The API log event `provider_attempt_failed` includes the provider, upstream model,
+deployment, attempt number, actual HTTP status when known, duration, and a fixed
+sanitized message. Provider error bodies, prompts and credentials are excluded.
+
+For runtime diagnosis, temporarily use explicit model selection and cache mode
+`off`. Start with a short prompt and a token budget of 1024 (reasoning models may
+use part of the budget internally). Test once with **Stream response** unchecked,
+then once with it checked. Repeat with Automatic routing and inspect the request's
+selected provider/model and attempts. For Groq, first retest the connection and
+enable `groq-gpt-oss-120b` if discovery advertises it. A quota or billing failure
+requires resolving the provider account's limit; a provider outage requires
+waiting for service recovery. Manual generation may incur provider costs.

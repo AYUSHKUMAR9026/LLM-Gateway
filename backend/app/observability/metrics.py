@@ -59,6 +59,8 @@ DOMAINS: dict[str, frozenset[str]] = {
     "reason": frozenset(
         "other timeout connection script guard provider_timeout provider_unavailable "
         "provider_rate_limited provider_auth_error provider_bad_request context_window_exceeded "
+        "provider_first_chunk_timeout provider_connection_error provider_quota_exceeded "
+        "provider_model_unavailable provider_billing_error provider_circuit_open "
         "request_deadline_exceeded off not_found request_not_executed semantic_shed lookup_timeout "
         "queue_full budget_exceeded warning skipped_redis_error accounting_unavailable "
         "cache_disabled model_cache_disabled tools_present tool_results non_text_content "

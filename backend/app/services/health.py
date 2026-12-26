@@ -185,7 +185,13 @@ class InMemoryHealthStore:
             h.counters[error] += 1
         if error in ("provider_bad_request", "context_window_exceeded"):
             return
-        special = error in ("provider_rate_limited", "provider_auth_error")
+        special = error in (
+            "provider_rate_limited",
+            "provider_auth_error",
+            "provider_quota_exceeded",
+            "provider_billing_error",
+            "provider_model_unavailable",
+        )
         if not special:
             h.recent.append(error is None)
         # Stale ordinary attempts cannot retrip a new generation. A still-running probe
@@ -222,7 +228,13 @@ class InMemoryHealthStore:
         if special:
             duration = (
                 c.auth_cooldown_seconds
-                if error == "provider_auth_error"
+                if error
+                in (
+                    "provider_auth_error",
+                    "provider_quota_exceeded",
+                    "provider_billing_error",
+                    "provider_model_unavailable",
+                )
                 else min(
                     c.rate_limit_max_seconds,
                     outcome.retry_after

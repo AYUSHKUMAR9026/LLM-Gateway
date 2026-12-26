@@ -46,6 +46,12 @@ FIXED_VALUES: dict[str, tuple[str, ...]] = {
     "redis_fail_closed": ("other",),
     "retries": (
         "provider_timeout",
+        "provider_first_chunk_timeout",
+        "provider_connection_error",
+        "provider_quota_exceeded",
+        "provider_billing_error",
+        "provider_model_unavailable",
+        "provider_circuit_open",
         "provider_unavailable",
         "provider_rate_limited",
         "provider_auth_error",

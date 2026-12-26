@@ -15,6 +15,9 @@ services:
       BYOK_KEY_VERSION: ${BYOK_KEY_VERSION:-1}
       BYOK_ALLOWED_MODELS: '["gemini-3.8-flash","llama-3.3-70b","groq-gpt-oss-120b","gpt-4o-mini"]'
       MOCK_ENABLED: "false"
+      # Reasoning models can take substantially longer than the demo to emit a first token.
+      # The total gateway deadline remains 60s, within the dashboard proxy's 70s timeout.
+      FIRST_CHUNK_TIMEOUT_SECONDS: "45"
       OPENAI_API_KEY: ""
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""

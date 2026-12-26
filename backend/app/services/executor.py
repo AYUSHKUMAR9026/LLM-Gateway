@@ -15,8 +15,10 @@ from app.providers.base import LLMProvider, ProviderRequest
 from app.providers.errors import (
     ProviderAuthError,
     ProviderBadRequest,
+    ProviderCircuitOpen,
     ProviderContextWindowExceeded,
     ProviderError,
+    ProviderFirstChunkTimeout,
     ProviderRateLimited,
     ProviderTimeout,
     ProviderUnavailable,
@@ -75,13 +77,16 @@ class ExecutionReport:
 
     def headers(self) -> dict[str, str]:
         target = self.final_target
-        return {
+        headers = {
             "X-Gateway-Deployment": target.deployment_id or "" if target else "",
             "X-Gateway-Provider": target.provider if target else "",
             "X-Gateway-Model": target.upstream_model if target else "",
             "X-Gateway-Attempts": str(self.total_attempts),
             "X-Gateway-Fallback-Used": str(self.fallback_used).lower(),
         }
+        if self.attempts and self.attempts[-1].http_status is not None:
+            headers["X-Gateway-Upstream-Status"] = str(self.attempts[-1].http_status)
+        return headers
 
 
 async def wait_for(awaitable: Awaitable[Any], seconds: float) -> Any:
@@ -132,6 +137,11 @@ class Executor:
             budget = min(budget, report.budget_seconds)
         deadline = started + budget
         last: ProviderError = ProviderUnavailable()
+        real_byok = (
+            context is not None
+            and context.credential_mode == "byok"
+            and not self.settings.byok_mock_enabled
+        )
         prompt = estimate_usage(chat, "").prompt_tokens
         rejected_context_window = report.rejected_context_window
         primary_name = report.primary_model or (candidates[0].name if candidates else "")
@@ -272,6 +282,8 @@ class Executor:
                                 except TimeoutError:
                                     if self.clock() >= deadline:
                                         raise RequestDeadlineExceeded() from None
+                                    if real_byok and not emitted:
+                                        raise ProviderFirstChunkTimeout() from None
                                     raise ProviderTimeout() from None
                                 chunk_count += 1
                                 content_bytes = sum(
@@ -288,15 +300,20 @@ class Executor:
                                 yield chunk
                     except TimeoutError:
                         last = RequestDeadlineExceeded()
-                        attempt.error_type, attempt.http_status = last.code, last.status_code
+                        attempt.error_type = last.code
                         raise last from None
                     except ProviderError as exc:
                         last = exc
                         retry_after = exc.retry_after
                         attempt.error_type = exc.code
-                        attempt.http_status = exc.upstream_status_code or exc.status_code
+                        attempt.http_status = exc.upstream_status_code
                         if emitted or isinstance(exc, RequestDeadlineExceeded):
                             raise
+                        if real_byok and isinstance(exc, ProviderFirstChunkTimeout):
+                            # The provider may already have accepted a generation; do not
+                            # immediately issue the same potentially billable request again.
+                            terminal_routes.add(route_key)
+                            break
                         if isinstance(exc, ProviderContextWindowExceeded):
                             rejected_context_window = target.context_window
                             report.rejected_context_window = rejected_context_window
@@ -321,6 +338,21 @@ class Executor:
                         raise
                     finally:
                         attempt.latency_ms = (self.clock() - attempt_started) * 1000
+                        if real_byok and attempt.error_type == last.code:
+                            logging.getLogger("gateway").info(
+                                "provider_attempt_failed",
+                                extra={
+                                    "provider": target.provider,
+                                    "deployment_id": target.deployment_id,
+                                    "upstream_model": target.upstream_model,
+                                    "upstream_status": attempt.http_status,
+                                    "attempt_number": attempt.attempt_number,
+                                    "code": last.code,
+                                    "reason": last.message,
+                                    "stream": chat.stream,
+                                    "duration_ms": round(attempt.latency_ms, 3),
+                                },
+                            )
                         if self.health is not None and lease is not None:
                             await self.health.release(
                                 lease,
@@ -355,7 +387,8 @@ class Executor:
                 raise RequestDeadlineExceeded()
             if isinstance(last, (ProviderBadRequest, ProviderRateLimited)):
                 raise last
-            last.status_code = 502
+            if not real_byok:
+                last.status_code = 502
             raise last
         finally:
             report.total_elapsed = self.clock() - started
@@ -419,6 +452,24 @@ class Executor:
                         raise ProviderUnavailable(retry_after=1) from None
                     raise error
                 delay, target = min(eligible, key=lambda item: item[0])
+                if (
+                    context is not None
+                    and context.credential_mode == "byok"
+                    and not self.settings.byok_mock_enabled
+                ):
+                    snapshots = [
+                        await self.health.snapshot(t.deployment_id or "") for _, t in eligible
+                    ]
+                    report.all_deployments_open = all(
+                        h["circuit_state"] == "OPEN" for h in snapshots
+                    )
+                    # Respect provider cooldowns for customer-owned credentials. Preserve
+                    # the actual failed attempt instead of forcing another billable probe.
+                    if report.attempts:
+                        raise error
+                    if report.all_deployments_open:
+                        raise ProviderCircuitOpen(retry_after=max(1, delay)) from None
+                    raise ProviderUnavailable(retry_after=max(1, delay)) from None
                 remaining = (
                     report.budget_seconds
                     if report.budget_seconds is not None

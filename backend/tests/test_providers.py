@@ -13,7 +13,11 @@ from app.providers.compatible import CompatibleProvider
 from app.providers.errors import (
     ProviderAuthError,
     ProviderBadRequest,
+    ProviderBillingError,
+    ProviderConnectionError,
     ProviderError,
+    ProviderModelUnavailable,
+    ProviderQuotaExceeded,
     ProviderRateLimited,
     ProviderTimeout,
     ProviderUnavailable,
@@ -100,9 +104,12 @@ async def test_complete(cls: type[CompatibleProvider], provider_request: Provide
     [
         (400, ProviderBadRequest),
         (401, ProviderAuthError),
+        (402, ProviderBillingError),
         (403, ProviderAuthError),
+        (404, ProviderModelUnavailable),
         (408, ProviderTimeout),
         (429, ProviderRateLimited),
+        (498, ProviderUnavailable),
         (500, ProviderUnavailable),
         (503, ProviderUnavailable),
         (504, ProviderTimeout),
@@ -136,7 +143,7 @@ async def test_status_errors(
     "failure,expected",
     [
         (httpx.ReadTimeout("secret"), ProviderTimeout),
-        (httpx.ConnectError("secret"), ProviderUnavailable),
+        (httpx.ConnectError("secret"), ProviderConnectionError),
     ],
 )
 @respx.mock
@@ -149,12 +156,66 @@ async def test_transport_errors(
 ) -> None:
     respx.post(URL).mock(side_effect=failure)
     async with httpx.AsyncClient(verify=False) as client:
-        with pytest.raises(expected):
+        with pytest.raises(expected) as info:
             provider = adapter(cls, client)
             if stream:
                 _ = [item async for item in provider.stream(provider_request)]
             else:
                 await provider.complete(provider_request)
+    assert info.value.upstream_status_code is None
+
+
+@pytest.mark.parametrize("cls", [GeminiProvider, GroqProvider])
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize(
+    "status,code,expected",
+    [
+        (429, "insufficient_quota", ProviderQuotaExceeded),
+        (403, "model_permission_blocked_project", ProviderModelUnavailable),
+        (400, "model_decommissioned", ProviderModelUnavailable),
+    ],
+)
+@respx.mock
+async def test_safe_provider_error_classification(
+    cls: type[CompatibleProvider],
+    stream: bool,
+    status: int,
+    code: str,
+    expected: type[ProviderError],
+    provider_request: ProviderRequest,
+) -> None:
+    respx.post(URL).mock(
+        return_value=httpx.Response(
+            status, json={"error": {"code": code, "message": "secret upstream data"}}
+        )
+    )
+    async with httpx.AsyncClient() as client:
+        provider = adapter(cls, client)
+        with pytest.raises(expected) as info:
+            if stream:
+                _ = [item async for item in provider.stream(provider_request)]
+            else:
+                await provider.complete(provider_request)
+    assert info.value.upstream_status_code == status
+    assert "secret" not in str(info.value)
+    assert not info.value.is_retryable
+
+
+@pytest.mark.parametrize("cls", [GeminiProvider, GroqProvider])
+@respx.mock
+async def test_stream_error_event_preserves_actual_http_status(
+    cls: type[CompatibleProvider], provider_request: ProviderRequest
+) -> None:
+    respx.post(URL).mock(
+        return_value=httpx.Response(
+            200, text='data: {"error":{"code":"quota_exceeded","message":"secret"}}\n\n'
+        )
+    )
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(ProviderQuotaExceeded) as info:
+            _ = [item async for item in adapter(cls, client).stream(provider_request)]
+    assert info.value.upstream_status_code == 200
+    assert "secret" not in str(info.value)
 
 
 @pytest.mark.parametrize("cls", ADAPTERS)

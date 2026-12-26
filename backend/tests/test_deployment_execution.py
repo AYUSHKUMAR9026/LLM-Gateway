@@ -8,7 +8,13 @@ from test_executor import FakeTime, models
 
 from app.core.auth import AuthContext
 from app.core.config import Settings
-from app.providers.errors import ProviderError, ProviderUnavailable, RequestDeadlineExceeded
+from app.providers.errors import (
+    ProviderCircuitOpen,
+    ProviderError,
+    ProviderFirstChunkTimeout,
+    ProviderUnavailable,
+    RequestDeadlineExceeded,
+)
 from app.providers.mock import MockProvider
 from app.registry.models import Deployment, ModelEntry
 from app.schemas.chat import ChatRequest
@@ -182,4 +188,30 @@ async def test_half_open_busy_request_waits_without_extra_probe() -> None:
     assert caught.value.status_code == 503
     assert (await store.snapshot("a"))["probes"] == 1
     await store.release(probe, Outcome())
+
+
+async def test_real_byok_first_chunk_timeout_preserves_error_and_respects_cooldown() -> None:
+    fake, store, ex, target = setup(
+        health=HealthConfig(consecutive_failures=1), first_chunk_timeout_seconds=45
+    )
+    context = AuthContext(uuid4(), "test", uuid4(), (target.name,), credential_mode="byok")
+    fake.timeout_calls = {1}
+    chat = CHAT.model_copy(update={"stream": True})
+    report = ExecutionReport()
+    with pytest.raises(ProviderFirstChunkTimeout):
+        _ = [item async for item in ex.execute(chat, [target], report, context=context)]
+    assert fake.now == 45
+    assert report.total_attempts == 1
+    assert report.attempts[0].http_status is None
+    assert report.attempts[0].error_type == "provider_first_chunk_timeout"
+    assert report.all_deployments_open
+    assert (await store.snapshot("a"))["circuit_state"] == "OPEN"
+    blocked = ExecutionReport()
+    with pytest.raises(ProviderCircuitOpen):
+        _ = [item async for item in ex.execute(chat, [target], blocked, context=context)]
+    assert blocked.total_attempts == 0
+    assert blocked.all_deployments_open
+    assert (await store.snapshot("a"))["transition_counters"].get("last_resort", 0) == 0
+    fake.now += 10
+    assert [item async for item in ex.execute(chat, [target], ExecutionReport(), context=context)]
     assert (await store.snapshot("a"))["in_flight"] == 0

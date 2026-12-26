@@ -1,3 +1,14 @@
+export class CustomerMutationError extends Error {
+  readonly metadata: Record<string, string>;
+
+  constructor(message: string, response: Response, code?: string) {
+    super(message);
+    this.metadata = Object.fromEntries([...response.headers].filter(([key]) => key.startsWith("x-gateway-") || key === "retry-after"));
+    this.metadata.http_status = String(response.status);
+    if (code) this.metadata.error_code = code;
+  }
+}
+
 export async function customerMutation(path: string, method: string, body?: unknown, signal?: AbortSignal) {
   const csrf = await fetch("/api/csrf", { cache: "no-store", signal });
   if (!csrf.ok) throw new Error("Unable to verify request.");
@@ -7,8 +18,8 @@ export async function customerMutation(path: string, method: string, body?: unkn
     body: body === undefined ? undefined : JSON.stringify(body), signal,
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.error?.message ?? result.message ?? "Unable to complete request.");
+    const result = await response.json().catch(() => ({}));
+    throw new CustomerMutationError(result?.error?.message ?? result?.message ?? "Unable to complete request.", response, result?.error?.code);
   }
   return response;
 }

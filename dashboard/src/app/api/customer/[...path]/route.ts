@@ -33,7 +33,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     });
     const headers = new Headers({ "Cache-Control": "no-store" });
     for (const [name, value] of upstream.headers) {
-      if (name === "content-type" || name.startsWith("x-gateway-")) headers.set(name, value);
+      if (name === "content-type" || name === "retry-after" || name.startsWith("x-gateway-")) headers.set(name, value);
     }
     return new NextResponse(upstream.body, { status: upstream.status, headers });
   } catch {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { customerMutation } from "@/lib/customer-mutate";
+import { customerMutation, CustomerMutationError } from "@/lib/customer-mutate";
 import type { components } from "@/lib/openapi";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -56,7 +56,10 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
           const payload = packet.slice(6);
           if (payload === "[DONE]") continue;
           const chunk = JSON.parse(payload);
-          if (chunk.error) throw new Error(chunk.error.message);
+          if (chunk.error) {
+            setMetadata(previous => ({ ...previous, error_code: chunk.error.code ?? "provider_error" }));
+            throw new Error(chunk.error.message);
+          }
           text += chunk.choices?.[0]?.delta?.content ?? "";
           setOutput(text);
           if (chunk.usage) setMetadata(previous => ({ ...previous, tokens: String(chunk.usage.total_tokens) }));
@@ -65,7 +68,10 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       setHistory([...messages, { role: "assistant", content: text }]);
       setMetadata(previous => ({ ...previous, latency_ms: String(Math.round(performance.now() - started)) }));
     } catch (error) {
-      if (!abort.signal.aborted) setError(error instanceof Error ? error.message : "Generation failed.");
+      if (!abort.signal.aborted) {
+        if (error instanceof CustomerMutationError) setMetadata(error.metadata);
+        setError(error instanceof Error ? error.message : "Generation failed.");
+      }
     } finally { setPending(false); controller.current = null; }
   }
   return <div className="grid-two">

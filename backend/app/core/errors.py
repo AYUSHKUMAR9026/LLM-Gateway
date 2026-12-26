@@ -44,6 +44,8 @@ def error_response(request: Request, status: int, body: dict[str, Any]) -> JSONR
         headers.update(report.headers())
     accounting = getattr(request.state, "accounting", None)
     if accounting is not None:
+        if accounting.request.model == "auto" and accounting.route is not None:
+            headers.update(accounting.route_headers())
         if accounting.admission is not None:
             headers.update(accounting.admission.headers)
         if accounting.cache is not None:
