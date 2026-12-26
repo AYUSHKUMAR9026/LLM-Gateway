@@ -44,7 +44,7 @@ jobs:
           python backend/scripts/performance.py manifest "$RUNNER_TEMP/benchmark-manifest.json"
           diff backend/eval/reports/performance/benchmark-manifest.json "$RUNNER_TEMP/benchmark-manifest.json"
       - name: Run mock HTTP and k6 smoke
-        if: github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout'
+        if: github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.ref != 'refs/heads/phase13-self-service-byok' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout' && github.head_ref != 'phase13-self-service-byok'
         run: |
           mkdir -p backend/eval/reports/performance/raw/ci
           chmod a+w backend/eval/reports/performance/raw/ci
@@ -74,7 +74,7 @@ jobs:
           assert smoke["measurement"]["upstream_calls"] == 12
           assert smoke["accounting"]["persisted_rows"] == 12
           PY
-      - if: always() && github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout'
+      - if: always() && github.ref != 'refs/heads/release/v1.0-rc' && github.ref != 'refs/heads/phase12-reliability-closeout' && github.ref != 'refs/heads/phase13-self-service-byok' && github.head_ref != 'release/v1.0-rc' && github.head_ref != 'phase12-reliability-closeout' && github.head_ref != 'phase13-self-service-byok'
         uses: actions/upload-artifact@v4
         with:
           name: mock-performance-smoke

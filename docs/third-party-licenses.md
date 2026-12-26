@@ -29,6 +29,7 @@ The optional embedding model is Apache-2.0.
 | `cloudpickle` | `3.1.3` | BSD-3-Clause |  |
 | `colorama` | `0.4.6` | BSD License |  |
 | `coverage` | `7.18.0` | Apache-2.0 |  |
+| `cryptography` | `48.0.1` | Apache-2.0 OR BSD-3-Clause |  |
 | `distro` | `1.9.0` | Apache Software License |  |
 | `fastapi` | `0.165.2` | MIT |  |
 | `filelock` | `4.3.3` | MIT |  |

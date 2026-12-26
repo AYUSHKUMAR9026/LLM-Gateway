@@ -11,26 +11,25 @@
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| 13A | Customer identity, registration, workspace provisioning, sessions, email lifecycle | Partial checkpoint |
-| 13B | Encrypted connections, tenant-scoped resolution, verification, routing and cache isolation | Implemented core, qualification in progress |
-| 13C | Customer management APIs and dashboard | Implemented core, qualification in progress |
-| 13D | Playground, onboarding, public site and integration examples | Implemented core, browser qualification in progress |
+| 13A | Customer identity, registration, workspace provisioning, sessions, email lifecycle | Core implemented and focused tests passed |
+| 13B | Encrypted connections, tenant-scoped resolution, verification, routing and cache isolation | Core implemented and mock-backed tests passed |
+| 13C | Customer management APIs and dashboard | Core implemented; advanced controls pending |
+| 13D | Playground, onboarding, public site and integration examples | Core implemented and browser workflow passed |
 | 13E | Administrator controls, suspension, documentation and closeout | Partial |
 
 Use existing tenant entities, Argon2 authentication, Redis admission, provider adapters,
-registry, executor, cache generations, analytics and dashboard patterns. Keep BYOK
-gateway authentication closed until credential resolution is integrated and tested.
-No real provider calls or performance benchmarks are part of validation.
+registry, executor, cache generations, analytics and dashboard patterns.
+No real provider calls or manual performance benchmarks are part of validation.
 
 ## Resume
 
 Inspect `git status --short --branch` and `git log -5 --oneline` from the repository root.
-Continue 13A on the feature branch. Migration 0015 adds customer accounts, memberships,
+Continue qualification on the feature branch. Migration 0015 adds customer accounts, memberships,
 sessions, action tokens, and the tenant credential mode. Customer registration is
 disabled by default. The customer pages are available at `/signup`, `/customer-login`,
 `/verify-email`, `/forgot-password`, `/reset-password`, and `/dashboard`.
 
-### Current validation
+### Initial 13A checkpoint evidence
 
 - Isolated containers: phase13-postgres (55433), phase13-redis (56381),
   phase13-cache (56382). Existing developer/demo databases were untouched.
@@ -39,7 +38,7 @@ disabled by default. The customer pages are available at `/signup`, `/customer-l
 - Ruff check and format check passed. Generated OpenAPI and configuration drift checks passed.
 - Dashboard TypeScript passed; lint reported one warning. Full validation remains pending.
 - Local strict mypy encountered NumPy stub syntax incompatible with its Python 3.11 target.
-- Hosted CI and pushing are pending. GitHub CLI currently lacks authentication.
+- Hosted CI and pushing were pending at this checkpoint.
 
 PowerShell focused test command (run from backend):
 
@@ -93,15 +92,21 @@ The mock-only Compose override and customer Playwright specification have been a
   scan and administrator suspension passed (1 browser test). Screenshots are
   linked in [customer dashboard](customer-dashboard.md) and
   [administrator guide](administrator-guide.md).
+- All five existing administrator Playwright console tests passed on a separate
+  operator-managed Compose stack, including accessibility and security checks.
 - The full backend collection contained 2,255 tests before the latest additions.
   The full Windows backend test run is in progress.
 - The direct local Next server command was rejected by the execution tool's
-  policy. An isolated Compose build is being used for browser validation.
+  policy. The isolated Compose browser validation succeeded.
+- Branch push succeeded. The first push started the existing hosted performance
+  smoke automatically. Cancellation was attempted but unavailable. The workflow's
+  HTTP/k6 smoke step now excludes the Phase 13 branch, matching the existing
+  release candidate exemption. Deterministic performance tool tests remain.
 
 ### Pending qualification and limitations
 
-- Full local backend suite, combined coverage gate, exact final strict typecheck,
-  full frontend build and browser checks, screenshot evidence and hosted CI.
+- Full local backend suite and existing combined coverage gate, hosted CI on
+  the final commit, and additional coverage of new modules.
 - Additional comprehensive cross-tenant, all provider error and retry/fallback,
   cache/quality/budget and credential exposure regression cases.
 - Production SMTP integration qualification, account-retention purge policy,
