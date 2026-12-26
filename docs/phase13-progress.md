@@ -143,19 +143,65 @@ The mock-only Compose override and customer Playwright specification have been a
   trips. Local offline routing tests passed (2 tests).
 - Local full backend attempts were affected by host suspension and isolated
   Redis setup. The admin lifecycle test that failed on the suspended run passed
-  on isolated retest. The clean Docker retry is `phase13-full-final`, using an
-  archive of the exact application revision and explicit test Redis endpoints.
-  Collect logs using `docker logs phase13-full-final`; coverage data is stored
-  at `/tmp/phase13-runtime.coverage` in that container.
+  on isolated retest. The completed Docker run `phase13-full-final`, containing
+  an archive of the exact application source and explicit test Redis endpoints,
+  reported 2,262 passed, seven skipped and one failed in 25m04s. The failure was
+  the existing `test_disconnect_during_backoff[False]` test's two-second
+  coordination watchdog; that specific case passed on isolated retest.
+  Runtime coverage was 99.59%, and local combined Windows offline/Linux runtime
+  coverage passed the unchanged 99.9808% gate at 99.9907% (one historical
+  uncovered statement, in `app/eval/finalize.py`). All customer API and BYOK
+  service modules achieved 100% statement coverage. Collect the full logs
+  using `docker logs phase13-full-final`; runtime coverage data is stored at
+  `/tmp/phase13-runtime.coverage` in that container.
+- All triggered workflows passed on `bcc5206b02072e03ecbb254dc49a797ace596582`:
+  [backend](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/51951419929),
+  [dashboard](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/51951419793),
+  [mock quickstart](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/51951419887),
+  and [Markdown links](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/51951419794).
 
 ### Pending qualification and limitations
 
-- Full local backend rerun and hosted CI on the final screenshot/browser-test
-  revision remain to be recorded. Hosted combined coverage has already passed.
+- The entire local functional suite ran, with one existing timeout-sensitive
+  case passing on a targeted rerun. A single uninterrupted all-green local
+  invocation remains unverified. Hosted backend and combined coverage passed.
 - Production SMTP integration qualification and operator-managed retention/purge
   policy are deployment responsibilities. Semantic serving, experimental ML
   routing and optional LLM judging are disabled for BYOK workspaces.
 - No real-provider integration calls have been made.
+
+## Acceptance checklist
+
+Statuses reflect mock-backed functional qualification. Real-provider execution
+and production email delivery are separate manual qualifications.
+
+| # | Criterion | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | Self-service registration | PASS | Customer registration API and browser test |
+| 2 | Automatic isolated workspace | PASS | Transactional provisioning and concurrent registration tests |
+| 3 | Authentication lifecycle | PASS | Customer session, verification, password and reset tests |
+| 4 | OpenAI, Gemini and Groq connections | PASS | Mock connection verification and mocked provider HTTP |
+| 5 | Credential encryption | PASS | Authenticated encryption, rotation and database inspection tests |
+| 6 | No plaintext retrieval | PASS | Masked API/administrator metadata and bundle scan |
+| 7 | Gateway key management | PASS | Customer API and browser key workflow, revocation tests |
+| 8 | Tenant-owned credential execution | PASS | Scoped credential and two-customer execution tests |
+| 9 | Unconfigured model exclusion | PASS | Eligible registry and model-list tests |
+| 10 | Tenant-scoped fallback | PASS | Mock Gemini/Groq fallback and model restriction tests |
+| 11 | Cache, quality and budget | PASS | Exact cache isolation, quality cascade, hard budget and concurrency tests |
+| 12 | Tenant-only analytics | PASS | Cross-tenant history and usage tests |
+| 13 | Eligible models and settings | PASS | Model preferences, workspace policy and settings tests |
+| 14 | Playground through gateway | PASS | Streaming browser workflow and admission/accounting tests |
+| 15 | Developer integration examples | PASS | Customer integration page and API guide |
+| 16 | Administrator customer controls | PASS | Customer management, provider disable and policy tests |
+| 17 | Suspension and platform restrictions | PASS | Customer and admin browser plus policy enforcement tests |
+| 18 | Operator-managed compatibility | PASS | Existing hosted backend and console suites |
+| 19 | Cross-tenant security regressions | PASS | Two-customer isolation, credential substitution and authorization tests |
+| 20 | Complete mock customer demo | PASS | Isolated Compose-backed browser workflow and demo registry |
+| 21 | Documents and diagrams | PASS | Onboarding, architecture, security, deployment and API guides |
+| 22 | Full local functional validation | PARTIAL | Full suite ran; one existing timeout passed on retest; combined coverage passed |
+| 23 | Hosted CI | PASS | All workflows on the application and browser-test revision |
+
+Real-provider integration: NOT RUN. Performance qualification: NOT RUN.
 
 The public site is at `/welcome` to preserve the existing admin root and login
 contract. See `docs/demo-guide.md` for the isolated BYOK Compose startup commands.
