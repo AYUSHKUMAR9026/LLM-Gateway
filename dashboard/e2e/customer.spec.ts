@@ -70,7 +70,8 @@ test("self-service onboarding and administrator suspension", async ({ page, cont
   await expect(gemini.getByRole("button", { name: "Disable", exact: true })).toBeVisible();
   await screenshot("customer-providers");
   await page.getByRole("link", { name: "Models & optimization" }).click();
-  await page.getByLabel("demo-gemini", { exact: false }).check();
+  await page.locator('input[name="allowed_models"][value="demo-gemini"]').check();
+  await page.getByLabel("Default playground model", { exact: false }).selectOption("demo-gemini");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByRole("status")).toContainText("saved");
   await page.getByRole("link", { name: "Gateway API keys", exact: true }).click();

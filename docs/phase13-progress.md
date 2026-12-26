@@ -13,9 +13,9 @@
 | --- | --- | --- |
 | 13A | Customer identity, registration, workspace provisioning, sessions, email lifecycle | Core implemented and focused tests passed |
 | 13B | Encrypted connections, tenant-scoped resolution, verification, routing and cache isolation | Core implemented and mock-backed tests passed |
-| 13C | Customer management APIs and dashboard | Implemented; ongoing final validation |
+| 13C | Customer management APIs and dashboard | Implemented; browser and API validation passed |
 | 13D | Playground, onboarding, public site and integration examples | Core implemented and browser workflow passed |
-| 13E | Administrator controls, suspension, documentation and closeout | Implemented; ongoing final validation |
+| 13E | Administrator controls, suspension, documentation and closeout | Implemented; hosted backend validation passed |
 
 Use existing tenant entities, Argon2 authentication, Redis admission, provider adapters,
 registry, executor, cache generations, analytics and dashboard patterns.
@@ -122,16 +122,36 @@ The mock-only Compose override and customer Playwright specification have been a
   by a new focused run.
 - Strict mypy passed (258 files), frontend TypeScript and lint passed, and all
   six frontend unit tests passed before the final budget/overview additions.
-- Full isolated Docker backend run is `phase13-full-functional`; collect logs
-  with `docker logs phase13-full-functional`. Runtime coverage data is stored
-  at `/tmp/phase13-runtime.coverage` inside that container.
+- The subsequent three focused retests passed, including concurrent registration,
+  workspace restrictions and keyring rotation. Strict mypy, formatting, OpenAPI
+  and generated configuration/API drift checks passed on application commit
+  `9961c2556ca3fac2fd72afd8cea147791fc3faf9`.
+- Hosted backend [CI run 51941460294](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/51941460294)
+  passed on Python 3.11, 3.12 and 3.13, including Compose and offline routing.
+  Python 3.12 reported 2,263 passed, 7 skipped and 10,670 of 10,714 runtime
+  statements covered (99.5893%). Combined coverage was 10,713 of 10,714
+  statements (99.9907%), exceeding the existing 99.9808% threshold. Mock
+  quickstart, Markdown links and performance workflows passed, with k6 skipped.
+- Production dashboard build and client bundle scan passed (28 assets). The
+  hosted console job passed. The customer browser job detected an ambiguous
+  model-selection locator after the new preferences UI was introduced. The
+  locator was updated and the isolated Playwright customer onboarding test,
+  including accessibility and administrator suspension, passed in 31.1s.
+  All six customer/administrator screenshots were refreshed using that run.
+- Migration 0019 upgraded the existing isolated demo database successfully.
+  The hosted suite also exercised clean and populated schema migration round
+  trips. Local offline routing tests passed (2 tests).
+- Local full backend attempts were affected by host suspension and isolated
+  Redis setup. The admin lifecycle test that failed on the suspended run passed
+  on isolated retest. The clean Docker retry is `phase13-full-final`, using an
+  archive of the exact application revision and explicit test Redis endpoints.
+  Collect logs using `docker logs phase13-full-final`; coverage data is stored
+  at `/tmp/phase13-runtime.coverage` in that container.
 
 ### Pending qualification and limitations
 
-- Full local backend suite and existing combined coverage gate, hosted CI on
-  the final commit, and additional coverage of new modules.
-- Additional comprehensive cross-tenant, all provider error and retry/fallback,
-  cache/quality/budget and credential exposure regression cases.
+- Full local backend rerun and hosted CI on the final screenshot/browser-test
+  revision remain to be recorded. Hosted combined coverage has already passed.
 - Production SMTP integration qualification and operator-managed retention/purge
   policy are deployment responsibilities. Semantic serving, experimental ML
   routing and optional LLM judging are disabled for BYOK workspaces.
