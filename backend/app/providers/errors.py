@@ -9,6 +9,8 @@ class ProviderError(Exception):
     ) -> None:
         self.upstream_status_code = upstream_status_code
         self.retry_after = retry_after
+        self.upstream_error_code: str | None = None
+        self.upstream_error_summary: str | None = None
         super().__init__(self.message)
 
 

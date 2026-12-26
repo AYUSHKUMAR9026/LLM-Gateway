@@ -109,14 +109,10 @@ class Executor:
         self.providers, self.settings = providers, settings
         self.clock, self.sleep, self.uniform, self.wait = clock, sleep, uniform, wait
 
-    def delay(self, retry_index: int, error: ProviderError) -> float:
+    def delay(self, retry_index: int, error: ProviderError, *, equal_jitter: bool = False) -> float:
         settings = self.settings
-        jitter = (
-            self.uniform(
-                0, min(settings.retry_max_delay_ms, settings.retry_base_delay_ms * 2**retry_index)
-            )
-            / 1000
-        )
+        maximum = min(settings.retry_max_delay_ms, settings.retry_base_delay_ms * 2**retry_index)
+        jitter = self.uniform(maximum / 2 if equal_jitter else 0, maximum) / 1000
         if error.retry_after is not None:
             return max(jitter, min(error.retry_after, settings.retry_after_max_seconds))
         return jitter
@@ -146,6 +142,7 @@ class Executor:
         rejected_context_window = report.rejected_context_window
         primary_name = report.primary_model or (candidates[0].name if candidates else "")
         local_counts: dict[str, int] = {}
+        route_errors: dict[str, ProviderError] = {}
         terminal_routes: set[str] = set()
         if self.health is not None:
             # Cycle within each model before descending to its cross-model fallbacks.
@@ -195,15 +192,31 @@ class Executor:
                     if remaining < self.settings.request_min_attempt_seconds:
                         raise RequestDeadlineExceeded()
                     route_key = target.deployment_id or target.name
+                    previous_error = route_errors.get(route_key)
                     if (
                         self.health is not None
                         and local_counts.get(route_key, 0)
-                        and last.is_retryable
+                        and previous_error is not None
+                        and previous_error.is_retryable
                     ):
                         state = await self.health.snapshot(route_key)
                         if state["circuit_state"] == "OPEN" or state["disabled"]:
                             break
-                        delay = self.delay(local_counts[route_key] - 1, last)
+                        if previous_error.retry_after is not None and (
+                            previous_error.retry_after + self.settings.request_min_attempt_seconds
+                            > remaining
+                            or (
+                                real_byok
+                                and previous_error.retry_after
+                                > self.settings.retry_after_max_seconds
+                            )
+                        ):
+                            # Do not shorten a provider cooldown just to fit another attempt.
+                            terminal_routes.add(route_key)
+                            break
+                        delay = self.delay(
+                            local_counts[route_key] - 1, previous_error, equal_jitter=real_byok
+                        )
                         if delay + self.settings.request_min_attempt_seconds > remaining:
                             break
                         await self.sleep(delay)
@@ -304,6 +317,7 @@ class Executor:
                         raise last from None
                     except ProviderError as exc:
                         last = exc
+                        route_errors[route_key] = exc
                         retry_after = exc.retry_after
                         attempt.error_type = exc.code
                         attempt.http_status = exc.upstream_status_code
@@ -346,6 +360,10 @@ class Executor:
                                     "deployment_id": target.deployment_id,
                                     "upstream_model": target.upstream_model,
                                     "upstream_status": attempt.http_status,
+                                    "upstream_error_code": last.upstream_error_code,
+                                    "upstream_error_summary": last.upstream_error_summary,
+                                    "upstream_retry_after_seconds": last.retry_after,
+                                    "backoff_ms_before": attempt.backoff_ms_before,
                                     "attempt_number": attempt.attempt_number,
                                     "code": last.code,
                                     "reason": last.message,

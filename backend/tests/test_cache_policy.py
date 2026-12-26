@@ -78,8 +78,13 @@ def test_versioned_keys_and_context() -> None:
         {"top_p": 0.5},
         {"presence_penalty": 1},
         {"frequency_penalty": 1},
+        {"reasoning_effort": "low"},
     ):
         assert keys(ChatRequest(**{**BODY, **change}), tenant, "")[0] != key
+    low = keys(ChatRequest(**{**BODY, "reasoning_effort": "low"}), tenant, "")
+    high = keys(ChatRequest(**{**BODY, "reasoning_effort": "high"}), tenant, "")
+    assert low[0] != high[0] and low[1] != high[1]
+    assert keys(ChatRequest(**{**BODY, "reasoning_effort": None}), tenant, "") == (key, fingerprint)
     assert keys(original, uuid4(), "")[0] != key
     assert keys(original, tenant, "user")[0] != key
     multi = ChatRequest(

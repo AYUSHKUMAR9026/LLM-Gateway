@@ -29,6 +29,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       const response = await customerMutation("playground", "POST", {
         confirmed: data.get("confirmed") === "on",
         chat: { model: data.get("model"), messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
+          reasoning_effort: data.get("reasoning_effort") || null,
           temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: streaming },
       }, abort.signal);
       const fields = Object.fromEntries([...response.headers].filter(([key]) => key.startsWith("x-gateway-")));
@@ -82,6 +83,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       <label>System prompt<textarea name="system" /></label>
       <label>Prompt<textarea name="prompt" required /></label>
       <label>Temperature<input name="temperature" type="number" min={0} max={2} step={0.1} defaultValue={0} /></label>
+      <label>Reasoning effort<select name="reasoning_effort" defaultValue=""><option value="">Provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small>Applies to Gemini 3.8 Flash and Groq GPT-OSS models.</small></label>
       <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={256} /></label>
       <label><span><input name="stream" type="checkbox" defaultChecked /> Stream response</span></label>
       <label><span><input name="confirmed" type="checkbox" required /> I understand this may incur provider charges.</span></label>

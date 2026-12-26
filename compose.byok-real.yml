@@ -18,6 +18,8 @@ services:
       # Reasoning models can take substantially longer than the demo to emit a first token.
       # The total gateway deadline remains 60s, within the dashboard proxy's 70s timeout.
       FIRST_CHUNK_TIMEOUT_SECONDS: "45"
+      RETRY_BASE_DELAY_MS: "1000"
+      RETRY_MAX_DELAY_MS: "8000"
       OPENAI_API_KEY: ""
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""

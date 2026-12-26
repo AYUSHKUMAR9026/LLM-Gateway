@@ -215,3 +215,21 @@ async def test_real_byok_first_chunk_timeout_preserves_error_and_respects_cooldo
     fake.now += 10
     assert [item async for item in ex.execute(chat, [target], ExecutionReport(), context=context)]
     assert (await store.snapshot("a"))["in_flight"] == 0
+
+
+async def test_real_byok_transient_retry_uses_bounded_exponential_jitter() -> None:
+    fake, _, ex, target = setup(health=HealthConfig(consecutive_failures=99))
+    ex.settings.retry_base_delay_ms = 1000
+    ex.settings.retry_max_delay_ms = 8000
+    ex.uniform = lambda low, high: low
+    context = AuthContext(uuid4(), "test", uuid4(), (target.name,), credential_mode="byok")
+    report = ExecutionReport()
+    with pytest.raises(ProviderUnavailable):
+        _ = [
+            item
+            async for item in ex.execute(
+                CHAT, [target], report, context=context, mock_failure="unavailable"
+            )
+        ]
+    assert fake.sleeps == [0.5, 1.0]
+    assert [attempt.backoff_ms_before for attempt in report.attempts] == [None, 500, 1000]

@@ -33,3 +33,4 @@ models:
     tier: medium
     context_window: 1048576
     enabled: true
+    fallbacks: [groq-gpt-oss-120b]

@@ -25,6 +25,13 @@ PARAMETERS = (
 )
 
 
+def request_parameters(request: ChatRequest) -> dict[str, Any]:
+    parameters = {p: getattr(request, p) for p in PARAMETERS}
+    if request.reasoning_effort is not None:
+        parameters["reasoning_effort"] = request.reasoning_effort
+    return parameters
+
+
 def digest(value: Any) -> str:
     return hashlib.sha256(
         json.dumps(
@@ -50,7 +57,7 @@ def legacy_request_key(request: ChatRequest, tenant: UUID, scope_key: str) -> st
         "scope": scope_key,
         "model": request.model,
         "messages": [{"role": m.role, "content": m.content} for m in request.messages],
-        "parameters": {p: getattr(request, p) for p in PARAMETERS},
+        "parameters": request_parameters(request),
     }
     return f"v1:{tenant}:{digest(value)}"
 
@@ -73,7 +80,7 @@ def keys(
         "scope": scope_key,
         "model": request.model,
         "messages": messages,
-        "parameters": {p: getattr(request, p) for p in PARAMETERS},
+        "parameters": request_parameters(request),
     }
     metadata = {
         "generations": generations.canonical(),

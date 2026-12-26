@@ -1687,6 +1687,8 @@ export interface components {
             model: string;
             /** Presence Penalty */
             presence_penalty?: number | null;
+            /** Reasoning Effort */
+            reasoning_effort?: ("low" | "medium" | "high") | null;
             /** Response Format */
             response_format?: {
                 [key: string]: unknown;

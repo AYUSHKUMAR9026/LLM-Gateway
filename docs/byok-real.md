@@ -159,3 +159,29 @@ selected provider/model and attempts. For Groq, first retest the connection and
 enable `groq-gpt-oss-120b` if discovery advertises it. A quota or billing failure
 requires resolving the provider account's limit; a provider outage requires
 waiting for service recovery. Manual generation may incur provider costs.
+
+### Provider overload and fallback configuration
+
+A recorded upstream HTTP 503 means the gateway received that status from the
+provider endpoint. The `provider_attempt_failed` event now captures a recognized
+provider error code, a fixed sanitized summary, the parsed upstream Retry-After
+value, and the backoff before each attempt. Raw error bodies are never logged.
+Error bodies on streamed HTTP failures are read only up to 16 KiB and for at
+most one second; the original status is preserved even if those diagnostics
+are missing or incomplete.
+
+Real mode uses a one-second exponential retry base with bounded jitter (up to
+an eight-second backoff), the configured attempt limit, and the existing total
+request deadline. A provider Retry-After that exceeds the remaining deadline or
+configured retry-wait ceiling causes the gateway to skip retrying that deployment
+within the request. Eligible fallback deployments may still be tried. The real
+registry explicitly permits Gemini 3.8 Flash to fall back to Groq GPT-OSS 120B.
+The customer must retest a stale Groq connection, enable `groq-gpt-oss-120b`, and
+permit it in the fallback settings (or use eligible registry fallbacks). A saved
+connection by itself does not authorize inference or additional provider charges.
+
+The Playground offers provider-default, low, medium, and high reasoning effort.
+Only the configured compatible Gemini 3.8 Flash and Groq GPT-OSS adapters forward
+this parameter. Explicit reasoning levels have separate cache identities.
+Default reasoning remains unchanged unless the customer selects a level.
+See [Gemini thinking](https://aistudio.google.com/docs/thinking), [Gemini OpenAI compatibility](https://aistudio.google.com/docs/openai), and [Groq reasoning](https://console.groq.com/docs/reasoning).

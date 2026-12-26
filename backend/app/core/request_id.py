@@ -27,9 +27,9 @@ class RequestIDMiddleware:
             candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else uuid.uuid4().hex
         )
         scope.setdefault("state", {})["request_id"] = request_id
-        context_token = CONTEXT.set({"request_id": request_id})
         # This ID is a database identity and a Redis accounting identity.
         gateway_id = uuid.uuid4()
+        context_token = CONTEXT.set({"request_id": request_id, "gateway_request_id": str(gateway_id)})
         scope["state"]["gateway_request_id"] = gateway_id
         scope["state"]["gateway_started_at"] = time.perf_counter()
         scope["state"]["gateway_created_at"] = datetime.now(UTC)

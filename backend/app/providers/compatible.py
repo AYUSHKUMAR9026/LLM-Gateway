@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 from collections.abc import AsyncGenerator, AsyncIterator
@@ -41,7 +42,7 @@ class CompatibleProvider(LLMProvider):
         self.timeout = httpx.Timeout(read_timeout, connect=connect_timeout, pool=connect_timeout)
 
     def payload(self, request: ProviderRequest, *, stream: bool) -> dict[str, Any]:
-        payload = request.chat.model_dump(exclude_none=True)
+        payload = request.chat.model_dump(exclude_none=True, exclude={"reasoning_effort"})
         payload.update(model=request.upstream_model, stream=stream)
         if stream:
             payload["stream_options"] = {"include_usage": True}
@@ -59,21 +60,18 @@ class CompatibleProvider(LLMProvider):
             # An embedded error has a logical error code, while the HTTP response
             # was successful. The enclosing transport records the actual status.
             classified.upstream_status_code = None
+            attach_upstream_diagnostics(classified, details)
             raise classified
         # Groq can report usage in an extension, especially in streamed responses.
         if not data.get("usage") and isinstance(data.get("x_groq"), dict):
             data["usage"] = data["x_groq"].get("usage")
         return data
 
-    def response_error(self, response: httpx.Response) -> ProviderError:
-        error = from_status(response.status_code)
-        if response.status_code in (400, 403, 404, 429):
-            try:
-                body = response.json()
-                details = body.get("error", {}) if isinstance(body, dict) else {}
-                error = classify_error(response.status_code, details)
-            except ValueError:
-                pass
+    def response_error(self, response: httpx.Response, details: Any = None) -> ProviderError:
+        if details is None:
+            details = parse_error_details(response.content)
+        error = classify_error(response.status_code, details)
+        attach_upstream_diagnostics(error, details)
         if response.status_code in (429, 503):
             error.retry_after = parse_retry_after(response.headers.get("retry-after"), time.time())
         return error
@@ -114,9 +112,7 @@ class CompatibleProvider(LLMProvider):
                 timeout=self.timeout,
             ) as response:
                 if not response.is_success:
-                    if response.status_code in (400, 403, 404, 429):
-                        await response.aread()
-                    raise self.response_error(response)
+                    raise self.response_error(response, await read_error_details(response))
                 finished = False
                 async for event in sse_data(response):
                     if event == "[DONE]":
@@ -140,6 +136,88 @@ class CompatibleProvider(LLMProvider):
             ) from exc
         except (ValueError, ValidationError) as exc:
             raise ProviderError(response.status_code if response is not None else None) from exc
+
+
+ERROR_BODY_LIMIT = 16 * 1024
+
+
+def parse_error_details(content: bytes) -> dict[str, Any]:
+    if len(content) > ERROR_BODY_LIMIT:
+        return {}
+    try:
+        body = json.loads(content)
+        details = body.get("error") if isinstance(body, dict) else None
+        return details if isinstance(details, dict) else {}
+    except (ValueError, UnicodeError):
+        return {}
+
+
+async def read_error_details(response: httpx.Response) -> dict[str, Any]:
+    # A known HTTP error must remain the reported error even if the provider
+    # stalls or sends a very large diagnostic body.
+    content = bytearray()
+    try:
+        async with asyncio.timeout(1):
+            async for chunk in response.aiter_bytes():
+                if len(content) + len(chunk) > ERROR_BODY_LIMIT:
+                    return {}
+                content.extend(chunk)
+    except (TimeoutError, httpx.HTTPError):
+        return {}
+    return parse_error_details(bytes(content))
+
+
+def attach_upstream_diagnostics(error: ProviderError, details: Any) -> None:
+    if not isinstance(details, dict):
+        return
+    known_codes = {
+        "UNAVAILABLE",
+        "INTERNAL",
+        "RESOURCE_EXHAUSTED",
+        "DEADLINE_EXCEEDED",
+        "UNAUTHENTICATED",
+        "PERMISSION_DENIED",
+        "NOT_FOUND",
+        "INVALID_ARGUMENT",
+        "FAILED_PRECONDITION",
+        "service_unavailable",
+        "api_error",
+        "deadline_exceeded",
+        "rate_limit_exceeded",
+        "quota_exceeded",
+        "insufficient_quota",
+        "payment_required",
+        "model_not_found",
+        "model_decommissioned",
+        "model_permission_blocked_org",
+        "model_permission_blocked_project",
+        "model_terms_required",
+        "authentication",
+    }
+    for value in (details.get("status"), details.get("code"), details.get("type")):
+        if isinstance(value, str) and value in known_codes:
+            error.upstream_error_code = value
+            break
+        if isinstance(value, int) and 400 <= value <= 599:
+            error.upstream_error_code = str(value)
+    # Describe only recognized conditions using fixed text. Never retain the
+    # provider's raw message, which can contain request content or credentials.
+    message = details.get("message")
+    if isinstance(message, str):
+        text = message.lower()
+        if any(term in text for term in ("overloaded", "high demand", "capacity")):
+            error.upstream_error_summary = "Provider reports overload or insufficient capacity."
+        elif any(
+            term in text
+            for term in ("temporarily unavailable", "service unavailable", "not available")
+        ):
+            error.upstream_error_summary = "Provider reports service unavailability."
+        elif "quota" in text or "rate limit" in text:
+            error.upstream_error_summary = "Provider reports a quota or rate limit."
+        elif "billing" in text or "credit balance" in text:
+            error.upstream_error_summary = "Provider reports an account billing condition."
+        else:
+            error.upstream_error_summary = "Provider returned an error message; raw text omitted."
 
 
 def classify_error(status: int | None, details: Any) -> ProviderError:

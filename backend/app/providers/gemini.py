@@ -14,4 +14,9 @@ class GeminiProvider(CompatibleProvider):
             {"role": "system" if m.role == "developer" else m.role, "content": m.content}
             for m in request.chat.messages
         ]
+        if (
+            request.upstream_model == "gemini-3.8-flash"
+            and request.chat.reasoning_effort is not None
+        ):
+            payload["reasoning_effort"] = request.chat.reasoning_effort
         return payload

@@ -218,6 +218,64 @@ async def test_stream_error_event_preserves_actual_http_status(
     assert "secret" not in str(info.value)
 
 
+@pytest.mark.parametrize("stream", [False, True])
+@respx.mock
+async def test_503_diagnostics_are_bounded_and_sanitized(
+    stream: bool, provider_request: ProviderRequest
+) -> None:
+    respx.post(URL).mock(
+        return_value=httpx.Response(
+            503,
+            headers={"Retry-After": "12"},
+            json={
+                "error": {
+                    "code": 503,
+                    "status": "UNAVAILABLE",
+                    "message": "The model is overloaded. private-secret",
+                }
+            },
+        )
+    )
+    async with httpx.AsyncClient() as client:
+        with pytest.raises(ProviderUnavailable) as info:
+            provider = adapter(GeminiProvider, client)
+            if stream:
+                _ = [item async for item in provider.stream(provider_request)]
+            else:
+                await provider.complete(provider_request)
+    assert info.value.upstream_status_code == 503
+    assert info.value.upstream_error_code == "UNAVAILABLE"
+    assert (
+        info.value.upstream_error_summary == "Provider reports overload or insufficient capacity."
+    )
+    assert info.value.retry_after == 12
+    assert "private-secret" not in str(info.value.__dict__)
+
+
+@pytest.mark.parametrize(
+    "cls,model,supports_reasoning",
+    [
+        (GeminiProvider, "gemini-3.8-flash", True),
+        (GeminiProvider, "gemini-2.5-flash", False),
+        (GroqProvider, "openai/gpt-oss-120b", True),
+        (GroqProvider, "llama-3.3-70b-versatile", False),
+        (OpenAIProvider, "gpt-4o-mini", False),
+    ],
+)
+async def test_reasoning_effort_only_sent_to_supported_models(
+    cls: type[CompatibleProvider],
+    model: str,
+    supports_reasoning: bool,
+    provider_request: ProviderRequest,
+) -> None:
+    chat = provider_request.chat.model_copy(update={"reasoning_effort": "low"})
+    async with httpx.AsyncClient() as client:
+        provider = adapter(cls, client)
+        for stream in (False, True):
+            payload = provider.payload(ProviderRequest(chat, model), stream=stream)
+            assert payload.get("reasoning_effort") == ("low" if supports_reasoning else None)
+
+
 @pytest.mark.parametrize("cls", ADAPTERS)
 @respx.mock
 async def test_stream(cls: type[CompatibleProvider], provider_request: ProviderRequest) -> None:
