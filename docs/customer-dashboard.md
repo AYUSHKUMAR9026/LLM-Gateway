@@ -13,6 +13,14 @@
 | `/dashboard/settings` | Profile, password, session revocation and deletion request |
 | `/dashboard/integration` | Copyable integration examples |
 
+## Mock-backed application screenshots
+
+- [Workspace overview](images/customer-overview.png)
+- [Provider connections](images/customer-providers.png)
+- [Gateway API keys](images/customer-api-keys.png)
+- [Streaming playground](images/customer-playground.png)
+- [Usage and savings](images/customer-usage.png)
+
 Account deletion requests suspend the user and workspace, revoke sessions
 and gateway API keys, and delete provider credentials. Accounting and audit
 records remain for administrator review. Final privacy retention and purge

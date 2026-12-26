@@ -58,6 +58,16 @@ test("self-service onboarding and administrator suspension", async ({ page, cont
   await gemini.getByRole("button", { name: "Test connection" }).click();
   await expect(gemini.getByText("mock_verified", { exact: false })).toBeVisible();
   expect(await page.content()).not.toContain(secret);
+  await gemini.locator("summary").filter({ hasText: "Replace key" }).click();
+  await gemini.getByLabel("New provider key").fill("mock-rotated-" + randomBytes(16).toString("hex"));
+  await gemini.getByRole("button", { name: "Replace key", exact: true }).click();
+  await expect(gemini.getByText("unverified", { exact: false })).toBeVisible();
+  await gemini.getByRole("button", { name: "Test connection" }).click();
+  await expect(gemini.getByText("mock_verified", { exact: false })).toBeVisible();
+  await gemini.getByRole("button", { name: "Disable", exact: true }).click();
+  await expect(gemini.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
+  await gemini.getByRole("button", { name: "Enable", exact: true }).click();
+  await expect(gemini.getByRole("button", { name: "Disable", exact: true })).toBeVisible();
   await screenshot("customer-providers");
   await page.getByRole("link", { name: "Models & optimization" }).click();
   await page.getByLabel("demo-gemini", { exact: false }).check();
@@ -68,6 +78,7 @@ test("self-service onboarding and administrator suspension", async ({ page, cont
   await page.getByRole("button", { name: "Generate gateway API key" }).click();
   await expect(page.getByText("Copy your key now")).toBeVisible();
   await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Application" })).toBeVisible();
   await screenshot("customer-api-keys");
   await page.getByRole("link", { name: "Playground", exact: true }).click();
   await page.getByLabel("Prompt", { exact: true }).fill("Hello");
@@ -77,6 +88,10 @@ test("self-service onboarding and administrator suspension", async ({ page, cont
   await screenshot("customer-playground");
   await page.getByRole("link", { name: "Usage", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Usage and savings" })).toBeVisible();
+  await expect.poll(async () => {
+    await page.reload();
+    return Number(await page.locator("section.metric").filter({ has: page.getByRole("heading", { name: "Requests", exact: true }) }).locator("strong").textContent());
+  }, { timeout: 30000 }).toBeGreaterThan(0);
   await screenshot("customer-usage");
   const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(accessibility.violations).toEqual([]);

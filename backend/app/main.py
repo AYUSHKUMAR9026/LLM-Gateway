@@ -127,7 +127,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         ) as client:
             app.state.settings = config
-            app.state.provider_http = client
             app.state.redis = redis
             app.state.redis_metrics = metrics
             app.state.database = database

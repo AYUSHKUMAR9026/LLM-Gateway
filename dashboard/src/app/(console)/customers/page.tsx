@@ -5,8 +5,20 @@ import { adminGateway, unwrap } from "@/lib/gateway";
 export default async function Customers({ searchParams }: { searchParams: Promise<{ search?: string; offset?: string }> }) {
   const { search, offset } = await searchParams;
   const client = await adminGateway();
-  const page = await unwrap(client.GET("/admin/customers", { params: { query: { search, offset: Number(offset) || 0 } } }));
+  const [page, summary] = await Promise.all([
+    unwrap(client.GET("/admin/customers", { params: { query: { search, offset: Number(offset) || 0 } } })),
+    unwrap(client.GET("/admin/customers/summary")),
+  ]);
   return <div className="stack"><h1>Registered customers</h1>
+    <div className="metrics-grid">{[
+      ["Registered", summary.registered], ["Active", summary.active], ["Suspended", summary.suspended],
+      ["New (30 days)", summary.registrations_last_30_days],
+    ].map(([label, value]) => <section className="panel metric" key={label}><h2>{label}</h2><strong>{value}</strong></section>)}</div>
+    <section className="panel stack"><h2>Accounted usage by credential ownership</h2><p className="muted">Customer provider costs are estimates of charges incurred on their own provider accounts.</p>
+      <div className="table-wrap"><table><thead><tr><th>Ownership mode</th><th>Tenants</th><th>Requests</th><th>Accounted cost</th></tr></thead><tbody>
+        {Object.entries(summary.tenants_by_mode).map(([mode, count]) => <tr key={mode}><td>{mode}</td><td>{count}</td><td>{summary.requests_by_mode[mode] ?? 0}</td><td>{summary.accounted_cost_by_mode[mode] ?? "0"}</td></tr>)}
+      </tbody></table></div>
+    </section>
     <form className="panel filters"><label>Search customers<input name="search" defaultValue={search} /></label><button>Search</button></form>
     <section className="panel stack"><h2>{page.total} customers</h2>
       {page.data.length === 0 ? <p className="empty">No registered customers.</p> : <div className="table-wrap"><table><thead><tr><th>Customer</th><th>Workspace</th><th>Email verified</th><th>Status</th><th>Created</th><th>Control</th></tr></thead>

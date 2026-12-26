@@ -28,6 +28,7 @@ require an approved Origin and dashboard CSRF token.
 ## Administrator
 
 - `GET /admin/customers`
+- `GET /admin/customers/summary`
 - `PATCH /admin/customers/{customer_id}/status`
 - `GET /admin/customers/{tenant_id}/providers`
 - `POST /admin/customers/{tenant_id}/providers/{connection_id}/disable`

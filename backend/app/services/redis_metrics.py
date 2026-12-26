@@ -132,4 +132,13 @@ class RedisMetricsMiddleware:
                             await accounting.settle()
                         else:
                             accounting.finish(accounting.error)
+                slot = scope["state"].get("byok_slot")
+                if slot is not None:
+                    redis = scope["app"].state.redis
+                    with anyio.CancelScope(shield=True):
+                        try:
+                            await redis.call(lambda: redis.client.zrem(*slot))
+                        except Exception:
+                            # Lease expiration recovers slots after transport failure.
+                            pass
                 metrics.completed = True

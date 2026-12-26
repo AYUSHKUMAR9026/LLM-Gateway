@@ -62,7 +62,10 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - run: |
-          python -c 'import secrets,base64,json; print("BYOK_ENCRYPTION_KEYS="+json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))' >> "$GITHUB_ENV"
+          keyring=$(python -c 'import secrets,base64,json; print(json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))')
+          echo "::add-mask::$keyring"
+          echo "BYOK_ENCRYPTION_KEYS=$keyring" >> "$GITHUB_ENV"
+      - run: npm install --global npm@12.2.3
       - working-directory: dashboard
         run: |
           npm ci

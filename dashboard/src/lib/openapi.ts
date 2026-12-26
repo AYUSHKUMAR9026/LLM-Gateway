@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/customers/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_admin_customers_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers/{customer_id}/status": {
         parameters: {
             query?: never;
@@ -1757,6 +1774,33 @@ export interface components {
             /** Workspace Name */
             workspace_name: string;
         };
+        /** CustomerSummary */
+        CustomerSummary: {
+            /** Accounted Cost By Mode */
+            accounted_cost_by_mode: {
+                [key: string]: string;
+            };
+            /** Active */
+            active: number;
+            /** Connections By Provider */
+            connections_by_provider: {
+                [key: string]: number;
+            };
+            /** Registered */
+            registered: number;
+            /** Registrations Last 30 Days */
+            registrations_last_30_days: number;
+            /** Requests By Mode */
+            requests_by_mode: {
+                [key: string]: number;
+            };
+            /** Suspended */
+            suspended: number;
+            /** Tenants By Mode */
+            tenants_by_mode: {
+                [key: string]: number;
+            };
+        };
         /** CustomerView */
         CustomerView: {
             /**
@@ -2774,12 +2818,20 @@ export interface components {
              * @enum {string}
              */
             budget_enforcement: "soft" | "hard";
+            /** Budget Warn Thresholds */
+            budget_warn_thresholds?: number[];
             /**
              * Cache Mode
              * @default off
              * @enum {string}
              */
             cache_mode: "off" | "exact";
+            /**
+             * Cache Scope
+             * @default tenant
+             * @enum {string}
+             */
+            cache_scope: "tenant" | "user";
             /**
              * Cache Ttl Seconds
              * @default 3600
@@ -2796,6 +2848,12 @@ export interface components {
              * @enum {string}
              */
             cascade_mode: "off" | "on";
+            /**
+             * Freshness Policy
+             * @default standard
+             * @enum {string}
+             */
+            freshness_policy: "strict" | "standard";
             /** Monthly Budget */
             monthly_budget?: number | string | null;
             /**
@@ -2837,12 +2895,20 @@ export interface components {
              * @enum {string}
              */
             budget_enforcement: "soft" | "hard";
+            /** Budget Warn Thresholds */
+            budget_warn_thresholds?: number[];
             /**
              * Cache Mode
              * @default off
              * @enum {string}
              */
             cache_mode: "off" | "exact";
+            /**
+             * Cache Scope
+             * @default tenant
+             * @enum {string}
+             */
+            cache_scope: "tenant" | "user";
             /**
              * Cache Ttl Seconds
              * @default 3600
@@ -2859,6 +2925,12 @@ export interface components {
              * @enum {string}
              */
             cascade_mode: "off" | "on";
+            /**
+             * Freshness Policy
+             * @default standard
+             * @enum {string}
+             */
+            freshness_policy: "strict" | "standard";
             /** Monthly Budget */
             monthly_budget?: string | null;
             /**
@@ -4071,6 +4143,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_CustomerView_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    summary_admin_customers_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSummary"];
                 };
             };
             /** @description Bad Request */

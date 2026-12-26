@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -16,6 +17,7 @@ from app.db.models import (
     ProviderConnection,
     Tenant,
     TenantMembership,
+    UsageRollupHourly,
 )
 from app.schemas.admin import Page
 
@@ -39,6 +41,74 @@ class CustomerView(BaseModel):
 
 class StatusChange(BaseModel):
     status: Literal["active", "suspended"]
+
+
+class CustomerSummary(BaseModel):
+    registered: int
+    active: int
+    suspended: int
+    registrations_last_30_days: int
+    tenants_by_mode: dict[str, int]
+    connections_by_provider: dict[str, int]
+    requests_by_mode: dict[str, int]
+    accounted_cost_by_mode: dict[str, Decimal]
+
+
+@router.get("/summary")
+async def summary(request: Request) -> CustomerSummary:
+    async with request.app.state.database.sessions() as db:
+        accounts = dict(
+            (
+                await db.execute(
+                    select(CustomerUser.status, func.count()).group_by(CustomerUser.status)
+                )
+            ).all()
+        )
+        recent = await db.scalar(
+            select(func.count())
+            .select_from(CustomerUser)
+            .where(CustomerUser.created_at >= datetime.now(UTC) - timedelta(days=30))
+        )
+        tenants = dict(
+            (
+                await db.execute(
+                    select(Tenant.credential_mode, func.count()).group_by(Tenant.credential_mode)
+                )
+            ).all()
+        )
+        connections = dict(
+            (
+                await db.execute(
+                    select(ProviderConnection.provider, func.count())
+                    .where(
+                        ProviderConnection.enabled.is_(True),
+                        ProviderConnection.platform_disabled.is_(False),
+                    )
+                    .group_by(ProviderConnection.provider)
+                )
+            ).all()
+        )
+        usage = (
+            await db.execute(
+                select(
+                    Tenant.credential_mode,
+                    func.sum(UsageRollupHourly.requests),
+                    func.sum(UsageRollupHourly.cost),
+                )
+                .join(Tenant, Tenant.id == UsageRollupHourly.tenant_id)
+                .group_by(Tenant.credential_mode)
+            )
+        ).all()
+        return CustomerSummary(
+            registered=sum(accounts.values()),
+            active=accounts.get("active", 0),
+            suspended=accounts.get("suspended", 0),
+            registrations_last_30_days=recent or 0,
+            tenants_by_mode=tenants,
+            connections_by_provider=connections,
+            requests_by_mode={mode: requests for mode, requests, cost in usage},
+            accounted_cost_by_mode={mode: cost for mode, requests, cost in usage},
+        )
 
 
 def view(user: CustomerUser, tenant: Tenant) -> CustomerView:

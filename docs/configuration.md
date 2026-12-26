@@ -25,6 +25,7 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `BYOK_ENCRYPTION_KEYS` | secret | `unset (secret)` |  |
 | `BYOK_KEY_VERSION` | integer | `1` | >= 1 |
 | `BYOK_MAX_API_KEYS` | integer | `10` | >= 1, <= 100 |
+| `BYOK_MAX_CONCURRENT` | integer | `5` | >= 1, <= 100 |
 | `BYOK_MAX_CONNECTIONS` | integer | `5` | >= 1, <= 50 |
 | `BYOK_MAX_RPM` | integer | `60` | >= 1 |
 | `BYOK_MAX_TPM` | integer | `60000` | >= 1 |

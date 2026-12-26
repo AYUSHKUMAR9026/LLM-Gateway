@@ -942,6 +942,66 @@
         "title": "CustomerPrincipal",
         "type": "object"
       },
+      "CustomerSummary": {
+        "properties": {
+          "accounted_cost_by_mode": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Accounted Cost By Mode",
+            "type": "object"
+          },
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "connections_by_provider": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Connections By Provider",
+            "type": "object"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "integer"
+          },
+          "registrations_last_30_days": {
+            "title": "Registrations Last 30 Days",
+            "type": "integer"
+          },
+          "requests_by_mode": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Requests By Mode",
+            "type": "object"
+          },
+          "suspended": {
+            "title": "Suspended",
+            "type": "integer"
+          },
+          "tenants_by_mode": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Tenants By Mode",
+            "type": "object"
+          }
+        },
+        "required": [
+          "registered",
+          "active",
+          "suspended",
+          "registrations_last_30_days",
+          "tenants_by_mode",
+          "connections_by_provider",
+          "requests_by_mode",
+          "accounted_cost_by_mode"
+        ],
+        "title": "CustomerSummary",
+        "type": "object"
+      },
       "CustomerView": {
         "properties": {
           "created_at": {
@@ -3819,6 +3879,16 @@
             "title": "Budget Enforcement",
             "type": "string"
           },
+          "budget_warn_thresholds": {
+            "items": {
+              "maximum": 100.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "title": "Budget Warn Thresholds",
+            "type": "array"
+          },
           "cache_mode": {
             "default": "off",
             "enum": [
@@ -3826,6 +3896,15 @@
               "exact"
             ],
             "title": "Cache Mode",
+            "type": "string"
+          },
+          "cache_scope": {
+            "default": "tenant",
+            "enum": [
+              "tenant",
+              "user"
+            ],
+            "title": "Cache Scope",
             "type": "string"
           },
           "cache_ttl_seconds": {
@@ -3848,6 +3927,15 @@
               "on"
             ],
             "title": "Cascade Mode",
+            "type": "string"
+          },
+          "freshness_policy": {
+            "default": "standard",
+            "enum": [
+              "strict",
+              "standard"
+            ],
+            "title": "Freshness Policy",
             "type": "string"
           },
           "monthly_budget": {
@@ -3933,6 +4021,16 @@
             "title": "Budget Enforcement",
             "type": "string"
           },
+          "budget_warn_thresholds": {
+            "items": {
+              "maximum": 100.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "title": "Budget Warn Thresholds",
+            "type": "array"
+          },
           "cache_mode": {
             "default": "off",
             "enum": [
@@ -3940,6 +4038,15 @@
               "exact"
             ],
             "title": "Cache Mode",
+            "type": "string"
+          },
+          "cache_scope": {
+            "default": "tenant",
+            "enum": [
+              "tenant",
+              "user"
+            ],
+            "title": "Cache Scope",
             "type": "string"
           },
           "cache_ttl_seconds": {
@@ -3962,6 +4069,15 @@
               "on"
             ],
             "title": "Cascade Mode",
+            "type": "string"
+          },
+          "freshness_policy": {
+            "default": "standard",
+            "enum": [
+              "strict",
+              "standard"
+            ],
+            "title": "Freshness Policy",
             "type": "string"
           },
           "monthly_budget": {
@@ -6005,6 +6121,107 @@
           }
         },
         "summary": "Customers",
+        "tags": [
+          "Administrator customers"
+        ]
+      }
+    },
+    "/admin/customers/summary": {
+      "get": {
+        "operationId": "summary_admin_customers_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Summary",
         "tags": [
           "Administrator customers"
         ]

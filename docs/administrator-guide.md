@@ -9,6 +9,8 @@ provider connections. The existing tenant detail page provides model access,
 usage, gateway key metadata and revocation. Platform-disabled provider
 connections cannot be enabled by customers.
 
+[Administrator customer management screenshot](images/dashboard-customers.png)
+
 ```mermaid
 sequenceDiagram
   Admin->>Gateway: Suspend customer
@@ -25,11 +27,12 @@ already dispatched upstream request may finish. Reactivation restores
 eligible gateway key access. A customer must sign in again after suspension.
 
 Deployment settings include registration, allowed providers and model aliases,
-request/token ceilings, provider and gateway key counts, cache TTL ceiling,
+request/token ceilings, concurrent request ceiling, provider and gateway key counts, cache TTL ceiling,
 playground and mock-mode controls. These are enforced on the backend.
 Existing operator-managed tenants retain their existing configuration.
 
 The platform does not collect provider payments. Aggregate accounting is
 notional usage and cannot be treated as operator expenditure. Customer-specific
-analytics use tenant filters. Additional aggregate BYOK/operator split reports
-remain pending.
+analytics use tenant filters. The Customers summary includes customer counts,
+recent registrations, provider connection counts and rollup requests and
+accounted cost by credential ownership.

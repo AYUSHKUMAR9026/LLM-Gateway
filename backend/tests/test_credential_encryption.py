@@ -2,7 +2,9 @@ import secrets
 from uuid import uuid4
 
 import pytest
+from pydantic import SecretStr, ValidationError
 
+from app.core.config import Settings
 from app.services.credential_encryption import CredentialEncryption
 
 
@@ -30,3 +32,16 @@ def test_authenticated_encryption_and_rotation() -> None:
     assert rotated.decrypt(ciphertext, tenant, connection, "gemini", 1) == plaintext
     new_ciphertext = rotated.encrypt(plaintext, tenant, connection, "gemini")
     assert rotated.decrypt(new_ciphertext, tenant, connection, "gemini", 2) == plaintext
+
+
+@pytest.mark.parametrize(
+    "keyring",
+    [None, "not-json", '{"1":"bad-key"}', '{"2":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'],
+)
+def test_invalid_startup_keyring(keyring: str | None) -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="dev",
+            byok_enabled=True,
+            byok_encryption_keys=SecretStr(keyring) if keyring else None,
+        )

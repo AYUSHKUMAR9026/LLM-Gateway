@@ -22,9 +22,11 @@ export function CustomerModels({ models, settings }: { models: Model[]; settings
         allowed_models: data.getAll("allowed_models"), routing_mode: data.get("routing_mode"),
         routing_policy: data.get("routing_policy"), routing_default_tier: data.get("routing_default_tier"),
         cache_mode: data.get("cache_mode"), cache_ttl_seconds: Number(data.get("cache_ttl_seconds")),
+        cache_scope: data.get("cache_scope"), freshness_policy: data.get("freshness_policy"),
         cascade_mode: data.get("cascade_mode"), cascade_max_escalations: Number(data.get("cascade_max_escalations")),
         rpm_limit: Number(data.get("rpm_limit")), tpm_limit: Number(data.get("tpm_limit")),
         monthly_budget: data.get("monthly_budget") || null, budget_enforcement: data.get("budget_enforcement"),
+        budget_warn_thresholds: String(data.get("budget_warn_thresholds") ?? "").split(",").filter(Boolean).map(Number),
       });
       setNotice("Workspace settings saved."); router.refresh();
     } catch (error) { setError(error instanceof Error ? error.message : "Unable to save settings."); }
@@ -44,11 +46,14 @@ export function CustomerModels({ models, settings }: { models: Model[]; settings
       <small>Quality checks are heuristic and do not guarantee factual accuracy.</small>
     </section><section className="panel stack"><h2>Cache and budget</h2>
       <label>Cache mode<select name="cache_mode" defaultValue={settings.cache_mode}><option>off</option><option>exact</option></select></label>
+      <label>Cache scope<select name="cache_scope" defaultValue={settings.cache_scope}><option>tenant</option><option>user</option></select></label>
+      <label>Freshness policy<select name="freshness_policy" defaultValue={settings.freshness_policy}><option>standard</option><option>strict</option></select></label>
       <label>Cache TTL (seconds)<input name="cache_ttl_seconds" type="number" min={1} defaultValue={settings.cache_ttl_seconds} /></label>
       <label>Requests per minute<input name="rpm_limit" type="number" min={1} defaultValue={settings.rpm_limit} /></label>
       <label>Tokens per minute<input name="tpm_limit" type="number" min={1} defaultValue={settings.tpm_limit} /></label>
       <label>Monthly budget threshold (USD)<input name="monthly_budget" type="number" min={0} step="0.01" defaultValue={settings.monthly_budget ?? ""} /></label>
       <label>Budget enforcement<select name="budget_enforcement" defaultValue={settings.budget_enforcement}><option>soft</option><option>hard</option></select></label>
+      <label>Budget warning thresholds (%)<input name="budget_warn_thresholds" defaultValue={settings.budget_warn_thresholds?.join(",")} placeholder="80,95" /></label>
       <small>Accounted charges are estimates. The budget threshold cannot guarantee a provider invoice limit.</small>
     </section></div>
     {notice && <p className="notice" role="status">{notice}</p>}{error && <p className="notice error" role="alert">{error}</p>}

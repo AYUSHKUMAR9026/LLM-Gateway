@@ -75,15 +75,26 @@ The mock-only Compose override and customer Playwright specification have been a
 
 ### Updated evidence
 
-- Focused mock-backed tests and mocked HTTP credential isolation passed (9 tests,
-  including schema checks) before the latest auth and UI refinements.
-- Strict mypy of the new service/API modules passed. A full strict typecheck
-  in a clean temporary environment is in progress.
+- Focused mock-backed tests, admin authentication regressions, OpenAPI and
+  mocked HTTP credential isolation passed (27 tests). Focused coverage for
+  seven new customer/BYOK API and service modules was 91% (901 statements,
+  81 uncovered); encryption was 100%.
+  The existing combined coverage gate has not been relaxed.
+- The mock demo fallback, deterministic quality cascade, concurrency and
+  hard budget test passed. Account profile, session revocation and deletion
+  request regression tests also passed.
+- Full strict mypy passed in a clean temporary environment (257 source files).
 - Frontend TypeScript, ESLint, six existing unit tests, production build and
-  28-asset bundle secret scan passed before the latest overview/E2E refinements.
+  28-asset bundle secret scan passed.
 - Clean migration and populated legacy migration upgrade/downgrade/upgrade
   succeeded. A legacy tenant retained operator ownership and its active key.
-- The full backend suite and isolated browser validation are in progress.
+- The customer Playwright onboarding, provider replacement and enable/disable,
+  gateway key creation, streaming playground, nonzero usage rollup, accessibility
+  scan and administrator suspension passed (1 browser test). Screenshots are
+  linked in [customer dashboard](customer-dashboard.md) and
+  [administrator guide](administrator-guide.md).
+- The full backend collection contained 2,255 tests before the latest additions.
+  The full Windows backend test run is in progress.
 - The direct local Next server command was rejected by the execution tool's
   policy. An isolated Compose build is being used for browser validation.
 
@@ -94,12 +105,22 @@ The mock-only Compose override and customer Playwright specification have been a
 - Additional comprehensive cross-tenant, all provider error and retry/fallback,
   cache/quality/budget and credential exposure regression cases.
 - Production SMTP integration qualification, account-retention purge policy,
-  bulk keyring re-encryption, platform-wide analytics split by credential ownership,
+  bulk keyring re-encryption, platform-wide failure and savings analytics,
   advanced model tier/fallback controls and additional dashboard filters.
 - No real-provider integration calls have been made.
 
 The public site is at `/welcome` to preserve the existing admin root and login
 contract. See `docs/demo-guide.md` for the isolated BYOK Compose startup commands.
+
+### Resume browser verification
+
+The isolated Compose project used for screenshots and Playwright is
+`phase13-browser`, with API port 8002 and dashboard port 3102. The existing
+developer demo project and database were preserved. The browser test is
+`dashboard/e2e/customer.spec.ts`. Set `PHASE13_BROWSER=1`, point
+`DASHBOARD_E2E_URL` at the isolated dashboard, set Compose project/file variables
+for that stack, and run the existing fixture script with `customer.spec.ts`.
+Set `CUSTOMER_SCREENSHOTS=1` to capture the customer and admin images.
 
 Run isolated PostgreSQL/Redis tests and update this file before each milestone commit.
 Preserve the release candidate branch.

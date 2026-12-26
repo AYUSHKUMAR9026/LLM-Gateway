@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     byok_max_api_keys: int = Field(default=10, ge=1, le=100)
     byok_max_rpm: int = Field(default=60, ge=1)
     byok_max_tpm: int = Field(default=60000, ge=1)
+    byok_max_concurrent: int = Field(default=5, ge=1, le=100)
     byok_playground_enabled: bool = True
     byok_allowed_providers: tuple[Literal["openai", "gemini", "groq"], ...] = (
         "openai",

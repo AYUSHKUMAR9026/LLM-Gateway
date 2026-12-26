@@ -182,7 +182,7 @@ async def discover(request: Request, provider: str, key: str) -> tuple[str, list
     }
     if settings.byok_mock_enabled and settings.app_env != "production":
         return "mock_verified", sorted(supported), None
-    client: httpx.AsyncClient = request.app.state.provider_http
+    client: httpx.AsyncClient = request.app.state.http_client
     endpoint = getattr(settings, f"{provider}_base_url").rstrip("/") + "/models"
     try:
         async with asyncio.timeout(8):

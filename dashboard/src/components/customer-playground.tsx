@@ -18,6 +18,7 @@ export function Playground({ models, automatic }: { models: components["schemas"
     const data = new FormData(event.currentTarget);
     const user: Message = { role: "user", content: String(data.get("prompt")) };
     const messages = [...history, user];
+    const streaming = data.get("stream") === "on";
     const system = String(data.get("system") ?? "");
     const abort = new AbortController();
     controller.current = abort;
@@ -28,10 +29,19 @@ export function Playground({ models, automatic }: { models: components["schemas"
       const response = await customerMutation("playground", "POST", {
         confirmed: data.get("confirmed") === "on",
         chat: { model: data.get("model"), messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
-          temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: true },
+          temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: streaming },
       }, abort.signal);
       const fields = Object.fromEntries([...response.headers].filter(([key]) => key.startsWith("x-gateway-")));
       setMetadata(fields);
+      if (!streaming) {
+        const completion = await response.json();
+        text = completion.choices?.[0]?.message?.content ?? "";
+        setOutput(text);
+        setHistory([...messages, { role: "assistant", content: text }]);
+        setMetadata(previous => ({ ...previous, tokens: String(completion.usage?.total_tokens ?? "—"),
+          latency_ms: String(Math.round(performance.now() - started)) }));
+        return;
+      }
       const reader = response.body?.getReader();
       if (!reader) throw new Error("No response stream.");
       const decoder = new TextDecoder();
@@ -66,6 +76,7 @@ export function Playground({ models, automatic }: { models: components["schemas"
       <label>Prompt<textarea name="prompt" required /></label>
       <label>Temperature<input name="temperature" type="number" min={0} max={2} step={0.1} defaultValue={0} /></label>
       <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={256} /></label>
+      <label><span><input name="stream" type="checkbox" defaultChecked /> Stream response</span></label>
       <label><span><input name="confirmed" type="checkbox" required /> I understand this may incur provider charges.</span></label>
       <div className="actions"><button disabled={pending || !models.some(model => model.enabled)}>Generate</button>
         <button type="button" className="secondary" disabled={!pending} onClick={() => controller.current?.abort()}>Stop</button>
@@ -74,7 +85,11 @@ export function Playground({ models, automatic }: { models: components["schemas"
     <section className="panel stack"><h2>Response</h2>
       {error && <p className="notice error" role="alert">{error}</p>}
       {history.length > 2 && <p className="muted">{history.length / 2} conversation turns</p>}
+      {history.length > 2 && <details><summary>Conversation history</summary><div className="stack">
+        {history.slice(0, -2).map((message, index) => <div key={index}><strong>{message.role}</strong><pre>{message.content}</pre></div>)}
+      </div></details>}
       <pre aria-live="polite">{output || "Your response will appear here."}</pre>
+      {metadata["x-gateway-request-id"] && <a href={`/dashboard/requests/${metadata["x-gateway-request-id"]}`}>View accounted usage and request details</a>}
       <dl className="facts">{Object.entries(metadata).map(([name, value]) => <div key={name}><dt>{name.replace("x-gateway-", "")}</dt><dd>{value}</dd></div>)}</dl>
     </section>
   </div>;

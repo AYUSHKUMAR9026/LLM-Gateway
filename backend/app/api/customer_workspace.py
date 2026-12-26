@@ -44,6 +44,8 @@ class WorkspaceSettings(BaseModel):
     routing_policy: Literal["cost", "balanced", "quality"] = "balanced"
     routing_default_tier: Literal["small", "medium", "powerful"] = "powerful"
     cache_mode: Literal["off", "exact"] = "off"
+    cache_scope: Literal["tenant", "user"] = "tenant"
+    freshness_policy: Literal["strict", "standard"] = "standard"
     cache_ttl_seconds: int = Field(default=3600, ge=1)
     cascade_mode: Literal["off", "on"] = "off"
     cascade_max_escalations: int = Field(default=1, ge=0, le=2)
@@ -51,6 +53,9 @@ class WorkspaceSettings(BaseModel):
     tpm_limit: int = Field(default=10000, ge=1)
     monthly_budget: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=8)
     budget_enforcement: Literal["soft", "hard"] = "soft"
+    budget_warn_thresholds: list[Annotated[int, Field(ge=1, le=100)]] = Field(
+        default_factory=lambda: [80, 95], max_length=10
+    )
 
 
 class ModelView(BaseModel):
@@ -119,6 +124,17 @@ async def settings(user: User, request: Request) -> WorkspaceSettings:
             raise GatewayError(404, "Workspace not found.", "workspace_not_found")
         values = {name: getattr(tenant, name) for name in WorkspaceSettings.model_fields}
         values["cache_ttl_seconds"] = tenant.cache_ttl_seconds or 3600
+        values["allowed_models"] = tenant.allowed_models or []
+        values["rpm_limit"] = tenant.rpm_limit or service(request).settings.byok_max_rpm
+        values["tpm_limit"] = tenant.tpm_limit or service(request).settings.byok_max_tpm
+        if tenant.cache_mode not in ("off", "exact"):
+            values["cache_mode"] = "off"
+        if tenant.routing_mode not in ("off", "on"):
+            values["routing_mode"] = "off"
+        if tenant.cascade_mode not in ("off", "on"):
+            values["cascade_mode"] = "off"
+        if tenant.freshness_policy not in ("standard", "strict"):
+            values["freshness_policy"] = "standard"
         return WorkspaceSettings.model_validate(values)
 
 

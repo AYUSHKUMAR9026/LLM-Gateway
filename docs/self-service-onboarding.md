@@ -31,6 +31,21 @@ The gateway API key authenticates your application to your own gateway
 workspace. Your provider charges your own provider account under its plan.
 Gateway cost estimates use configured model prices and token usage.
 
+For a real connection, use the provider's own key page:
+
+- [Gemini API keys](https://aistudio.google.com/apikey)
+- [Groq API keys](https://console.groq.com/keys)
+- [OpenAI API keys](https://platform.openai.com/api-keys)
+
+On a real BYOK deployment, paste the key into the corresponding password
+input and select Test connection. The verification uses the documented model
+listing endpoints for [Gemini](https://aistudio.google.com/docs/openai#list-models),
+[Groq](https://console.groq.com/docs/api-reference) and
+[OpenAI](https://developers.openai.com/api/reference/resources/models/methods/list).
+Successful model discovery indicates catalog access at verification time.
+Inference availability and billing depend on the provider account and current
+service availability.
+
 For a private deployment, leave public registration disabled. Production
 registration requires SMTP and HTTPS. Development deployments may use a
 dedicated email directory outside source control. See [demo guide](demo-guide.md)

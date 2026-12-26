@@ -3,13 +3,15 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.core.keys import key_prefix, verify_key
-from app.db.models import APIKey, Tenant
+from app.db.models import APIKey, CustomerUser, Tenant, TenantMembership
 from app.db.session import SessionFactory
 from app.quality.settings import QualitySettings
 from app.repositories.keys import KeyRepository
@@ -54,6 +56,23 @@ def tenant_context(tenant: Tenant, key: APIKey) -> AuthContext:
     )
 
 
+async def active_customer_owner(db: AsyncSession, tenant_id: UUID) -> bool:
+    return (
+        await db.scalar(
+            select(CustomerUser.id)
+            .join(TenantMembership, TenantMembership.user_id == CustomerUser.id)
+            .where(
+                TenantMembership.tenant_id == tenant_id,
+                TenantMembership.role == "owner",
+                CustomerUser.status == "active",
+                CustomerUser.email_verified_at.is_not(None),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 class Authenticator:
     def __init__(self, sessions: SessionFactory, settings: Settings, activity: UsageLogger) -> None:
         self.sessions, self.settings, self.activity = sessions, settings, activity
@@ -79,11 +98,16 @@ class Authenticator:
                 return None
             if tenant.credential_mode == "byok" and not self.settings.byok_enabled:
                 return None
+            tenant_status = tenant.status
+            if tenant.credential_mode == "byok" and not await active_customer_owner(
+                session, tenant.id
+            ):
+                tenant_status = "suspended"
             snapshot = KeySnapshot(
                 tenant_context(tenant, key),
                 key.key_hash,
                 key.status,
-                tenant.status,
+                tenant_status,
                 key.expires_at,
             )
         from app.services.limits import effective_limits

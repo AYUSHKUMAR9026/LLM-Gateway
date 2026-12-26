@@ -1,9 +1,10 @@
 """Construct request-scoped execution targets from verified tenant connections."""
 
 import hashlib
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable
 from contextlib import aclosing
 from dataclasses import replace
+from typing import cast
 
 import httpx
 from fastapi import Request
@@ -22,10 +23,49 @@ from app.providers.mock import MockProvider
 from app.providers.openai import OpenAIProvider
 from app.registry.models import Deployment, MockScript, ModelEntry, ModelRegistry
 from app.schemas.chat import NormalizedChunk, NormalizedResponse
+from app.services.auth import active_customer_owner
 from app.services.balancing import BalancedSelector
 from app.services.credential_encryption import CredentialEncryption
 from app.services.executor import Executor
 from app.services.gateway import Gateway
+from app.services.redis_runtime import RedisRuntime
+
+CONCURRENCY_RESERVE = """
+local clock = redis.call('TIME')
+local now = tonumber(clock[1]) + tonumber(clock[2])/1000000
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[1]) then return 0 end
+redis.call('ZADD', KEYS[1], now + tonumber(ARGV[2]), ARGV[3])
+redis.call('EXPIRE', KEYS[1], math.ceil(tonumber(ARGV[2])) + 1)
+return 1
+"""
+
+
+async def reserve_concurrency(request: Request, context: AuthContext) -> None:
+    settings: Settings = request.app.state.settings
+    redis: RedisRuntime = request.app.state.redis
+    key = f"{settings.redis_prefix}:{{{context.tenant_id}}}:byok:concurrent"
+    identity = str(request.state.gateway_request_id)
+
+    async def reserve() -> int:
+        return await cast(
+            Awaitable[int],
+            redis.client.eval(
+                CONCURRENCY_RESERVE,
+                1,
+                key,
+                str(settings.byok_max_concurrent),
+                str(settings.request_deadline_seconds + 5),
+                identity,
+            ),
+        )
+
+    result = await redis.call(reserve)
+    if result is None:
+        raise GatewayError(503, "Concurrency limiter unavailable.", "redis_unavailable")
+    if not result:
+        raise GatewayError(429, "Workspace concurrency limit reached.", "concurrency_limit")
+    request.state.byok_slot = (key, identity)
 
 
 class TenantProvider(LLMProvider):
@@ -56,7 +96,11 @@ class TenantProvider(LLMProvider):
                     Tenant.credential_mode == "byok",
                 )
             )
-            if row is None or model not in row.discovered_models:
+            if (
+                row is None
+                or model not in row.discovered_models
+                or not await active_customer_owner(db, self.tenant_id)
+            ):
                 raise ProviderAuthError()
             if (
                 row.status == "mock_verified"
@@ -156,7 +200,12 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
     original: Gateway = request.app.state.gateway
     async with sessions() as db:
         tenant = await db.get(Tenant, context.tenant_id)
-        if tenant is None or tenant.status != "active" or not settings.byok_enabled:
+        if (
+            tenant is None
+            or tenant.status != "active"
+            or not settings.byok_enabled
+            or not await active_customer_owner(db, context.tenant_id)
+        ):
             raise GatewayError(403, "Workspace is unavailable.", "workspace_unavailable")
         statuses = (
             ["mock_verified"]
@@ -184,7 +233,7 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
     registry, targets = eligible_registry(original.models, connections, allowed)
     providers: dict[str, LLMProvider] = {
         f"deployment:{identity}": TenantProvider(
-            connection, sessions, settings, request.app.state.provider_http
+            connection, sessions, settings, request.app.state.http_client
         )
         for identity, connection in targets.items()
     }
@@ -216,4 +265,6 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
         executor=Executor(providers, settings, health=health),
     )
     gateway.cache, gateway.limits = original.cache, original.limits
+    if request.url.path in ("/v1/chat/completions", "/customer/playground"):
+        await reserve_concurrency(request, context)
     return gateway, context
