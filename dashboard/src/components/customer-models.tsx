@@ -8,7 +8,7 @@ import type { components } from "@/lib/openapi";
 type Model = components["schemas"]["ModelView"];
 type Settings = components["schemas"]["WorkspaceSettings-Output"];
 
-export function CustomerModels({ models, settings }: { models: Model[]; settings: Settings }) {
+export function CustomerModels({ models, settings, emptyReason, stale }: { models: Model[]; settings: Settings; emptyReason: string; stale: string[] }) {
   const router = useRouter();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -36,11 +36,12 @@ export function CustomerModels({ models, settings }: { models: Model[]; settings
   }
   return <form className="stack" onSubmit={submit}>
     <section className="panel stack"><h2>Eligible models</h2>
+      {stale.length > 0 && <p className="notice">Previously selected models are unavailable: {stale.join(", ")}. Select eligible models and save to reconcile your settings.</p>}
       {models.length ? models.map(model => <label key={model.name}><span><input type="checkbox" name="allowed_models" value={model.name} defaultChecked={model.enabled} /> {model.name}</span>
-        <small>{model.tier} · {model.context_window} token context · ${model.input_price_per_1m} input / ${model.output_price_per_1m} output per million tokens</small></label>) : <p className="empty">Connect and verify a provider first.</p>}
+        <small>{model.tier} · {model.context_window} token context · ${model.input_price_per_1m} input / ${model.output_price_per_1m} output per million tokens</small></label>) : <p className="empty">{emptyReason}</p>}
     </section>
     <div className="grid-two"><section className="panel stack"><h2>Routing and quality</h2>
-      <label>Default playground model<select name="byok_default_model" defaultValue={settings.byok_default_model ?? ""}>
+      <label>Default playground model<select name="byok_default_model" defaultValue={models.some(model => model.name === settings.byok_default_model) ? settings.byok_default_model ?? "" : ""}>
         <option value="">No preference</option>{models.map(model => <option key={model.name}>{model.name}</option>)}
       </select></label>
       <label><span><input type="checkbox" name="registry_fallbacks" defaultChecked={settings.byok_fallback_models == null} /> Use eligible registry fallbacks</span></label>

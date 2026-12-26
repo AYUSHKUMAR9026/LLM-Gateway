@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { customerMutation } from "@/lib/customer-mutate";
 import type { components } from "@/lib/openapi";
@@ -12,8 +12,43 @@ const providers = [
 ] as const;
 
 type Connection = components["schemas"]["ConnectionView"];
+type Provider = Connection["provider"];
+const keyPrefixes = { gemini: ["AIza", "AQ."], groq: ["gsk_"], openai: ["sk-"] };
 
-export function ProviderConnections({ connections }: { connections: Connection[] }) {
+function CredentialFields({ provider, id, real, pending, submit, reportError }: {
+  provider: Provider; id?: string; real: boolean; pending: boolean;
+  submit: (body: { api_key: string; display_name?: string }) => Promise<boolean>;
+  reportError: (message: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [secret, setSecret] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
+  const secretInput = useRef<HTMLInputElement>(null);
+  const fieldId = `provider-${provider}-${id ?? "new"}`;
+  async function save() {
+    const key = secret.trim();
+    if (secretInput.current?.value !== secret || (!id && nameInput.current?.value !== name)) {
+      reportError("Unexpected autofill detected. Clear the fields and enter your provider credentials manually.");
+      return;
+    }
+    if ((!id && !name.trim()) || key.length < 12 || key.length > 4096 || (real && !keyPrefixes[provider].some(prefix => key.startsWith(prefix)))) {
+      reportError("Enter a connection name and a valid provider API key from your provider account.");
+      return;
+    }
+    if (await submit({ api_key: key, ...(!id && { display_name: name.trim() }) })) {
+      setSecret(""); setName("");
+      if (secretInput.current) secretInput.current.value = "";
+      if (nameInput.current) nameInput.current.value = "";
+    }
+  }
+  return <div className="stack" role="group" aria-label={id ? "Replace provider credential" : "New provider connection"}>
+    {!id && <label htmlFor={`${fieldId}-label`}>Connection name<input ref={nameInput} id={`${fieldId}-label`} name={`${fieldId}-label`} autoComplete="off" maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>}
+    <label htmlFor={`${fieldId}-token`}>{id ? "New provider key" : "Provider API key"}<input ref={secretInput} id={`${fieldId}-token`} name={`${fieldId}-token`} type="password" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" spellCheck={false} autoCapitalize="none" maxLength={4096} value={secret} onChange={event => setSecret(event.target.value)} /></label>
+    <button type="button" disabled={pending} onClick={() => void save()}>{id ? "Replace key" : "Save connection"}</button>
+  </div>;
+}
+
+export function ProviderConnections({ connections, real }: { connections: Connection[]; real: boolean }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -23,40 +58,25 @@ export function ProviderConnections({ connections }: { connections: Connection[]
     catch (error) { setError(error instanceof Error ? error.message : "Request failed."); return false; }
     finally { setPending(false); }
   }
-  async function save(event: FormEvent<HTMLFormElement>, provider: string) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form));
-    if (await execute("providers", "POST", { ...values, provider })) form.reset();
-  }
-  async function replace(event: FormEvent<HTMLFormElement>, id: string) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (await execute(`providers/${id}`, "PATCH", Object.fromEntries(new FormData(form)))) form.reset();
-  }
   return <>
     {error && <p className="notice error" role="alert">{error}</p>}
     <div className="grid-three">{providers.map(([provider, name, url]) => <section className="panel stack" key={provider}>
       <h2>{name}</h2><a href={url} target="_blank" rel="noreferrer">Manage provider keys</a>
-      <form className="stack" onSubmit={event => save(event, provider)}>
-        <label>Connection name<input name="display_name" required maxLength={100} /></label>
-        <label>Provider API key<input name="api_key" type="password" autoComplete="off" required minLength={12} maxLength={4096} /></label>
-        <button disabled={pending}>Save connection</button>
-      </form>
+      <CredentialFields provider={provider} real={real} pending={pending} submit={body => execute("providers", "POST", { ...body, provider })} reportError={setError} />
       {connections.filter(connection => connection.provider === provider).map(connection => <div className="panel stack" key={connection.id}>
         <strong>{connection.display_name}</strong><code>{connection.masked_key}</code>
-        <p>{connection.status} · {connection.enabled ? "Enabled" : "Disabled"}</p>
+        <p>{connection.status === "mock_verified" ? "mock_verified (demo only)" : connection.status === "verified" ? "verified (real provider)" : connection.status} · {connection.enabled ? "Enabled" : "Disabled"}{connection.platform_disabled && " · Blocked by platform"}</p>
+        {(real && connection.status === "mock_verified" || !real && connection.status === "verified") && <p className="notice">Test this connection again for the current mode.</p>}
+        {connection.status === "verified" && connection.discovered_models.length === 0 && <p className="notice">Credentials verified, but no compatible models were discovered. Test again to refresh model availability.</p>}
+        {connection.discovered_models.length > 0 && <small>{connection.discovered_models.join(", ")}</small>}
         {connection.verified_at && <small>Last tested {new Date(connection.verified_at).toLocaleString()}</small>}
         {connection.verification_error && <p className="notice error">{connection.verification_error.replaceAll("_", " ")}</p>}
         <div className="actions">
-          <button disabled={pending || !connection.enabled} onClick={() => execute(`providers/${connection.id}/verify`, "POST", {})}>Test connection</button>
-          <button className="secondary" disabled={pending} onClick={() => execute(`providers/${connection.id}`, "PATCH", { enabled: !connection.enabled })}>{connection.enabled ? "Disable" : "Enable"}</button>
+          <button disabled={pending || !connection.enabled || connection.platform_disabled} onClick={() => execute(`providers/${connection.id}/verify`, "POST", {})}>Test connection</button>
+          <button className="secondary" disabled={pending || connection.platform_disabled} onClick={() => execute(`providers/${connection.id}`, "PATCH", { enabled: !connection.enabled })}>{connection.enabled ? "Disable" : "Enable"}</button>
           <button className="secondary" disabled={pending} onClick={() => { if (window.confirm("Delete this provider connection?")) void execute(`providers/${connection.id}`, "DELETE"); }}>Delete</button>
         </div>
-        <details><summary>Replace key</summary><form className="stack" onSubmit={event => replace(event, connection.id)}>
-          <label>New provider key<input name="api_key" type="password" required minLength={12} autoComplete="off" /></label>
-          <button disabled={pending}>Replace key</button>
-        </form></details>
+        <details><summary>Replace key</summary><CredentialFields provider={provider} id={connection.id} real={real} pending={pending} submit={body => execute(`providers/${connection.id}`, "PATCH", body)} reportError={setError} /></details>
       </div>)}
     </section>)}</div>
   </>;

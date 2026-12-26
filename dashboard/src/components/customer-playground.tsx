@@ -70,6 +70,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
   }
   return <div className="grid-two">
     <form className="panel stack" onSubmit={submit}>
+      {!models.some(model => model.enabled) && <p className="notice">Enable an eligible model in Models &amp; optimization before generating.</p>}
       <label>Model<select name="model" required defaultValue={models.some(model => model.enabled && model.name === defaultModel) ? defaultModel ?? undefined : undefined}>{automatic && <option value="auto">Automatic routing</option>}
         {models.filter(model => model.enabled).map(model => <option key={model.name}>{model.name}</option>)}</select></label>
       <label>System prompt<textarea name="system" /></label>

@@ -1,4 +1,7 @@
 services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
   api:
     environment:
       APP_ENV: dev
@@ -9,6 +12,7 @@ services:
       BYOK_ENABLED: "true"
       BYOK_MOCK_ENABLED: "true"
       BYOK_ENCRYPTION_KEYS: ${BYOK_ENCRYPTION_KEYS:?Generate a development-only BYOK keyring}
+      BYOK_KEY_VERSION: ${BYOK_KEY_VERSION:-1}
       OPENAI_API_KEY: ""
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""
@@ -16,8 +20,11 @@ services:
       DASHBOARD_ROLLUP_INTERVAL_SECONDS: "5"
     volumes:
       - ./examples/models.byok-demo.yaml:/config/models.byok-demo.yaml:ro
+      - ./backend/alembic:/app/alembic:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
   dashboard:
     environment:
       GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:8000}
+      DASHBOARD_BYOK_MODE: demo
     volumes:
       - ./examples/models.byok-demo.yaml:/config/models.yaml:ro

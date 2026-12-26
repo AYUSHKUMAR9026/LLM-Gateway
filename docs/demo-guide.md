@@ -24,17 +24,11 @@ docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -
 **PowerShell**
 
 ```powershell
-$env:BYOK_ENCRYPTION_KEYS = python -c 'import secrets,base64,json; print(json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))'
-$env:API_PORT='8001'; $env:DASHBOARD_PORT='3101'; $env:POSTGRES_PORT='55434'
-$env:REDIS_PORT='56383'; $env:CACHE_REDIS_PORT='56384'
-$env:DASHBOARD_ORIGIN='http://localhost:3101'; $env:GATEWAY_PUBLIC_URL='http://localhost:8001'
-$env:WITH_SEMANTIC='false'
-$demo = @('compose','-p','gateway-byok-demo','--env-file','.env.demo','-f','docker-compose.yml','-f','compose.byok-demo.yml')
-docker @demo up -d --wait postgres redis redis-cache
-docker @demo --profile dashboard build api dashboard
-docker @demo run --rm -T --no-deps api alembic upgrade head
-docker @demo --profile dashboard up -d --wait api dashboard
+.\scripts\start-demo.ps1
 ```
+
+The PowerShell script reuses existing BYOK images, volumes and encryption keys.
+See the [local BYOK guide](byok-real.md) for switching modes.
 
 Open [the customer website](http://localhost:3101/welcome), register a new
 account, then inspect the development-only mail folder:
@@ -44,7 +38,7 @@ docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -
 ```
 
 ```powershell
-docker @demo exec api ls /tmp/byok-email
+docker exec gateway-byok-demo-api-1 ls /tmp/byok-email
 ```
 
 Read the appropriate `.eml` file with the same Compose command followed by

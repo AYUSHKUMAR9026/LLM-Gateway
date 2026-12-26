@@ -65,6 +65,21 @@ The smoke checks API and dashboard health and runs the OpenAI Python client agai
 docker compose -p gateway-demo --env-file .env.demo -f docker-compose.yml -f compose.demo.yml --profile dashboard down
 ```
 
+## Local customer BYOK
+
+With Docker Desktop running and the existing BYOK images available, switch
+between real provider execution and the scripted demo from PowerShell.
+
+```powershell
+.\scripts\start-real.ps1
+.\scripts\start-demo.ps1
+```
+
+Both commands reuse the customer database and apply migrations before starting
+the dashboard at <http://localhost:3101/welcome>. See the
+[real-provider guide](docs/byok-real.md) for existing credential recovery,
+the dashboard mode indicator, and manual Gemini testing.
+
 ## Screenshots
 
 ![Admin overview with synthetic demo data](docs/images/dashboard-overview.png)

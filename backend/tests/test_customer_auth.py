@@ -34,6 +34,7 @@ from app.db.models import (
 )
 from app.main import create_app
 from app.providers.errors import ProviderAuthError
+from app.registry.models import ModelRegistry
 from app.schemas.dashboard import RequestView
 from app.services.byok_gateway import TenantProvider, eligible_registry
 from app.services.credential_encryption import CredentialEncryption
@@ -591,6 +592,10 @@ def customer_client(
         json.dumps({"1": base64.b64encode(secrets.token_bytes(32)).decode()})
     )
     settings.redis_prefix += ":customer-test:" + uuid4().hex
+    if getattr(request, "param", None) == "real":
+        settings.models_path = (
+            Path(__file__).resolve().parents[2] / "examples/models.byok-real.yaml"
+        )
     if getattr(request, "param", None) == "demo":
         settings.models_path = (
             Path(__file__).resolve().parents[2] / "examples/models.byok-demo.yaml"
@@ -1224,6 +1229,7 @@ def test_connection_verification_errors(
         route = mocked.get(settings.openai_base_url + "/models")
         for status, code in (
             (401, "invalid_credentials"),
+            (400, "provider_rejected_request"),
             (429, "rate_limited"),
             (503, "provider_unavailable"),
         ):
@@ -1236,6 +1242,7 @@ def test_connection_verification_errors(
         response = client.post(f"/customer/providers/{conn['id']}/verify", headers=ORIGIN)
         assert response.json()["status"] == "verified"
         assert response.json()["discovered_models"] == []
+        assert response.json()["verification_error"] == "no_compatible_models"
         assert secret not in capfd.readouterr().err
 
 
@@ -1473,3 +1480,170 @@ def test_workspace_restrictions_and_keyring_rotation(
             )
 
     client.portal.call(rotate)
+
+
+@pytest.mark.parametrize("customer_client", ["real"], indirect=True)
+def test_real_mode_model_discovery_and_demo_reconciliation(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    info = verified_customer(client, tmp_path, "real-switch@example.com")
+    assert client.portal is not None
+    state = cast(FastAPI, client.app).state
+    real_registry = state.gateway.models
+    state.gateway.models = ModelRegistry.load(
+        Path(__file__).resolve().parents[2] / "examples/models.byok-demo.yaml"
+    )
+
+    async def stale_demo_selection() -> None:
+        async with state.database.sessions.begin() as db:
+            await db.execute(
+                update(Tenant)
+                .where(Tenant.id == UUID(info["tenant_id"]))
+                .values(
+                    allowed_models=["demo-gemini"],
+                    byok_default_model="demo-gemini",
+                    byok_fallback_models=["demo-gemini"],
+                )
+            )
+
+    client.portal.call(stale_demo_selection)
+    connections = {}
+    for provider in ("groq", "gemini"):
+        secret = f"provider-secret-{provider}"
+        created = client.post(
+            "/customer/providers",
+            headers=ORIGIN,
+            json={
+                "provider": provider,
+                "display_name": provider,
+                "api_key": secret,
+            },
+        )
+        assert created.status_code == 201
+        assert secret not in created.text
+        path = "/customer/providers/" + created.json()["id"]
+        connections[provider] = path
+        assert client.post(path + "/verify", headers=ORIGIN).json()["status"] == "mock_verified"
+    assert any(
+        model["name"] == "demo-gemini" and model["enabled"]
+        for model in client.get("/customer/models").json()
+    )
+    state.gateway.models = real_registry
+    settings.byok_allowed_models = ("gemini-3.8-flash", "groq-gpt-oss-120b")
+    settings.byok_mock_enabled = False
+    settings.mock_enabled = False
+    assert client.get("/customer/models").json() == []
+    with respx.mock(assert_all_mocked=True) as mocked:
+        groq = mocked.get(settings.groq_base_url + "/models").mock(
+            return_value=Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "openai/gpt-oss-120b"},
+                        {"id": "unsupported"},
+                        {"id": "llama-3.3-70b-versatile", "active": False},
+                    ],
+                },
+            )
+        )
+        gemini = mocked.get(settings.gemini_base_url + "/models").mock(
+            return_value=Response(
+                200,
+                json={
+                    "data": [{"id": "models/gemini-3.8-flash"}, {"id": "unsupported"}],
+                },
+            )
+        )
+        for provider, route, upstream in (
+            ("groq", groq, "openai/gpt-oss-120b"),
+            ("gemini", gemini, "gemini-3.8-flash"),
+        ):
+            verified = client.post(connections[provider] + "/verify", headers=ORIGIN).json()
+            assert verified["status"] == "verified"
+            assert verified["discovered_models"] == [upstream]
+            assert (
+                route.calls.last.request.headers["Authorization"]
+                == f"Bearer provider-secret-{provider}"
+            )
+        eligible = client.get("/customer/models").json()
+        assert {model["name"] for model in eligible} == set(settings.byok_allowed_models)
+        assert all(not model["enabled"] for model in eligible)
+        assert (
+            client.put(
+                "/customer/settings",
+                headers=ORIGIN,
+                json={
+                    "allowed_models": list(settings.byok_allowed_models),
+                    "byok_default_model": "gemini-3.8-flash",
+                },
+            ).status_code
+            == 200
+        )
+        assert all(model["enabled"] for model in client.get("/customer/models").json())
+        key = client.post("/customer/keys", headers=ORIGIN, json={"name": "test"}).json()["key"]
+        bearer = {"Authorization": "Bearer " + key}
+        assert {
+            model["id"] for model in client.get("/v1/models", headers=bearer).json()["data"]
+        } == set(settings.byok_allowed_models)
+        for provider, alias, upstream in (
+            ("groq", "groq-gpt-oss-120b", "openai/gpt-oss-120b"),
+            ("gemini", "gemini-3.8-flash", "gemini-3.8-flash"),
+        ):
+            inference = mocked.post(
+                getattr(settings, f"{provider}_base_url") + "/chat/completions"
+            ).mock(
+                return_value=Response(
+                    200,
+                    json={
+                        "id": "test",
+                        "model": upstream,
+                        "choices": [
+                            {
+                                "message": {"role": "assistant", "content": "test answer"},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                        "usage": {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5},
+                    },
+                )
+            )
+            response = client.post(
+                "/customer/playground",
+                headers=ORIGIN,
+                json={
+                    "confirmed": True,
+                    "chat": {"model": alias, "messages": [{"role": "user", "content": "hello"}]},
+                },
+            )
+            assert response.status_code == 200, response.text
+            assert (
+                inference.calls.last.request.headers["Authorization"]
+                == f"Bearer provider-secret-{provider}"
+            )
+            assert json.loads(inference.calls.last.request.content)["model"] == upstream
+        assert (
+            client.patch(
+                connections["groq"], headers=ORIGIN, json={"api_key": "provider-secret-replaced"}
+            ).status_code
+            == 200
+        )
+        assert [model["name"] for model in client.get("/customer/models").json()] == [
+            "gemini-3.8-flash"
+        ]
+        assert (
+            client.post(connections["groq"] + "/verify", headers=ORIGIN).json()["status"]
+            == "verified"
+        )
+        assert groq.calls.last.request.headers["Authorization"] == "Bearer provider-secret-replaced"
+        assert (
+            client.patch(connections["gemini"], headers=ORIGIN, json={"enabled": False}).status_code
+            == 200
+        )
+        assert [model["name"] for model in client.get("/customer/models").json()] == [
+            "groq-gpt-oss-120b"
+        ]
+        verified_customer(client, tmp_path, "real-other@example.com")
+        assert client.get("/customer/models").json() == []
+        assert client.get("/customer/providers").json() == []
+        assert client.post(connections["groq"] + "/verify", headers=ORIGIN).status_code == 404

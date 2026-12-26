@@ -1,0 +1,33 @@
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+  api:
+    environment:
+      APP_ENV: dev
+      MODELS_PATH: /config/models.byok-real.yaml
+      CUSTOMER_REGISTRATION_ENABLED: "true"
+      CUSTOMER_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3100}
+      CUSTOMER_EMAIL_DIRECTORY: /tmp/byok-email
+      BYOK_ENABLED: "true"
+      BYOK_MOCK_ENABLED: "false"
+      BYOK_ENCRYPTION_KEYS: ${BYOK_ENCRYPTION_KEYS:?Supply the existing BYOK keyring}
+      BYOK_KEY_VERSION: ${BYOK_KEY_VERSION:-1}
+      BYOK_ALLOWED_MODELS: '["gemini-3.8-flash","llama-3.3-70b","groq-gpt-oss-120b","gpt-4o-mini"]'
+      MOCK_ENABLED: "false"
+      OPENAI_API_KEY: ""
+      GEMINI_API_KEY: ""
+      GROQ_API_KEY: ""
+      CACHE_EMBEDDER: fake
+      DASHBOARD_ROLLUP_INTERVAL_SECONDS: "5"
+    volumes:
+      - ./examples/models.byok-real.yaml:/config/models.byok-real.yaml:ro
+      - ./backend/alembic:/app/alembic:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+  dashboard:
+    environment:
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:8000}
+      DASHBOARD_BYOK_MODE: real
+
+    volumes:
+      - ./examples/models.byok-real.yaml:/config/models.yaml:ro

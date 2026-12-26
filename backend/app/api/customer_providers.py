@@ -202,13 +202,22 @@ async def discover(request: Request, provider: str, key: str) -> tuple[str, list
             )
         if response.status_code in (401, 403):
             return "failed", [], "invalid_credentials"
+        if response.status_code == 400:
+            return "failed", [], "provider_rejected_request"
         if response.status_code == 429:
             return "failed", [], "rate_limited"
         if not response.is_success:
             return "failed", [], "provider_unavailable"
-        data = response.json()
-        models = {m["id"] for m in data["data"] if isinstance(m.get("id"), str)}
-        return "verified", sorted(supported & models), None
+        data = response.json()["data"]
+        if not isinstance(data, list):
+            raise ValueError("Invalid provider model list")
+        models = {
+            m["id"].removeprefix("models/") if provider == "gemini" else m["id"]
+            for m in data
+            if isinstance(m.get("id"), str) and m.get("active") is not False
+        }
+        compatible = sorted(supported & models)
+        return "verified", compatible, None if compatible else "no_compatible_models"
     except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, AttributeError):
         return "failed", [], "verification_unavailable"
 

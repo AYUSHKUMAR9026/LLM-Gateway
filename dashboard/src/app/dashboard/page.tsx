@@ -5,16 +5,16 @@ export default async function Dashboard() {
   const client = await customerGateway();
   const [identity, connections, models, keys, requests, overview, outcomes, budget] = await Promise.all([
     customerData(client.GET("/auth/customer/me")),
-    client.GET("/customer/providers"), client.GET("/customer/models"),
+    customerData(client.GET("/customer/providers")), customerData(client.GET("/customer/models")),
     customerData(client.GET("/customer/keys")),
     customerData(client.GET("/customer/requests", { params: { query: { limit: 5 } } })),
     customerData(client.GET("/customer/overview")),
     customerData(client.GET("/customer/distribution", { params: { query: { by: "outcome" } } })),
     customerData(client.GET("/customer/budget")),
   ]);
-  const hasConnection = Boolean(connections.data?.length);
-  const verified = connections.data?.some(connection => connection.status === "verified" || connection.status === "mock_verified");
-  const hasModel = models.data?.some(model => model.enabled);
+  const hasConnection = Boolean(connections.length);
+  const verified = connections.some(connection => connection.enabled && !connection.platform_disabled && connection.status === (process.env.DASHBOARD_BYOK_MODE === "demo" ? "mock_verified" : "verified"));
+  const hasModel = models.some(model => model.enabled);
   const hasKey = keys.data.some(key => key.status === "active");
   const steps = [
     ["Connect a provider", "/dashboard/providers", hasConnection],
@@ -32,8 +32,8 @@ export default async function Dashboard() {
       <p>You pay your connected providers directly. Gateway cost figures use configured token prices.</p>
     </section>
     <div className="metrics-grid">
-      <section className="panel metric"><h2>Connected providers</h2><strong>{connections.data?.length ?? 0}</strong></section>
-      <section className="panel metric"><h2>Enabled models</h2><strong>{models.data?.filter(model => model.enabled).length ?? 0}</strong></section>
+      <section className="panel metric"><h2>Connected providers</h2><strong>{connections.length ?? 0}</strong></section>
+      <section className="panel metric"><h2>Enabled models</h2><strong>{models.filter(model => model.enabled).length ?? 0}</strong></section>
       <section className="panel metric"><h2>Active gateway keys</h2><strong>{keys.data.filter(key => key.status === "active").length}</strong></section>
       <section className="panel metric"><h2>Requests (last 24 hours)</h2><strong>{overview.current.requests}</strong></section>
       <section className="panel metric"><h2>Successful requests</h2><strong>{outcomes.data.find(row => row.group === "success")?.metrics.requests ?? 0}</strong></section>

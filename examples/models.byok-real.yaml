@@ -1,0 +1,35 @@
+﻿# Account discovery must also advertise these explicitly approved chat models.
+models:
+  - name: gpt-4o-mini
+    provider: openai
+    upstream_model: gpt-4o-mini
+    input_price_per_1m: 0.15
+    output_price_per_1m: 0.60
+    tier: small
+    context_window: 128000
+    enabled: true
+  - name: llama-3.3-70b
+    provider: groq
+    upstream_model: llama-3.3-70b-versatile
+    input_price_per_1m: 0.59
+    output_price_per_1m: 0.79
+    tier: medium
+    context_window: 131072
+    enabled: true
+  - name: groq-gpt-oss-120b
+    provider: groq
+    upstream_model: openai/gpt-oss-120b
+    input_price_per_1m: 0.33
+    output_price_per_1m: 0.71
+    tier: medium
+    context_window: 131072
+    enabled: true
+  - name: gemini-3.8-flash
+    provider: gemini
+    upstream_model: gemini-3.8-flash
+    # Standard paid-tier estimates as of December 2026.
+    input_price_per_1m: 0.75
+    output_price_per_1m: 3.75
+    tier: medium
+    context_window: 1048576
+    enabled: true
