@@ -104,7 +104,7 @@ def event(data: dict[str, Any]) -> str:
 @router.post("/chat/completions", response_model=None)
 async def chat_completions(body: ChatRequest, request: Request) -> Response:
     update(model_alias=body.model)
-    gateway: Gateway = request.app.state.gateway
+    gateway: Gateway = getattr(request.state, "customer_gateway", request.app.state.gateway)
     failure = request.headers.get("X-Mock-Failure")
     accounting = RequestAccounting(
         request.app.state.usage_logger,

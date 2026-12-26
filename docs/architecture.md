@@ -70,3 +70,9 @@ Monthly hard budgets use threshold admission semantics. An admitted request can 
 ## Technology stack
 
 Python 3.12 with FastAPI, Pydantic, SQLAlchemy async, Alembic, PostgreSQL, pgvector and Redis; Node.js 26, Next.js, React, TypeScript and Playwright; Docker Compose, Prometheus and Grafana.
+## Phase 13 customer boundary
+
+The customer identity and provider connection path is described in
+[BYOK architecture](byok-architecture.md). It extends the existing tenant
+entity, gateway execution pipeline, cache and accounting. See
+[Phase 13 progress](phase13-progress.md) for qualification status.

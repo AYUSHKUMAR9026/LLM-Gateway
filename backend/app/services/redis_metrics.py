@@ -100,7 +100,10 @@ class RedisMetricsMiddleware:
         self.app = app
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope["type"] != "http" or scope["path"] != "/v1/chat/completions":
+        if scope["type"] != "http" or scope["path"] not in (
+            "/v1/chat/completions",
+            "/customer/playground",
+        ):
             await self.app(scope, receive, send)
             return
         # Wrap the error-response middleware too, so unexpected 500s are delivered

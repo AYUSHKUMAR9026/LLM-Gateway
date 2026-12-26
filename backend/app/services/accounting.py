@@ -219,7 +219,7 @@ class RequestAccounting:
             self.generated_bytes += len(content.encode("utf-8"))
             if content and self.ttft is None:
                 self.ttft = Decimal(str((time.perf_counter() - self.started) * 1000))
-        if self.writer.settings.log_request_bodies:
+        if self.writer.settings.log_request_bodies and self.context.credential_mode != "byok":
             self.chunks.append(chunk.model_dump(mode="json"))
 
     def response(self, response: NormalizedResponse) -> None:
@@ -228,7 +228,7 @@ class RequestAccounting:
         if self.cache is not None and self.cache.policy.store:
             self.cache_response = response
         self.usage = response.usage
-        if self.writer.settings.log_request_bodies:
+        if self.writer.settings.log_request_bodies and self.context.credential_mode != "byok":
             self.response_body = response.model_dump(mode="json")
 
     def finish(self, error: BaseException | None = None) -> None:
@@ -277,7 +277,11 @@ class RequestAccounting:
         )
         input_price = model.input_price_per_1m if model else Decimal(0)
         output_price = model.output_price_per_1m if model else Decimal(0)
-        bodies = self.writer.settings.log_request_bodies and self.context.routing_mode != "shadow"
+        bodies = (
+            self.writer.settings.log_request_bodies
+            and self.context.routing_mode != "shadow"
+            and self.context.credential_mode != "byok"
+        )
         if bodies and self.request.stream:
             self.response_body = {"chunks": self.chunks}
         record = {

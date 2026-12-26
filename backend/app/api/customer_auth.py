@@ -1,13 +1,22 @@
-from datetime import datetime
+import asyncio
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from app.core.errors import GatewayError
-from app.db.models import CustomerSession
+from app.db.models import (
+    AdminAuditLog,
+    APIKey,
+    CustomerSession,
+    CustomerUser,
+    ProviderConnection,
+    Tenant,
+)
+from app.services.admin_auth import verify
 from app.services.customer_auth import CustomerAuth, CustomerPrincipal
 
 router = APIRouter(prefix="/auth/customer", tags=["Customer authentication"])
@@ -71,6 +80,16 @@ class SessionView(BaseModel):
     expires_at: datetime
     revoked_at: datetime | None
     current: bool
+
+
+class ProfileChange(BaseModel):
+    full_name: str = Field(min_length=1, max_length=200)
+    workspace_name: str = Field(min_length=1, max_length=200)
+
+
+class DeletionRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=1024, repr=False)
+    confirmation: str = Field(pattern="^DELETE MY WORKSPACE$")
 
 
 def service(request: Request) -> CustomerAuth:
@@ -197,3 +216,63 @@ async def sessions(request: Request, user: User) -> list[SessionView]:
             )
             for row in rows
         ]
+
+
+@router.patch("/profile", dependencies=[Mutation])
+async def profile(data: ProfileChange, user: User, request: Request) -> Result:
+    if not data.full_name.strip() or not data.workspace_name.strip():
+        raise GatewayError(400, "Names are required.", "invalid_profile")
+    async with service(request).sessions.begin() as db:
+        customer = await db.get(CustomerUser, user.user_id)
+        tenant = await db.get(Tenant, user.tenant_id)
+        if customer is None or tenant is None:
+            raise GatewayError(404, "Workspace not found.", "workspace_not_found")
+        customer.full_name = data.full_name.strip()
+        tenant.name = data.workspace_name.strip()
+    return Result()
+
+
+@router.post("/deletion-request", dependencies=[Mutation])
+async def deletion_request(data: DeletionRequest, user: User, request: Request) -> Result:
+    auth = service(request)
+    await auth.throttle("deletion-request", user.email, ip(request))
+    async with auth.sessions() as db:
+        customer = await db.get(CustomerUser, user.user_id)
+    if customer is None or not await asyncio.to_thread(
+        verify, data.password, customer.password_hash
+    ):
+        raise GatewayError(401, "Invalid credentials.", "invalid_customer_session")
+    async with auth.sessions.begin() as db:
+        current = await db.get(CustomerUser, user.user_id, with_for_update=True)
+        tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
+        if current is None or tenant is None or current.password_hash != customer.password_hash:
+            raise GatewayError(401, "Invalid credentials.", "invalid_customer_session")
+        current.status = "suspended"
+        tenant.status = "suspended"
+        now = datetime.now(UTC)
+        await db.execute(
+            update(CustomerSession)
+            .where(CustomerSession.user_id == user.user_id)
+            .values(revoked_at=now)
+        )
+        await db.execute(
+            update(APIKey)
+            .where(APIKey.tenant_id == tenant.id)
+            .values(status="revoked", revoked_at=now)
+        )
+        await db.execute(
+            delete(ProviderConnection).where(ProviderConnection.tenant_id == tenant.id)
+        )
+        db.add(
+            AdminAuditLog(
+                actor=str(user.user_id),
+                actor_type="customer",
+                action="customer.deletion_requested",
+                target_type="workspace",
+                target_id=str(tenant.id),
+                tenant_id=tenant.id,
+                request_id=request.state.request_id,
+                outcome="success",
+            )
+        )
+    return Result()

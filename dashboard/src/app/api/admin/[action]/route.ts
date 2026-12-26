@@ -14,6 +14,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const raw: unknown = await request.json();
     const client = gateway(token);
     switch (action) {
+      case "customerStatus": {
+        const { id, status, reason } = adminSchemas.customerStatus.parse(raw);
+        successful(await gateway(token, reason).PATCH("/admin/customers/{customer_id}/status", {
+          params: { path: { customer_id: id } }, body: { status },
+        }));
+        break;
+      }
+      case "customerProviderDisable": {
+        const { tenant, id, reason } = adminSchemas.customerProviderDisable.parse(raw);
+        successful(await gateway(token, reason).POST("/admin/customers/{tenant_id}/providers/{connection_id}/disable", {
+          params: { path: { tenant_id: tenant, connection_id: id } },
+        }));
+        break;
+      }
       case "tenant": {
         const result = successful(await client.POST("/admin/tenants", { body: adminSchemas.tenant.parse(raw) }));
         return NextResponse.json({ id: result.id });

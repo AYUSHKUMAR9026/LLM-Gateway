@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/action-form";
 
 const navigation = [
   ["/", "Overview", Gauge], ["/tenants", "Tenants", Users], ["/models", "Models and Providers", Blocks],
+  ["/customers", "Customers", Users],
   ["/insights", "Insights", ChartNoAxesCombined], ["/requests", "Requests", Activity], ["/audit", "Audit", ClipboardList],
   ["/system", "System", Settings], ["/account", "Account", Shield],
 ] as const;

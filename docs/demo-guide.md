@@ -1,5 +1,69 @@
 # Mock-backed product demo
 
+## Self-service BYOK demo
+
+Use a separate Compose project with `compose.byok-demo.yml`. The registry assigns
+synthetic model prices and deterministic mock responses to Gemini, Groq and
+OpenAI connection types. No provider services are contacted. Create a random
+development-only encryption keyring and save it securely if you intend to reuse
+the demo database.
+
+**Bash**
+
+```bash
+export BYOK_ENCRYPTION_KEYS="$(python -c 'import secrets,base64,json; print(json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))')"
+export API_PORT=8001 DASHBOARD_PORT=3101 POSTGRES_PORT=55434 REDIS_PORT=56383 CACHE_REDIS_PORT=56384
+export DASHBOARD_ORIGIN=http://localhost:3101 GATEWAY_PUBLIC_URL=http://localhost:8001
+export WITH_SEMANTIC=false
+docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -f compose.byok-demo.yml up -d --wait postgres redis redis-cache
+docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -f compose.byok-demo.yml --profile dashboard build api dashboard
+docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -f compose.byok-demo.yml run --rm -T --no-deps api alembic upgrade head
+docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -f compose.byok-demo.yml --profile dashboard up -d --wait api dashboard
+```
+
+**PowerShell**
+
+```powershell
+$env:BYOK_ENCRYPTION_KEYS = python -c 'import secrets,base64,json; print(json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))'
+$env:API_PORT='8001'; $env:DASHBOARD_PORT='3101'; $env:POSTGRES_PORT='55434'
+$env:REDIS_PORT='56383'; $env:CACHE_REDIS_PORT='56384'
+$env:DASHBOARD_ORIGIN='http://localhost:3101'; $env:GATEWAY_PUBLIC_URL='http://localhost:8001'
+$env:WITH_SEMANTIC='false'
+$demo = @('compose','-p','gateway-byok-demo','--env-file','.env.demo','-f','docker-compose.yml','-f','compose.byok-demo.yml')
+docker @demo up -d --wait postgres redis redis-cache
+docker @demo --profile dashboard build api dashboard
+docker @demo run --rm -T --no-deps api alembic upgrade head
+docker @demo --profile dashboard up -d --wait api dashboard
+```
+
+Open [the customer website](http://localhost:3101/welcome), register a new
+account, then inspect the development-only mail folder:
+
+```bash
+docker compose -p gateway-byok-demo --env-file .env.demo -f docker-compose.yml -f compose.byok-demo.yml exec api ls /tmp/byok-email
+```
+
+```powershell
+docker @demo exec api ls /tmp/byok-email
+```
+
+Read the appropriate `.eml` file with the same Compose command followed by
+`exec api cat /tmp/byok-email/<filename>.eml`. Paste the single-use token into
+the verification form and sign in. In Provider connections, add Gemini,
+Groq and OpenAI using distinct dummy strings of at least 12 characters. Test
+each connection and confirm the `mock_verified` status. Enable the
+`demo-gemini`, `demo-groq`, `demo-openai` and `demo-fallback` aliases.
+Generate a gateway key and use the playground or the integration examples
+with these aliases. Exact mode supports repeated non-streaming requests.
+Enable rule routing and cascading, send `6 * 7` with automatic routing to
+exercise the scripted responses, and explicitly request `demo-fallback`
+to exercise mock retry/fallback. Visit Usage and Requests.
+
+For administration, create an administrator using the same Compose project
+and the existing `python -m app.cli create-admin --username administrator`
+command. Open `/login` and then Customers. The original mock demo remains
+available with its existing Compose override.
+
 This walkthrough uses a fresh Compose project and deterministic mock providers. It makes no OpenAI, Gemini, Groq or judge calls and needs no provider keys. The checked-in `.env.demo` selects itself as the service environment file and contains no provider credentials. The demo override mounts `examples/models.mock-demo.yaml`, a three-tier mock registry with scripted bad and good answers, a failing alias with fallback, and synthetic prices. These prices and dashboard savings do not describe provider billing or actual money saved.
 
 ## Start a fresh demo stack

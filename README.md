@@ -99,3 +99,10 @@ Run `make lint typecheck` from the root. The [contribution guide](CONTRIBUTING.m
 ## License
 
 [MIT](LICENSE). See the [third-party dependency inventory](docs/third-party-licenses.md) and [changelog](CHANGELOG.md).
+## Self-service BYOK (Phase 13 feature branch)
+
+The new customer workspace supports registration, email verification, encrypted
+provider connections, customer-owned gateway keys and a session-authorized
+playground. See [self-service onboarding](docs/self-service-onboarding.md),
+[BYOK architecture](docs/byok-architecture.md), [customer dashboard](docs/customer-dashboard.md)
+and [Phase 13 progress](docs/phase13-progress.md) for implementation and validation status.

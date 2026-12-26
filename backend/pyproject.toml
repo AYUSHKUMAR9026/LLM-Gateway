@@ -17,6 +17,7 @@ dependencies = [
   "redis[hiredis]>=5.2,<7",
   "prometheus-client>=0.22,<1",
   "argon2-cffi==25.1.0",
+  "cryptography>=44,<49",
 ]
 
 [project.optional-dependencies]

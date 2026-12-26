@@ -273,12 +273,40 @@ class CustomerActionToken(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ProviderConnection(Base):
+    __tablename__ = "provider_connections"
+    __table_args__ = (
+        CheckConstraint("provider IN ('openai','gemini','groq')"),
+        CheckConstraint("status IN ('unverified','verified','failed','mock_verified')"),
+        UniqueConstraint("tenant_id", "display_name"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), index=True)
+    provider: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str] = mapped_column(String(100))
+    encrypted_key: Mapped[str] = mapped_column(Text)
+    masked_key: Mapped[str] = mapped_column(String(20))
+    key_version: Mapped[int] = mapped_column(Integer)
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    status: Mapped[str] = mapped_column(Text, default="unverified", server_default="unverified")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    platform_disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    discovered_models: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_error: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class APIKey(Base):
     __tablename__ = "api_keys"
     __table_args__ = (CheckConstraint("status IN ('active','revoked')", name="key_status"),)
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"))
     name: Mapped[str] = mapped_column(String(200))
+    is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     key_prefix: Mapped[str] = mapped_column(String(8), unique=True, index=True)
     key_hash: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20), default="active", server_default="active")
@@ -538,7 +566,9 @@ class CacheGeneration(Base):
 class CacheInvalidation(Base):
     __tablename__ = "cache_invalidations"
     __table_args__ = (
-        CheckConstraint("actor_type IN ('admin','tenant_key')", name="invalidation_actor"),
+        CheckConstraint(
+            "actor_type IN ('admin','tenant_key','customer')", name="invalidation_actor"
+        ),
         Index("ix_invalidations_tenant_created", "tenant_id", "created_at", "id"),
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)

@@ -60,12 +60,18 @@ def effective_limits(context: AuthContext, settings: Settings) -> list[int]:
     def resolve(*values: int | None) -> int:
         return next(value for value in values if value is not None)
 
-    return [
+    limits = [
         resolve(context.key_rpm, context.tenant_rpm, settings.default_rpm),
         resolve(context.key_tpm, context.tenant_tpm, settings.default_tpm),
         resolve(context.tenant_rpm, settings.default_rpm),
         resolve(context.tenant_tpm, settings.default_tpm),
     ]
+    if context.credential_mode == "byok":
+        ceilings = [settings.byok_max_rpm, settings.byok_max_tpm] * 2
+        return [
+            min(value or ceiling, ceiling) for value, ceiling in zip(limits, ceilings, strict=True)
+        ]
+    return limits
 
 
 @dataclass
@@ -382,7 +388,7 @@ class LimitService:
         )
         combined = await self.combined(admission, "reserve", tokens, cost)
         if combined is None:
-            if not self.settings.redis_fail_open:
+            if not self.settings.redis_fail_open or context.credential_mode == "byok":
                 raise GatewayError(503, "Redis accounting is unavailable.", "redis_unavailable")
             self.counters["skipped_rate_accounting"] += 1
             if context.monthly_budget is not None:
@@ -473,7 +479,7 @@ class LimitService:
         return outcome
 
     def _top_up_unavailable(self, admission: Admission) -> str:
-        if not self.settings.redis_fail_open:
+        if not self.settings.redis_fail_open or admission.context.credential_mode == "byok":
             self.counters["top_up:blocked_redis_error"] += 1
             return "accounting_unavailable"
         # Keep the original reservation amount intact. Settlement uses actual total

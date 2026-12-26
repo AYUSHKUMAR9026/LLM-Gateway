@@ -42,6 +42,7 @@ class CustomerPrincipal:
     session_id: UUID
     email: str
     full_name: str
+    workspace_name: str
 
 
 class CustomerAuth:
@@ -122,9 +123,10 @@ class CustomerAuth:
                         name=workspace,
                         slug=f"workspace-{tenant_id.hex}",
                         credential_mode="byok",
+                        is_demo=self.settings.byok_mock_enabled,
                         allowed_models=[],
-                        rpm_limit=10,
-                        tpm_limit=10000,
+                        rpm_limit=min(10, self.settings.byok_max_rpm),
+                        tpm_limit=min(10000, self.settings.byok_max_tpm),
                     )
                 )
                 await db.flush()
@@ -177,6 +179,18 @@ class CustomerAuth:
                 or current.password_hash != encoded
             ):
                 raise denied()
+            workspace = await db.scalar(
+                select(Tenant.id)
+                .join(TenantMembership, TenantMembership.tenant_id == Tenant.id)
+                .where(
+                    TenantMembership.user_id == user.id,
+                    Tenant.status == "active",
+                    Tenant.credential_mode == "byok",
+                    TenantMembership.role == "owner",
+                )
+            )
+            if workspace is None:
+                raise denied()
             db.add(
                 CustomerSession(
                     user_id=user.id,
@@ -190,7 +204,7 @@ class CustomerAuth:
         async with self.sessions.begin() as db:
             row = (
                 await db.execute(
-                    select(CustomerSession, CustomerUser, TenantMembership)
+                    select(CustomerSession, CustomerUser, TenantMembership, Tenant)
                     .join(CustomerUser, CustomerSession.user_id == CustomerUser.id)
                     .join(TenantMembership, TenantMembership.user_id == CustomerUser.id)
                     .join(Tenant, Tenant.id == TenantMembership.tenant_id)
@@ -209,10 +223,10 @@ class CustomerAuth:
             ).one_or_none()
             if row is None:
                 raise denied()
-            session, user, membership = row
+            session, user, membership, tenant = row
             session.last_used_at = datetime.now(UTC)
             return CustomerPrincipal(
-                user.id, membership.tenant_id, session.id, user.email, user.full_name
+                user.id, membership.tenant_id, session.id, user.email, user.full_name, tenant.name
             )
 
     async def revoke(self, principal: CustomerPrincipal, session_id: UUID) -> None:
@@ -305,6 +319,15 @@ class CustomerAuth:
             if current is None or current.password_hash != user.password_hash:
                 raise denied()
             current.password_hash = encoded
+            await db.execute(
+                update(CustomerActionToken)
+                .where(
+                    CustomerActionToken.user_id == user.id,
+                    CustomerActionToken.purpose == "reset_password",
+                    CustomerActionToken.used_at.is_(None),
+                )
+                .values(used_at=datetime.now(UTC))
+            )
             await db.execute(
                 update(CustomerSession)
                 .where(CustomerSession.user_id == user.id)

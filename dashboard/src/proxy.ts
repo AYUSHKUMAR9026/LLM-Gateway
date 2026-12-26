@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   headers.set("x-nonce", nonce);
   const path = request.nextUrl.pathname;
-  const publicPath = ["/login", "/signup", "/customer-login", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || path.startsWith("/api/");
+  const publicPath = ["/login", "/welcome", "/signup", "/customer-login", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || path.startsWith("/api/");
   const customerPath = path === "/dashboard" || path.startsWith("/dashboard/");
   const requiredCookie = customerPath ? customerSessionCookie : sessionCookie;
   const response = !publicPath && !request.cookies.has(requiredCookie)

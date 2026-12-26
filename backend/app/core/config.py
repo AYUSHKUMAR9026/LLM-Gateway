@@ -40,6 +40,21 @@ class Settings(BaseSettings):
     customer_smtp_username: str | None = None
     customer_smtp_password: SecretStr | None = None
     customer_email_sender: str = "gateway@localhost"
+    byok_enabled: bool = False
+    byok_key_version: int = Field(default=1, ge=1)
+    byok_encryption_keys: SecretStr | None = None
+    byok_mock_enabled: bool = False
+    byok_max_connections: int = Field(default=5, ge=1, le=50)
+    byok_max_api_keys: int = Field(default=10, ge=1, le=100)
+    byok_max_rpm: int = Field(default=60, ge=1)
+    byok_max_tpm: int = Field(default=60000, ge=1)
+    byok_playground_enabled: bool = True
+    byok_allowed_providers: tuple[Literal["openai", "gemini", "groq"], ...] = (
+        "openai",
+        "gemini",
+        "groq",
+    )
+    byok_allowed_models: tuple[str, ...] | None = None
     key_hash_secret: SecretStr = SecretStr("dev-key-hash-secret")
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:55432/gateway"
@@ -156,6 +171,10 @@ class Settings(BaseSettings):
     def secure_settings(self) -> "Settings":
         admin = self.admin_token.get_secret_value()
         key_hash = self.key_hash_secret.get_secret_value()
+        if self.byok_enabled or self.byok_encryption_keys is not None:
+            from app.services.credential_encryption import CredentialEncryption
+
+            CredentialEncryption.from_settings(self)
         if self.app_env != "dev":
             for value in (admin, key_hash):
                 if len(value) < 32:
@@ -163,12 +182,16 @@ class Settings(BaseSettings):
                         "Outside dev, ADMIN_TOKEN and KEY_HASH_SECRET must be strong secrets"
                     )
         if self.app_env == "production":
+            if self.byok_mock_enabled:
+                raise ValueError("Mock BYOK connections are disabled in production")
             if self.customer_email_directory is not None:
                 raise ValueError("Development email delivery is unavailable in production")
             if self.customer_registration_enabled and (
                 not self.customer_smtp_host or not self.customer_origin.startswith("https://")
             ):
                 raise ValueError("Customer registration requires SMTP and an HTTPS customer origin")
+            if self.customer_registration_enabled and not self.byok_enabled:
+                raise ValueError("Customer registration requires BYOK execution in production")
             if admin == key_hash or any(len(set(value)) < 8 for value in (admin, key_hash)):
                 raise ValueError("Production requires distinct, randomly generated gateway secrets")
             if "gateway-dev-password" in self.database_url.get_secret_value():

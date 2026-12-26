@@ -86,6 +86,8 @@ def configure_logging(settings: Settings) -> None:
         settings.openai_api_key,
         settings.groq_api_key,
         settings.gemini_api_key,
+        settings.byok_encryption_keys,
+        settings.customer_smtp_password,
     ]
     handler = logging.StreamHandler()
     handler.addFilter(WarningThrottle())

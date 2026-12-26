@@ -45,3 +45,34 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose --profile dashboard down
+  customer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      WITH_SEMANTIC: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      COMPOSE_PROJECT_NAME: customer-ci
+      COMPOSE_FILE: docker-compose.yml:compose.byok-demo.yml
+      PHASE13_BROWSER: '1'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: dashboard/.node-version
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: |
+          python -c 'import secrets,base64,json; print("BYOK_ENCRYPTION_KEYS="+json.dumps({"1":base64.b64encode(secrets.token_bytes(32)).decode()}))' >> "$GITHUB_ENV"
+      - working-directory: dashboard
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - run: |
+          docker compose up -d --wait postgres redis redis-cache
+          docker compose --profile dashboard build api dashboard
+          docker compose run --rm -T --no-deps api alembic upgrade head
+          docker compose --profile dashboard up -d --wait api dashboard
+      - working-directory: dashboard
+        run: node scripts/run-compose-e2e.mjs customer.spec.ts
+      - if: always()
+        run: docker compose --profile dashboard down

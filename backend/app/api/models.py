@@ -10,7 +10,7 @@ router = APIRouter()
 
 @router.get("/models")
 async def list_models(request: Request) -> dict[str, Any]:
-    gateway: Gateway = request.app.state.gateway
+    gateway: Gateway = getattr(request.state, "customer_gateway", request.app.state.gateway)
     return {
         "object": "list",
         "data": [

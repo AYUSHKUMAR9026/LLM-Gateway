@@ -34,7 +34,6 @@ export function CustomerAuthForm({ action }: { action: Action }) {
         throw new Error(result.message ?? "Unable to complete request.");
       }
       if (action === "login" || action === "logout") {
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign(action === "login" ? "/dashboard" : "/customer-login");
       } else {
         setSuccess(true);

@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+function verificationToken(email: string) {
+  const directory = process.env.PHASE13_EMAIL_DIRECTORY;
+  if (directory) {
+    for (const name of readdirSync(directory)) {
+      const message = readFileSync(resolve(directory, name), "utf8");
+      if (message.includes(`To: ${email}`)) return message.split("Your single-use token is ")[1].trim();
+    }
+    throw new Error("Verification email missing");
+  }
+  return execFileSync("docker", ["compose", "exec", "-T", "api", "python", "-c",
+    "import pathlib, sys; print(next(p.read_text().split('Your single-use token is ')[1].strip() for p in pathlib.Path('/tmp/byok-email').glob('*.eml') if ('To: '+sys.argv[1]) in p.read_text()))",
+    email], { cwd: resolve(process.cwd(), ".."), encoding: "utf8" }).trim();
+}
+
+test("self-service onboarding and administrator suspension", async ({ page, context }) => {
+  test.skip(process.env.PHASE13_BROWSER !== "1", "Requires isolated BYOK demo configuration.");
+  const unique = randomBytes(5).toString("hex");
+  const email = `customer-${unique}@example.com`;
+  const password = randomBytes(24).toString("base64url");
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("Demo Customer");
+  await page.getByLabel("Workspace name").fill(`BYOK ${unique}`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("status")).toContainText("check your email");
+  await page.getByRole("link", { name: "Continue" }).click();
+  await page.getByLabel("Email token").fill(verificationToken(email));
+  await page.getByRole("button", { name: "Continue" }).first().click();
+  await expect(page.getByRole("status")).toContainText("updated");
+  await page.getByRole("link", { name: "Continue" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Demo Customer" })).toBeVisible();
+  const session = (await context.cookies()).find(cookie => cookie.name === "gateway_customer_session");
+  expect(session).toMatchObject({ httpOnly: true, sameSite: "Strict" });
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe("{}");
+  const screenshot = async (name: string) => {
+    if (process.env.CUSTOMER_SCREENSHOTS === "1") await page.screenshot({ path: resolve(process.cwd(), `../docs/images/${name}.png`), fullPage: true });
+  };
+  await screenshot("customer-overview");
+  await page.getByRole("link", { name: "Provider connections", exact: true }).click();
+  const gemini = page.locator("section").filter({ has: page.getByRole("heading", { name: "Google Gemini" }) });
+  await gemini.getByLabel("Connection name").fill("Gemini demo");
+  const secret = "mock-gemini-" + randomBytes(16).toString("hex");
+  await gemini.getByLabel("Provider API key").fill(secret);
+  await gemini.getByRole("button", { name: "Save connection" }).click();
+  await expect(gemini.getByText("Gemini demo")).toBeVisible();
+  await gemini.getByRole("button", { name: "Test connection" }).click();
+  await expect(gemini.getByText("mock_verified", { exact: false })).toBeVisible();
+  expect(await page.content()).not.toContain(secret);
+  await screenshot("customer-providers");
+  await page.getByRole("link", { name: "Models & optimization" }).click();
+  await page.getByLabel("demo-gemini", { exact: false }).check();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByRole("status")).toContainText("saved");
+  await page.getByRole("link", { name: "Gateway API keys", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Application");
+  await page.getByRole("button", { name: "Generate gateway API key" }).click();
+  await expect(page.getByText("Copy your key now")).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await screenshot("customer-api-keys");
+  await page.getByRole("link", { name: "Playground", exact: true }).click();
+  await page.getByLabel("Prompt", { exact: true }).fill("Hello");
+  await page.getByLabel("I understand this may incur provider charges.").check();
+  await page.getByRole("button", { name: "Generate" }).click();
+  await expect(page.getByText("0", { exact: true })).toBeVisible();
+  await screenshot("customer-playground");
+  await page.getByRole("link", { name: "Usage", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Usage and savings" })).toBeVisible();
+  await screenshot("customer-usage");
+  const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(process.env.DASHBOARD_E2E_USERNAME ?? "");
+  await page.getByLabel("Password", { exact: true }).fill(process.env.DASHBOARD_E2E_PASSWORD ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
+  const row = page.getByRole("row").filter({ hasText: email });
+  await expect(row).toBeVisible();
+  await screenshot("dashboard-customers");
+  await row.getByRole("button", { name: "Suspend" }).click();
+  await page.getByRole("dialog").getByLabel("Reason").fill("Mock browser test");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(row).toContainText("suspended");
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/customer-login$/);
+});

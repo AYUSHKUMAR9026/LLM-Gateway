@@ -23,6 +23,8 @@ const originalRequest = z.looseObject({
 });
 
 export const adminSchemas = {
+  customerStatus: z.object({ id, status: z.enum(["active", "suspended"]), ...confirmation }),
+  customerProviderDisable: z.object({ tenant: id, id, ...confirmation }),
   tenant: z.object({ name, slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens.").max(100) }),
   key: z.object({ id, name }),
   revoke: z.object({ id, ...confirmation }),

@@ -6,6 +6,7 @@ services:
       context: ./dashboard
     environment:
       GATEWAY_URL: http://api:8000
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:8000}
       DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3100}
       DASHBOARD_MODELS_PATH: /config/models.yaml
       DASHBOARD_POLL_SECONDS: ${DASHBOARD_POLL_SECONDS:-30}

@@ -229,7 +229,7 @@ class AuditView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     actor: str
-    actor_type: Literal["session", "token"]
+    actor_type: Literal["session", "token", "customer"]
     action: str
     target_type: str
     target_id: str | None

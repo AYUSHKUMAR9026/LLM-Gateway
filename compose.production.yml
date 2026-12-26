@@ -65,6 +65,7 @@ services:
       - '127.0.0.1:${PRODUCTION_DASHBOARD_PORT:-3100}:3100'
     environment:
       GATEWAY_URL: http://api:8000
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-https://gateway.example.invalid}
       DASHBOARD_ORIGIN: ${PRODUCTION_DASHBOARD_ORIGIN:-https://console.example.invalid}
       DASHBOARD_MODELS_PATH: /config/models.yaml
     volumes:

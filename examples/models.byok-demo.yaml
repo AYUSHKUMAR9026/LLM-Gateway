@@ -1,0 +1,47 @@
+# Mock-only BYOK demonstration registry. All prices are synthetic.
+models:
+  - name: mock-echo
+    provider: mock
+    upstream_model: echo
+    input_price_per_1m: 0
+    output_price_per_1m: 0
+    tier: small
+    context_window: 8192
+    enabled: true
+    routing: false
+  - name: demo-gemini
+    provider: gemini
+    upstream_model: byok-demo-small
+    input_price_per_1m: 0.1
+    output_price_per_1m: 0.1
+    tier: small
+    context_window: 8192
+    enabled: true
+    fallbacks: [demo-groq]
+  - name: demo-groq
+    provider: groq
+    upstream_model: byok-demo-medium
+    input_price_per_1m: 0.2
+    output_price_per_1m: 0.2
+    tier: medium
+    context_window: 16384
+    enabled: true
+    fallbacks: [demo-openai]
+  - name: demo-openai
+    provider: openai
+    upstream_model: byok-demo-powerful
+    input_price_per_1m: 0.4
+    output_price_per_1m: 0.4
+    tier: powerful
+    context_window: 32768
+    enabled: true
+  - name: demo-fallback
+    provider: gemini
+    upstream_model: echo:unavailable
+    input_price_per_1m: 0.1
+    output_price_per_1m: 0.1
+    tier: small
+    context_window: 8192
+    enabled: true
+    routing: false
+    fallbacks: [demo-groq]

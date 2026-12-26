@@ -47,3 +47,10 @@ Trivy 0.77.0 used the same December 22, 2026 advisory database for all four imag
 The API leaves `uv` out of the image and removes `pip`. The dashboard removes `npm` and `npx`. Keep both services non-root and the databases, Redis and scrape listener off published ports. Use a private container network and restrict host and administrative access. Test a read-only root filesystem with required writable mounts before enforcing it. Production security certification requires updated scans, residual review, and controls verified on the actual deployment. [Release readiness](../backend/eval/reports/hardening/release-readiness.md)
 
 The closeout reran PyPI audits on runtime, development and evaluation locks and npm audits with and without development dependencies. Those audits reported zero findings. PyPI does not index the `+cpu` wheel, so the upstream PyTorch version was audited separately. The optional semantic lock moved from 2.10.0 to 2.13.0 after the upstream audit reported `PYSEC-2026-139` and `PYSEC-2025-194`. The upstream 2.13.0 audit reported zero findings. Keep semantic serving off in the release profile. [PyTorch loading advisory](https://osv.dev/vulnerability/PYSEC-2026-139) [PyTorch JIT advisory](https://osv.dev/vulnerability/PYSEC-2025-194)
+## Self-service credential boundary
+
+Customer authentication, provider credential encryption and application gateway
+keys use distinct credential types. See
+[provider credential security](provider-credentials-security.md) and
+[administrator guide](administrator-guide.md) for key custody, suspension
+and revocation behavior.

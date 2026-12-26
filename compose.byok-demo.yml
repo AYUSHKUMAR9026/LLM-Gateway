@@ -1,0 +1,23 @@
+services:
+  api:
+    environment:
+      APP_ENV: dev
+      MODELS_PATH: /config/models.byok-demo.yaml
+      CUSTOMER_REGISTRATION_ENABLED: "true"
+      CUSTOMER_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3100}
+      CUSTOMER_EMAIL_DIRECTORY: /tmp/byok-email
+      BYOK_ENABLED: "true"
+      BYOK_MOCK_ENABLED: "true"
+      BYOK_ENCRYPTION_KEYS: ${BYOK_ENCRYPTION_KEYS:?Generate a development-only BYOK keyring}
+      OPENAI_API_KEY: ""
+      GEMINI_API_KEY: ""
+      GROQ_API_KEY: ""
+      CACHE_EMBEDDER: fake
+      DASHBOARD_ROLLUP_INTERVAL_SECONDS: "5"
+    volumes:
+      - ./examples/models.byok-demo.yaml:/config/models.byok-demo.yaml:ro
+  dashboard:
+    environment:
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:8000}
+    volumes:
+      - ./examples/models.byok-demo.yaml:/config/models.yaml:ro

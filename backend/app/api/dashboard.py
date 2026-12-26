@@ -211,11 +211,17 @@ async def requests(
 
 @router.get("/requests/{identity}")
 async def request_detail(identity: UUID, request: Request) -> RequestDetail:
+    return await detail(identity, request)
+
+
+async def detail(identity: UUID, request: Request, tenant_id: UUID | None = None) -> RequestDetail:
     excluded = {"attempts", "cascade_steps", "judge_calls", "limits_snapshot", "budget_snapshot"}
     query = select(
         *(getattr(RequestLog, name) for name in RequestDetail.model_fields if name not in excluded)
     )
     async with request.app.state.database.sessions() as db:
+        if tenant_id is not None:
+            query = query.where(RequestLog.tenant_id == tenant_id)
         row = (await db.execute(query.where(RequestLog.id == identity))).mappings().first()
         if row is None:
             raise GatewayError(404, "Request not found.", "not_found")
@@ -246,7 +252,7 @@ async def audit(
     limit: Limit = 50,
     cursor: str | None = None,
     actor: str | None = None,
-    actor_type: Literal["session", "token"] | None = None,
+    actor_type: Literal["session", "token", "customer"] | None = None,
     action: str | None = None,
     target_type: str | None = None,
     target_id: str | None = None,

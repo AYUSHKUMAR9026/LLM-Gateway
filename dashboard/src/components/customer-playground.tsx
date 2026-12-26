@@ -1,0 +1,81 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { customerMutation } from "@/lib/customer-mutate";
+import type { components } from "@/lib/openapi";
+
+type Message = { role: "user" | "assistant"; content: string };
+
+export function Playground({ models, automatic }: { models: components["schemas"]["ModelView"][]; automatic: boolean }) {
+  const [history, setHistory] = useState<Message[]>([]);
+  const [output, setOutput] = useState("");
+  const [metadata, setMetadata] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const user: Message = { role: "user", content: String(data.get("prompt")) };
+    const messages = [...history, user];
+    const system = String(data.get("system") ?? "");
+    const abort = new AbortController();
+    controller.current = abort;
+    setPending(true); setError(""); setOutput(""); setMetadata({});
+    const started = performance.now();
+    let text = "";
+    try {
+      const response = await customerMutation("playground", "POST", {
+        confirmed: data.get("confirmed") === "on",
+        chat: { model: data.get("model"), messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
+          temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: true },
+      }, abort.signal);
+      const fields = Object.fromEntries([...response.headers].filter(([key]) => key.startsWith("x-gateway-")));
+      setMetadata(fields);
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No response stream.");
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const packets = buffer.split("\n\n"); buffer = packets.pop() ?? "";
+        for (const packet of packets) {
+          if (!packet.startsWith("data: ")) continue;
+          const payload = packet.slice(6);
+          if (payload === "[DONE]") continue;
+          const chunk = JSON.parse(payload);
+          if (chunk.error) throw new Error(chunk.error.message);
+          text += chunk.choices?.[0]?.delta?.content ?? "";
+          setOutput(text);
+          if (chunk.usage) setMetadata(previous => ({ ...previous, tokens: String(chunk.usage.total_tokens) }));
+        }
+      }
+      setHistory([...messages, { role: "assistant", content: text }]);
+      setMetadata(previous => ({ ...previous, latency_ms: String(Math.round(performance.now() - started)) }));
+    } catch (error) {
+      if (!abort.signal.aborted) setError(error instanceof Error ? error.message : "Generation failed.");
+    } finally { setPending(false); controller.current = null; }
+  }
+  return <div className="grid-two">
+    <form className="panel stack" onSubmit={submit}>
+      <label>Model<select name="model" required>{automatic && <option value="auto">Automatic routing</option>}
+        {models.filter(model => model.enabled).map(model => <option key={model.name}>{model.name}</option>)}</select></label>
+      <label>System prompt<textarea name="system" /></label>
+      <label>Prompt<textarea name="prompt" required /></label>
+      <label>Temperature<input name="temperature" type="number" min={0} max={2} step={0.1} defaultValue={0} /></label>
+      <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={256} /></label>
+      <label><span><input name="confirmed" type="checkbox" required /> I understand this may incur provider charges.</span></label>
+      <div className="actions"><button disabled={pending || !models.some(model => model.enabled)}>Generate</button>
+        <button type="button" className="secondary" disabled={!pending} onClick={() => controller.current?.abort()}>Stop</button>
+        <button type="button" className="secondary" disabled={pending} onClick={() => { setHistory([]); setOutput(""); setMetadata({}); }}>Clear</button></div>
+    </form>
+    <section className="panel stack"><h2>Response</h2>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {history.length > 2 && <p className="muted">{history.length / 2} conversation turns</p>}
+      <pre aria-live="polite">{output || "Your response will appear here."}</pre>
+      <dl className="facts">{Object.entries(metadata).map(([name, value]) => <div key={name}><dt>{name.replace("x-gateway-", "")}</dt><dd>{value}</dd></div>)}</dl>
+    </section>
+  </div>;
+}

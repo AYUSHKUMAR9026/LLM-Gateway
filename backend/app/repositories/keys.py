@@ -39,7 +39,7 @@ class KeyRepository:
         return key
 
     async def page(self, tenant_id: UUID, offset: int, limit: int) -> tuple[list[APIKey], int]:
-        query = select(APIKey).where(APIKey.tenant_id == tenant_id)
+        query = select(APIKey).where(APIKey.tenant_id == tenant_id, APIKey.is_internal.is_(False))
         total = await self.session.scalar(select(func.count()).select_from(query.subquery()))
         rows = await self.session.scalars(
             query.order_by(APIKey.created_at, APIKey.id).offset(offset).limit(limit)

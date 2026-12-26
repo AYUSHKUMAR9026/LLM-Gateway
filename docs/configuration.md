@@ -19,6 +19,17 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `BUDGET_DRIFT_TOLERANCE` | integer | `100` | >= 0 |
 | `BUDGET_HEADER_ENABLED` | boolean | `true` |  |
 | `BUDGET_RECONCILE_INTERVAL` | number | `3600` | > 0 |
+| `BYOK_ALLOWED_MODELS` | array of string or null | `null` |  |
+| `BYOK_ALLOWED_PROVIDERS` | array of openai / gemini / groq | `["openai", "gemini", "groq"]` |  |
+| `BYOK_ENABLED` | boolean | `false` |  |
+| `BYOK_ENCRYPTION_KEYS` | secret | `unset (secret)` |  |
+| `BYOK_KEY_VERSION` | integer | `1` | >= 1 |
+| `BYOK_MAX_API_KEYS` | integer | `10` | >= 1, <= 100 |
+| `BYOK_MAX_CONNECTIONS` | integer | `5` | >= 1, <= 50 |
+| `BYOK_MAX_RPM` | integer | `60` | >= 1 |
+| `BYOK_MAX_TPM` | integer | `60000` | >= 1 |
+| `BYOK_MOCK_ENABLED` | boolean | `false` |  |
+| `BYOK_PLAYGROUND_ENABLED` | boolean | `true` |  |
 | `CACHE_CANDIDATE_THRESHOLD` | number | `0.8` | >= 0.5, <= 1 |
 | `CACHE_CLEANUP_BATCH_SIZE` | integer | `500` | > 0 |
 | `CACHE_CLEANUP_INTERVAL` | number | `60` | > 0 |

@@ -48,6 +48,8 @@ class AuthContext:
     judge_timeout: float = 10
     quality_sampling_rate: float = 1
     cascade_adaptive_bypass: bool = False
+    credential_mode: str = "operator"
+    provider_config_version: str = ""
 
 
 async def authenticate(request: Request) -> AuthContext:
@@ -66,6 +68,20 @@ async def authenticate(request: Request) -> AuthContext:
     else:
         context = await request.app.state.authenticator.authenticate(token)
     request.state.auth_context = context
+    if context.credential_mode == "byok":
+        from app.services.byok_gateway import scoped_gateway
+
+        remaining = request.app.state.settings.request_deadline_seconds - (
+            time.perf_counter() - request.state.gateway_started_at
+        )
+        try:
+            gateway, context = await asyncio.wait_for(
+                scoped_gateway(request, context), max(0, remaining)
+            )
+        except TimeoutError:
+            raise RequestDeadlineExceeded() from None
+        request.state.customer_gateway = gateway
+        request.state.auth_context = context
     update(tenant_slug=context.tenant_slug)
     mark("route")
     return context

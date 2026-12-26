@@ -10,10 +10,13 @@ from app import __version__
 from app.api import (
     admin,
     admin_auth,
+    admin_customers,
     cache_admin,
     cache_invalidation,
     chat,
     customer_auth,
+    customer_providers,
+    customer_workspace,
     dashboard,
     health,
     limits_admin,
@@ -46,6 +49,7 @@ from app.services.calibration import CALIBRATION
 from app.services.customer_auth import CustomerAuth
 from app.services.freshness import FreshnessClassifier
 from app.services.gateway import Gateway
+from app.services.health import InMemoryHealthStore
 from app.services.invalidation import AuthInvalidation
 from app.services.limits import LimitService
 from app.services.redis_metrics import RedisMetrics, RedisMetricsMiddleware
@@ -123,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         ) as client:
             app.state.settings = config
+            app.state.provider_http = client
             app.state.redis = redis
             app.state.redis_metrics = metrics
             app.state.database = database
@@ -135,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.invalidation = invalidation
             app.state.http_client = client
             app.state.gateway = Gateway(registry, build_providers(config, client, registry), config)
+            app.state.byok_health = InMemoryHealthStore(config.health)
             app.state.cache = cache
             app.state.gateway.cache = cache
             limits = LimitService(redis, database.sessions, config, registry)
@@ -193,7 +199,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(admin.router)
     app.include_router(admin_auth.router)
+    app.include_router(admin_customers.router)
     app.include_router(customer_auth.router)
+    app.include_router(customer_providers.router)
+    app.include_router(customer_workspace.router)
     app.include_router(dashboard.router)
     app.include_router(routing_admin.router)
     app.include_router(quality_admin.router)

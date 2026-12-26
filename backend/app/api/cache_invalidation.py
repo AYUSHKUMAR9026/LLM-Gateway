@@ -81,7 +81,7 @@ async def invalidate(
         else:
             model = next((m for m in registry.models if m.name == alias), None)
         if model is None or (
-            actor_type == "tenant_key"
+            actor_type in ("tenant_key", "customer")
             and tenant is not None
             and tenant.allowed_models is not None
             and (
@@ -117,6 +117,10 @@ async def invalidate(
             raise GatewayError(400, "Request scope requires user id.", "scope_requires_user")
         scope_key = user or "" if tenant.cache_scope == "user" else ""
         vector = cache.generations.capture(tenant.id, model.name, tags)
+        context = getattr(request.state, "auth_context", None)
+        version = model.cache_version + (
+            context.provider_config_version if context is not None else ""
+        )
         try:
             key, _ = keys(
                 payload,
@@ -124,7 +128,7 @@ async def invalidate(
                 scope_key,
                 vector,
                 tags,
-                model.cache_version,
+                version,
                 routing_policy=(
                     request.headers.get("X-Gateway-Route-Policy", "")
                     if request.headers.get("X-Gateway-Route-Policy", "")
@@ -150,7 +154,7 @@ async def invalidate(
         except ValueError:
             raise GatewayError(400, "Cannot compute request key.", "invalid_request") from None
         request_keys = [key]
-        if vector == ZERO_GENERATIONS and not tags and model.cache_version == "1":
+        if vector == ZERO_GENERATIONS and not tags and version == "1":
             request_keys.append(legacy_request_key(payload, tenant.id, scope_key))
         removed = await cache.redis.command("DEL", *(cache.redis_key(k) for k in request_keys))
         async with cache.sessions.begin() as session:

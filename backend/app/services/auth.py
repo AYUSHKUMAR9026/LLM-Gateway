@@ -9,6 +9,7 @@ from app.core.auth import AuthContext
 from app.core.config import Settings
 from app.core.errors import GatewayError
 from app.core.keys import key_prefix, verify_key
+from app.db.models import APIKey, Tenant
 from app.db.session import SessionFactory
 from app.quality.settings import QualitySettings
 from app.repositories.keys import KeyRepository
@@ -22,6 +23,35 @@ class KeySnapshot:
     status: str
     tenant_status: str
     expires_at: datetime | None
+
+
+def tenant_context(tenant: Tenant, key: APIKey) -> AuthContext:
+    return AuthContext(
+        tenant.id,
+        tenant.slug,
+        key.id,
+        tuple(tenant.allowed_models) if tenant.allowed_models is not None else None,
+        key.rpm_limit,
+        key.tpm_limit,
+        tenant.rpm_limit,
+        tenant.tpm_limit,
+        tenant.monthly_budget,
+        tenant.budget_enforcement,
+        tuple(tenant.budget_warn_thresholds),
+        cache_mode=tenant.cache_mode,
+        cache_scope=tenant.cache_scope,
+        cache_ttl_seconds=tenant.cache_ttl_seconds,
+        freshness_policy=tenant.freshness_policy,
+        cache_max_ttl_seconds=tenant.cache_max_ttl_seconds,
+        allow_self_service_invalidation=tenant.allow_self_service_invalidation,
+        similarity_threshold=tenant.similarity_threshold,
+        routing_mode=tenant.routing_mode,
+        routing_policy=tenant.routing_policy,
+        routing_default_tier=tenant.routing_default_tier,
+        routing_engine=tenant.routing_engine,
+        credential_mode=tenant.credential_mode,
+        **{name: getattr(tenant, name) for name in QualitySettings.model_fields},
+    )
 
 
 class Authenticator:
@@ -45,35 +75,12 @@ class Authenticator:
             if row is None:
                 return None
             key, tenant = row
-            if tenant.credential_mode == "byok":
-                # BYOK execution remains closed until tenant-owned resolution is wired.
+            if key.is_internal:
+                return None
+            if tenant.credential_mode == "byok" and not self.settings.byok_enabled:
                 return None
             snapshot = KeySnapshot(
-                AuthContext(
-                    tenant.id,
-                    tenant.slug,
-                    key.id,
-                    tuple(tenant.allowed_models) if tenant.allowed_models is not None else None,
-                    key.rpm_limit,
-                    key.tpm_limit,
-                    tenant.rpm_limit,
-                    tenant.tpm_limit,
-                    tenant.monthly_budget,
-                    tenant.budget_enforcement,
-                    tuple(tenant.budget_warn_thresholds),
-                    cache_mode=tenant.cache_mode,
-                    cache_scope=tenant.cache_scope,
-                    cache_ttl_seconds=tenant.cache_ttl_seconds,
-                    freshness_policy=tenant.freshness_policy,
-                    cache_max_ttl_seconds=tenant.cache_max_ttl_seconds,
-                    allow_self_service_invalidation=tenant.allow_self_service_invalidation,
-                    similarity_threshold=tenant.similarity_threshold,
-                    routing_mode=tenant.routing_mode,
-                    routing_policy=tenant.routing_policy,
-                    routing_default_tier=tenant.routing_default_tier,
-                    routing_engine=tenant.routing_engine,
-                    **{name: getattr(tenant, name) for name in QualitySettings.model_fields},
-                ),
+                tenant_context(tenant, key),
                 key.key_hash,
                 key.status,
                 tenant.status,
@@ -88,7 +95,7 @@ class Authenticator:
                 resolved_limits=tuple(effective_limits(snapshot.context, self.settings)),
             ),
         )
-        if self.settings.auth_cache_ttl:
+        if self.settings.auth_cache_ttl and snapshot.context.credential_mode != "byok":
             if len(self.cache) >= self.settings.auth_cache_max_entries:
                 self.cache.pop(next(iter(self.cache)))
             self.cache[prefix] = (now + self.settings.auth_cache_ttl, snapshot)
