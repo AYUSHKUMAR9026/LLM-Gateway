@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     admin_session_lifetime_seconds: int = Field(default=43200, ge=60, le=2592000)
     admin_login_per_ip: int = Field(default=30, ge=1, le=1000)
     admin_login_per_username: int = Field(default=10, ge=1, le=1000)
+    customer_registration_enabled: bool = False
+    customer_origin: str = "http://localhost:3100"
+    customer_session_seconds: int = Field(default=43200, ge=60, le=2592000)
+    customer_email_directory: Path | None = None
+    customer_smtp_host: str | None = None
+    customer_smtp_port: int = Field(default=587, ge=1, le=65535)
+    customer_smtp_username: str | None = None
+    customer_smtp_password: SecretStr | None = None
+    customer_email_sender: str = "gateway@localhost"
     key_hash_secret: SecretStr = SecretStr("dev-key-hash-secret")
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://gateway:gateway-dev-password@127.0.0.1:55432/gateway"
@@ -154,6 +163,12 @@ class Settings(BaseSettings):
                         "Outside dev, ADMIN_TOKEN and KEY_HASH_SECRET must be strong secrets"
                     )
         if self.app_env == "production":
+            if self.customer_email_directory is not None:
+                raise ValueError("Development email delivery is unavailable in production")
+            if self.customer_registration_enabled and (
+                not self.customer_smtp_host or not self.customer_origin.startswith("https://")
+            ):
+                raise ValueError("Customer registration requires SMTP and an HTTPS customer origin")
             if admin == key_hash or any(len(set(value)) < 8 for value in (admin, key_hash)):
                 raise ValueError("Production requires distinct, randomly generated gateway secrets")
             if "gateway-dev-password" in self.database_url.get_secret_value():

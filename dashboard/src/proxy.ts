@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { sessionCookie } from "@/lib/cookies";
+import { customerSessionCookie, sessionCookie } from "@/lib/cookies";
 
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(16).toString("base64");
@@ -14,9 +14,11 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
   headers.set("x-nonce", nonce);
   const path = request.nextUrl.pathname;
-  const publicPath = path === "/login" || path.startsWith("/api/");
-  const response = !publicPath && !request.cookies.has(sessionCookie)
-    ? NextResponse.redirect(new URL("/login", request.url))
+  const publicPath = ["/login", "/signup", "/customer-login", "/verify-email", "/forgot-password", "/reset-password"].includes(path) || path.startsWith("/api/");
+  const customerPath = path === "/dashboard" || path.startsWith("/dashboard/");
+  const requiredCookie = customerPath ? customerSessionCookie : sessionCookie;
+  const response = !publicPath && !request.cookies.has(requiredCookie)
+    ? NextResponse.redirect(new URL(customerPath ? "/customer-login" : "/login", request.url))
     : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Cache-Control", "private, no-store");

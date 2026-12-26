@@ -45,6 +45,9 @@ class Authenticator:
             if row is None:
                 return None
             key, tenant = row
+            if tenant.credential_mode == "byok":
+                # BYOK execution remains closed until tenant-owned resolution is wired.
+                return None
             snapshot = KeySnapshot(
                 AuthContext(
                     tenant.id,

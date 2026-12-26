@@ -82,6 +82,15 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `CACHE_VERIFIER_WORKERS` | integer | `1` | >= 1, <= 32 |
 | `CACHE_WRITER_BATCH_SIZE` | integer | `50` | > 0 |
 | `CACHE_WRITER_QUEUE_SIZE` | integer | `10000` | > 0 |
+| `CUSTOMER_EMAIL_DIRECTORY` | string or null | `null` |  |
+| `CUSTOMER_EMAIL_SENDER` | string | `"gateway@localhost"` |  |
+| `CUSTOMER_ORIGIN` | string | `"http://localhost:3100"` |  |
+| `CUSTOMER_REGISTRATION_ENABLED` | boolean | `false` |  |
+| `CUSTOMER_SESSION_SECONDS` | integer | `43200` | >= 60, <= 2592000 |
+| `CUSTOMER_SMTP_HOST` | string or null | `null` |  |
+| `CUSTOMER_SMTP_PASSWORD` | secret | `unset (secret)` |  |
+| `CUSTOMER_SMTP_PORT` | integer | `587` | >= 1, <= 65535 |
+| `CUSTOMER_SMTP_USERNAME` | string or null | `null` |  |
 | `DASHBOARD_ROLLUP_INTERVAL_SECONDS` | integer | `0` | >= 0 |
 | `DATABASE_URL` | secret | `redacted` |  |
 | `DB_COMMAND_TIMEOUT` | number | `10` | > 0 |

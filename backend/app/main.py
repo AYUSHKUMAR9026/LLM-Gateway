@@ -13,6 +13,7 @@ from app.api import (
     cache_admin,
     cache_invalidation,
     chat,
+    customer_auth,
     dashboard,
     health,
     limits_admin,
@@ -42,6 +43,7 @@ from app.services.auth import Authenticator
 from app.services.baseline import BaselinePricing
 from app.services.cache import CacheService
 from app.services.calibration import CALIBRATION
+from app.services.customer_auth import CustomerAuth
 from app.services.freshness import FreshnessClassifier
 from app.services.gateway import Gateway
 from app.services.invalidation import AuthInvalidation
@@ -125,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.redis_metrics = metrics
             app.state.database = database
             app.state.admin_auth = AdminAuth(database.sessions, config, background_redis)
+            app.state.customer_auth = CustomerAuth(database.sessions, config, background_redis)
             app.state.usage_logger = writer
             app.state.authenticator = Authenticator(database.sessions, config, writer)
             invalidation = AuthInvalidation(background_redis, app.state.authenticator)
@@ -190,6 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(admin.router)
     app.include_router(admin_auth.router)
+    app.include_router(customer_auth.router)
     app.include_router(dashboard.router)
     app.include_router(routing_admin.router)
     app.include_router(quality_admin.router)
