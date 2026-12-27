@@ -63,6 +63,7 @@ class RequestAccounting:
         self._settle_lock = asyncio.Lock()
         self.cache: CacheResult | None = None
         self.cache_service: CacheService | None = None
+        self.cache_lookup_reason: str | None = None
         self.cache_control = ""
         self.cache_tags = ""
         self.cache_ttl = ""
@@ -112,6 +113,7 @@ class RequestAccounting:
     def delivered(self, delivered: bool) -> None:
         if self.cache is None or self.cache_service is None:
             return
+        self.cache_lookup_reason = self.cache.reason
         response = self.cache_response
         if (
             self.request.stream
@@ -123,6 +125,7 @@ class RequestAccounting:
         ):
             if self.cache_bytes > self.writer.settings.cache_max_entry_bytes:
                 self.cache.reason = "response_too_large"
+                self.cache.write_status = "excluded:response_too_large"
                 return
             content = "".join(self.cache_text)
             response = NormalizedResponse(
@@ -137,9 +140,31 @@ class RequestAccounting:
                 usage=self.usage or estimate_usage(self.request, content),
                 cache_unsafe=self.cache_unsafe,
             )
+        if (
+            self.context.credential_mode == "byok"
+            and not self.cache.hit
+            and self.execution is not None
+            and self.execution.fallback_used
+        ):
+            self.cache.reason = "fallback_response"
+            self.cache.write_status = "excluded:fallback_response"
+            return
         self.cache_service.delivered(
             self.cache, response, self.id, self.model, delivered, self.error
         )
+
+    async def observe_cache_write(self) -> None:
+        if self.cache is None or self.cache.write_done is None:
+            return
+        try:
+            if await asyncio.wait_for(asyncio.shield(self.cache.write_done), 1):
+                self.cache.write_status = "exact_stored"
+            elif self.cache.write_status != "queue_full":
+                self.cache.reason = "cache_write_failed"
+                self.cache.write_status = "exact_failed"
+        except TimeoutError:
+            self.cache.reason = "cache_write_pending"
+            self.cache.write_status = "pending"
 
     async def settle(self) -> None:
         mark("settle")
@@ -319,6 +344,8 @@ class RequestAccounting:
             "time_to_first_token_ms": self.ttft,
             "stream": self.request.stream,
             "cache_status": self.cache.status if self.cache else "skipped",
+            "cache_lookup_reason": self.cache_lookup_reason,
+            "cache_write_status": self.cache.write_status if self.cache else None,
             "cache_similarity": self.cache.similarity if self.cache else None,
             "shadow_outcome": self.cache.shadow_outcome if self.cache else None,
             "shadow_entry_id": self.cache.shadow_entry_id if self.cache else None,

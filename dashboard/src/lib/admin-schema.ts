@@ -38,6 +38,7 @@ export const adminSchemas = {
       byok_max_api_keys: z.number().int().positive().nullable().optional(),
       byok_max_concurrent: z.number().int().positive().nullable().optional(),
       cache_max_ttl_seconds: z.number().int().positive().nullable().optional(),
+      byok_semantic_serving_enabled: z.boolean().nullable().optional(),
       byok_playground_enabled: z.boolean().nullable().optional(),
     }).strict()),
   }),

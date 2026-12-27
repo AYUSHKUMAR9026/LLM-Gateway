@@ -148,6 +148,12 @@ async def chat_completions(body: ChatRequest, request: Request) -> Response:
         if accounting.admission is not None:
             headers.update(accounting.admission.headers)
         if accounting.cache is not None:
+            if not accounting.cache.hit and accounting.cache.policy.store:
+                from app.services.cache_policy import storable
+
+                exclusion = storable(result, request.app.state.settings.cache_max_entry_bytes)
+                if exclusion:
+                    headers["X-Gateway-Cache-Storage"] = exclusion
             headers.update(accounting.cache.headers())
         return Response(result.model_dump_json(), media_type="application/json", headers=headers)
     chunks = gateway.stream(

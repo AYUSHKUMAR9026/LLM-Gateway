@@ -17,6 +17,7 @@ from app.api.limits_admin import service as limits_service
 from app.core.errors import GatewayError
 from app.core.keys import generate_key, hash_key
 from app.db.models import APIKey, ProviderConnection, Tenant
+from app.repositories.cache_stats import statistics as cache_statistics
 from app.repositories.keys import KeyRepository
 from app.schemas.admin import KeyCreate, KeyCreated, KeyView, Page
 from app.schemas.cache_invalidation import Invalidation
@@ -35,6 +36,8 @@ from app.schemas.dashboard import (
 from app.services.auth import tenant_context
 from app.services.byok_gateway import eligible_registry, scoped_gateway
 from app.services.byok_policy import WorkspacePolicy
+from app.services.cache import CacheService
+from app.services.embeddings import SentenceTransformerEmbedder
 
 router = APIRouter(prefix="/customer", tags=["Customer workspace"])
 
@@ -47,7 +50,8 @@ class WorkspaceSettings(BaseModel):
     routing_mode: Literal["off", "on"] = "off"
     routing_policy: Literal["cost", "balanced", "quality"] = "balanced"
     routing_default_tier: Literal["small", "medium", "powerful"] = "powerful"
-    cache_mode: Literal["off", "exact"] = "off"
+    cache_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
+    similarity_threshold: Decimal | None = Field(default=None, ge=0.5, le=1)
     cache_scope: Literal["tenant", "user"] = "tenant"
     freshness_policy: Literal["strict", "standard"] = "standard"
     cache_ttl_seconds: int = Field(default=3600, ge=1)
@@ -155,6 +159,29 @@ async def models(user: User, request: Request) -> list[ModelView]:
     return await available_models(request, user.tenant_id)
 
 
+@router.get("/cache/status")
+async def cache_status(user: User, request: Request) -> dict[str, Any]:
+    cache: CacheService = request.app.state.cache
+    async with service(request).sessions() as db:
+        tenant = await db.get(Tenant, user.tenant_id)
+        if tenant is None:
+            raise GatewayError(404, "Workspace not found.", "workspace_not_found")
+        config = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(cache.settings)
+        result = await cache_statistics(db, user.tenant_id, None, None, None, "tenant")
+        result["mode"] = tenant.cache_mode
+        result["ttl_seconds"] = tenant.cache_ttl_seconds or config.cache_default_ttl_seconds
+        result["similarity_threshold"] = max(
+            float(tenant.similarity_threshold or 0), config.cache_similarity_threshold, 0.95
+        )
+    result["embedding_model"] = cache.embedder.model_name
+    result["embedding_available"] = (
+        isinstance(cache.raw_embedder, SentenceTransformerEmbedder)
+        and cache.raw_embedder.model is not None
+    )
+    result["semantic_serving_enabled"] = config.byok_semantic_serving_enabled
+    return result
+
+
 @router.get("/settings")
 async def settings(user: User, request: Request) -> WorkspaceSettings:
     async with service(request).sessions() as db:
@@ -173,8 +200,6 @@ async def settings(user: User, request: Request) -> WorkspaceSettings:
             ]
         values["rpm_limit"] = tenant.rpm_limit or service(request).settings.byok_max_rpm
         values["tpm_limit"] = tenant.tpm_limit or service(request).settings.byok_max_tpm
-        if tenant.cache_mode not in ("off", "exact"):
-            values["cache_mode"] = "off"
         if tenant.routing_mode not in ("off", "on"):
             values["routing_mode"] = "off"
         if tenant.cascade_mode not in ("off", "on"):
@@ -203,6 +228,20 @@ async def update_settings(
         if tenant is None or tenant.status != "active":
             raise GatewayError(403, "Workspace unavailable.", "workspace_unavailable")
         restricted = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(config)
+        if data.similarity_threshold is not None and float(data.similarity_threshold) < max(
+            restricted.cache_similarity_threshold, 0.95
+        ):
+            raise GatewayError(
+                400, "Similarity threshold is below the platform minimum.", "platform_limit"
+            )
+        if data.cache_mode == "semantic" and not restricted.byok_semantic_serving_enabled:
+            raise GatewayError(
+                400,
+                "Experimental semantic serving is disabled by the operator.",
+                "semantic_disabled",
+            )
+        if data.cache_mode in ("semantic", "semantic_shadow") and config.cache_embedder == "fake":
+            raise GatewayError(400, "Local embedding model is unavailable.", "semantic_unavailable")
         if (
             data.rpm_limit > restricted.byok_max_rpm
             or data.tpm_limit > restricted.byok_max_tpm

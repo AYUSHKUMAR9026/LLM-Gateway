@@ -8,7 +8,7 @@ import type { components } from "@/lib/openapi";
 type Model = components["schemas"]["ModelView"];
 type Settings = components["schemas"]["WorkspaceSettings-Output"];
 
-export function CustomerModels({ models, settings, emptyReason, stale }: { models: Model[]; settings: Settings; emptyReason: string; stale: string[] }) {
+export function CustomerModels({ models, settings, emptyReason, stale, embeddingAvailable, semanticEnabled }: { models: Model[]; settings: Settings; emptyReason: string; stale: string[]; embeddingAvailable: boolean; semanticEnabled: boolean }) {
   const router = useRouter();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export function CustomerModels({ models, settings, emptyReason, stale }: { model
         byok_default_model: data.get("byok_default_model") || null,
         byok_fallback_models: data.get("registry_fallbacks") === "on" ? null : data.getAll("byok_fallback_models"),
         routing_policy: data.get("routing_policy"), routing_default_tier: data.get("routing_default_tier"),
-        cache_mode: data.get("cache_mode"), cache_ttl_seconds: Number(data.get("cache_ttl_seconds")),
+        cache_mode: data.get("cache_mode"), similarity_threshold: data.get("similarity_threshold") || null, cache_ttl_seconds: Number(data.get("cache_ttl_seconds")),
         cache_scope: data.get("cache_scope"), freshness_policy: data.get("freshness_policy"),
         cascade_mode: data.get("cascade_mode"), cascade_max_escalations: Number(data.get("cascade_max_escalations")),
         rpm_limit: Number(data.get("rpm_limit")), tpm_limit: Number(data.get("tpm_limit")),
@@ -56,7 +56,8 @@ export function CustomerModels({ models, settings, emptyReason, stale }: { model
       <label>Maximum escalations<input name="cascade_max_escalations" type="number" min={0} max={2} defaultValue={settings.cascade_max_escalations} /></label>
       <small>Quality checks are heuristic and do not guarantee factual accuracy.</small>
     </section><section className="panel stack"><h2>Cache and budget</h2>
-      <label>Cache mode<select name="cache_mode" defaultValue={settings.cache_mode}><option>off</option><option>exact</option></select></label>
+      <label>Cache mode<select name="cache_mode" defaultValue={settings.cache_mode}><option>off</option><option>exact</option><option value="semantic_shadow" disabled={!embeddingAvailable}>Exact + semantic shadow</option><option value="semantic" disabled={!embeddingAvailable || !semanticEnabled}>Exact + semantic (experimental, operator opt-in)</option></select></label>
+      <label>Semantic similarity threshold<input name="similarity_threshold" type="number" min={0.95} max={1} step={0.01} defaultValue={settings.similarity_threshold ?? ""} placeholder="Platform minimum (0.95)" /></label>
       <label>Cache scope<select name="cache_scope" defaultValue={settings.cache_scope}><option>tenant</option><option>user</option></select></label>
       <label>Freshness policy<select name="freshness_policy" defaultValue={settings.freshness_policy}><option>standard</option><option>strict</option></select></label>
       <label>Cache TTL (seconds)<input name="cache_ttl_seconds" type="number" min={1} defaultValue={settings.cache_ttl_seconds} /></label>

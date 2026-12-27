@@ -4,6 +4,7 @@ import hashlib
 from collections.abc import AsyncGenerator, Awaitable
 from contextlib import aclosing
 from dataclasses import replace
+from decimal import Decimal
 from typing import cast
 
 import httpx
@@ -251,13 +252,23 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
             )
         ).encode()
     ).hexdigest()[:32]
+    mode = context.cache_mode
+    if mode in ("semantic", "semantic_shadow") and settings.cache_embedder == "fake":
+        mode = "exact"
+    elif mode == "semantic" and not settings.byok_semantic_serving_enabled:
+        mode = "semantic_shadow"
     context = replace(
         context,
         allowed_models=tuple(m.name for m in registry.models if m.enabled),
         provider_config_version=":byok:" + stamp,
         judge_mode="off",
         routing_engine="rules",
-        cache_mode=context.cache_mode if context.cache_mode in ("off", "exact") else "off",
+        cache_mode=mode,
+        similarity_threshold=max(
+            context.similarity_threshold or Decimal("0"),
+            Decimal(str(settings.cache_similarity_threshold)),
+            Decimal("0.95"),
+        ),
         key_rpm=min(context.key_rpm or settings.byok_max_rpm, settings.byok_max_rpm),
         key_tpm=min(context.key_tpm or settings.byok_max_tpm, settings.byok_max_tpm),
         tenant_rpm=min(context.tenant_rpm or settings.byok_max_rpm, settings.byok_max_rpm),

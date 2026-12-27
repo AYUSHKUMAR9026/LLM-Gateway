@@ -9,7 +9,7 @@
 | `/dashboard/playground` | Session-authorized streaming chat |
 | `/dashboard/usage` | UTC usage and cost estimates |
 | `/dashboard/requests` | Keyset-paginated request metadata |
-| `/dashboard/cache` | Tenant, model and tag generation invalidation |
+| `/dashboard/cache` | Workspace cache statistics, embedding availability, rejection reasons and generation invalidation |
 | `/dashboard/settings` | Profile, password, session revocation and deletion request |
 | `/dashboard/integration` | Copyable integration examples |
 

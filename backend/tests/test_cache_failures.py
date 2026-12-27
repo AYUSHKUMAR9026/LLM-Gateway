@@ -504,3 +504,12 @@ async def test_real_scheduler_selection_with_fake_inference(cache: Any) -> None:
         assert busy.reason == "embedder_busy"
         await cache._store_embedding(busy)
         assert busy.embedding is None
+
+
+async def test_byok_exact_storage_failure_is_observable(cache: Any) -> None:
+    result, entry = state(cache, credential_mode="byok", cache_mode="exact"), record(cache)
+    with patch.object(cache.redis, "command", new=AsyncMock(return_value=None)):
+        cache.enqueue("store", result, entry)
+        assert result.write_done is not None
+        assert await result.write_done is False
+    assert cache.counters["writer_redis_errors"] == 1

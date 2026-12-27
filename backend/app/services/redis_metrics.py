@@ -128,6 +128,7 @@ class RedisMetricsMiddleware:
                 if accounting is not None and accounting.defer_finish:
                     with anyio.CancelScope(shield=True):
                         accounting.delivered(metrics.response_sent)
+                        await accounting.observe_cache_write()
                         if accounting.defer_reconcile:
                             await accounting.settle()
                         else:

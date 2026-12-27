@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.services.match_guards import GuardPipeline, supported_language
+from app.services.match_guards import GuardPipeline, definition_pair, supported_language
 
 ACCEPT: dict[str, list[tuple[str, str]]] = {
     "numeric": [
@@ -387,3 +387,23 @@ def test_large_number_words_and_unlisted_units() -> None:
     assert not guard.check("numeric", "one million widgets", "one widget")
     assert not guard.check("numeric", "5 widgets", "5 gadgets")
     assert not guard.check("numeric", "-5 dollars", "5 dollars")
+
+
+@pytest.mark.parametrize(
+    "left,right,expected",
+    [
+        ("What is a red-black tree?", "What does a red-black tree mean?", True),
+        ("What is a red-black tree?", "Define a red-black tree.", True),
+        ("What is a red-black tree?", "What is the height of a red-black tree?", False),
+        ("What is HTTP 401?", "What is HTTP 403?", False),
+        ("What is 3+4?", "What is 3+5?", False),
+        ("What is Paris?", "What is Prague?", False),
+        ("What is my account balance?", "What does my account balance mean?", False),
+        ("What is a mutex?", "What is not a mutex?", False),
+        ("What is a mutex?", "Explain a mutex in JSON", False),
+        ("What is Python?", "What is Java?", False),
+        ("What is the date today?", "What does the date today mean?", False),
+    ],
+)
+def test_byok_definition_scope(left: str, right: str, expected: bool) -> None:
+    assert definition_pair(left, right) is expected

@@ -81,11 +81,21 @@ try {
     $env:CACHE_REDIS_PORT = '16380'
     $env:DASHBOARD_ORIGIN = 'http://localhost:3101'
     $env:GATEWAY_PUBLIC_URL = 'http://localhost:8001'
-    $env:WITH_SEMANTIC = 'false'
+    $env:WITH_SEMANTIC = if ($Mode -eq 'real') { 'true' } else { 'false' }
 
     $composeArgs = @('compose', '-p', $project, '--env-file', '.env.demo', '-f', 'docker-compose.yml',
         '-f', "compose.byok-$Mode.yml", '--profile', 'dashboard')
 
+    # Real mode requires the offline CPU embedding artifact. Upgrade older images automatically.
+    if ($Mode -eq 'real' -and -not $UpdateApi) {
+        docker image inspect "$project-api" --format '{{.Id}}' 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            $UpdateApi = $true
+        } else {
+            docker run --rm --pull never --entrypoint /bin/sh "$project-api" -c 'test -f /opt/models/all-MiniLM-L6-v2/model.safetensors' | Out-Null
+            if ($LASTEXITCODE -ne 0) { $UpdateApi = $true }
+        }
+    }
     # Rebuild requested application images before stopping services.
     if ($UpdateApi) { Invoke-Compose build api }
     if ($UpdateDashboard) { Invoke-Compose build dashboard }

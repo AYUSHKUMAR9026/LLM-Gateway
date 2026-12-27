@@ -215,6 +215,8 @@ class RequestDetail(RequestView):
     cache_similarity: Decimal | None
     cache_entry_id: UUID | None
     cache_skip_reason: str | None
+    cache_lookup_reason: str | None = None
+    cache_write_status: str | None = None
     time_to_first_token_ms: Decimal | None
     evaluation_latency_us: int | None
     quality_score: float | None

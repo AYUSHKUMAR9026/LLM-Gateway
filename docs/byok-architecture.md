@@ -53,7 +53,7 @@ each upstream attempt. Provider adapter instances carry authorization only for
 that attempt and share the application HTTP transport. The credential
 configuration fingerprint versions cache lookups. BYOK has its own passive health
 store keyed by connection identity and revision. Operator deployments remain
-independent. BYOK uses rule-based routing and exact/off cache modes. Optional
+independent. BYOK uses rule-based routing, Off, Exact, semantic shadow and experimental semantic serving modes. See [BYOK cache architecture and qualification](byok-cache.md). Optional
 LLM judging is disabled.
 
 ```mermaid

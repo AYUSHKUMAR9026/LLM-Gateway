@@ -17,6 +17,7 @@ class WorkspacePolicy(BaseModel):
     byok_max_api_keys: int | None = Field(default=None, ge=1)
     byok_max_concurrent: int | None = Field(default=None, ge=1)
     cache_max_ttl_seconds: int | None = Field(default=None, ge=1)
+    byok_semantic_serving_enabled: bool | None = None
     byok_playground_enabled: bool | None = None
 
     def restrict(self, platform: Settings) -> Settings:

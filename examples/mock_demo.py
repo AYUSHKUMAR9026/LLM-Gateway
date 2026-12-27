@@ -31,7 +31,10 @@ def require(ok: bool, message: str) -> None:
 
 def basic(gateway: OpenAI, prompt: str) -> None:
     answer, headers = complete(gateway, "mock-echo", prompt)
-    require(prompt in answer and headers.get("X-Gateway-Provider") == "mock", "Mock chat failed")
+    require(
+        prompt in answer and headers.get("X-Gateway-Provider") == "mock",
+        "Mock chat failed",
+    )
     print("PASS basic chat")
 
 
@@ -39,14 +42,19 @@ def streaming(gateway: OpenAI, prompt: str) -> None:
     with gateway.chat.completions.create(
         model="mock-echo", messages=[{"role": "user", "content": prompt}], stream=True
     ) as stream:
-        answer = "".join(chunk.choices[0].delta.content or "" for chunk in stream if chunk.choices)
+        answer = "".join(
+            chunk.choices[0].delta.content or "" for chunk in stream if chunk.choices
+        )
     require(prompt in answer, "Mock stream failed")
     print("PASS streaming")
 
 
 def exact_cache(gateway: OpenAI, prompt: str) -> None:
     _, first = complete(gateway, "mock-echo", prompt)
-    require(first.get("X-Gateway-Cache") == "miss", "Expected first request to miss exact cache")
+    require(
+        first.get("X-Gateway-Cache") == "miss",
+        "Expected first request to miss exact cache",
+    )
     end = monotonic() + 5
     while monotonic() < end:
         _, later = complete(gateway, "mock-echo", prompt)
@@ -60,19 +68,28 @@ def exact_cache(gateway: OpenAI, prompt: str) -> None:
 def invalidate(gateway: OpenAI, prompt: str) -> None:
     gateway.post("/cache/invalidate", body={"scope": "tenant"}, cast_to=dict[str, Any])
     _, after = complete(gateway, "mock-echo", prompt)
-    require(after.get("X-Gateway-Cache") == "miss", "Expected cache miss after generation bump")
+    require(
+        after.get("X-Gateway-Cache") == "miss",
+        "Expected cache miss after generation bump",
+    )
     print("PASS cache generation invalidation")
 
 
 def routing(admin: OpenAI, gateway: OpenAI, tenant_id: str) -> None:
-    admin.patch(f"/admin/tenants/{tenant_id}/cache", body={"mode": "off"}, cast_to=dict[str, Any])
+    admin.patch(
+        f"/admin/tenants/{tenant_id}/cache",
+        body={"mode": "off"},
+        cast_to=dict[str, Any],
+    )
     admin.patch(
         f"/admin/tenants/{tenant_id}/routing",
         body={"mode": "on", "engine": "rules", "policy": "balanced"},
         cast_to=dict[str, Any],
     )
     _, headers = complete(gateway, "auto", PROMPT)
-    require(headers.get("X-Gateway-Route-Model") == "demo-small", "Rules route mismatch")
+    require(
+        headers.get("X-Gateway-Route-Model") == "demo-small", "Rules route mismatch"
+    )
     _, headers = complete(gateway, "demo-fallback", PROMPT)
     require(headers.get("X-Gateway-Model") == "demo-small", "Mock fallback mismatch")
     admin.patch(
@@ -91,7 +108,9 @@ def routing(admin: OpenAI, gateway: OpenAI, tenant_id: str) -> None:
 def run(action: str) -> None:
     url = os.environ.get("GATEWAY_URL", "http://localhost:8000").rstrip("/")
     prompt = f"Hello mock gateway {uuid4().hex}"
-    if action in {"basic", "streaming"} and (key := os.environ.get("GATEWAY_TENANT_KEY")):
+    if action in {"basic", "streaming"} and (
+        key := os.environ.get("GATEWAY_TENANT_KEY")
+    ):
         with client(f"{url}/v1", key) as gateway:
             (basic if action == "basic" else streaming)(gateway, prompt)
         return
@@ -102,7 +121,9 @@ def run(action: str) -> None:
         print("PASS API and dashboard health")
     with client(url, os.environ["GATEWAY_ADMIN_TOKEN"]) as admin:
         system = admin.get("/admin/system", cast_to=dict[str, Any])
-        require(isinstance(system.get("version"), str), "Admin system version was missing")
+        require(
+            isinstance(system.get("version"), str), "Admin system version was missing"
+        )
         if action == "admin":
             print("PASS admin system status")
             return
@@ -114,11 +135,17 @@ def run(action: str) -> None:
         )
         tenant_path = f"/admin/tenants/{tenant['id']}"
         key_data = admin.post(
-            f"{tenant_path}/keys", body={"name": "Disposable example"}, cast_to=dict[str, Any]
+            f"{tenant_path}/keys",
+            body={"name": "Disposable example"},
+            cast_to=dict[str, Any],
         )
         try:
             if action in {"cache", "invalidate", "smoke"}:
-                admin.patch(f"{tenant_path}/cache", body={"mode": "exact"}, cast_to=dict[str, Any])
+                admin.patch(
+                    f"{tenant_path}/cache",
+                    body={"mode": "exact"},
+                    cast_to=dict[str, Any],
+                )
             with client(f"{url}/v1", key_data["key"]) as gateway:
                 names = {model.id for model in gateway.models.list()}
                 require("demo-powerful" in names, "Use the mock demo Compose overlay")
@@ -139,11 +166,20 @@ def run(action: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("basic", "streaming", "cache", "routing", "invalidate", "admin", "smoke")
+        "action",
+        choices=(
+            "basic",
+            "streaming",
+            "cache",
+            "routing",
+            "invalidate",
+            "admin",
+            "smoke",
+        ),
     )
     try:
         run(parser.parse_args().action)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - report exception type without credentials
         raise SystemExit(f"Mock example failed ({type(exc).__name__})") from None
 
 

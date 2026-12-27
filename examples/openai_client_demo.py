@@ -17,7 +17,9 @@ def main() -> None:
         )
         print(response.choices[0].message.content)
         with client.chat.completions.create(
-            model=model, messages=[{"role": "user", "content": "Hello gateway"}], stream=True
+            model=model,
+            messages=[{"role": "user", "content": "Hello gateway"}],
+            stream=True,
         ) as stream:
             for chunk in stream:
                 if chunk.choices:

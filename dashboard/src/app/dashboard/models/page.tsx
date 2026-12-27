@@ -3,9 +3,9 @@ import { customerData, customerGateway } from "@/lib/customer-gateway";
 
 export default async function Models() {
   const client = await customerGateway();
-  const [models, settings, connections] = await Promise.all([
+  const [models, settings, connections, cache] = await Promise.all([
     customerData(client.GET("/customer/models")), customerData(client.GET("/customer/settings")),
-    customerData(client.GET("/customer/providers")),
+    customerData(client.GET("/customer/providers")), customerData(client.GET("/customer/cache/status")),
   ]);
   const status = process.env.DASHBOARD_BYOK_MODE === "demo" ? "mock_verified" : "verified";
   const enabled = connections.filter(connection => connection.enabled && !connection.platform_disabled);
@@ -16,5 +16,5 @@ export default async function Models() {
     : verified.every(connection => !connection.discovered_models.length) ? "Verified credentials have no compatible registry models. Test the connection again to refresh discovery and check provider model access."
     : "Discovered models are unavailable in the current registry or restricted by workspace or platform policy. Test the connection again.";
   const stale = settings.allowed_models.filter(name => !models.some(model => model.name === name));
-  return <><h1>Models and optimization</h1><CustomerModels key={models.map(model => model.name).join(",")} models={models} settings={settings} emptyReason={emptyReason} stale={stale} /></>;
+  return <><h1>Models and optimization</h1><CustomerModels key={models.map(model => model.name).join(",")} models={models} settings={settings} emptyReason={emptyReason} stale={stale} embeddingAvailable={Boolean(cache.embedding_available)} semanticEnabled={Boolean(cache.semantic_serving_enabled)} /></>;
 }

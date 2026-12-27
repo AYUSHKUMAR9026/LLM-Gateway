@@ -3,6 +3,9 @@ services:
     ports: !override
       - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
   api:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    healthcheck:
+      start_period: 60s
     environment:
       APP_ENV: dev
       MODELS_PATH: /config/models.byok-real.yaml
@@ -23,7 +26,13 @@ services:
       OPENAI_API_KEY: ""
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""
-      CACHE_EMBEDDER: fake
+      CACHE_EMBEDDER: sentence-transformers
+      CACHE_EMBEDDING_WORKERS: "1"
+      CACHE_EMBEDDING_INTRAOP_THREADS: "2"
+      CACHE_LOOKUP_TIMEOUT_MS: "1000"
+      CACHE_SEMANTIC_MAX_WAIT_MS: "750"
+      CACHE_SEMANTIC_VECTOR_TIMEOUT_MS: "200"
+      BYOK_SEMANTIC_SERVING_ENABLED: ${BYOK_SEMANTIC_SERVING_ENABLED:-false}
       DASHBOARD_ROLLUP_INTERVAL_SECONDS: "5"
     volumes:
       - ./examples/models.byok-real.yaml:/config/models.byok-real.yaml:ro

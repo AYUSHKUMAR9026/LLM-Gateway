@@ -151,7 +151,7 @@ The API log event `provider_attempt_failed` includes the provider, upstream mode
 deployment, attempt number, actual HTTP status when known, duration, and a fixed
 sanitized message. Provider error bodies, prompts and credentials are excluded.
 
-For runtime diagnosis, temporarily use explicit model selection and cache mode
+For cache diagnostics, use Single request mode and a sufficient token budget. See [the exact cache investigation and reproducible demonstration](byok-cache.md). For runtime diagnosis, temporarily use explicit model selection and cache mode
 `off`. Start with a short prompt and a token budget of 1024 (reasoning models may
 use part of the budget internally). Test once with **Stream response** unchecked,
 then once with it checked. Repeat with Automatic routing and inspect the request's

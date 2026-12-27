@@ -36,7 +36,7 @@ from app.services.embeddings import (
     SentenceTransformerEmbedder,
 )
 from app.services.freshness import FreshnessClass, FreshnessClassifier, skip_reason, ttl_seconds
-from app.services.match_guards import GuardPipeline, supported_language
+from app.services.match_guards import GuardPipeline, definition_pair, supported_language
 from app.services.redis_metrics import RedisMetrics
 from app.services.semantic_guard import SemanticGuard
 from app.services.verifier import CrossEncoderVerifier, Verifier
@@ -142,6 +142,8 @@ class CacheResult:
     model_ttl: int | None = None
     request_ttl: str = ""
     quality_metadata: dict[str, Any] | None = None
+    write_done: asyncio.Future[bool] | None = None
+    write_status: str | None = None
 
     @property
     def shadow(self) -> bool:
@@ -159,7 +161,7 @@ class CacheResult:
                 "skipped": "skip",
             }.get(self.status, self.status)
         }
-        if self.status == "skipped" and self.reason:
+        if self.reason:
             result["X-Gateway-Cache-Reason"] = self.reason
         if not self.tags_valid:
             result["X-Gateway-Cache-Warning"] = "invalid_cache_tags"
@@ -167,11 +169,16 @@ class CacheResult:
             result.update(
                 {
                     "X-Gateway-Provider": "cache",
-                    "X-Gateway-Model": "cache",
+                    "X-Gateway-Model": self.entry.original_model,
+                    "X-Gateway-Original-Provider": self.entry.original_provider,
+                    "X-Gateway-Provider-Cost": "0",
+                    "X-Gateway-Estimated-Savings": str(self.entry.original_cost),
                     "X-Gateway-Deployment": "cache",
                     "X-Gateway-Cache-Age": str(max(0, int(time.time() - self.entry.created))),
                 }
             )
+        if self.shadow_outcome is not None:
+            result["X-Gateway-Semantic-Shadow"] = self.shadow_outcome
         if self.similarity is not None:
             result["X-Gateway-Cache-Similarity"] = f"{self.similarity:.8f}"
         return result
@@ -463,6 +470,8 @@ class CacheService:
                 result.tags,
             )
             if match is None:
+                if result.context.credential_mode == "byok":
+                    result.reason = "no_semantic_candidate"
                 return None
             row, similarity = match
             entry = CacheRecord.from_row(row)
@@ -473,10 +482,14 @@ class CacheService:
             exact = entry.request_hash == result.key
             if not self.matches(entry, result, exact=False):
                 return None
+            if similarity < self.settings.cache_candidate_threshold and not exact:
+                result.similarity = similarity
+                result.reason = "below_candidate_threshold"
+                return None
             if result.shadow and similarity >= self.settings.cache_candidate_threshold:
                 result.shadow_entry_id = entry.id
             if (
-                not exact or result.shadow
+                not exact or (result.shadow and result.context.credential_mode != "byok")
             ) and similarity >= self.settings.cache_candidate_threshold:
                 result.similarity = similarity
                 guard_start = time.perf_counter()
@@ -488,6 +501,11 @@ class CacheService:
                 self.semantic_times["match_guard"].append(
                     (time.perf_counter() - guard_start) * 1000
                 )
+                if not rejection and result.context.credential_mode == "byok":
+                    if not definition_pair(
+                        result.request.messages[-1].text, entry.source_text or ""
+                    ):
+                        rejection = "guard_definition_scope"
                 if rejection:
                     result.reason = "guard_rejected:" + rejection
                     self.counters[result.reason] += 1
@@ -497,7 +515,7 @@ class CacheService:
                     if reason:
                         result.reason = reason
                         return None
-                if result.shadow and similarity < threshold:
+                if similarity < threshold:
                     result.reason = "below_accept_threshold"
             if (
                 self.matches(entry, result, exact=False)
@@ -582,7 +600,7 @@ class CacheService:
                 task.cancel()
             self.semantic_times["vector"].append((time.perf_counter() - sample_start) * 1000)
         if accepted is not None:
-            if result.shadow:
+            if result.shadow and not (accepted[2] and result.context.credential_mode == "byok"):
                 entry, result.similarity, _ = accepted
                 result.shadow_entry_id = entry.id
                 result.shadow_saved_cost = entry.original_cost
@@ -610,13 +628,23 @@ class CacheService:
             async with asyncio.timeout_at(deadline):
                 exact_started = time.perf_counter()
                 try:
+                    errors_before = (
+                        self.redis.counters["errors"] + self.redis.counters["guard_skipped"]
+                    )
                     blob = await self.redis.command("GET", self.redis_key(result.key))
+                    if (
+                        self.redis.counters["errors"] + self.redis.counters["guard_skipped"]
+                        > errors_before
+                    ):
+                        result.reason = "exact_lookup_error"
                 finally:
                     observe("cache_lookup_seconds", time.perf_counter() - exact_started, "exact")
                 inc("cache_lookups", "exact", "hit_exact" if blob is not None else "miss")
                 if loop.time() >= deadline:
                     raise TimeoutError
-                if blob is not None and not result.shadow:
+                if blob is not None and (
+                    not result.shadow or result.context.credential_mode == "byok"
+                ):
                     entry = await asyncio.to_thread(
                         decode, blob, self.settings.cache_max_entry_bytes
                     )
@@ -627,6 +655,11 @@ class CacheService:
                             raise TimeoutError
                         result.entry, result.status, result.reason = entry, "hit_exact", None
                         return result
+                if not result.policy.semantic and result.context.cache_mode in (
+                    "semantic",
+                    "semantic_shadow",
+                ):
+                    result.reason = "semantic_context_ineligible"
                 if result.policy.semantic:
                     if not supported_language(result.request.messages[-1].text):
                         result.reason = "unsupported_language"
@@ -680,13 +713,13 @@ class CacheService:
             if result.embedding_attempted:
                 self.counters["semantic_errored"] += 1
         finally:
-            if result.shadow:
+            if result.shadow and not result.hit:
                 if result.shadow_outcome is None:
                     result.shadow_outcome = (
                         "would_reject:semantic_ineligible"
                         if not result.policy.semantic
                         else "no_candidate"
-                        if result.reason == "not_found"
+                        if result.reason in ("not_found", "no_semantic_candidate")
                         else "would_reject:" + str(result.reason)
                     )
                 self.counters["shadow:" + result.shadow_outcome] += 1
@@ -697,10 +730,18 @@ class CacheService:
         return result
 
     def enqueue(self, operation: str, result: CacheResult, record: CacheRecord) -> None:
+        if operation == "store":
+            result.write_status = "queued"
+            if result.context.credential_mode == "byok":
+                result.write_done = asyncio.get_running_loop().create_future()
         try:
             self.queue.put_nowait((operation, result, record))
         except asyncio.QueueFull:
             self.counters["queue_drops"] += 1
+            result.reason = "cache_write_queue_full"
+            result.write_status = "queue_full"
+            if result.write_done is not None:
+                result.write_done.set_result(False)
 
     def delivered(
         self,
@@ -712,23 +753,47 @@ class CacheService:
         error: BaseException | None,
     ) -> None:
         if result.entry:
-            if delivered and error is None and result.entry.mode == "semantic":
-                self.enqueue("hit", result, result.entry)
+            if delivered and error is None:
+                if result.entry.mode == "semantic":
+                    self.enqueue("hit", result, result.entry)
+                elif (
+                    result.context.credential_mode == "byok"
+                    and result.policy.semantic
+                    and result.policy.store
+                    and result.status == "hit_exact"
+                ):
+                    # Promote a compatible exact answer without another generation call.
+                    self.enqueue(
+                        "store",
+                        result,
+                        result.entry.model_copy(
+                            update={
+                                "mode": "semantic",
+                                "source_text": result.request.messages[-1].text,
+                                "embedding_model": self.embedder.model_name,
+                            }
+                        ),
+                    )
             return
         if not result.policy.store:
+            result.write_status = "not_requested"
             return
         self.apply_freshness(result)
         if not result.policy.store:
+            result.write_status = "excluded:" + str(result.reason)
             return
         if error is not None or not delivered:
             result.reason = "response_error" if error is not None else "response_incomplete"
+            result.write_status = "excluded:" + result.reason
             return
         if response is None:
             result.reason = "response_incomplete"
+            result.write_status = "excluded:response_incomplete"
             return
         reason = storable(response, self.settings.cache_max_entry_bytes)
         if reason or producer is None or not producer.cache:
             result.reason = reason or "producer_cache_disabled"
+            result.write_status = "excluded:" + result.reason
             return
         now = time.time()
         record = CacheRecord(
@@ -795,6 +860,20 @@ class CacheService:
             self.counters["store_embedding_errors"] += 1
 
     async def _persist(self, batch: list[tuple[str, CacheResult, CacheRecord]]) -> None:
+        writes = {
+            record.request_hash: record
+            for operation, result, record in batch
+            if operation == "store" or (result.read_through and result.policy.store)
+        }
+        if writes:
+            failed = await self._write_exact(list(writes.values()))
+            for operation, result, record in batch:
+                if (
+                    operation == "store"
+                    and result.write_done is not None
+                    and not result.write_done.done()
+                ):
+                    result.write_done.set_result(record.request_hash not in failed)
         records: list[dict[str, Any]] = []
         for operation, result, record in batch:
             if operation == "store" and record.mode == "semantic" and result.policy.semantic:
@@ -852,26 +931,27 @@ class CacheService:
                         await repository.touch(tenant, identity, count)
             except Exception:
                 self.counters["writer_db_errors"] += 1
-        writes = {
-            record.request_hash: record
-            for operation, result, record in batch
-            if operation == "store" or (result.read_through and result.policy.store)
-        }
-        if writes:
-            await self._write_exact(list(writes.values()))
 
-    async def _write_exact(self, records: list[CacheRecord]) -> None:
+    async def _write_exact(self, records: list[CacheRecord]) -> set[str]:
         blobs = await asyncio.to_thread(lambda: [encode(record) for record in records])
         commands = []
+        identities = []
         now = time.time()
         for record, blob in zip(records, blobs, strict=True):
             ttl = math.ceil(record.expires - now)
             if ttl > 0:
+                identities.append(record.request_hash)
                 commands.append(
                     self.redis.command("SETEX", self.redis_key(record.request_hash), ttl, blob)
                 )
         outcomes = await asyncio.gather(*commands)
-        self.counters["writer_redis_errors"] += sum(outcome is None for outcome in outcomes)
+        failed = {
+            identity
+            for identity, outcome in zip(identities, outcomes, strict=True)
+            if outcome is None
+        }
+        self.counters["writer_redis_errors"] += len(failed)
+        return failed
 
     async def _write_loop(self) -> None:
         while True:
@@ -888,6 +968,9 @@ class CacheService:
                 inc("batch_insert_failures", "cache")
                 self.counters["writer_errors"] += len(batch)
             finally:
+                for _, result, _ in batch:
+                    if result.write_done is not None and not result.write_done.done():
+                        result.write_done.set_result(False)
                 observe("batch_insert_seconds", time.perf_counter() - began, "cache")
                 for _ in batch:
                     self.queue.task_done()

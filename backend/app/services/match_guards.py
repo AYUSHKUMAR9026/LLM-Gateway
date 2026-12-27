@@ -192,3 +192,27 @@ def supported_language(text: str) -> bool:
     letters = [character for character in text if character.isalpha()]
     latin = sum("LATIN" in unicodedata.name(character, "") for character in letters)
     return not letters or latin / len(letters) >= 0.9
+
+
+def definition_pair(left: str, right: str) -> bool:
+    """Conservative experimental gate for standalone definitions of the same subject."""
+
+    def subject(text: str) -> str | None:
+        match = re.fullmatch(
+            r"(?:what is |define )([a-zA-Z][a-zA-Z0-9 -]{1,80}?)[?.]?",
+            text.strip(),
+            re.I,
+        )
+        if match is None:
+            match = re.fullmatch(
+                r"what does ([a-zA-Z][a-zA-Z0-9 -]{1,80}?) mean[?.]?", text.strip(), re.I
+            )
+        if match is None:
+            return None
+        value = match[1].lower().strip()
+        if re.search(r"\b(my|our|your|today|current|latest|not|without)\b", value):
+            return None
+        return value
+
+    first = subject(left)
+    return first is not None and first == subject(right)

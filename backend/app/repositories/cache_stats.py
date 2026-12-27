@@ -62,6 +62,13 @@ async def statistics(
             .group_by(RequestLog.cache_skip_reason)
         )
     ).all()
+    write_outcomes = (
+        await session.execute(
+            select(RequestLog.cache_write_status, func.count())
+            .where(*conditions, RequestLog.cache_write_status.is_not(None))
+            .group_by(RequestLog.cache_write_status)
+        )
+    ).all()
     entries = select(
         func.count().label("entry_count"),
         func.coalesce(func.sum(CacheEntry.size_bytes), 0).label("total_size_bytes"),
@@ -93,6 +100,7 @@ async def statistics(
     return {
         "data": data,
         "skips_by_reason": {str(row[0]): row[1] for row in reasons},
+        "storage_outcomes": {str(row[0]): row[1] for row in write_outcomes},
         "semantic_storage": dict(counts),
         "shadow": {
             "outcomes": {str(row[0]): row[1] for row in shadow_rows},

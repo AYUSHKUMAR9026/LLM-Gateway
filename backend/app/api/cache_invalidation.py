@@ -119,7 +119,12 @@ async def invalidate(
         vector = cache.generations.capture(tenant.id, model.name, tags)
         context = getattr(request.state, "auth_context", None)
         version = model.cache_version + (
-            context.provider_config_version if context is not None else ""
+            (
+                context.provider_config_version
+                + (":" + model.name if context.credential_mode == "byok" else "")
+            )
+            if context is not None
+            else ""
         )
         try:
             key, _ = keys(

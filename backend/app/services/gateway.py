@@ -261,7 +261,8 @@ class Gateway:
             cache_version=(
                 ROUTING_CONFIG.policy_version if chat.model == "auto" else model.cache_version
             )
-            + context.provider_config_version,
+            + context.provider_config_version
+            + (":" + model.name if context.credential_mode == "byok" else ""),
             model_ttl=model.cache_ttl_seconds,
             request_ttl=accounting.cache_ttl,
             generation_alias="auto" if chat.model == "auto" else model.name,

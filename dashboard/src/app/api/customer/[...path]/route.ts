@@ -8,11 +8,11 @@ const operations = [
   ["DELETE", new RegExp(`^providers/${uuid}$`)], ["POST", new RegExp(`^providers/${uuid}/verify$`)],
   ["POST", /^keys$/], ["POST", new RegExp(`^keys/${uuid}/revoke$`)],
   ["PUT", /^settings$/], ["POST", /^playground$/],
-  ["POST", /^cache\/invalidate$/],
+  ["POST", /^cache\/invalidate$/], ["GET", new RegExp(`^requests/${uuid}$`)],
 ] as const;
 
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
-  if (!trustedMutation(request)) return NextResponse.json({ message: "Request verification failed." }, { status: 403 });
+  if (request.method !== "GET" && !trustedMutation(request)) return NextResponse.json({ message: "Request verification failed." }, { status: 403 });
   const { path } = await params;
   const route = path.join("/");
   if (!operations.some(([method, pattern]) => method === request.method && pattern.test(route))) {
@@ -29,7 +29,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
         Origin: new URL(process.env.DASHBOARD_ORIGIN ?? "http://localhost:3100").origin,
         "Content-Type": "application/json",
       },
-      ...(request.method !== "DELETE" ? { body: await request.text() } : {}),
+      ...(request.method !== "DELETE" && request.method !== "GET" ? { body: await request.text() } : {}),
     });
     const headers = new Headers({ "Cache-Control": "no-store" });
     for (const [name, value] of upstream.headers) {
@@ -45,3 +45,5 @@ export const POST = forward;
 export const PUT = forward;
 export const PATCH = forward;
 export const DELETE = forward;
+
+export const GET = forward;

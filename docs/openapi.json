@@ -1026,6 +1026,17 @@
             ],
             "title": "Cache Entry Id"
           },
+          "cache_lookup_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Lookup Reason"
+          },
           "cache_similarity": {
             "anyOf": [
               {
@@ -1058,6 +1069,17 @@
               }
             ],
             "title": "Cache Status"
+          },
+          "cache_write_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Status"
           },
           "cascade_outcome": {
             "anyOf": [
@@ -3075,6 +3097,17 @@
             ],
             "title": "Cache Entry Id"
           },
+          "cache_lookup_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Lookup Reason"
+          },
           "cache_similarity": {
             "anyOf": [
               {
@@ -3107,6 +3140,17 @@
               }
             ],
             "title": "Cache Status"
+          },
+          "cache_write_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Write Status"
           },
           "cascade_outcome": {
             "anyOf": [
@@ -4717,6 +4761,17 @@
             ],
             "title": "Byok Playground Enabled"
           },
+          "byok_semantic_serving_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Byok Semantic Serving Enabled"
+          },
           "cache_max_ttl_seconds": {
             "anyOf": [
               {
@@ -4793,7 +4848,9 @@
             "default": "off",
             "enum": [
               "off",
-              "exact"
+              "exact",
+              "semantic",
+              "semantic_shadow"
             ],
             "title": "Cache Mode",
             "type": "string"
@@ -4888,6 +4945,22 @@
             "title": "Rpm Limit",
             "type": "integer"
           },
+          "similarity_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity Threshold"
+          },
           "tpm_limit": {
             "default": 10000,
             "minimum": 1.0,
@@ -4961,7 +5034,9 @@
             "default": "off",
             "enum": [
               "off",
-              "exact"
+              "exact",
+              "semantic",
+              "semantic_shadow"
             ],
             "title": "Cache Mode",
             "type": "string"
@@ -5051,6 +5126,17 @@
             "minimum": 1.0,
             "title": "Rpm Limit",
             "type": "integer"
+          },
+          "similarity_threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity Threshold"
           },
           "tpm_limit": {
             "default": 10000,
@@ -15102,6 +15188,109 @@
           }
         },
         "summary": "Customer Invalidate",
+        "tags": [
+          "Customer workspace"
+        ]
+      }
+    },
+    "/customer/cache/status": {
+      "get": {
+        "operationId": "cache_status_customer_cache_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cache Status Customer Cache Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Cache Status",
         "tags": [
           "Customer workspace"
         ]

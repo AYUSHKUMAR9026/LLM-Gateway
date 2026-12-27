@@ -5,6 +5,7 @@ import secrets
 from collections.abc import AsyncIterator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
@@ -498,7 +499,8 @@ def test_customer_workspace_policy_and_stale_principal(
             )
 
     client.portal.call(legacy_settings)
-    assert client.get("/customer/settings").json()["cache_mode"] == "off"
+    assert client.get("/customer/settings").json()["cache_mode"] == "semantic"
+    assert client.get("/customer/cache/status").json()["embedding_available"] is False
     assert (
         client.post(
             "/customer/cache/invalidate", headers=ORIGIN, json={"scope": "tenant"}
@@ -1149,6 +1151,16 @@ def test_mocked_http_credentials_are_tenant_scoped(
             assert cached.status_code == 200, cached.text
             assert cached.headers["X-Gateway-Cache"] == "hit-exact"
             assert cached.json()["choices"][0]["message"]["content"] == f"{name} answer"
+            assert cached.headers["X-Gateway-Attempts"] == "0"
+            client.portal.call(cast(FastAPI, client.app).state.usage_logger.flush)
+            created = client.get(
+                f"/customer/requests/{response.headers['X-Gateway-Request-ID']}"
+            ).json()
+            assert created["cache_lookup_reason"] == "not_found"
+            assert created["cache_write_status"] == "exact_stored"
+            hit = client.get(f"/customer/requests/{cached.headers['X-Gateway-Request-ID']}").json()
+            assert Decimal(hit["cost"]) == 0
+            assert hit["prompt_tokens"] == hit["completion_tokens"] == 0
         assert observed == list(credentials)
         credentials["Bearer provider-key-rotated"] = "rotated answer"
         assert (

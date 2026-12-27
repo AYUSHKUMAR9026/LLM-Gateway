@@ -4,20 +4,46 @@ import { useRef, useState, type FormEvent } from "react";
 import { customerMutation, CustomerMutationError } from "@/lib/customer-mutate";
 import type { components } from "@/lib/openapi";
 
+type RequestDetail = components["schemas"]["CustomerRequestDetail"];
+
 type Message = { role: "user" | "assistant"; content: string };
 
 export function Playground({ models, automatic, defaultModel }: { models: components["schemas"]["ModelView"][]; automatic: boolean; defaultModel?: string | null }) {
+  const [conversation, setConversation] = useState(false);
   const [history, setHistory] = useState<Message[]>([]);
   const [output, setOutput] = useState("");
   const [metadata, setMetadata] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  async function loadAccounting(id: string | undefined, signal: AbortSignal) {
+    if (!id) return;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (signal.aborted) return;
+      try {
+        const response = await fetch(`/api/customer/requests/${id}`, { cache: "no-store", signal });
+        if (response.ok) {
+          const detail = await response.json() as RequestDetail;
+          setMetadata(previous => ({ ...previous,
+            "selected-model": detail.resolved_model ?? "?",
+            "accounted-provider-cost": String(detail.cost),
+            "estimated-savings": String(detail.saved_cost ?? 0),
+            "accounted-tokens": String(detail.prompt_tokens + detail.completion_tokens),
+            ...(detail.cache_lookup_reason ? { "cache-lookup": detail.cache_lookup_reason } : {}),
+            ...(detail.cache_write_status ? { "cache-storage": detail.cache_write_status } : {}),
+            ...(detail.cache_skip_reason ? { "cache-diagnostic": detail.cache_skip_reason } : {}),
+          }));
+          return;
+        }
+      } catch { return; }
+      await new Promise(resolve => setTimeout(resolve, 350));
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const user: Message = { role: "user", content: String(data.get("prompt")) };
-    const messages = [...history, user];
+    const messages = conversation ? [...history, user] : [user];
     const streaming = data.get("stream") === "on";
     const system = String(data.get("system") ?? "");
     const abort = new AbortController();
@@ -30,17 +56,18 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
         confirmed: data.get("confirmed") === "on",
         chat: { model: data.get("model"), messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
           reasoning_effort: data.get("reasoning_effort") || null,
-          temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: streaming },
+          temperature: Number(data.get("temperature")), max_tokens: Number(data.get("max_tokens")), stream: streaming, ...(streaming ? { stream_options: { include_usage: true } } : {}) },
       }, abort.signal);
       const fields = Object.fromEntries([...response.headers].filter(([key]) => key.startsWith("x-gateway-")));
-      setMetadata(fields);
+      setMetadata({ ...fields, "requested-model": String(data.get("model")), "response-source": fields["x-gateway-cache"] === "hit-exact" ? "Exact cache" : fields["x-gateway-cache"] === "hit-semantic" ? "Semantic cache" : "Provider" });
       if (!streaming) {
         const completion = await response.json();
         text = completion.choices?.[0]?.message?.content ?? "";
         setOutput(text);
-        setHistory([...messages, { role: "assistant", content: text }]);
-        setMetadata(previous => ({ ...previous, tokens: String(completion.usage?.total_tokens ?? "—"),
+        if (conversation) setHistory([...messages, { role: "assistant", content: text }]);
+        setMetadata(previous => ({ ...previous, tokens: String(fields["x-gateway-cache"]?.startsWith("hit-") ? 0 : completion.usage?.total_tokens ?? "?"),
           latency_ms: String(Math.round(performance.now() - started)) }));
+        await loadAccounting(fields["x-gateway-request-id"], abort.signal);
         return;
       }
       const reader = response.body?.getReader();
@@ -63,11 +90,12 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
           }
           text += chunk.choices?.[0]?.delta?.content ?? "";
           setOutput(text);
-          if (chunk.usage) setMetadata(previous => ({ ...previous, tokens: String(chunk.usage.total_tokens) }));
+          if (chunk.usage) setMetadata(previous => ({ ...previous, tokens: String(fields["x-gateway-cache"]?.startsWith("hit-") ? 0 : chunk.usage.total_tokens) }));
         }
       }
-      setHistory([...messages, { role: "assistant", content: text }]);
+      if (conversation) setHistory([...messages, { role: "assistant", content: text }]);
       setMetadata(previous => ({ ...previous, latency_ms: String(Math.round(performance.now() - started)) }));
+      await loadAccounting(fields["x-gateway-request-id"], abort.signal);
     } catch (error) {
       if (!abort.signal.aborted) {
         if (error instanceof CustomerMutationError) setMetadata(error.metadata);
@@ -80,16 +108,17 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       {!models.some(model => model.enabled) && <p className="notice">Enable an eligible model in Models &amp; optimization before generating.</p>}
       <label>Model<select name="model" required defaultValue={models.some(model => model.enabled && model.name === defaultModel) ? defaultModel ?? undefined : undefined}>{automatic && <option value="auto">Automatic routing</option>}
         {models.filter(model => model.enabled).map(model => <option key={model.name}>{model.name}</option>)}</select></label>
+      <label>Execution mode<select value={conversation ? "conversation" : "single"} disabled={pending} onChange={event => { setConversation(event.target.value === "conversation"); setHistory([]); }}><option value="single">Single request</option><option value="conversation">Conversation</option></select></label>
       <label>System prompt<textarea name="system" /></label>
       <label>Prompt<textarea name="prompt" required /></label>
       <label>Temperature<input name="temperature" type="number" min={0} max={2} step={0.1} defaultValue={0} /></label>
       <label>Reasoning effort<select name="reasoning_effort" defaultValue=""><option value="">Provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small>Applies to Gemini 3.8 Flash and Groq GPT-OSS models.</small></label>
-      <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={256} /></label>
+      <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={2048} /><small>Responses cut off by the token limit are not cached. Reasoning tokens also count against the limit.</small></label>
       <label><span><input name="stream" type="checkbox" defaultChecked /> Stream response</span></label>
       <label><span><input name="confirmed" type="checkbox" required /> I understand this may incur provider charges.</span></label>
       <div className="actions"><button disabled={pending || !models.some(model => model.enabled)}>Generate</button>
         <button type="button" className="secondary" disabled={!pending} onClick={() => controller.current?.abort()}>Stop</button>
-        <button type="button" className="secondary" disabled={pending} onClick={() => { setHistory([]); setOutput(""); setMetadata({}); }}>Clear</button></div>
+        <button type="button" className="secondary" disabled={pending} onClick={() => { setHistory([]); setOutput(""); setMetadata({}); }}>Reset history</button></div>
     </form>
     <section className="panel stack"><h2>Response</h2>
       {error && <p className="notice error" role="alert">{error}</p>}

@@ -1137,6 +1137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customer/cache/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cache Status */
+        get: operations["cache_status_customer_cache_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customer/distribution": {
         parameters: {
             query?: never;
@@ -1837,12 +1854,16 @@ export interface components {
             budget_snapshot?: null;
             /** Cache Entry Id */
             cache_entry_id: string | null;
+            /** Cache Lookup Reason */
+            cache_lookup_reason?: string | null;
             /** Cache Similarity */
             cache_similarity: string | null;
             /** Cache Skip Reason */
             cache_skip_reason: string | null;
             /** Cache Status */
             cache_status: string | null;
+            /** Cache Write Status */
+            cache_write_status?: string | null;
             /** Cascade Outcome */
             cascade_outcome: string | null;
             /** Cascade Steps */
@@ -2570,12 +2591,16 @@ export interface components {
             budget_snapshot?: null;
             /** Cache Entry Id */
             cache_entry_id: string | null;
+            /** Cache Lookup Reason */
+            cache_lookup_reason?: string | null;
             /** Cache Similarity */
             cache_similarity: string | null;
             /** Cache Skip Reason */
             cache_skip_reason: string | null;
             /** Cache Status */
             cache_status: string | null;
+            /** Cache Write Status */
+            cache_write_status?: string | null;
             /** Cascade Outcome */
             cascade_outcome: string | null;
             /** Cascade Steps */
@@ -3061,6 +3086,8 @@ export interface components {
             byok_max_tpm?: number | null;
             /** Byok Playground Enabled */
             byok_playground_enabled?: boolean | null;
+            /** Byok Semantic Serving Enabled */
+            byok_semantic_serving_enabled?: boolean | null;
             /** Cache Max Ttl Seconds */
             cache_max_ttl_seconds?: number | null;
         };
@@ -3085,7 +3112,7 @@ export interface components {
              * @default off
              * @enum {string}
              */
-            cache_mode: "off" | "exact";
+            cache_mode: "off" | "exact" | "semantic" | "semantic_shadow";
             /**
              * Cache Scope
              * @default tenant
@@ -3139,6 +3166,8 @@ export interface components {
              * @default 10
              */
             rpm_limit: number;
+            /** Similarity Threshold */
+            similarity_threshold?: number | string | null;
             /**
              * Tpm Limit
              * @default 10000
@@ -3166,7 +3195,7 @@ export interface components {
              * @default off
              * @enum {string}
              */
-            cache_mode: "off" | "exact";
+            cache_mode: "off" | "exact" | "semantic" | "semantic_shadow";
             /**
              * Cache Scope
              * @default tenant
@@ -3220,6 +3249,8 @@ export interface components {
              * @default 10
              */
             rpm_limit: number;
+            /** Similarity Threshold */
+            similarity_threshold?: string | null;
             /**
              * Tpm Limit
              * @default 10000
@@ -10375,6 +10406,100 @@ export interface operations {
                 "application/json": components["schemas"]["Invalidation"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    cache_status_customer_cache_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

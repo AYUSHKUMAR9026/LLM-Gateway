@@ -31,6 +31,7 @@ See [deployment](production-deployment.md) and [security](security.md) for opera
 | `BYOK_MAX_TPM` | integer | `60000` | >= 1 |
 | `BYOK_MOCK_ENABLED` | boolean | `false` |  |
 | `BYOK_PLAYGROUND_ENABLED` | boolean | `true` |  |
+| `BYOK_SEMANTIC_SERVING_ENABLED` | boolean | `false` |  |
 | `CACHE_CANDIDATE_THRESHOLD` | number | `0.8` | >= 0.5, <= 1 |
 | `CACHE_CLEANUP_BATCH_SIZE` | integer | `500` | > 0 |
 | `CACHE_CLEANUP_INTERVAL` | number | `60` | > 0 |
