@@ -172,7 +172,7 @@ class Router:
             context.credential_mode == "byok"
             and policy == "quality"
             and tier == "small"
-            and override != "header"
+            and "hint_tier" not in reasons
         ):
             tier = "medium"
             reasons.append("quality_policy_floor")
