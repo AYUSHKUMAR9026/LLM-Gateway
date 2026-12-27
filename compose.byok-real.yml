@@ -27,6 +27,7 @@ services:
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""
       CACHE_EMBEDDER: sentence-transformers
+      CACHE_COMMAND_TIMEOUT: "0.25"
       CACHE_EMBEDDING_WORKERS: "1"
       CACHE_EMBEDDING_INTRAOP_THREADS: "2"
       CACHE_LOOKUP_TIMEOUT_MS: "1000"

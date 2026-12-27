@@ -90,6 +90,7 @@ test("self-service onboarding and administrator suspension", async ({ page, cont
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.locator('pre[aria-live="polite"]')).toHaveText("0");
   await expect(page.getByLabel("Execution mode")).toHaveValue("single");
+  await expect(page.getByText("exact_stored", { exact: true })).toBeVisible({ timeout: 10000 });
   await expect(page.getByRole("button", { name: "Generate" })).toBeEnabled();
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.getByText("hit-exact", { exact: true })).toBeVisible();
