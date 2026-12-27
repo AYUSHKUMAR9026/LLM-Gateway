@@ -1,5 +1,6 @@
 """Bounded per-process Redis diagnostics; never stores commands' arguments or credentials."""
 
+import asyncio
 import time
 from collections import Counter, deque
 from collections.abc import Iterator
@@ -124,22 +125,26 @@ class RedisMetricsMiddleware:
                 await self.app(scope, receive, traced_send)
             finally:
                 metrics.request_id = str(scope["state"]["gateway_request_id"])
-                accounting = scope["state"].get("accounting")
-                if accounting is not None and accounting.defer_finish:
-                    with anyio.CancelScope(shield=True):
-                        accounting.delivered(metrics.response_sent)
-                        await accounting.observe_cache_write()
-                        if accounting.defer_reconcile:
-                            await accounting.settle()
-                        else:
-                            accounting.finish(accounting.error)
-                slot = scope["state"].get("byok_slot")
-                if slot is not None:
-                    redis = scope["app"].state.redis
-                    with anyio.CancelScope(shield=True):
-                        try:
-                            await redis.call(lambda: redis.client.zrem(*slot))
-                        except Exception:
-                            # Lease expiration recovers slots after transport failure.
-                            pass
-                metrics.completed = True
+                try:
+                    accounting = scope["state"].get("accounting")
+                    if accounting is not None and accounting.defer_finish:
+                        with anyio.CancelScope(shield=True):
+                            accounting.delivered(metrics.response_sent)
+                            await accounting.observe_cache_write()
+                            if accounting.defer_reconcile:
+                                await accounting.settle()
+                            else:
+                                accounting.finish(accounting.error)
+                finally:
+                    slot = scope["state"].get("byok_slot")
+                    if slot is not None:
+                        redis = scope["app"].state.redis
+                        with anyio.CancelScope(shield=True):
+                            try:
+                                async with asyncio.timeout(1):
+                                    if await redis.lease_command("ZREM", *slot) is None:
+                                        redis.counters["lease_release_failed"] += 1
+                            except Exception:
+                                # Lease expiration recovers slots after transport failure.
+                                redis.counters["lease_release_failed"] += 1
+                    metrics.completed = True

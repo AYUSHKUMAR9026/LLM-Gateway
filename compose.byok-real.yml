@@ -33,7 +33,7 @@ services:
       CACHE_LOOKUP_TIMEOUT_MS: "1000"
       CACHE_SEMANTIC_MAX_WAIT_MS: "750"
       CACHE_SEMANTIC_VECTOR_TIMEOUT_MS: "200"
-      BYOK_SEMANTIC_SERVING_ENABLED: ${BYOK_SEMANTIC_SERVING_ENABLED:-false}
+      BYOK_SEMANTIC_SERVING_ENABLED: ${BYOK_SEMANTIC_SERVING_ENABLED:-true}
       DASHBOARD_ROLLUP_INTERVAL_SECONDS: "5"
     volumes:
       - ./examples/models.byok-real.yaml:/config/models.byok-real.yaml:ro

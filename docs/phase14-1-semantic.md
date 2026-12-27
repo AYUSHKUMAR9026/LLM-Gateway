@@ -34,7 +34,7 @@ The fresh 416-pair synthetic evaluation used real offline CPU embeddings and moc
 | Precision | 100% | 100% |
 | Recall | 16.67% | 83.33% |
 
-The point estimate meets the 1% target for these examples. The synthetic examples share templates and do not establish representative production qualification, particularly given the previous 3/144 false hits. General paraphrases beyond the narrow supported scope may miss. Semantic serving therefore remains experimental and disabled by default. A reranker was not added because the strict verifier addresses the observed failures without additional model overhead.
+The point estimate meets the 1% target for these examples. The synthetic examples share templates and do not establish representative production qualification, particularly given the previous 3/144 false hits. General paraphrases beyond the narrow supported scope may miss. Semantic serving therefore remains experimental and requires customer opt-in. A reranker was not added because the strict verifier addresses the observed failures without additional model overhead.
 
 Reproduce the evaluation after starting the stack:
 
@@ -52,13 +52,6 @@ The regular start command remains `./scripts/start-real.ps1`. To rebuild the upd
 .\scripts\start-real.ps1 -UpdateApi -UpdateDashboard
 ```
 
-An administrator can enable the experimental serving capability for a controlled demonstration:
-
-```powershell
-$env:BYOK_SEMANTIC_SERVING_ENABLED = 'true'
-.\scripts\start-real.ps1
-```
-
-Ensure the workspace's administrator policy permits semantic serving. In Models and optimization select **Exact + semantic (experimental)**, leave the vector threshold at 0.95 and save. In Playground use Single request, Auto model, Automatic reasoning effort, temperature 0 and the same token limit throughout. Ensure GPT-OSS 20B is selected and wait for cache storage after seeding. With a fresh cache, submit `2+3` once, then `What is 2 + 3?`, `Calculate 2+3`, and `what is the ans of 2+3`. The first complete response can incur one provider call. Subsequent compatible requests should show `hit-semantic`, `verified_arithmetic`, answer `5`, and zero additional provider attempts. A different expression such as `2+4` should miss unless independently cached. In shadow mode, a compatible paraphrase displays `would_hit` and still executes a provider. Exact repeats continue to serve exact hits.
+Phase 14.2 makes the experimental capability available through normal startup. In Models and optimization select **Exact + semantic (experimental)**, leave the vector threshold at 0.95 and save. In Playground use Single request, Auto model, Automatic reasoning effort, temperature 0 and the same token limit throughout. Ensure GPT-OSS 20B is selected and wait for cache storage after seeding. With a fresh cache, submit `2+3` once, then `What is 2 + 3?`, `Calculate 2+3`, and `what is the ans of 2+3`. The first complete response can incur one provider call. Subsequent compatible requests should show `hit-semantic`, `verified_arithmetic`, answer `5`, and zero additional provider attempts. A different expression such as `2+4` should miss unless independently cached. In shadow mode, a compatible paraphrase displays `would_hit` and still executes a provider. Exact repeats continue to serve exact hits.
 
 Different effective reasoning, selected model, configuration, freshness or generation namespaces can still cause legitimate misses. Use the existing request details to inspect the precise outcome. To return to shadow-only platform behavior set `BYOK_SEMANTIC_SERVING_ENABLED` to `false` and restart. Existing accounts, credentials and volumes remain in place.

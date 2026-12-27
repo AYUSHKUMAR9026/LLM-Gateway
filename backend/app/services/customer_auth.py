@@ -123,6 +123,7 @@ class CustomerAuth:
                         name=workspace,
                         slug=f"workspace-{tenant_id.hex}",
                         credential_mode="byok",
+                        cache_mode="exact",
                         is_demo=self.settings.byok_mock_enabled,
                         allowed_models=[],
                         rpm_limit=min(10, self.settings.byok_max_rpm),

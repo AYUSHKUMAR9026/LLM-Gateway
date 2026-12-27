@@ -107,7 +107,7 @@ class Settings(BaseSettings):
     cache_freshness_year_window: int = Field(default=1, ge=0, le=10)
     cache_invalidation_rpm: int = Field(default=10, ge=1)
     cache_cleanup_timeout_seconds: float = Field(default=1, gt=0)
-    byok_semantic_serving_enabled: bool = False
+    byok_semantic_serving_enabled: bool = True
     cache_default_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
     cache_redis_url: SecretStr = SecretStr("redis://127.0.0.1:56380/0")
     cache_redis_prefix: str = Field(default="cache", pattern=r"^[A-Za-z0-9:_-]+$")

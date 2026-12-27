@@ -17,11 +17,12 @@ class WorkspacePolicy(BaseModel):
     byok_max_api_keys: int | None = Field(default=None, ge=1)
     byok_max_concurrent: int | None = Field(default=None, ge=1)
     cache_max_ttl_seconds: int | None = Field(default=None, ge=1)
+    # Legacy stored policy field; semantic serving is now a platform capability and customer choice.
     byok_semantic_serving_enabled: bool | None = None
     byok_playground_enabled: bool | None = None
 
     def restrict(self, platform: Settings) -> Settings:
-        limits = self.model_dump(exclude_none=True)
+        limits = self.model_dump(exclude_none=True, exclude={"byok_semantic_serving_enabled"})
         for name, value in limits.items():
             ceiling = getattr(platform, name)
             if name in ("byok_allowed_providers", "byok_allowed_models"):

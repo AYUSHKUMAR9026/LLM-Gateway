@@ -56,9 +56,17 @@ class RedisRuntime:
         self.scripts: dict[str, tuple[str, str]] = {}
 
     async def call(
-        self, operation: Callable[[], Awaitable[T]], *, command_timeout: bool = True
+        self,
+        operation: Callable[[], Awaitable[T]],
+        *,
+        command_timeout: bool = True,
+        bypass_guard: bool = False,
     ) -> T | None:
-        if self.settings.redis_fail_open and time.monotonic() < self.blocked_until:
+        if (
+            not bypass_guard
+            and self.settings.redis_fail_open
+            and time.monotonic() < self.blocked_until
+        ):
             self.counters["guard_skipped"] += 1
             return None
         try:
@@ -68,6 +76,7 @@ class RedisRuntime:
                 result = await operation()
             self.connected = True
             self.errors = 0
+            self.blocked_until = 0.0
             return result
         except (RedisError, TimeoutError, OSError) as error:
             self.connected = False
@@ -88,7 +97,12 @@ class RedisRuntime:
                 self.blocked_until = time.monotonic() + self.settings.redis_cooldown_seconds
             if time.monotonic() - self._last_log >= self.settings.redis_cooldown_seconds:
                 logging.getLogger("gateway").warning(
-                    "redis_unavailable", extra={"fail_open": self.settings.redis_fail_open}
+                    "redis_unavailable",
+                    extra={
+                        "fail_open": self.settings.redis_fail_open,
+                        "error_kind": kind,
+                        "operation": OPERATION.get() or "command",
+                    },
                 )
                 self._last_log = time.monotonic()
             if not self.settings.redis_fail_open:
@@ -96,6 +110,34 @@ class RedisRuntime:
                     503, "Redis accounting is unavailable.", "redis_unavailable"
                 ) from None
             return None
+
+    async def lease_command(self, command: str, *args: str | int) -> int | None:
+        """Run idempotent concurrency lease operations on the bounded socket I/O worker."""
+        release = command == "ZREM"
+        token = OPERATION.set("concurrency_release" if release else "concurrency_reserve")
+
+        async def send() -> int:
+            started = time.perf_counter()
+            try:
+                return int(await self.batcher.execute_command(command, *args))
+            finally:
+                self.metrics.record(
+                    command,
+                    (time.perf_counter() - started) * 1000,
+                    "settle" if release else "admission",
+                )
+
+        async def invoke() -> int:
+            try:
+                return await send()
+            except (RedisConnectionError, RedisTimeoutError, TimeoutError, OSError):
+                self.counters["lease_retries"] += 1
+                return await send()
+
+        try:
+            return await self.call(invoke, command_timeout=False, bypass_guard=release)
+        finally:
+            OPERATION.reset(token)
 
     async def load(self, name: str, source: str) -> None:
         import hashlib

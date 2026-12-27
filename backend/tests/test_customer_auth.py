@@ -469,9 +469,14 @@ def test_customer_workspace_policy_and_stale_principal(
         assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 504
     with patch.object(state.redis, "call", new=AsyncMock(return_value=None)):
         assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 503
-    with patch.object(
-        state.redis.client, "zrem", new=AsyncMock(side_effect=RuntimeError("release failed"))
-    ):
+    lease_command = state.redis.lease_command
+
+    async def failed_release(command: str, *args: str | int) -> int | None:
+        if command == "ZREM":
+            raise RuntimeError("release failed")
+        return cast(int | None, await lease_command(command, *args))
+
+    with patch.object(state.redis, "lease_command", new=failed_release):
         assert client.post("/v1/chat/completions", headers=headers, json=chat).status_code == 200
 
     async def legacy_settings() -> None:
@@ -606,7 +611,6 @@ def customer_client(
     settings.redis_prefix += ":customer-test:" + uuid4().hex
     if getattr(request, "param", None) == "semantic":
         settings.byok_mock_enabled = False
-        settings.byok_semantic_serving_enabled = True
         settings.cache_generation_refresh_seconds = 60
         settings.cache_semantic_max_wait_ms = 1000
         settings.cache_semantic_vector_timeout_ms = 1000
@@ -1436,6 +1440,7 @@ def test_workspace_restrictions_and_keyring_rotation(
         invalid = {**preferences, name: "unknown" if name == "byok_default_model" else ["unknown"]}
         assert client.put("/customer/settings", headers=ORIGIN, json=invalid).status_code == 400
     assert client.put("/customer/settings", headers=ORIGIN, json=preferences).status_code == 200
+    settings.byok_semantic_serving_enabled = False
     for changes, expected in (
         ({"cache_mode": "semantic", "similarity_threshold": "0.90"}, "platform_limit"),
         ({"cache_mode": "semantic"}, "semantic_disabled"),
@@ -2108,6 +2113,7 @@ def test_byok_verified_arithmetic_serving(
 
         def workspace(email: str) -> dict[str, str]:
             verified_customer(client, tmp_path, email)
+            assert client.get("/customer/settings").json()["cache_mode"] == "exact"
             created = client.post(
                 "/customer/providers",
                 headers=ORIGIN,
@@ -2159,6 +2165,8 @@ def test_byok_verified_arithmetic_serving(
         first = submit("2+3", auth)
         assert first.status_code == 200 and first.headers["X-Gateway-Cache"] == "miss", first.text
         client.portal.call(state.cache.flush)
+        exact = submit("2+3", auth)
+        assert exact.headers["X-Gateway-Cache"] == "hit-exact" and upstream.call_count == 1
         hit = submit("What is 2 + 3?", auth)
         assert hit.status_code == 200 and hit.headers["X-Gateway-Cache"] == "hit-semantic", hit.text
         assert hit.headers["X-Gateway-Semantic-Match"] == "verified_arithmetic"
@@ -2195,6 +2203,51 @@ def test_byok_verified_arithmetic_serving(
         shadow = submit("What is 10 - 5?", auth)
         assert shadow.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 3
         assert shadow.headers["X-Gateway-Semantic-Shadow"] == "would_hit"
+        # Switching back is a customer-only operation; previously stored vectors remain reusable.
+        restored = client.put(
+            "/customer/settings",
+            headers=ORIGIN,
+            json={
+                "allowed_models": ["groq-gpt-oss-20b"],
+                "routing_mode": "on",
+                "cache_mode": "semantic",
+            },
+        )
+        assert restored.status_code == 200, restored.text
+        client.portal.call(state.cache.flush)
+        again = submit("Calculate 10-5", auth)
+        assert again.headers["X-Gateway-Cache"] == "hit-semantic", again.text
+        assert upstream.call_count == 3
+        settings.byok_semantic_serving_enabled = False
+        retained = client.put(
+            "/customer/settings",
+            headers=ORIGIN,
+            json={"allowed_models": ["groq-gpt-oss-20b"], "routing_mode": "on"},
+        )
+        assert retained.status_code == 200 and retained.json()["cache_mode"] == "semantic"
+        emergency = submit("What is the answer to 10-5?", auth)
+        assert emergency.headers["X-Gateway-Cache-Mode"] == "semantic_shadow"
+        assert emergency.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 4
+        settings.byok_semantic_serving_enabled = True
         other = workspace("arithmetic-b@example.com")
         isolated = submit("What is 2 + 3?", other)
-        assert isolated.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 4
+        assert isolated.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 5
+        client.portal.call(state.cache.flush)
+        upstream.mock(
+            return_value=Response(
+                200,
+                json={
+                    "id": "different-expression",
+                    "model": "openai/gpt-oss-20b",
+                    "choices": [
+                        {"message": {"content": "6", "role": "assistant"}, "finish_reason": "stop"}
+                    ],
+                    "usage": {"prompt_tokens": 8, "completion_tokens": 1, "total_tokens": 9},
+                },
+            )
+        )
+        calls_before = upstream.call_count
+        negative = submit("What is 2 + 4?", other)
+        assert negative.headers["X-Gateway-Cache"] == "miss"
+        assert negative.json()["choices"][0]["message"]["content"] == "6"
+        assert upstream.call_count == calls_before + 1

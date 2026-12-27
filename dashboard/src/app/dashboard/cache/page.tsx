@@ -15,7 +15,7 @@ export default async function Cache() {
       <div><dt>Mode</dt><dd>{String(status.mode)}</dd></div>
       <div><dt>Embedding model</dt><dd>{String(status.embedding_model)}</dd></div>
       <div><dt>Embedding availability</dt><dd>{status.embedding_available ? "Available" : "Unavailable"}</dd></div>
-      <div><dt>Semantic serving</dt><dd>{status.semantic_serving_enabled ? "Experimental opt-in" : "Disabled by operator"}</dd></div>
+      <div><dt>Semantic serving</dt><dd>{status.semantic_serving_enabled ? "Available for customer opt-in (experimental)" : "Suspended platform-wide"}</dd></div>
       <div><dt>Vector similarity threshold</dt><dd>{String(status.similarity_threshold)}</dd></div>
       <div><dt>TTL (seconds)</dt><dd>{String(status.ttl_seconds)}</dd></div>
       <div><dt>Exact hits</dt><dd>{exact}</dd></div><div><dt>Semantic hits</dt><dd>{semantic}</dd></div>

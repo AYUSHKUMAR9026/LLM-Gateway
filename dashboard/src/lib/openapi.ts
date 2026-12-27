@@ -3121,7 +3121,7 @@ export interface components {
             byok_fallback_models?: string[] | null;
             /**
              * Cache Mode
-             * @default off
+             * @default exact
              * @enum {string}
              */
             cache_mode: "off" | "exact" | "semantic" | "semantic_shadow";
@@ -3204,7 +3204,7 @@ export interface components {
             byok_fallback_models?: string[] | null;
             /**
              * Cache Mode
-             * @default off
+             * @default exact
              * @enum {string}
              */
             cache_mode: "off" | "exact" | "semantic" | "semantic_shadow";

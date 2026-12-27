@@ -41,3 +41,5 @@ deletion. Use generation invalidation for a namespace-wide barrier.
 
 
 Automatic routing now displays desired and selected tier, requested/effective reasoning, provider health, timings, attempt outcomes, and cache/accounting details. See [Phase 15 adaptive routing](phase15-routing.md) for operating the real-provider configuration.
+
+New workspaces start with Exact caching. In Models and optimization, customers can opt into Exact + Semantic (experimental), choose semantic shadow evaluation, return to Exact, or turn caching off. Semantic capability is available by default in real mode; it can be suspended across the platform during an incident. Saved workspace preferences are retained during suspension. The feature remains experimental and similarity checks may miss equivalent prompts or accept incorrect matches. See [Phase 14.2](phase14-2-reliability.md).

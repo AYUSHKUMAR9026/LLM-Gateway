@@ -4897,7 +4897,7 @@
             "title": "Byok Fallback Models"
           },
           "cache_mode": {
-            "default": "off",
+            "default": "exact",
             "enum": [
               "off",
               "exact",
@@ -5083,7 +5083,7 @@
             "title": "Byok Fallback Models"
           },
           "cache_mode": {
-            "default": "off",
+            "default": "exact",
             "enum": [
               "off",
               "exact",

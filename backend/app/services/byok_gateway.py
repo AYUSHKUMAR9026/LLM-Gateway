@@ -1,12 +1,12 @@
 """Construct request-scoped execution targets from verified tenant connections."""
 
+import asyncio
 import hashlib
 import time
-from collections.abc import AsyncGenerator, Awaitable
+from collections.abc import AsyncGenerator
 from contextlib import aclosing
 from dataclasses import replace
 from decimal import Decimal
-from typing import cast
 
 import httpx
 from fastapi import Request
@@ -37,6 +37,7 @@ CONCURRENCY_RESERVE = """
 local clock = redis.call('TIME')
 local now = tonumber(clock[1]) + tonumber(clock[2])/1000000
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+if redis.call('ZSCORE', KEYS[1], ARGV[3]) then return 1 end
 if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[1]) then return 0 end
 redis.call('ZADD', KEYS[1], now + tonumber(ARGV[2]), ARGV[3])
 redis.call('EXPIRE', KEYS[1], math.ceil(tonumber(ARGV[2])) + 1)
@@ -49,25 +50,29 @@ async def reserve_concurrency(request: Request, context: AuthContext, settings: 
     key = f"{settings.redis_prefix}:{{{context.tenant_id}}}:byok:concurrent"
     identity = str(request.state.gateway_request_id)
 
-    async def reserve() -> int:
-        return await cast(
-            Awaitable[int],
-            redis.client.eval(
+    # Register cleanup before dispatch: a timeout or disconnect may lose a successful reply.
+    request.state.byok_slot = (key, identity)
+    remaining = settings.request_deadline_seconds - (
+        time.perf_counter() - request.state.gateway_started_at
+    )
+    try:
+        async with asyncio.timeout(max(0, remaining)):
+            result = await redis.lease_command(
+                "EVAL",
                 CONCURRENCY_RESERVE,
                 1,
                 key,
                 str(settings.byok_max_concurrent),
                 str(settings.request_deadline_seconds + 5),
                 identity,
-            ),
-        )
-
-    result = await redis.call(reserve)
+            )
+    except TimeoutError:
+        raise GatewayError(504, "Request deadline exceeded.", "request_deadline_exceeded") from None
     if result is None:
         raise GatewayError(503, "Concurrency limiter unavailable.", "redis_unavailable")
     if not result:
+        request.state.byok_slot = None
         raise GatewayError(429, "Workspace concurrency limit reached.", "concurrency_limit")
-    request.state.byok_slot = (key, identity)
 
 
 class TenantProvider(LLMProvider):

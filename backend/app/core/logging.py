@@ -46,6 +46,8 @@ class JsonFormatter(logging.Formatter):
             "to_state",
             "reason",
             "fail_open",
+            "error_kind",
+            "operation",
             "tenant_id",
             "actor_type",
             "actor_id",

@@ -50,7 +50,7 @@ class WorkspaceSettings(BaseModel):
     routing_mode: Literal["off", "on"] = "off"
     routing_policy: Literal["cost", "balanced", "quality"] = "balanced"
     routing_default_tier: Literal["small", "medium", "powerful"] = "powerful"
-    cache_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "off"
+    cache_mode: Literal["off", "exact", "semantic", "semantic_shadow"] = "exact"
     similarity_threshold: Decimal | None = Field(default=None, ge=0.5, le=1)
     cache_scope: Literal["tenant", "user"] = "tenant"
     freshness_policy: Literal["strict", "standard"] = "standard"
@@ -227,6 +227,8 @@ async def update_settings(
         tenant = await db.get(Tenant, user.tenant_id, with_for_update=True)
         if tenant is None or tenant.status != "active":
             raise GatewayError(403, "Workspace unavailable.", "workspace_unavailable")
+        if "cache_mode" not in data.model_fields_set:
+            data = data.model_copy(update={"cache_mode": tenant.cache_mode})
         restricted = WorkspacePolicy.model_validate(tenant.byok_policy).restrict(config)
         if data.similarity_threshold is not None and float(data.similarity_threshold) < max(
             restricted.cache_similarity_threshold, 0.95
@@ -234,13 +236,21 @@ async def update_settings(
             raise GatewayError(
                 400, "Similarity threshold is below the platform minimum.", "platform_limit"
             )
-        if data.cache_mode == "semantic" and not restricted.byok_semantic_serving_enabled:
+        if (
+            data.cache_mode == "semantic"
+            and tenant.cache_mode != "semantic"
+            and not restricted.byok_semantic_serving_enabled
+        ):
             raise GatewayError(
                 400,
                 "Experimental semantic serving is disabled by the operator.",
                 "semantic_disabled",
             )
-        if data.cache_mode in ("semantic", "semantic_shadow") and config.cache_embedder == "fake":
+        if (
+            data.cache_mode in ("semantic", "semantic_shadow")
+            and data.cache_mode != tenant.cache_mode
+            and config.cache_embedder == "fake"
+        ):
             raise GatewayError(400, "Local embedding model is unavailable.", "semantic_unavailable")
         if (
             data.rpm_limit > restricted.byok_max_rpm
