@@ -12,6 +12,8 @@ Acquisition and release execute on the existing dedicated Redis I/O worker, usin
 
 Cleanup registers the request identity before dispatch so ambiguous acquisitions can be removed. Release is idempotent and can probe the connection during a cooldown. Unacknowledged releases remain bounded by lease expiration. Successful Redis operations clear the failure guard. Failure logs include the safe operation name and error class; no Redis keys, prompts or credentials appear in these diagnostics. BYOK requests still fail closed if acquisition cannot be confirmed. A full workspace receives HTTP 429. No admission timeout was increased.
 
+An isolated Redis container was paused for 250 ms with `CLIENT PAUSE ALL`. The new lease command returned unavailable after 53.73 ms (two 25 ms socket attempts), then the same runtime recovered with the cooldown still eligible for a cleanup probe. Capacity was enforced and the final lease count was zero. The existing production Redis container and its data were unaffected. Automated tests additionally kill only their own worker socket, simulate a lost reply after a committed acquisition and hold the entire async connection pool.
+
 ## Self-service
 
 Normal real-provider startup enables the semantic capability. New customers default to Exact, and existing cache modes and data are retained. Customers can select **Exact + semantic (experimental)** independently in Models and optimization. The prior workspace-specific semantic policy field is accepted for compatibility with stored policy JSON but no longer gates serving. Current model, provider, rate, budget, context, cache freshness, tenant isolation and invalidation policies still apply. The 0.95 minimum vector threshold and Phase 14.1 verified matching rules remain unchanged.

@@ -1770,6 +1770,8 @@ def test_real_playground_auto_stream_and_nonstream(
                         "allowed_models": [alias],
                         "routing_mode": "on",
                         "cascade_mode": "on",
+                        # This test deliberately exercises every upstream attempt.
+                        "cache_mode": "off",
                     },
                 ).status_code
                 == 200
