@@ -38,3 +38,6 @@ Exact cache generations protect namespace invalidation. Exact-request
 deletion is available to authenticated gateway keys and retains the existing
 race limitation: an in-flight cache writer can repopulate the entry after
 deletion. Use generation invalidation for a namespace-wide barrier.
+
+
+Automatic routing now displays desired and selected tier, requested/effective reasoning, provider health, timings, attempt outcomes, and cache/accounting details. See [Phase 15 adaptive routing](phase15-routing.md) for operating the real-provider configuration.

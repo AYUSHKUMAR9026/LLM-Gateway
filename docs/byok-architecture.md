@@ -95,3 +95,6 @@ flowchart LR
 
 These figures estimate model usage. Provider invoices and free-tier allowances
 are external to the gateway.
+
+
+For health-aware BYOK policy, automatic reasoning, adaptive attempt budgets, and fallback cache identity, see [Phase 15 routing and recovery](phase15-routing.md).

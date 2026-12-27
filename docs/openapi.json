@@ -600,6 +600,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "auto",
                   "low",
                   "medium",
                   "high"
@@ -1177,6 +1178,18 @@
               }
             ],
             "title": "Evaluation Latency Us"
+          },
+          "execution_diagnostics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Diagnostics"
           },
           "final_tier": {
             "anyOf": [
@@ -3238,6 +3251,18 @@
             ],
             "title": "Evaluation Latency Us"
           },
+          "execution_diagnostics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Diagnostics"
+          },
           "final_tier": {
             "anyOf": [
               {
@@ -3768,6 +3793,22 @@
             "title": "Confidence",
             "type": "number"
           },
+          "desired_tier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "small",
+                  "medium",
+                  "powerful"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desired Tier"
+          },
           "engine": {
             "enum": [
               "rules",
@@ -3787,6 +3828,17 @@
             },
             "title": "Fallback Tiers",
             "type": "array"
+          },
+          "health_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Health Status"
           },
           "latency_us": {
             "title": "Latency Us",

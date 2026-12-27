@@ -1940,7 +1940,7 @@ def test_real_gemini_503_uses_only_enabled_approved_groq_fallback(
         blocked = client.post(
             "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": chat}
         )
-        assert blocked.status_code == 503 and gemini.call_count == 2 and groq.call_count == 0
+        assert blocked.status_code == 503 and gemini.call_count == 1 and groq.call_count == 0
         # Configured registry fallback now becomes eligible; Retry-After exceeds
         # the total deadline so the gateway must skip retrying Gemini.
         assert (
@@ -1957,8 +1957,8 @@ def test_real_gemini_503_uses_only_enabled_approved_groq_fallback(
         assert result.status_code == 200, result.text
         assert result.headers["X-Gateway-Provider"] == "groq"
         assert result.headers["X-Gateway-Fallback-Used"] == "true"
-        assert result.headers["X-Gateway-Attempts"] == "2"
-        assert gemini.call_count == 3 and groq.call_count == 1
+        assert result.headers["X-Gateway-Attempts"] == "1"
+        assert gemini.call_count == 1 and groq.call_count == 1
         assert (
             groq.calls.last.request.headers["Authorization"] == "Bearer tenant-fallback-groq-secret"
         )
@@ -1968,3 +1968,100 @@ def test_real_gemini_503_uses_only_enabled_approved_groq_fallback(
             == "Bearer tenant-fallback-gemini-secret"
         )
         assert json.loads(gemini.calls.last.request.content)["reasoning_effort"] == "low"
+
+
+@pytest.mark.parametrize("customer_client", ["real"], indirect=True)
+def test_adaptive_auto_reasoning_and_fallback_cache(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    settings.byok_mock_enabled = False
+    settings.mock_enabled = False
+    verified_customer(client, tmp_path, "phase15-adaptive@example.com")
+    state = cast(FastAPI, client.app).state
+    assert client.portal is not None
+    with respx.mock(assert_all_mocked=True) as mocked:
+        for provider, upstream in (("gemini", "gemini-3.8-flash"), ("groq", "openai/gpt-oss-120b")):
+            base = getattr(settings, f"{provider}_base_url")
+            mocked.get(base + "/models").mock(
+                return_value=Response(200, json={"data": [{"id": upstream}]})
+            )
+            created = client.post(
+                "/customer/providers",
+                headers=ORIGIN,
+                json={
+                    "provider": provider,
+                    "display_name": provider,
+                    "api_key": f"phase15-{provider}-secret",
+                },
+            )
+            assert created.status_code == 201
+            assert (
+                client.post(
+                    f"/customer/providers/{created.json()['id']}/verify", headers=ORIGIN
+                ).json()["status"]
+                == "verified"
+            )
+        assert (
+            client.put(
+                "/customer/settings",
+                headers=ORIGIN,
+                json={
+                    "allowed_models": ["gemini-3.8-flash", "groq-gpt-oss-120b"],
+                    "routing_mode": "on",
+                    "cache_mode": "exact",
+                },
+            ).status_code
+            == 200
+        )
+        gemini = mocked.post(settings.gemini_base_url + "/chat/completions").mock(
+            return_value=Response(503)
+        )
+        groq = mocked.post(settings.groq_base_url + "/chat/completions").mock(
+            return_value=Response(
+                200,
+                json={
+                    "id": "adaptive",
+                    "model": "openai/gpt-oss-120b",
+                    "choices": [
+                        {"message": {"content": "4", "role": "assistant"}, "finish_reason": "stop"}
+                    ],
+                    "usage": {"prompt_tokens": 8, "completion_tokens": 1, "total_tokens": 9},
+                },
+            )
+        )
+        chat = {
+            "model": "auto",
+            "messages": [{"role": "user", "content": "What is 2+2?"}],
+            "max_tokens": 4096,
+            "temperature": 0,
+            "reasoning_effort": "auto",
+        }
+
+        def submit(body: dict[str, Any]) -> Response:
+            return cast(
+                Response,
+                client.post(
+                    "/customer/playground", headers=ORIGIN, json={"confirmed": True, "chat": body}
+                ),
+            )
+
+        first = submit(chat)
+        assert first.status_code == 200, first.text
+        assert first.headers["X-Gateway-Fallback-Used"] == "true"
+        assert gemini.call_count == groq.call_count == 1
+        assert json.loads(groq.calls.last.request.content)["reasoning_effort"] == "low"
+        client.portal.call(state.cache.flush)
+        client.portal.call(state.usage_logger.flush)
+        detail = client.get(f"/customer/requests/{first.headers['X-Gateway-Request-ID']}").json()
+        assert detail["execution_diagnostics"]["fallback_cache_rekeyed"] is True
+        assert detail["execution_diagnostics"]["desired_tier"] == "small"
+        assert detail["cache_write_status"] == "exact_stored"
+        second = submit(chat)
+        assert second.headers["X-Gateway-Cache"] == "hit-exact", second.text
+        assert second.headers["X-Gateway-Attempts"] == "0"
+        assert gemini.call_count == groq.call_count == 1
+        override = submit({**chat, "reasoning_effort": "high"})
+        assert override.headers["X-Gateway-Cache"] == "miss"
+        assert gemini.call_count == 1 and groq.call_count == 2
+        assert json.loads(groq.calls.last.request.content)["reasoning_effort"] == "high"

@@ -1,6 +1,7 @@
 """Construct request-scoped execution targets from verified tenant connections."""
 
 import hashlib
+import time
 from collections.abc import AsyncGenerator, Awaitable
 from contextlib import aclosing
 from dataclasses import replace
@@ -248,7 +249,11 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
             (
                 [(str(c.id), c.revision) for c in connections],
                 [m.name for m in registry.models if m.enabled],
-                [(m.name, m.fallbacks) for m in registry.models if m.enabled],
+                [
+                    (m.name, m.tier, m.fallbacks, m.cache_version)
+                    for m in registry.models
+                    if m.enabled
+                ],
             )
         ).encode()
     ).hexdigest()[:32]
@@ -289,6 +294,15 @@ async def scoped_gateway(request: Request, context: AuthContext) -> tuple[Gatewa
             registry, health, available, breaker_enabled=settings.health.enabled
         ),
         executor=Executor(providers, settings, health=health),
+    )
+    gateway.router.health = {identity: await health.snapshot(identity) for identity in available}
+    gateway.router.deadline_ms = (
+        max(
+            0,
+            settings.request_deadline_seconds
+            - (time.perf_counter() - request.state.gateway_started_at),
+        )
+        * 1000
     )
     gateway.cache, gateway.limits = original.cache, original.limits
     if request.url.path in ("/v1/chat/completions", "/customer/playground"):

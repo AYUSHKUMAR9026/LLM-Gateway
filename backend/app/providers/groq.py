@@ -2,6 +2,7 @@ from typing import Any
 
 from app.providers.base import ProviderRequest
 from app.providers.compatible import CompatibleProvider
+from app.routing.reasoning import effective_effort
 
 
 class GroqProvider(CompatibleProvider):
@@ -9,9 +10,7 @@ class GroqProvider(CompatibleProvider):
 
     def payload(self, request: ProviderRequest, *, stream: bool) -> dict[str, Any]:
         payload = super().payload(request, stream=stream)
-        if (
-            request.upstream_model in ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
-            and request.chat.reasoning_effort is not None
-        ):
-            payload["reasoning_effort"] = request.chat.reasoning_effort
+        effort = effective_effort(request.chat, "groq", request.upstream_model)
+        if effort is not None:
+            payload["reasoning_effort"] = effort
         return payload

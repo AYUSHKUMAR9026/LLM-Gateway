@@ -2,6 +2,7 @@ from typing import Any
 
 from app.providers.base import ProviderRequest
 from app.providers.compatible import CompatibleProvider
+from app.routing.reasoning import effective_effort
 
 
 class GeminiProvider(CompatibleProvider):
@@ -14,9 +15,7 @@ class GeminiProvider(CompatibleProvider):
             {"role": "system" if m.role == "developer" else m.role, "content": m.content}
             for m in request.chat.messages
         ]
-        if (
-            request.upstream_model == "gemini-3.8-flash"
-            and request.chat.reasoning_effort is not None
-        ):
-            payload["reasoning_effort"] = request.chat.reasoning_effort
+        effort = effective_effort(request.chat, "gemini", request.upstream_model)
+        if effort is not None:
+            payload["reasoning_effort"] = effort
         return payload

@@ -139,7 +139,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.invalidation = invalidation
             app.state.http_client = client
             app.state.gateway = Gateway(registry, build_providers(config, client, registry), config)
-            app.state.byok_health = InMemoryHealthStore(config.health)
+            app.state.byok_health = InMemoryHealthStore(
+                config.health.model_copy(
+                    update={
+                        "consecutive_failures": 1,
+                        "cooldown_seconds": 120,
+                        "max_cooldown_seconds": 600,
+                    }
+                )
+            )
             app.state.cache = cache
             app.state.gateway.cache = cache
             limits = LimitService(redis, database.sessions, config, registry)

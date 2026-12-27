@@ -15,6 +15,8 @@ from app.db.models import CacheEntry, CacheGeneration, CacheInvalidation, Tenant
 from app.observability.context import inc
 from app.quality.cascade import quality_profile
 from app.quality.settings import QualitySettings
+from app.routing.features import ADAPTIVE_VERSION
+from app.routing.reasoning import effective_effort
 from app.schemas.cache_invalidation import AdminInvalidation, CachePurge, Invalidation
 from app.services.cache import CacheService
 from app.services.cache_generations import ZERO_GENERATIONS
@@ -126,6 +128,13 @@ async def invalidate(
             if context is not None
             else ""
         )
+        if payload.reasoning_effort == "auto":
+            version += (
+                ":"
+                + ADAPTIVE_VERSION
+                + ":"
+                + str(effective_effort(payload, model.provider, model.upstream_model))
+            )
         try:
             key, _ = keys(
                 payload,

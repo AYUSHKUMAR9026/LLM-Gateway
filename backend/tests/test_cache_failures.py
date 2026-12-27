@@ -578,3 +578,63 @@ async def test_byok_write_diagnostics(cache: Any) -> None:
         await accounting.observe_cache_write()
     assert result.write_status == "pending"
     result.write_done.cancel()
+
+
+async def test_compatible_auto_fallback_cache_is_rekeyed(cache: Any) -> None:
+    from app.routing.features import ADAPTIVE_VERSION, CONFIG
+    from app.routing.router import RouteDecision
+    from app.services.accounting import RequestAccounting
+
+    context = replace(
+        cache.test_context,
+        credential_mode="byok",
+        cache_mode="exact",
+        provider_config_version=":byok:test",
+    )
+    request = ChatRequest(**{**BODY, "model": "auto", "reasoning_effort": "auto"})
+    accounting = RequestAccounting(cast(Any, None), context, uuid4(), request)
+    accounting.cache_service = cache
+    accounting.route = RouteDecision(
+        requested_model="auto",
+        routed_tier="small",
+        routed_model="initial",
+        policy="balanced",
+        engine="rules",
+        router_version=ADAPTIVE_VERSION,
+        confidence=0,
+        reason_codes=[],
+        fallback_tiers=[],
+        latency_us=0,
+    )
+    accounting.cache = cache.eligible(request, context, True, "", cache_version="initial")
+    original = accounting.cache.key
+    producer = (
+        ModelRegistry.load(cache.settings.models_path)
+        .models[0]
+        .model_copy(update={"tier": "medium"})
+    )
+    accounting.model = producer
+    assert accounting.rekey_fallback()
+    version = (
+        CONFIG.policy_version
+        + context.provider_config_version
+        + ":"
+        + producer.name
+        + ":"
+        + ADAPTIVE_VERSION
+        + ":"
+        + ADAPTIVE_VERSION
+        + ":None"
+    )
+    expected = cache.eligible(
+        request,
+        context,
+        True,
+        "",
+        cache_version=version,
+        routing_policy="balanced",
+        generation_alias="auto",
+    )
+    assert accounting.cache.key == expected.key != original
+    assert not accounting.cache.policy.semantic
+    assert accounting.fallback_cache_rekeyed

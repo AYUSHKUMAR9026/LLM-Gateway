@@ -8,7 +8,15 @@ import pytest
 from app.core.auth import AuthContext
 from app.core.errors import GatewayError
 from app.registry.models import ModelEntry, ModelRegistry
-from app.routing.features import CONFIG, TIERS, extract, load_config, sparse_features
+from app.routing.features import (
+    CONFIG,
+    TIERS,
+    adaptive_complexity,
+    extract,
+    load_config,
+    sparse_features,
+)
+from app.routing.reasoning import effective_effort
 from app.routing.router import Router
 from app.schemas.chat import ChatRequest
 
@@ -156,3 +164,72 @@ def test_missing_rule_data_uses_quality_safe_default(
     monkeypatch.setattr("app.routing.features.DATA_AVAILABLE", False)
     result = router.decide(chat("hello"), context())
     assert result.routed_tier == "powerful" and result.reason_codes == ["fallback_default"]
+
+
+@pytest.mark.parametrize(
+    "prompt,tier,effort",
+    [
+        ("What is 2+2?", "small", "low"),
+        ("What is binary search?", "small", "low"),
+        ("Summarize this short note", "small", "low"),
+        ("Implement a Python function to sort a list", "medium", "medium"),
+        ("Solve this equation", "medium", "medium"),
+        ("Design a distributed systems architecture with fault tolerance", "powerful", "high"),
+        ("Prove a theorem", "powerful", "high"),
+        ("Write a detailed essay", "medium", "medium"),
+    ],
+)
+def test_adaptive_complexity_and_reasoning(prompt: str, tier: str, effort: str) -> None:
+    request = chat(prompt, max_tokens=4096, reasoning_effort="auto")
+    assert adaptive_complexity(request)[0] == tier
+    assert effective_effort(request, "groq", "openai/gpt-oss-120b") == effort
+    assert effective_effort(request, "gemini", "gemini-3.8-flash") == effort
+    assert effective_effort(request, "openai", "gpt-4o-mini") is None
+    explicit = request.model_copy(update={"reasoning_effort": "high"})
+    assert effective_effort(explicit, "groq", "openai/gpt-oss-120b") == "high"
+    decision = Router(registry()).decide(request, replace(context(), credential_mode="byok"))
+    assert decision.desired_tier == tier
+    assert "long_output" not in decision.reason_codes
+
+
+def test_byok_health_preference_and_recovery() -> None:
+    router = Router(registry())
+    auth = replace(context(), credential_mode="byok", allowed_models=("medium", "powerful"))
+    router.health = {
+        "medium": {"circuit_state": "OPEN", "time_until_next_state_change": 90},
+        "powerful": {"circuit_state": "CLOSED", "latency_ewma_ms": 300},
+    }
+    decision = router.decide(chat("What is 2+2?"), auth)
+    assert decision.desired_tier == "small" and decision.routed_model == "powerful"
+    assert decision.health_status == "healthy"
+    router.health["medium"]["time_until_next_state_change"] = 0
+    probe = router.decide(chat("What is 2+2?"), auth)
+    assert probe.routed_model == "medium" and probe.health_status == "recovery_probe"
+    router.health["medium"] = {"circuit_state": "HALF_OPEN", "probes": 1}
+    assert router.decide(chat("What is 2+2?"), auth).routed_model == "powerful"
+    single = replace(auth, allowed_models=("medium",))
+    decision = router.decide(chat("Design a distributed systems architecture"), single)
+    assert decision.desired_tier == "powerful" and decision.routed_tier == "medium"
+
+
+def test_byok_quality_deadline_and_capacity_preferences() -> None:
+    router = Router(registry())
+    auth = replace(context(), credential_mode="byok", allowed_models=("medium", "powerful"))
+    router.health = {"medium": {"latency_ewma_ms": 9000}, "powerful": {"latency_ewma_ms": 300}}
+    router.deadline_ms = 1000
+    decision = router.decide(chat("What is a mutex?"), auth, "quality")
+    assert decision.routed_model == "powerful"
+    assert (
+        "quality_policy_floor" in decision.reason_codes
+        and "deadline_preference" in decision.reason_codes
+    )
+    router.health["medium"] = {"circuit_state": "HALF_OPEN", "probes": 0}
+    assert router.decide(chat("hello"), auth).health_status == "recovery_probe"
+    router.health["medium"] = {"disabled": True}
+    router.health["powerful"] = {"disabled": True}
+    assert router.decide(chat("hello"), auth).health_status == "unavailable"
+    router.health["medium"] = {"consecutive_failures": 1}
+    assert router.decide(chat("hello"), auth).health_status == "unknown"
+    assert "X-Gateway-Route-Health" in decision.headers()
+    assert adaptive_complexity(chat("calculate 4"))[0] == "small"
+    assert adaptive_complexity(chat("word " * 10000))[0] == "medium"

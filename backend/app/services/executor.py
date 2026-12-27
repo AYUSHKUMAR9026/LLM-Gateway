@@ -25,6 +25,8 @@ from app.providers.errors import (
     RequestDeadlineExceeded,
 )
 from app.registry.models import ModelEntry, ModelRegistry
+from app.routing.features import TIERS, adaptive_complexity
+from app.routing.reasoning import effective_effort
 from app.schemas.chat import ChatRequest, NormalizedChunk, NormalizedResponse
 from app.services.auth import model_allowed
 from app.services.cost import estimate_usage
@@ -70,6 +72,8 @@ class ExecutionReport:
     rejected_context_window: int = 0
     upstream_ttft_seconds: float | None = None
     all_deployments_open: bool = False
+    effective_reasoning: str | None = None
+    attempt_diagnostics: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def total_attempts(self) -> int:
@@ -117,6 +121,56 @@ class Executor:
             return max(jitter, min(error.retry_after, settings.retry_after_max_seconds))
         return jitter
 
+    async def healthy_alternative(
+        self,
+        chat: ChatRequest,
+        target: ModelEntry,
+        candidates: list[ModelEntry],
+        context: AuthContext | None,
+        terminal: set[str],
+    ) -> bool:
+        if self.health is None or context is None:
+            return False
+        prompt = estimate_usage(chat, "").prompt_tokens
+        for candidate in candidates:
+            identity = candidate.deployment_id or candidate.name
+            if (
+                identity == (target.deployment_id or target.name)
+                or identity in terminal
+                or not candidate.enabled
+                or not model_allowed(context, candidate.name)
+                or TIERS.index(candidate.tier) < TIERS.index(target.tier)
+                or candidate.context_window < prompt + (chat.max_tokens or 0)
+                or (
+                    chat.response_format
+                    and chat.response_format.get("type") != "text"
+                    and not candidate.supports_json_mode
+                )
+                or (
+                    any(
+                        chat.cache_input.get(k)
+                        for k in ("tools", "functions", "tool_choice", "function_call")
+                    )
+                    and not candidate.supports_tools
+                )
+            ):
+                continue
+            health = await self.health.snapshot(identity)
+            if (
+                health["circuit_state"] != "CLOSED"
+                or health["disabled"]
+                or health["consecutive_failures"]
+            ):
+                continue
+            route = next((d for d in candidate.routes() if d.id == candidate.deployment_id), None)
+            if (
+                route is None
+                or route.max_concurrency is None
+                or health["in_flight"] < route.max_concurrency
+            ):
+                return True
+        return False
+
     async def _execute(
         self,
         chat: ChatRequest,
@@ -152,11 +206,39 @@ class Executor:
                 expanded.extend(
                     group * (1 if force else self.settings.retry_max_attempts_per_target)
                 )
-            candidates = expanded
+            candidates = (
+                candidates * (1 if force else self.settings.retry_max_attempts_per_target)
+                if real_byok
+                else expanded
+            )
         try:
             for target in candidates:
                 if report.total_attempts >= self.settings.request_max_total_attempts:
                     break
+                if real_byok and (
+                    (
+                        chat.response_format
+                        and chat.response_format.get("type") != "text"
+                        and not target.supports_json_mode
+                    )
+                    or (
+                        any(
+                            chat.cache_input.get(k)
+                            for k in ("tools", "functions", "tool_choice", "function_call")
+                        )
+                        and not target.supports_tools
+                    )
+                    or (
+                        chat.model == "auto"
+                        and any(
+                            c.name == primary_name
+                            and TIERS.index(target.tier) < TIERS.index(c.tier)
+                            for c in candidates
+                        )
+                    )
+                ):
+                    report.skipped.append((target.name, "capability_or_quality"))
+                    continue
                 if context is not None and not model_allowed(context, target.name):
                     report.skipped.append((target.name, "not_allowed"))
                     continue
@@ -224,6 +306,18 @@ class Executor:
                         if remaining < self.settings.request_min_attempt_seconds:
                             raise RequestDeadlineExceeded()
                         backoff = delay * 1000
+                    attempt_budget = remaining
+                    first_timeout = self.settings.first_chunk_timeout_seconds
+                    if real_byok:
+                        alternate = await self.healthy_alternative(
+                            chat, target, candidates, context, terminal_routes
+                        )
+                        if alternate:
+                            complexity, _ = adaptive_complexity(chat)
+                            index = TIERS.index(complexity)
+                            cap = (5, 8, 12)[index] if chat.stream else (12, 18, 25)[index]
+                            attempt_budget = min(remaining * 0.55, cap)
+                            first_timeout = min(first_timeout, attempt_budget)
                     lease = None
                     if self.health is not None and target.deployment_id is not None:
                         route = next(d for d in target.routes() if d.id == target.deployment_id)
@@ -248,9 +342,26 @@ class Executor:
                     report.fallback_used = target.name != primary_name
                     route_key = target.deployment_id or target.name
                     local_counts[route_key] = local_counts.get(route_key, 0) + 1
+                    effort = effective_effort(chat, target.provider, target.upstream_model)
+                    report.effective_reasoning = effort
                     request = ProviderRequest(
-                        chat, target.upstream_model, failure, local_counts[route_key]
+                        chat.model_copy(update={"reasoning_effort": effort}),
+                        target.upstream_model,
+                        failure,
+                        local_counts[route_key],
                     )
+                    diagnostic = {
+                        "attempt": report.total_attempts + 1,
+                        "model": target.name,
+                        "tier": target.tier,
+                        "health_admission": "recovery_probe"
+                        if lease and lease.probe
+                        else "admitted",
+                        "effective_reasoning": effort,
+                        "attempt_budget_ms": round(attempt_budget * 1000),
+                        "first_chunk_timeout_ms": round(min(first_timeout, remaining) * 1000),
+                    }
+                    report.attempt_diagnostics.append(diagnostic)
                     attempt = Attempt(
                         report.total_attempts + 1,
                         target.provider,
@@ -266,7 +377,7 @@ class Executor:
                     retry_after: float | None = None
                     try:
                         if not chat.stream:
-                            response = await self.wait(provider.complete(request), remaining)
+                            response = await self.wait(provider.complete(request), attempt_budget)
                             byte_count = len(
                                 (response.choices[0].message.content or "").encode("utf-8")
                             )
@@ -282,7 +393,7 @@ class Executor:
                                 timeout = (
                                     self.settings.stream_idle_timeout_seconds
                                     if emitted
-                                    else self.settings.first_chunk_timeout_seconds
+                                    else first_timeout
                                 )
                                 try:
                                     chunk = await self.wait(anext(chunks), min(remaining, timeout))
@@ -312,6 +423,12 @@ class Executor:
                                 emitted = True
                                 yield chunk
                     except TimeoutError:
+                        if real_byok and attempt_budget < remaining:
+                            last = ProviderTimeout()
+                            attempt.error_type = last.code
+                            route_errors[route_key] = last
+                            terminal_routes.add(route_key)
+                            break
                         last = RequestDeadlineExceeded()
                         attempt.error_type = last.code
                         raise last from None
@@ -323,7 +440,7 @@ class Executor:
                         attempt.http_status = exc.upstream_status_code
                         if emitted or isinstance(exc, RequestDeadlineExceeded):
                             raise
-                        if real_byok and isinstance(exc, ProviderFirstChunkTimeout):
+                        if real_byok and isinstance(exc, ProviderTimeout):
                             # The provider may already have accepted a generation; do not
                             # immediately issue the same potentially billable request again.
                             terminal_routes.add(route_key)
@@ -352,6 +469,7 @@ class Executor:
                         raise
                     finally:
                         attempt.latency_ms = (self.clock() - attempt_started) * 1000
+                        diagnostic["ttft_ms"] = ttft
                         if real_byok and attempt.error_type == last.code:
                             logging.getLogger("gateway").info(
                                 "provider_attempt_failed",

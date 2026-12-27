@@ -12,6 +12,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
   const [conversation, setConversation] = useState(false);
   const [history, setHistory] = useState<Message[]>([]);
   const [output, setOutput] = useState("");
+  const [attempts, setAttempts] = useState<RequestDetail["attempts"]>([]);
   const [metadata, setMetadata] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -24,8 +25,12 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
         const response = await fetch(`/api/customer/requests/${id}`, { cache: "no-store", signal });
         if (response.ok) {
           const detail = await response.json() as RequestDetail;
+          setAttempts(detail.attempts);
           setMetadata(previous => ({ ...previous,
             "selected-model": detail.resolved_model ?? "?",
+            ...Object.fromEntries(Object.entries(detail.execution_diagnostics ?? {}).filter(([, value]) => typeof value !== "object").map(([key,value]) => [key.replaceAll("_", "-"), String(value ?? "?")])),
+            "time-to-first-token-ms": String(detail.time_to_first_token_ms ?? "?"),
+            "routing-reasons": (detail.route_reasons ?? []).join(", "),
             "accounted-provider-cost": String(detail.cost),
             "estimated-savings": String(detail.saved_cost ?? 0),
             "accounted-tokens": String(detail.prompt_tokens + detail.completion_tokens),
@@ -48,7 +53,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
     const system = String(data.get("system") ?? "");
     const abort = new AbortController();
     controller.current = abort;
-    setPending(true); setError(""); setOutput(""); setMetadata({});
+    setPending(true); setError(""); setOutput(""); setMetadata({}); setAttempts([]);
     const started = performance.now();
     let text = "";
     try {
@@ -112,13 +117,13 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       <label>System prompt<textarea name="system" /></label>
       <label>Prompt<textarea name="prompt" required /></label>
       <label>Temperature<input name="temperature" type="number" min={0} max={2} step={0.1} defaultValue={0} /></label>
-      <label>Reasoning effort<select name="reasoning_effort" defaultValue=""><option value="">Provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small>Applies to Gemini 3.8 Flash and Groq GPT-OSS models.</small></label>
+      <label>Reasoning effort<select name="reasoning_effort" defaultValue="auto"><option value="auto">Automatic</option><option value="">Provider default</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select><small>Automatic chooses effort from the prompt. Supported models receive the selected effort.</small></label>
       <label>Maximum tokens<input name="max_tokens" type="number" min={1} max={4096} defaultValue={2048} /><small>Responses cut off by the token limit are not cached. Reasoning tokens also count against the limit.</small></label>
       <label><span><input name="stream" type="checkbox" defaultChecked /> Stream response</span></label>
       <label><span><input name="confirmed" type="checkbox" required /> I understand this may incur provider charges.</span></label>
       <div className="actions"><button disabled={pending || !models.some(model => model.enabled)}>Generate</button>
         <button type="button" className="secondary" disabled={!pending} onClick={() => controller.current?.abort()}>Stop</button>
-        <button type="button" className="secondary" disabled={pending} onClick={() => { setHistory([]); setOutput(""); setMetadata({}); }}>Reset history</button></div>
+        <button type="button" className="secondary" disabled={pending} onClick={() => { setHistory([]); setOutput(""); setMetadata({}); setAttempts([]); }}>Reset history</button></div>
     </form>
     <section className="panel stack"><h2>Response</h2>
       {error && <p className="notice error" role="alert">{error}</p>}
@@ -128,6 +133,7 @@ export function Playground({ models, automatic, defaultModel }: { models: compon
       </div></details>}
       <pre aria-live="polite">{output || "Your response will appear here."}</pre>
       {metadata["x-gateway-request-id"] && <a href={`/dashboard/requests/${metadata["x-gateway-request-id"]}`}>View accounted usage and request details</a>}
+      {attempts.length > 0 && <div className="table-wrap"><table><thead><tr><th>Provider/model</th><th>Outcome</th><th>Duration</th><th>HTTP</th></tr></thead><tbody>{attempts.map(attempt => <tr key={attempt.id}><td>{attempt.provider}<br />{attempt.upstream_model}</td><td>{attempt.error_type ?? attempt.status}</td><td>{attempt.latency_ms} ms</td><td>{attempt.http_status ?? "?"}</td></tr>)}</tbody></table></div>}
       <dl className="facts">{Object.entries(metadata).map(([name, value]) => <div key={name}><dt>{name.replace("x-gateway-", "")}</dt><dd>{value}</dd></div>)}</dl>
     </section>
   </div>;

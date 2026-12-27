@@ -1705,7 +1705,7 @@ export interface components {
             /** Presence Penalty */
             presence_penalty?: number | null;
             /** Reasoning Effort */
-            reasoning_effort?: ("low" | "medium" | "high") | null;
+            reasoning_effort?: ("auto" | "low" | "medium" | "high") | null;
             /** Response Format */
             response_format?: {
                 [key: string]: unknown;
@@ -1889,6 +1889,10 @@ export interface components {
             error_type: string | null;
             /** Evaluation Latency Us */
             evaluation_latency_us: number | null;
+            /** Execution Diagnostics */
+            execution_diagnostics?: {
+                [key: string]: unknown;
+            } | null;
             /** Final Tier */
             final_tier: string | null;
             /** Http Status */
@@ -2624,6 +2628,10 @@ export interface components {
             error_type: string | null;
             /** Evaluation Latency Us */
             evaluation_latency_us: number | null;
+            /** Execution Diagnostics */
+            execution_diagnostics?: {
+                [key: string]: unknown;
+            } | null;
             /** Final Tier */
             final_tier: string | null;
             /** Http Status */
@@ -2768,6 +2776,8 @@ export interface components {
         RouteDecision: {
             /** Confidence */
             confidence: number;
+            /** Desired Tier */
+            desired_tier?: ("small" | "medium" | "powerful") | null;
             /**
              * Engine
              * @enum {string}
@@ -2775,6 +2785,8 @@ export interface components {
             engine: "rules" | "ml";
             /** Fallback Tiers */
             fallback_tiers: ("small" | "medium" | "powerful")[];
+            /** Health Status */
+            health_status?: string | null;
             /** Latency Us */
             latency_us: number;
             /**

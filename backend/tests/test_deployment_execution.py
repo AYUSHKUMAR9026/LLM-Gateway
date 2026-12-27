@@ -249,3 +249,28 @@ async def test_real_byok_saturated_connection_never_forces_billable_attempt() ->
         assert not fake.sleeps
     finally:
         await store.release(lease, Outcome())
+
+
+@pytest.mark.parametrize("stream", [True, False])
+async def test_byok_fallback_reserves_deadline(stream: bool) -> None:
+    fake, store, ex, target = setup(first_chunk_timeout_seconds=45)
+    deployment = Deployment(id="b", provider="mock", upstream_model="echo", max_concurrency=1)
+    alternate = target.model_copy(update={"name": "alternate", "deployments": [deployment]}).target(
+        deployment
+    )
+    context = AuthContext(
+        uuid4(), "test", uuid4(), (target.name, alternate.name), credential_mode="byok"
+    )
+    fake.timeout_calls = {1}
+    report = ExecutionReport(budget_seconds=60)
+    result = [
+        item
+        async for item in ex.execute(
+            CHAT.model_copy(update={"stream": stream}), [target, alternate], report, context=context
+        )
+    ]
+    assert result and report.fallback_used
+    assert report.total_attempts == 2
+    assert report.attempts[0].latency_ms == (5000 if stream else 12000)
+    assert report.attempts[1].status == "success"
+    assert (await store.snapshot("a"))["in_flight"] == 0

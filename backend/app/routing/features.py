@@ -117,3 +117,41 @@ def feature_signature() -> str:
         }
     )
     return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
+
+
+ADAPTIVE_VERSION = "byok-rules-v2"
+
+
+def adaptive_complexity(chat: ChatRequest) -> tuple[Tier, list[str]]:
+    """Estimate task complexity independently of the generation allowance."""
+    text = "\n".join(m.text for m in chat.messages if m.role == "user")[:16000].lower()
+    if estimate_usage(chat, "").prompt_tokens >= CONFIG.long_context_tokens:
+        return "medium", ["long_context"]
+    if re.fullmatch(r"(?:what is |calculate )?\d+(?:\s*[+*/-]\s*\d+)+[?.]?", text.strip()):
+        return "small", ["task_simple_arithmetic"]
+    if re.fullmatch(
+        r"(?:what is |define |what does )[a-z][a-z0-9 -]{1,80}?(?: mean)?[?.]?", text.strip()
+    ) and not re.search(r"\b(complexity|compare|derive|prove|design|implement|calculate)\b", text):
+        return "small", ["task_definition"]
+    if re.search(
+        r"\b(distributed systems?|system design|architecture|consensus|prove|derive|formal proof|"
+        r"algorithmic complexity|trade-?offs|fault tolerance|differential equation|integral|"
+        r"eigenvalue|derivative|dynamic programming|amortized analysis|deadlock|"
+        r"distributed transaction)\b",
+        text,
+    ):
+        return "powerful", ["task_complex_reasoning"]
+    if re.search(
+        r"\b(implement|debug|write (?:a |an )?(?:function|program|code)|coding|"
+        r"algorithm|function|complexity|"
+        r"analy[sz]e|compare|evaluate|solve|equation|optimize)\b",
+        text,
+    ):
+        return "medium", ["task_coding_or_analysis"]
+    if re.search(r"\b(summarize|summarise|summary)\b", text):
+        return ("medium" if len(text) > 2000 else "small"), ["task_summarization"]
+    if re.search(r"\b(calculate|arithmetic|multiply|divide|sum)\b|\d\s*[+*/=-]\s*\d", text):
+        return "small", ["task_simple_arithmetic"]
+    if re.search(r"\b(detailed|comprehensive|long-form|essay|[1-9]\d{3,} words)\b", text):
+        return "medium", ["requested_detail"]
+    return "small", ["task_simple_qa"]

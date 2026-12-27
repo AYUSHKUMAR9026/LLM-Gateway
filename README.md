@@ -94,7 +94,7 @@ The [evidence index](docs/evidence-index.md) identifies the reports, tested envi
 
 This is a portfolio project, hardened, not security-certified. Hard budgets gate admission and can overshoot at settlement. Usage telemetry is best effort. See the [limitations](docs/limitations.md) and [security design](docs/security.md).
 
-The customer portal supports BYOK exact caching and experimental local semantic matching. See [Phase 14 cache investigation, configuration and demonstration](docs/byok-cache.md). Semantic cache serving requalification and long soak testing remain future work.
+The customer portal supports BYOK exact caching and experimental local semantic matching. See [Phase 14 cache investigation, configuration and demonstration](docs/byok-cache.md). See [Phase 15 adaptive routing and provider recovery](docs/phase15-routing.md). Semantic cache serving requalification and long soak testing remain future work.
 
 ## Tech stack and project structure
 

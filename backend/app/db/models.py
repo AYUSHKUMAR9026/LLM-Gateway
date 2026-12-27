@@ -411,6 +411,7 @@ class RequestLog(Base):
     cache_similarity: Mapped[Decimal | None] = mapped_column(Numeric(10, 8))
     cache_entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cache_skip_reason: Mapped[str | None] = mapped_column(Text)
+    execution_diagnostics: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     cache_lookup_reason: Mapped[str | None] = mapped_column(Text)
     cache_write_status: Mapped[str | None] = mapped_column(Text)
     shadow_outcome: Mapped[str | None] = mapped_column(Text)

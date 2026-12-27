@@ -21,7 +21,9 @@ from app.quality.cascade import CascadeEngine, quality_profile, skip_reason
 from app.quality.evaluator import EvaluationInput, QualityVerdict
 from app.quality.judge import JudgeService
 from app.registry.models import ModelEntry, ModelRegistry
+from app.routing.features import ADAPTIVE_VERSION
 from app.routing.features import CONFIG as ROUTING_CONFIG
+from app.routing.reasoning import effective_effort
 from app.routing.router import Router
 from app.schemas.chat import (
     ChatRequest,
@@ -252,6 +254,9 @@ class Gateway:
         if self.cache is None or context is None or accounting is None:
             return None
         accounting.cache_service = self.cache
+        accounting.effective_reasoning = effective_effort(
+            chat, model.provider, model.upstream_model
+        )
         result = self.cache.eligible(
             chat,
             context,
@@ -262,7 +267,18 @@ class Gateway:
                 ROUTING_CONFIG.policy_version if chat.model == "auto" else model.cache_version
             )
             + context.provider_config_version
-            + (":" + model.name if context.credential_mode == "byok" else ""),
+            + (
+                ":" + model.name + ":" + ADAPTIVE_VERSION
+                if context.credential_mode == "byok" and chat.model == "auto"
+                else ":" + model.name
+                if context.credential_mode == "byok"
+                else ""
+            )
+            + (
+                ":" + ADAPTIVE_VERSION + ":" + str(accounting.effective_reasoning)
+                if chat.reasoning_effort == "auto"
+                else ""
+            ),
             model_ttl=model.cache_ttl_seconds,
             request_ttl=accounting.cache_ttl,
             generation_alias="auto" if chat.model == "auto" else model.name,
@@ -286,6 +302,7 @@ class Gateway:
         except TimeoutError:
             raise RequestDeadlineExceeded() from None
         finally:
+            accounting.cache_lookup_ms = (time.perf_counter() - started) * 1000
             observe("cache_lookup_seconds", time.perf_counter() - started, "combined")
             if report is not None and report.budget_seconds is not None:
                 report.budget_seconds -= time.perf_counter() - started
@@ -297,6 +314,9 @@ class Gateway:
                 "created": int(time.time()),
                 "model": chat.model,
             }
+        )
+        accounting.effective_reasoning = effective_effort(
+            chat, result.entry.original_provider, result.entry.original_model
         )
         accounting.response(response)
         accounting.cascade_outcome = "skipped_streaming" if chat.stream else "none"

@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
@@ -15,6 +15,9 @@ from app.providers.errors import ProviderError
 from app.quality.evaluator import EvaluationInput, QualityVerdict
 from app.quality.monitor import verdict_fields
 from app.registry.models import ModelEntry
+from app.routing.features import ADAPTIVE_VERSION, TIERS
+from app.routing.features import CONFIG as ROUTING_CONFIG
+from app.routing.reasoning import effective_effort
 from app.routing.router import RouteDecision
 from app.schemas.chat import (
     AssistantMessage,
@@ -64,6 +67,9 @@ class RequestAccounting:
         self.cache: CacheResult | None = None
         self.cache_service: CacheService | None = None
         self.cache_lookup_reason: str | None = None
+        self.cache_lookup_ms: float | None = None
+        self.fallback_cache_rekeyed = False
+        self.effective_reasoning: str | None = None
         self.cache_control = ""
         self.cache_tags = ""
         self.cache_ttl = ""
@@ -146,12 +152,63 @@ class RequestAccounting:
             and self.execution is not None
             and self.execution.fallback_used
         ):
-            self.cache.reason = "fallback_response"
-            self.cache.write_status = "excluded:fallback_response"
-            return
+            if not self.rekey_fallback():
+                self.cache.reason = "fallback_response"
+                self.cache.write_status = "excluded:fallback_response"
+                return
         self.cache_service.delivered(
             self.cache, response, self.id, self.model, delivered, self.error
         )
+
+    def rekey_fallback(self) -> bool:
+        if (
+            self.cache is None
+            or self.cache_service is None
+            or self.model is None
+            or self.route is None
+            or self.request.model != "auto"
+            or not self.cache.policy.store
+            or TIERS.index(self.model.tier) < TIERS.index(self.route.routed_tier)
+            or (not self.request.stream and self.context.cascade_mode != "off")
+        ):
+            return False
+        version = (
+            ROUTING_CONFIG.policy_version
+            + self.context.provider_config_version
+            + ":"
+            + self.model.name
+            + ":"
+            + ADAPTIVE_VERSION
+        )
+        if self.request.reasoning_effort == "auto":
+            version += (
+                ":"
+                + ADAPTIVE_VERSION
+                + ":"
+                + str(
+                    effective_effort(self.request, self.model.provider, self.model.upstream_model)
+                )
+            )
+        result = self.cache_service.eligible(
+            self.request,
+            self.context,
+            self.model.cache,
+            self.cache_control,
+            tags_header=self.cache_tags,
+            cache_version=version,
+            model_ttl=self.model.cache_ttl_seconds,
+            request_ttl=self.cache_ttl,
+            generation_alias="auto",
+            generation_snapshot=(self.cache.generations, self.cache_service.generations.ready),
+            routing_policy=self.route.policy,
+            tier_hint=self.route_tier_hint,
+        )
+        if not result.policy.store:
+            return False
+        result.policy = replace(result.policy, semantic=False)
+        self.cache = result
+        self.fallback_cache_rekeyed = True
+        return True
 
     async def observe_cache_write(self) -> None:
         if self.cache is None or self.cache.write_done is None:
@@ -343,6 +400,7 @@ class RequestAccounting:
             "latency_ms": Decimal(str((time.perf_counter() - self.started) * 1000)),
             "time_to_first_token_ms": self.ttft,
             "stream": self.request.stream,
+            "execution_diagnostics": self.execution_diagnostics(),
             "cache_status": self.cache.status if self.cache else "skipped",
             "cache_lookup_reason": self.cache_lookup_reason,
             "cache_write_status": self.cache.write_status if self.cache else None,
@@ -428,6 +486,31 @@ class RequestAccounting:
             )
         else:
             self.writer.submit(record)
+
+    def execution_diagnostics(self) -> dict[str, Any]:
+        report = self.execution
+        return {
+            "initial_model": self.route.routed_model if self.route else self.request.model,
+            "desired_tier": self.route.desired_tier if self.route else None,
+            "initial_tier": self.route.routed_tier if self.route else None,
+            "selected_health": self.route.health_status if self.route else None,
+            "requested_reasoning": self.request.reasoning_effort or "provider_default",
+            "effective_reasoning": (
+                report.effective_reasoning
+                if report and report.attempts
+                else self.effective_reasoning
+            )
+            or ("unsupported_or_default" if self.request.reasoning_effort else "provider_default"),
+            "cache_lookup_ms": self.cache_lookup_ms,
+            "fallback_cache_rekeyed": self.fallback_cache_rekeyed,
+            "fallback_reason": next(
+                (a.error_type for a in report.attempts if a.error_type),
+                report.skipped[0][1] if report.skipped else "eligible_fallback",
+            )
+            if report and report.fallback_used
+            else None,
+            "attempts": report.attempt_diagnostics if report else [],
+        }
 
     def route_fields(self) -> dict[str, Any]:
         route = self.route

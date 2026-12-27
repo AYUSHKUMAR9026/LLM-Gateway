@@ -16,7 +16,7 @@ services:
       BYOK_MOCK_ENABLED: "false"
       BYOK_ENCRYPTION_KEYS: ${BYOK_ENCRYPTION_KEYS:?Supply the existing BYOK keyring}
       BYOK_KEY_VERSION: ${BYOK_KEY_VERSION:-1}
-      BYOK_ALLOWED_MODELS: '["gemini-3.8-flash","llama-3.3-70b","groq-gpt-oss-120b","gpt-4o-mini"]'
+      BYOK_ALLOWED_MODELS: '["gemini-3.8-flash","llama-3.3-70b","groq-gpt-oss-120b","groq-gpt-oss-20b","gpt-4o-mini"]'
       MOCK_ENABLED: "false"
       # Reasoning models can take substantially longer than the demo to emit a first token.
       # The total gateway deadline remains 60s, within the dashboard proxy's 70s timeout.

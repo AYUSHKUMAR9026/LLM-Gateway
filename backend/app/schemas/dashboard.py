@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Generic, Literal, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
@@ -215,6 +215,7 @@ class RequestDetail(RequestView):
     cache_similarity: Decimal | None
     cache_entry_id: UUID | None
     cache_skip_reason: str | None
+    execution_diagnostics: dict[str, Any] | None = None
     cache_lookup_reason: str | None = None
     cache_write_status: str | None = None
     time_to_first_token_ms: Decimal | None
