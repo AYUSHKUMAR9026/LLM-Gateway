@@ -502,6 +502,10 @@ class RequestAccounting:
             )
             or ("unsupported_or_default" if self.request.reasoning_effort else "provider_default"),
             "cache_lookup_ms": self.cache_lookup_ms,
+            "semantic_match_method": self.cache.match_method if self.cache else None,
+            "semantic_candidates_checked": self.cache.candidates_checked if self.cache else None,
+            "semantic_shadow_outcome": self.cache.shadow_outcome if self.cache else None,
+            "semantic_write_status": self.cache.semantic_write_status if self.cache else None,
             "fallback_cache_rekeyed": self.fallback_cache_rekeyed,
             "fallback_reason": next(
                 (a.error_type for a in report.attempts if a.error_type),

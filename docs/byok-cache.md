@@ -1,5 +1,7 @@
 # Phase 14 BYOK caching
 
+Phase 14.1 adds verified arithmetic and same-subject definition equivalence. See [semantic matching investigation and verification](phase14-1-semantic.md) for current behavior and experimental serving instructions.
+
 ## Exact cache investigation
 
 On the existing real stack two controlled Groq GPT-OSS requests used identical messages, model, low reasoning effort, temperature 0 and 512 maximum tokens. Both returned HTTP 200 and one provider attempt. Both stored request diagnostics `response_finish_reason` with 512 completion tokens and Redis remained empty. A completion ending because of the token limit is intentionally ineligible for storage. The Playground also previously appended each prior user and assistant message to every submission, creating distinct keys.

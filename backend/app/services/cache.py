@@ -35,6 +35,12 @@ from app.services.embeddings import (
     FakeEmbedder,
     SentenceTransformerEmbedder,
 )
+from app.services.equivalence import (
+    Equivalence,
+    arithmetic_answer_matches,
+    canonical,
+    equivalence_key,
+)
 from app.services.freshness import FreshnessClass, FreshnessClassifier, skip_reason, ttl_seconds
 from app.services.match_guards import GuardPipeline, definition_pair, supported_language
 from app.services.redis_metrics import RedisMetrics
@@ -144,6 +150,9 @@ class CacheResult:
     quality_metadata: dict[str, Any] | None = None
     write_done: asyncio.Future[bool] | None = None
     write_status: str | None = None
+    semantic_write_status: str | None = None
+    match_method: str | None = None
+    candidates_checked: int = 0
 
     @property
     def shadow(self) -> bool:
@@ -161,6 +170,8 @@ class CacheResult:
                 "skipped": "skip",
             }.get(self.status, self.status)
         }
+        if self.context.credential_mode == "byok":
+            result["X-Gateway-Cache-Mode"] = self.context.cache_mode
         if self.reason:
             result["X-Gateway-Cache-Reason"] = self.reason
         if not self.tags_valid:
@@ -179,6 +190,10 @@ class CacheResult:
             )
         if self.shadow_outcome is not None:
             result["X-Gateway-Semantic-Shadow"] = self.shadow_outcome
+        if self.match_method is not None:
+            result["X-Gateway-Semantic-Match"] = self.match_method
+        if self.candidates_checked:
+            result["X-Gateway-Semantic-Candidates"] = str(self.candidates_checked)
         if self.similarity is not None:
             result["X-Gateway-Cache-Similarity"] = f"{self.similarity:.8f}"
         return result
@@ -456,8 +471,17 @@ class CacheService:
 
     async def _read_semantic(self, result: CacheResult) -> tuple[CacheRecord, float, bool] | None:
         assert result.embedding is not None
+        byok = result.context.credential_mode == "byok"
+        query = result.request.messages[-1].text
+        # Deterministic equivalence applies to standalone, unconstrained user questions.
+        proof = (
+            canonical(query)
+            if byok and len(result.request.messages) == 1 and not result.request.response_format
+            else None
+        )
         async with self.lookup_database.sessions.begin() as session:
-            match = await CacheRepository(session).nearest(
+            repository = CacheRepository(session)
+            args = (
                 result.context.tenant_id,
                 result.policy.scope_key,
                 result.request.model,
@@ -469,61 +493,105 @@ class CacheService:
                 result.cache_version,
                 result.tags,
             )
-            if match is None:
-                if result.context.credential_mode == "byok":
+            if byok:
+                candidates = await repository.ranked(
+                    *args, limit=8, equivalence=proof.key if proof else None
+                )
+            else:
+                match = await repository.nearest(*args)
+                candidates = [match] if match else []
+            if not candidates:
+                if byok:
                     result.reason = "no_semantic_candidate"
                 return None
-            row, similarity = match
-            entry = CacheRecord.from_row(row)
-            threshold = float(
-                result.context.similarity_threshold
-                or Decimal(str(self.settings.cache_similarity_threshold))
-            )
-            exact = entry.request_hash == result.key
-            if not self.matches(entry, result, exact=False):
-                return None
-            if similarity < self.settings.cache_candidate_threshold and not exact:
-                result.similarity = similarity
-                result.reason = "below_candidate_threshold"
-                return None
-            if result.shadow and similarity >= self.settings.cache_candidate_threshold:
-                result.shadow_entry_id = entry.id
-            if (
-                not exact or (result.shadow and result.context.credential_mode != "byok")
-            ) and similarity >= self.settings.cache_candidate_threshold:
-                result.similarity = similarity
-                guard_start = time.perf_counter()
+            first_rejection: tuple[str | None, float | None, UUID | None] | None = None
+            for row, similarity in candidates:
+                entry = CacheRecord.from_row(row)
+                if not self.matches(entry, result, exact=False):
+                    continue
+                result.candidates_checked += 1
+                result.reason = "not_found"
+                result.similarity = None
+                result.shadow_entry_id = None
+                accepted = await self._check_candidate(result, entry, similarity, proof)
+                if accepted:
+                    return entry, similarity, entry.request_hash == result.key
+                if first_rejection is None:
+                    first_rejection = result.reason, result.similarity, result.shadow_entry_id
+            if first_rejection is not None:
+                result.reason, result.similarity, result.shadow_entry_id = first_rejection
+        return None
+
+    async def _check_candidate(
+        self, result: CacheResult, entry: CacheRecord, similarity: float, proof: Equivalence | None
+    ) -> bool:
+        threshold = float(
+            result.context.similarity_threshold
+            or Decimal(str(self.settings.cache_similarity_threshold))
+        )
+        exact = entry.request_hash == result.key
+        byok = result.context.credential_mode == "byok"
+        source = entry.source_text or ""
+        query = result.request.messages[-1].text
+        equivalent = proof is not None and canonical(source) == proof
+        if similarity < self.settings.cache_candidate_threshold and not exact and not equivalent:
+            result.similarity = similarity
+            result.reason = "below_candidate_threshold"
+            return False
+        if result.shadow and (similarity >= self.settings.cache_candidate_threshold or equivalent):
+            result.shadow_entry_id = entry.id
+        if (not exact or (result.shadow and not byok)) and (
+            similarity >= self.settings.cache_candidate_threshold or equivalent
+        ):
+            result.similarity = similarity
+            guard_start = time.perf_counter()
+            if equivalent and proof is not None:
+                # Compare the complete canonical operand/operator or definition subject.
+                normalized = (
+                    "calculate arithmetic expression " + proof.text
+                    if proof.kind == "arithmetic"
+                    else "define " + proof.text
+                )
+                rejection = self.pair_guards.evaluate(normalized, normalized)
+                if proof.kind == "arithmetic" and not arithmetic_answer_matches(
+                    proof, entry.response.choices[0].message.content or ""
+                ):
+                    rejection = "arithmetic_answer_mismatch"
+            else:
                 rejection = (
-                    self.pair_guards.evaluate(result.request.messages[-1].text, entry.source_text)
+                    self.pair_guards.evaluate(query, source)
                     if entry.source_text is not None
                     else "missing_source_text"
                 )
-                self.semantic_times["match_guard"].append(
-                    (time.perf_counter() - guard_start) * 1000
+                if not rejection and byok and not definition_pair(query, source):
+                    rejection = "guard_definition_scope"
+            self.semantic_times["match_guard"].append((time.perf_counter() - guard_start) * 1000)
+            if rejection:
+                result.reason = "guard_rejected:" + rejection
+                self.counters[result.reason] += 1
+                return False
+            if (equivalent or similarity >= threshold) and self.verifier is not None:
+                reason = await self._verify(query, entry.source_text)
+                if reason:
+                    result.reason = reason
+                    return False
+            if not equivalent and similarity < threshold:
+                result.reason = "below_accept_threshold"
+        if (
+            self.matches(entry, result, exact=False)
+            and (
+                exact
+                or equivalent
+                or similarity >= max(threshold, self.settings.cache_candidate_threshold)
+            )
+            and await self.guard.allows(result.request, entry, similarity)
+        ):
+            if not exact:
+                result.match_method = (
+                    "verified_" + proof.kind if equivalent and proof else "vector_threshold"
                 )
-                if not rejection and result.context.credential_mode == "byok":
-                    if not definition_pair(
-                        result.request.messages[-1].text, entry.source_text or ""
-                    ):
-                        rejection = "guard_definition_scope"
-                if rejection:
-                    result.reason = "guard_rejected:" + rejection
-                    self.counters[result.reason] += 1
-                    return None
-                if similarity >= threshold and self.verifier is not None:
-                    reason = await self._verify(result.request.messages[-1].text, entry.source_text)
-                    if reason:
-                        result.reason = reason
-                        return None
-                if similarity < threshold:
-                    result.reason = "below_accept_threshold"
-            if (
-                self.matches(entry, result, exact=False)
-                and (exact or similarity >= max(threshold, self.settings.cache_candidate_threshold))
-                and await self.guard.allows(result.request, entry, similarity)
-            ):
-                return entry, similarity, exact
-        return None
+            return True
+        return False
 
     async def _verify(self, left: str, right: str | None) -> str | None:
         assert self.verifier is not None and right is not None
@@ -866,6 +934,7 @@ class CacheService:
                 if result.embedding is None:
                     await self._store_embedding(result)
                 if result.embedding is not None:
+                    result.semantic_write_status = "vector_queued"
                     records.append(
                         {
                             "id": record.id,
@@ -875,6 +944,7 @@ class CacheService:
                             "context_fingerprint": record.context_fingerprint,
                             "request_hash": record.request_hash,
                             "source_text": record.source_text,
+                            "equivalence_key": equivalence_key(record.source_text),
                             "generation_global": record.generation_global,
                             "generation_tenant": record.generation_tenant,
                             "generation_model": record.generation_model,
@@ -903,6 +973,7 @@ class CacheService:
                     )
                 else:
                     self.counters["semantic_store_skipped"] += 1
+                    result.semantic_write_status = "embedding_unavailable"
         if records or any(op == "hit" and record.mode == "semantic" for op, _, record in batch):
             try:
                 async with self.sessions.begin() as session:
@@ -915,8 +986,14 @@ class CacheService:
                             hits[(record.tenant_id, record.id)] += 1
                     for (tenant, identity), count in hits.items():
                         await repository.touch(tenant, identity, count)
+                for _, result, _ in batch:
+                    if result.semantic_write_status == "vector_queued":
+                        result.semantic_write_status = "vector_stored"
             except Exception:
                 self.counters["writer_db_errors"] += 1
+                for _, result, _ in batch:
+                    if result.semantic_write_status == "vector_queued":
+                        result.semantic_write_status = "vector_write_failed"
         # Publish semantic Redis records only after upsert resolves the canonical ID.
         # A concurrent hit must reference the persisted row for hit accounting.
         writes = {

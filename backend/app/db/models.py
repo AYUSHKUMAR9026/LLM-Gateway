@@ -493,6 +493,14 @@ class CacheEntry(Base):
         Index("ix_cache_context", "tenant_id", "model_alias", "context_fingerprint"),
         Index("ix_cache_expiry", "expires_at"),
         Index(
+            "ix_cache_equivalence",
+            "tenant_id",
+            "scope_key",
+            "model_alias",
+            "context_fingerprint",
+            "equivalence_key",
+        ),
+        Index(
             "ix_cache_generations",
             "tenant_id",
             "model_alias",
@@ -515,6 +523,7 @@ class CacheEntry(Base):
     context_fingerprint: Mapped[str] = mapped_column(Text)
     request_hash: Mapped[str] = mapped_column(Text)
     source_text: Mapped[str | None] = mapped_column(Text)
+    equivalence_key: Mapped[str | None] = mapped_column(String(64))
     generation_global: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     generation_tenant: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     generation_model: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

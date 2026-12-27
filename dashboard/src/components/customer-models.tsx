@@ -57,7 +57,7 @@ export function CustomerModels({ models, settings, emptyReason, stale, embedding
       <small>Quality checks are heuristic and do not guarantee factual accuracy.</small>
     </section><section className="panel stack"><h2>Cache and budget</h2>
       <label>Cache mode<select name="cache_mode" defaultValue={settings.cache_mode}><option>off</option><option>exact</option><option value="semantic_shadow" disabled={!embeddingAvailable}>Exact + semantic shadow</option><option value="semantic" disabled={!embeddingAvailable || !semanticEnabled}>Exact + semantic (experimental, operator opt-in)</option></select></label>
-      <label>Semantic similarity threshold<input name="similarity_threshold" type="number" min={0.95} max={1} step={0.01} defaultValue={settings.similarity_threshold ?? ""} placeholder="Platform minimum (0.95)" /></label>
+      <label>Vector similarity threshold<input name="similarity_threshold" type="number" min={0.95} max={1} step={0.01} defaultValue={settings.similarity_threshold ?? ""} placeholder="Platform minimum (0.95)" /><small>Verified equivalence uses a separate deterministic check. Semantic serving requires operator and workspace opt-in.</small></label>
       <label>Cache scope<select name="cache_scope" defaultValue={settings.cache_scope}><option>tenant</option><option>user</option></select></label>
       <label>Freshness policy<select name="freshness_policy" defaultValue={settings.freshness_policy}><option>standard</option><option>strict</option></select></label>
       <label>Cache TTL (seconds)<input name="cache_ttl_seconds" type="number" min={1} defaultValue={settings.cache_ttl_seconds} /></label>

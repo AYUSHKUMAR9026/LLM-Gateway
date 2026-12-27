@@ -16,7 +16,7 @@ export default async function Cache() {
       <div><dt>Embedding model</dt><dd>{String(status.embedding_model)}</dd></div>
       <div><dt>Embedding availability</dt><dd>{status.embedding_available ? "Available" : "Unavailable"}</dd></div>
       <div><dt>Semantic serving</dt><dd>{status.semantic_serving_enabled ? "Experimental opt-in" : "Disabled by operator"}</dd></div>
-      <div><dt>Similarity threshold</dt><dd>{String(status.similarity_threshold)}</dd></div>
+      <div><dt>Vector similarity threshold</dt><dd>{String(status.similarity_threshold)}</dd></div>
       <div><dt>TTL (seconds)</dt><dd>{String(status.ttl_seconds)}</dd></div>
       <div><dt>Exact hits</dt><dd>{exact}</dd></div><div><dt>Semantic hits</dt><dd>{semantic}</dd></div>
       <div><dt>Misses</dt><dd>{row?.misses ?? 0}</dd></div>
@@ -26,6 +26,6 @@ export default async function Cache() {
     </dl><h3>Lookup and storage diagnostics</h3><dl className="facts">{Object.entries(status.skips_by_reason as Record<string, number>).map(([reason, count]) => <div key={reason}><dt>{reason}</dt><dd>{count}</dd></div>)}</dl>
       <h3>Exact storage outcomes</h3><dl className="facts">{Object.entries(status.storage_outcomes as Record<string, number>).map(([reason, count]) => <div key={reason}><dt>{reason}</dt><dd>{count}</dd></div>)}</dl>
       <h3>Shadow evaluation</h3><dl className="facts"><div><dt>Evaluated</dt><dd>{shadow.evaluated}</dd></div><div><dt>Would hit</dt><dd>{shadow.would_hits}</dd></div>{Object.entries(shadow.outcomes).map(([reason, count]) => <div key={reason}><dt>{reason}</dt><dd>{count}</dd></div>)}</dl>
-      <p>Semantic matching remains experimental. Shadow mode evaluates candidates without serving paraphrases.</p>
+      <p>Semantic matching remains experimental. Verified arithmetic and definition equivalence use a stricter deterministic check. Other vector matches require the configured similarity threshold. Shadow mode records would-hit results while executing the provider.</p>
     </section><CustomerCache /></>;
 }

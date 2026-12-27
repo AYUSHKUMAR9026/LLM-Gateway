@@ -30,6 +30,36 @@ class CacheRepository:
         cache_version: str = "1",
         tags: tuple[str, ...] = (),
     ) -> tuple[CacheEntry, float] | None:
+        rows = await self.ranked(
+            tenant,
+            scope,
+            alias,
+            fingerprint,
+            model,
+            vector,
+            settings,
+            generations,
+            cache_version,
+            tags,
+        )
+        return rows[0] if rows else None
+
+    async def ranked(
+        self,
+        tenant: UUID,
+        scope: str,
+        alias: str,
+        fingerprint: str,
+        model: str,
+        vector: list[float],
+        settings: Settings,
+        generations: GenerationVector = ZERO_GENERATIONS,
+        cache_version: str = "1",
+        tags: tuple[str, ...] = (),
+        *,
+        limit: int = 1,
+        equivalence: str | None = None,
+    ) -> list[tuple[CacheEntry, float]]:
         await self.session.execute(
             text(
                 "SELECT set_config('hnsw.iterative_scan','strict_order',true), "
@@ -54,31 +84,38 @@ class CacheRepository:
             },
         )
         distance = CacheEntry.embedding.op("OPERATOR(public.<=>)", return_type=Float)(vector)
-        row = (
-            await self.session.execute(
-                select(CacheEntry, distance.label("distance"))
-                .where(
-                    CacheEntry.tenant_id == tenant,
-                    CacheEntry.scope_key == scope,
-                    CacheEntry.model_alias == alias,
-                    CacheEntry.context_fingerprint == fingerprint,
-                    CacheEntry.embedding_model == model,
-                    CacheEntry.embedding_dimension == 384,
-                    CacheEntry.expires_at > datetime.now(UTC),
-                    CacheEntry.generation_global == generations.global_,
-                    CacheEntry.generation_tenant == generations.tenant,
-                    CacheEntry.generation_model == generations.model,
-                    CacheEntry.generation_tags == dict(generations.tags),
-                    CacheEntry.cache_version == cache_version,
-                    CacheEntry.tags == list(tags),
-                )
+        query = select(CacheEntry, distance.label("distance")).where(
+            CacheEntry.tenant_id == tenant,
+            CacheEntry.scope_key == scope,
+            CacheEntry.model_alias == alias,
+            CacheEntry.context_fingerprint == fingerprint,
+            CacheEntry.embedding_model == model,
+            CacheEntry.embedding_dimension == 384,
+            CacheEntry.expires_at > datetime.now(UTC),
+            CacheEntry.generation_global == generations.global_,
+            CacheEntry.generation_tenant == generations.tenant,
+            CacheEntry.generation_model == generations.model,
+            CacheEntry.generation_tags == dict(generations.tags),
+            CacheEntry.cache_version == cache_version,
+            CacheEntry.tags == list(tags),
+        )
+        candidates: list[tuple[CacheEntry, float]] = []
+        if equivalence is not None:
+            matched = await self.session.execute(
+                query.where(CacheEntry.equivalence_key == equivalence)
                 .order_by(distance)
-                .limit(1)
+                .limit(limit)
             )
-        ).first()
-        if row is None:
-            return None
-        return row[0], max(-1.0, min(1.0, 1 - float(row[1])))
+            candidates.extend((row[0], max(-1.0, min(1.0, 1 - float(row[1])))) for row in matched)
+        if len(candidates) < limit:
+            nearest = await self.session.execute(query.order_by(distance).limit(limit))
+            seen = {entry.id for entry, _ in candidates}
+            candidates.extend(
+                (row[0], max(-1.0, min(1.0, 1 - float(row[1]))))
+                for row in nearest
+                if row[0].id not in seen
+            )
+        return candidates[:limit]
 
     async def upsert(self, records: list[dict[str, Any]]) -> dict[str, UUID]:
         if not records:

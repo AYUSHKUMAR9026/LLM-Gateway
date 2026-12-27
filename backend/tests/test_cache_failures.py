@@ -542,10 +542,10 @@ async def test_byok_semantic_guard_and_promotion(cache: Any) -> None:
         }
     )
     with patch.object(cache.redis, "command", new=AsyncMock(return_value=None)):
-        with patch("app.services.cache.CacheRepository.nearest", new=AsyncMock(return_value=None)):
+        with patch("app.services.cache.CacheRepository.ranked", new=AsyncMock(return_value=[])):
             assert (await cache.lookup(seed)).reason == "no_semantic_candidate"
         with patch(
-            "app.services.cache.CacheRepository.nearest", new=AsyncMock(return_value=(row, 0.99))
+            "app.services.cache.CacheRepository.ranked", new=AsyncMock(return_value=[(row, 0.99)])
         ):
             hit = await cache.lookup(probe("What does a mutex mean?"))
             assert hit.status == "hit_semantic"
@@ -642,3 +642,49 @@ async def test_compatible_auto_fallback_cache_is_rekeyed(cache: Any) -> None:
         type(cache.generations), "ready", new_callable=PropertyMock, return_value=False
     ):
         assert not accounting.rekey_fallback()
+
+
+async def test_ranked_equivalence_rejects_wrong_answer_and_finds_compatible_candidate(
+    cache: Any,
+) -> None:
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    context = replace(cache.test_context, credential_mode="byok", cache_mode="semantic")
+    request = ChatRequest(**{**BODY, "messages": [{"role": "user", "content": "What is 2 + 3?"}]})
+    result = cache.eligible(request, context, True, "")
+    base = record(cache).model_copy(
+        update={"context_fingerprint": result.fingerprint, "request_hash": "other"}
+    )
+
+    def candidate(source: str, answer: str) -> Any:
+        response = base.response.model_copy(deep=True)
+        response.choices[0].message.content = answer
+        return SimpleNamespace(
+            **{
+                **base.model_dump(),
+                "source_text": source,
+                "response": response.model_dump(mode="json"),
+                "created_at": datetime.fromtimestamp(base.created, UTC),
+                "expires_at": datetime.fromtimestamp(base.expires, UTC),
+            }
+        )
+
+    ranked = [
+        (candidate("2+2", "4"), 0.99),
+        (candidate("2+3", "4"), 0.95),
+        (candidate("Calculate 2+3", "5"), 0.61),
+    ]
+    with (
+        patch.object(cache.redis, "command", new=AsyncMock(return_value=None)),
+        patch("app.services.cache.CacheRepository.ranked", new=AsyncMock(return_value=ranked)),
+    ):
+        hit = await cache.lookup(result)
+        assert hit.status == "hit_semantic" and hit.match_method == "verified_arithmetic"
+        assert hit.candidates_checked == 3 and hit.similarity == 0.61
+        assert hit.entry.response.choices[0].message.content == "5"
+        shadow = await cache.lookup(
+            cache.eligible(request, replace(context, cache_mode="semantic_shadow"), True, "")
+        )
+        assert shadow.status == "miss" and shadow.shadow_outcome == "would_hit" and not shadow.hit
+    assert cache.counters["guard_rejected:arithmetic_answer_mismatch"] == 2

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import os
 import secrets
 from collections.abc import AsyncIterator, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -603,7 +604,17 @@ def customer_client(
         json.dumps({"1": base64.b64encode(secrets.token_bytes(32)).decode()})
     )
     settings.redis_prefix += ":customer-test:" + uuid4().hex
-    if getattr(request, "param", None) == "real":
+    if getattr(request, "param", None) == "semantic":
+        settings.byok_mock_enabled = False
+        settings.byok_semantic_serving_enabled = True
+        settings.cache_semantic_max_wait_ms = 1000
+        settings.cache_semantic_vector_timeout_ms = 1000
+        if model_path := os.getenv("PHASE141_LOCAL_MODEL_PATH"):
+            settings.cache_embedder = "sentence-transformers"
+            settings.cache_model_path = Path(model_path)
+            settings.cache_embedding_workers = 1
+            settings.cache_embedding_intraop_threads = 2
+    if getattr(request, "param", None) in ("real", "semantic"):
         settings.models_path = (
             Path(__file__).resolve().parents[2] / "examples/models.byok-real.yaml"
         )
@@ -2065,3 +2076,124 @@ def test_adaptive_auto_reasoning_and_fallback_cache(
         assert override.headers["X-Gateway-Cache"] == "miss"
         assert gemini.call_count == 1 and groq.call_count == 2
         assert json.loads(groq.calls.last.request.content)["reasoning_effort"] == "high"
+
+
+@pytest.mark.parametrize("customer_client", ["semantic"], indirect=True)
+def test_byok_verified_arithmetic_serving(
+    customer_client: TestClient, tmp_path: Path, settings: Settings
+) -> None:
+    client = customer_client
+    state = cast(FastAPI, client.app).state
+    assert client.portal is not None
+    # CI uses fake vectors; the optional local model exercises real CPU embeddings.
+    settings.cache_embedder = "sentence-transformers"
+    with respx.mock(assert_all_mocked=True) as mocked:
+        mocked.get(settings.groq_base_url + "/models").mock(
+            return_value=Response(200, json={"data": [{"id": "openai/gpt-oss-20b"}]})
+        )
+        upstream = mocked.post(settings.groq_base_url + "/chat/completions").mock(
+            return_value=Response(
+                200,
+                json={
+                    "id": "arithmetic",
+                    "model": "openai/gpt-oss-20b",
+                    "choices": [
+                        {"message": {"content": "5", "role": "assistant"}, "finish_reason": "stop"}
+                    ],
+                    "usage": {"prompt_tokens": 8, "completion_tokens": 1, "total_tokens": 9},
+                },
+            )
+        )
+
+        def workspace(email: str) -> dict[str, str]:
+            verified_customer(client, tmp_path, email)
+            created = client.post(
+                "/customer/providers",
+                headers=ORIGIN,
+                json={
+                    "provider": "groq",
+                    "display_name": "Fixture",
+                    "api_key": "mock-only-credential",
+                },
+            )
+            assert created.status_code == 201, created.text
+            assert (
+                client.post(
+                    f"/customer/providers/{created.json()['id']}/verify", headers=ORIGIN
+                ).json()["status"]
+                == "verified"
+            )
+            updated = client.put(
+                "/customer/settings",
+                headers=ORIGIN,
+                json={
+                    "allowed_models": ["groq-gpt-oss-20b"],
+                    "routing_mode": "on",
+                    "cache_mode": "semantic",
+                },
+            )
+            assert updated.status_code == 200, updated.text
+            key = client.post("/customer/keys", headers=ORIGIN, json={"name": "fixture"}).json()[
+                "key"
+            ]
+            return {"Authorization": "Bearer " + key}
+
+        def submit(prompt: str, auth: dict[str, str], stream: bool = False) -> Response:
+            return cast(
+                Response,
+                client.post(
+                    "/v1/chat/completions",
+                    headers=auth,
+                    json={
+                        "model": "auto",
+                        "reasoning_effort": "auto",
+                        "temperature": 0,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "stream": stream,
+                    },
+                ),
+            )
+
+        auth = workspace("arithmetic-a@example.com")
+        first = submit("2+3", auth)
+        assert first.status_code == 200 and first.headers["X-Gateway-Cache"] == "miss", first.text
+        client.portal.call(state.cache.flush)
+        hit = submit("What is 2 + 3?", auth)
+        assert hit.status_code == 200 and hit.headers["X-Gateway-Cache"] == "hit-semantic", hit.text
+        assert hit.headers["X-Gateway-Semantic-Match"] == "verified_arithmetic"
+        assert hit.headers["X-Gateway-Attempts"] == "0" and upstream.call_count == 1
+        assert hit.json()["choices"][0]["message"]["content"] == "5"
+        conversational_wrapper = submit("what is the ans of 2+3", auth)
+        assert conversational_wrapper.headers["X-Gateway-Cache"] == "hit-semantic"
+        assert (
+            conversational_wrapper.headers["X-Gateway-Attempts"] == "0" and upstream.call_count == 1
+        )
+        streamed = submit("Calculate 2+3", auth, True)
+        assert streamed.headers["X-Gateway-Cache"] == "hit-semantic", streamed.text
+        assert streamed.headers["X-Gateway-Attempts"] == "0" and upstream.call_count == 1
+        assert '"content":"5"' in streamed.text and "data: [DONE]" in streamed.text
+        client.portal.call(state.usage_logger.flush)
+        detail = client.get(f"/customer/requests/{hit.headers['X-Gateway-Request-ID']}").json()
+        assert detail["attempts"] == [] and Decimal(str(detail["cost"])) == 0
+        assert detail["prompt_tokens"] == detail["completion_tokens"] == 0
+        assert detail["execution_diagnostics"]["semantic_match_method"] == "verified_arithmetic"
+        updated = client.put(
+            "/customer/settings",
+            headers=ORIGIN,
+            json={
+                "allowed_models": ["groq-gpt-oss-20b"],
+                "routing_mode": "on",
+                "cache_mode": "semantic_shadow",
+            },
+        )
+        assert updated.status_code == 200, updated.text
+        # Seed in the shadow configuration as well, using an uncached expression.
+        seed = submit("10-5", auth)
+        assert seed.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 2
+        client.portal.call(state.cache.flush)
+        shadow = submit("What is 10 - 5?", auth)
+        assert shadow.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 3
+        assert shadow.headers["X-Gateway-Semantic-Shadow"] == "would_hit"
+        other = workspace("arithmetic-b@example.com")
+        isolated = submit("What is 2 + 3?", other)
+        assert isolated.headers["X-Gateway-Cache"] == "miss" and upstream.call_count == 4
