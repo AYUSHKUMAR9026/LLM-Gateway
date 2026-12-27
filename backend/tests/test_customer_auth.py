@@ -607,6 +607,7 @@ def customer_client(
     if getattr(request, "param", None) == "semantic":
         settings.byok_mock_enabled = False
         settings.byok_semantic_serving_enabled = True
+        settings.cache_generation_refresh_seconds = 60
         settings.cache_semantic_max_wait_ms = 1000
         settings.cache_semantic_vector_timeout_ms = 1000
         if model_path := os.getenv("PHASE141_LOCAL_MODEL_PATH"):

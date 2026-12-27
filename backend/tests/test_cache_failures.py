@@ -670,7 +670,10 @@ async def test_ranked_equivalence_rejects_wrong_answer_and_finds_compatible_cand
             }
         )
 
+    wrong_tenant = candidate("2+3", "5")
+    wrong_tenant.tenant_id = uuid4()
     ranked = [
+        (wrong_tenant, 1.0),
         (candidate("2+2", "4"), 0.99),
         (candidate("2+3", "4"), 0.95),
         (candidate("Calculate 2+3", "5"), 0.61),
