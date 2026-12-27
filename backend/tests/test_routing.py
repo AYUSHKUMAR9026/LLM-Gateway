@@ -68,7 +68,9 @@ def chat(text: str, **kwargs: object) -> ChatRequest:
     ],
 )
 @pytest.mark.parametrize("variant", range(20))
-def test_rules_table(policy: str, task: str, variant: int) -> None:
+def test_rules_table(policy: str, task: str, variant: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Rule determinism is independent of OS scheduling and the separately tested deadline.
+    monkeypatch.setattr("app.routing.router.time.perf_counter_ns", lambda: 0)
     router = Router(registry())
     request = chat(f"{task} example {variant}")
     a = router.decide(request, context(), policy)

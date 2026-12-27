@@ -638,3 +638,7 @@ async def test_compatible_auto_fallback_cache_is_rekeyed(cache: Any) -> None:
     assert accounting.cache.key == expected.key != original
     assert not accounting.cache.policy.semantic
     assert accounting.fallback_cache_rekeyed
+    with patch.object(
+        type(cache.generations), "ready", new_callable=PropertyMock, return_value=False
+    ):
+        assert not accounting.rekey_fallback()

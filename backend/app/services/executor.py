@@ -138,6 +138,10 @@ class Executor:
                 identity == (target.deployment_id or target.name)
                 or identity in terminal
                 or not candidate.enabled
+                or (
+                    "deployment:" + identity not in self.providers
+                    and candidate.provider not in self.providers
+                )
                 or not model_allowed(context, candidate.name)
                 or TIERS.index(candidate.tier) < TIERS.index(target.tier)
                 or candidate.context_window < prompt + (chat.max_tokens or 0)
@@ -147,9 +151,12 @@ class Executor:
                     and not candidate.supports_json_mode
                 )
                 or (
-                    any(
-                        chat.cache_input.get(k)
-                        for k in ("tools", "functions", "tool_choice", "function_call")
+                    (
+                        any(
+                            chat.cache_input.get(k)
+                            for k in ("tools", "functions", "tool_choice", "function_call")
+                        )
+                        or any(message.role == "tool" for message in chat.messages)
                     )
                     and not candidate.supports_tools
                 )
@@ -222,9 +229,12 @@ class Executor:
                         and not target.supports_json_mode
                     )
                     or (
-                        any(
-                            chat.cache_input.get(k)
-                            for k in ("tools", "functions", "tool_choice", "function_call")
+                        (
+                            any(
+                                chat.cache_input.get(k)
+                                for k in ("tools", "functions", "tool_choice", "function_call")
+                            )
+                            or any(message.role == "tool" for message in chat.messages)
                         )
                         and not target.supports_tools
                     )

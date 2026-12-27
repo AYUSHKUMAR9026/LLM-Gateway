@@ -274,3 +274,39 @@ async def test_byok_fallback_reserves_deadline(stream: bool) -> None:
     assert report.attempts[0].latency_ms == (5000 if stream else 12000)
     assert report.attempts[1].status == "success"
     assert (await store.snapshot("a"))["in_flight"] == 0
+
+
+async def test_byok_fallback_preflight_and_retry_after() -> None:
+    fake, store, ex, target = setup(health=HealthConfig(enabled=False), retry_after_max_seconds=1)
+    context = AuthContext(uuid4(), "test", uuid4(), None, credential_mode="byok")
+    deployment = Deployment(id="b", provider="mock", upstream_model="echo", max_concurrency=1)
+    alternate = target.model_copy(update={"name": "alternate", "deployments": [deployment]}).target(
+        deployment
+    )
+    await store.override("b", "disable")
+    assert not await ex.healthy_alternative(CHAT, target, [alternate], context, set())
+    assert not await ex.healthy_alternative(CHAT, target, [alternate], None, set())
+    report = ExecutionReport()
+    with pytest.raises(ProviderError):
+        _ = [
+            item
+            async for item in ex.execute(
+                CHAT, [target], report, context=context, mock_failure="retry_after_2"
+            )
+        ]
+    assert report.total_attempts == 1 and not fake.sleeps
+    primary = target.model_copy(update={"tier": "powerful"})
+    lower = alternate.model_copy(update={"tier": "small"})
+    report = ExecutionReport()
+    with pytest.raises(ProviderError):
+        _ = [
+            item
+            async for item in ex.execute(
+                CHAT.model_copy(update={"model": "auto"}),
+                [primary, lower],
+                report,
+                context=context,
+                mock_failure="unavailable",
+            )
+        ]
+    assert (lower.name, "capability_or_quality") in report.skipped

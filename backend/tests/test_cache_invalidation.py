@@ -60,22 +60,28 @@ def test_admin_scopes(
 
 
 @pytest.mark.parametrize("mode", ["exact", "semantic"])
+@pytest.mark.parametrize("effort", [None, "auto"])
 def test_request_deletes_same_scoped_tagged_key(
-    client: TestClient, auth: dict[str, str], mode: str
+    client: TestClient, auth: dict[str, str], mode: str, effort: str | None
 ) -> None:
     state = app_of(client).state
     state.settings.cache_lookup_timeout_ms = 1000
     state.settings.cache_semantic_vector_timeout_ms = 1000
     state.settings.cache_command_timeout = 0.5
     tenant = enable(client, mode, scope="user")
-    request = {**BODY, "user": "alice"}
+    request = {**BODY, "user": "alice", "reasoning_effort": effort}
     headers = {**auth, "X-Gateway-Cache-Tags": "docs"}
     assert client.post("/v1/chat/completions", headers=headers, json=request).status_code == 200
     flush(client)
     response = client.post(
         "/admin/cache/invalidate",
         headers={**admin_headers(client), "X-Gateway-Cache-Tags": "DOCS"},
-        json={"tenant_id": tenant, "scope": "request", "request": BODY, "scope_user_id": "alice"},
+        json={
+            "tenant_id": tenant,
+            "scope": "request",
+            "request": {**BODY, "reasoning_effort": effort},
+            "scope_user_id": "alice",
+        },
     )
     assert response.status_code == 200, response.text
     assert response.json()["entries_removed"] == 1
