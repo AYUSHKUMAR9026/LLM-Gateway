@@ -2,11 +2,11 @@
 
 | Page | Purpose |
 | --- | --- |
-| `/dashboard` | Workspace onboarding links |
+| `/dashboard` | Workspace overview, onboarding and usage summaries |
 | `/dashboard/providers` | Connection creation, testing, masking, rotation and deletion |
 | `/dashboard/models` | Eligible models, routing, cascade, cache and budget settings |
 | `/dashboard/api-keys` | Create, copy once and revoke application keys |
-| `/dashboard/playground` | Session-authorized streaming chat |
+| `/dashboard/playground` | Session-authorized single-request or conversation chat, streaming and diagnostics |
 | `/dashboard/usage` | UTC usage and cost estimates |
 | `/dashboard/requests` | Keyset-paginated request metadata |
 | `/dashboard/cache` | Workspace cache statistics, embedding availability, rejection reasons and generation invalidation |
@@ -14,7 +14,7 @@
 | `/dashboard/integration` | Copyable integration examples |
 
 Models can be enabled, selected as the playground default, and included in a
-restricted fallback list. An empty fallback list disables model fallback.
+restricted fallback list. An empty explicit fallback list with registry fallbacks disabled prevents model fallback.
 The usage page offers UTC date presets, a request timeline, provider/model
 breakdowns, latency and accounted savings. Request history supports model,
 provider, status and cache filters. Connection names reflect the current
@@ -22,6 +22,7 @@ connection metadata and may be unavailable after deletion.
 
 ## Mock-backed application screenshots
 
+- [Full dashboard gallery](dashboard-gallery.md)
 - [Workspace overview](images/customer-overview.png)
 - [Provider connections](images/customer-providers.png)
 - [Gateway API keys](images/customer-api-keys.png)

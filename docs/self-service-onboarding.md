@@ -20,7 +20,7 @@ In the customer dashboard:
 
 1. Connect a provider credential on Provider connections.
 2. Select Test connection and check verification status and available models.
-3. Open Models and optimization, enable suitable models and save settings.
+3. Open Models and optimization, enable suitable models, configure automatic routing and caching, and save settings. Exact is the default for new workspaces. Experimental semantic serving is self-service when the platform capability is enabled.
 4. Open Gateway API keys, generate a key and copy the one-time value.
 5. Open the playground, select an enabled model and confirm provider usage.
 6. Open Integration for SDK and command-line examples.
@@ -49,4 +49,4 @@ service availability.
 For a private deployment, leave public registration disabled. Production
 registration requires SMTP and HTTPS. Development deployments may use a
 dedicated email directory outside source control. See [demo guide](demo-guide.md)
-for the isolated mock configuration.
+for the isolated operator mock configuration. For the self-service demo and local email verification, see [local startup](byok-real.md).

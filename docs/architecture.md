@@ -1,5 +1,9 @@
 # Architecture
 
+The [system architecture and request flow](../README.md#system-architecture) present the current self-service gateway. The customer dashboard and administrator console use separate session boundaries through the Next.js server-side proxy. BYOK authorization, connection discovery, tenant-scoped credentials and cache compatibility are described in [BYOK architecture](byok-architecture.md).
+
+The real BYOK profile uses local CPU embeddings with pgvector, adaptive rules, automatic reasoning and per-connection health. Read [adaptive routing](phase15-routing.md) and [caching](byok-cache.md).
+
 ## Request path
 
 ```mermaid
@@ -46,7 +50,7 @@ The [architecture decisions](adr/) describe the design tradeoffs. The [evidence 
 | Redis admission | RPM/TPM buckets, budget reservations and settlement receipts with persistence in the production profile |
 | Redis cache | Evictable exact response data, generation snapshots and ephemeral cache state |
 | PostgreSQL | Tenants, hashed API keys, admin sessions, request and attempt detail, audit, rollups and optional vector rows |
-| Next.js console | Server-rendered admin views and same-origin mutation proxy with CSRF and HttpOnly session handling |
+| Next.js console | Server-rendered customer and admin views and same-origin mutation proxy with CSRF and HttpOnly session handling |
 | Prometheus and Grafana | Metrics scraping, alert rules and provisioned dashboards |
 
 Redis and PostgreSQL are single-host services in the provided Compose configurations. The application contains multiple request workers and shared state mechanisms, but HA, regional failover and a public deployment topology are not certified here.

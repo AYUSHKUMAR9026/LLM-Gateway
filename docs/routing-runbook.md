@@ -1,4 +1,6 @@
-# Phase 8 routing runbook
+# Historical ML routing evaluation runbook
+
+For current adaptive BYOK rules, reasoning and health-aware fallback, see [adaptive routing](phase15-routing.md). This document preserves the earlier ML collection and evaluation procedure.
 
 Real collection, training on real responses and real held-out evaluation are
 **PENDING the developer's run**. No paid credits are needed by the tooling.

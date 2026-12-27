@@ -49,6 +49,8 @@ The API leaves `uv` out of the image and removes `pip`. The dashboard removes `n
 The closeout reran PyPI audits on runtime, development and evaluation locks and npm audits with and without development dependencies. Those audits reported zero findings. PyPI does not index the `+cpu` wheel, so the upstream PyTorch version was audited separately. The optional semantic lock moved from 2.10.0 to 2.13.0 after the upstream audit reported `PYSEC-2026-139` and `PYSEC-2025-194`. The upstream 2.13.0 audit reported zero findings. Keep semantic serving off in the release profile. [PyTorch loading advisory](https://osv.dev/vulnerability/PYSEC-2026-139) [PyTorch JIT advisory](https://osv.dev/vulnerability/PYSEC-2025-194)
 ## Self-service credential boundary
 
+Local BYOK mode keeps the encryption keyring outside the repository and preserves it across startup. See [keyring recovery](byok-real.md).
+
 Customer authentication, provider credential encryption and application gateway
 keys use distinct credential types. See
 [provider credential security](provider-credentials-security.md) and

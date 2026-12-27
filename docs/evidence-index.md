@@ -1,5 +1,11 @@
 # Release evidence index
 
+## Latest development evidence
+
+On revision bf7cc5d, the hosted [backend CI](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/52103981845) reported 2,389 tests passed and 7 skipped on each of Python 3.11, 3.12 and 3.13. The [dashboard](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/52103981914), [quickstart](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/52103981835), [Markdown links](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/52103981881) and [performance smoke](https://github.com/AYUSHKUMAR9026/LLM-Gateway/actions/runs/52103981880) workflows also succeeded.
+
+Current BYOK evidence is recorded in [real Groq cache verification](byok-cache.md), [synthetic semantic equivalence](phase14-1-semantic.md), [Redis recovery](phase14-2-reliability.md) and [adaptive routing](phase15-routing.md). The [dashboard gallery](dashboard-gallery.md) also records a mock-backed browser demonstration using actual local embeddings, including a verified arithmetic semantic hit with zero additional provider attempts. The reports below preserve earlier qualification history.
+
 These are historical records. **Measured** means observations from the stated environment. **Synthetic** means scripted inputs, fixture outputs or mock-provider data. **Experimental** means a feature or result outside the supported profile. **Not qualified** means the evidence does not establish the stated release or deployment property. A dash means the source supplies no applicable sample or interval for the claim.
 
 | Claim and documentation | Report or contract | Status | Sample size | Interval | Environment | Caveat |

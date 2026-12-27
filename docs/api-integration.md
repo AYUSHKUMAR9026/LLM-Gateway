@@ -40,21 +40,74 @@ Existing administrator and gateway APIs remain available. See the committed
 
 ## Gateway examples
 
+Set `GATEWAY_API_KEY` privately in the process environment using your generated gateway key. For the local BYOK stack the base URL is `http://localhost:8001/v1`. Enable automatic routing before using `auto`, or substitute an enabled alias returned by `GET /v1/models` (for example `groq-gpt-oss-20b` in real mode or `demo-gemini` in mock mode).
+
+### Python
+
+Install with `python -m pip install openai`.
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=os.getenv("GATEWAY_BASE_URL", "http://localhost:8001/v1"),
+    api_key=os.environ["GATEWAY_API_KEY"],
+)
+result = client.chat.completions.create(
+    model="auto",
+    messages=[{"role": "user", "content": "Hello"}],
+)
+print(result.choices[0].message.content)
+```
+
+### JavaScript
+
+Install with `npm install openai`. Run the example as an ES module.
+
+```javascript
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.GATEWAY_BASE_URL ?? "http://localhost:8001/v1",
+  apiKey: process.env.GATEWAY_API_KEY,
+});
+const result = await client.chat.completions.create({
+  model: "auto",
+  messages: [{ role: "user", content: "Hello" }],
+});
+console.log(result.choices[0].message.content);
+```
+
+### curl
+
 ```bash
-curl "$GATEWAY_BASE_URL/chat/completions" \
+curl http://localhost:8001/v1/chat/completions \
   -H "Authorization: Bearer $GATEWAY_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model":"gemini-flash","messages":[{"role":"user","content":"Hello"}]}'
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}]}'
 ```
+
+### PowerShell
 
 ```powershell
-$body = @{ model = 'gemini-flash'; messages = @(@{role='user';content='Hello'}) } | ConvertTo-Json -Depth 5
-Invoke-RestMethod "$env:GATEWAY_BASE_URL/chat/completions" -Method Post -Headers @{Authorization="Bearer $env:GATEWAY_API_KEY"} -ContentType 'application/json' -Body $body
+$body = @{ model = 'auto'; messages = @(@{role='user';content='Hello'}) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod 'http://localhost:8001/v1/chat/completions' -Method Post -Headers @{Authorization="Bearer $env:GATEWAY_API_KEY"} -ContentType 'application/json' -Body $body
 ```
 
-Choose an enabled alias from `GET /v1/models`. Set `stream: true` for SSE
-streaming and `model: auto` when automatic routing is enabled. Set the
-`X-Gateway-Cache-Control: bypass` header to bypass caching. Inspect
-`X-Gateway-Model`, `X-Gateway-Provider`, `X-Gateway-Deployment` and other
-response headers for execution metadata. The dashboard includes Python and
-JavaScript SDK examples.
+### Streaming
+
+Use the same client as above with `stream=True` in Python:
+
+```python
+with client.chat.completions.create(
+    model="auto",
+    messages=[{"role": "user", "content": "Hello"}],
+    stream=True,
+) as stream:
+    for chunk in stream:
+        if chunk.choices:
+            print(chunk.choices[0].delta.content or "", end="", flush=True)
+```
+
+Raw REST clients can set `"stream": true` and consume server-sent events. For cache bypass use `X-Gateway-Cache-Control: bypass`. Inspect `X-Gateway-Model`, `X-Gateway-Provider`, `X-Gateway-Deployment` and request details for execution metadata. Real-mode generation can incur provider charges; use demo mode for integration smoke tests.

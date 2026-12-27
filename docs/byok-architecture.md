@@ -53,14 +53,15 @@ each upstream attempt. Provider adapter instances carry authorization only for
 that attempt and share the application HTTP transport. The credential
 configuration fingerprint versions cache lookups. BYOK has its own passive health
 store keyed by connection identity and revision. Operator deployments remain
-independent. BYOK uses rule-based routing, Off, Exact, semantic shadow and experimental semantic serving modes. Exact is the default for new workspaces, with self-service semantic opt-in and a platform-wide emergency switch. Concurrency leases, rate admission and budget enforcement use Redis; BYOK leases run on the existing dedicated Redis I/O worker with idempotent recovery. See [BYOK cache architecture and qualification](byok-cache.md) and [Phase 14.2](phase14-2-reliability.md). Optional
+independent. BYOK uses adaptive rule-based routing, automatic reasoning, and Off, Exact, semantic shadow and experimental semantic serving modes. See [the current routing policy](phase15-routing.md). Exact is the default for new workspaces, with self-service semantic opt-in and a platform-wide emergency switch. Concurrency leases, rate admission and budget enforcement use Redis; BYOK leases run on the existing dedicated Redis I/O worker with idempotent recovery. See [BYOK cache architecture and qualification](byok-cache.md) and [Phase 14.2](phase14-2-reliability.md). Optional
 LLM judging is disabled.
 
 ```mermaid
 flowchart TD
-  Request --> Admission[Redis rate and budget admission]
-  Admission --> Resolve[Resolve eligible model]
-  Resolve --> Cache[Exact cache lookup]
+  Request --> Concurrency[Reserve BYOK concurrency lease]
+  Concurrency --> Resolve[Resolve eligible model and reasoning]
+  Resolve --> Admission[Redis rate and budget admission]
+  Admission --> Cache[Exact and eligible semantic cache lookup]
   Cache -->|hit| Response
   Cache -->|miss| Selector[Eligible deployment selection]
   Selector --> Credential[Recheck and decrypt connection]
