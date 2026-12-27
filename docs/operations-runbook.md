@@ -1,6 +1,6 @@
 # Operations runbook
 
-Follow the [deployment sequence](production-deployment.md). Check `/healthz` for a running process and `/readyz` for dependency status. During a planned stop, remove the API from proxy service, let streams drain, then stop the dashboard and API before stopping the backing stores. Keep normal data volumes. Run `docker compose ps` and inspect sanitized service logs for each dependency.
+For local customer mode, follow [PowerShell startup and keyring recovery](byok-real.md). For production, follow the [deployment sequence](production-deployment.md). Check `/healthz` for a running process and `/readyz` for dependency status. During a planned stop, remove the API from proxy service, let streams drain, then stop the dashboard and API before stopping the backing stores. Keep normal data volumes. Run `docker compose ps` and inspect sanitized service logs for each dependency.
 
 | Symptom | Diagnose and recover |
 | --- | --- |

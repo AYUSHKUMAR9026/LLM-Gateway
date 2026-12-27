@@ -1,5 +1,7 @@
 # Mock-backed product demo
 
+For ordinary local Windows self-service demo startup, run `./scripts/start-demo.ps1` in PowerShell from the repository root. See the [local startup guide](byok-real.md) for port assignments and data preservation. The isolated Compose examples below are useful for testing without touching the normal customer database.
+
 ## Self-service BYOK demo
 
 Use a separate Compose project with `compose.byok-demo.yml`. The registry assigns

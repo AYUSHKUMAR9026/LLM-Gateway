@@ -32,6 +32,8 @@ Run migrations explicitly before serving traffic. The health check verifies depe
 Hard monthly budget admission compares existing spend plus outstanding reservations with the configured threshold. An admitted request may take the total above the threshold. In the two-gateway mock check, one request settled at `0.00001000` against a `0.00000500` threshold and the other received HTTP 429. Use this control as an admission threshold. A strict spend cap requires a separate control. Redis fail-closed configuration protects admission during an outage. [Two-gateway accounting evidence](../backend/eval/reports/hardening/closeout-accounting-probe.json)
 ## Self-service configuration
 
+The [local Windows startup](byok-real.md) is intended for development. Production configuration requires deployment-specific secrets, origin and email settings.
+
 Enable customer registration only after configuring HTTPS, SMTP with TLS,
 the expected customer Origin and the server-only BYOK encryption keyring.
 Configure `BYOK_ENABLED=true` and `BYOK_MOCK_ENABLED=false`. Set the dashboard's

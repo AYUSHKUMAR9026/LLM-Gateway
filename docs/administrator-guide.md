@@ -1,6 +1,6 @@
 # Administrator guide for customer workspaces
 
-The existing administrator console still uses its own session. Sign in at
+The administrator console uses its own session. For local BYOK mode, start the application and create an administrator interactively with `docker exec -it gateway-byok-demo-api-1 python -m app.cli create-admin --username administrator`. Open http://localhost:3101/login. See [local startup](byok-real.md). Sign in at
 `/login`. Customers use `/customer-login`.
 
 Select Customers to list and search registered users, inspect their workspace

@@ -27,3 +27,11 @@ backend/step0-*.txt
 /phase*.txt
 /backend/benchmark-*.json
 /backend/phase*-output*.txt
+
+# Workstation-only files and private exports
+/.vscode/
+/test_gateway.py
+*.dump
+.env.local
+.env.*.local
+node_modules/

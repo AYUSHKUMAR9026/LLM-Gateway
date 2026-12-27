@@ -1,6 +1,6 @@
 # Gateway API
 
-The [OpenAPI schema](openapi.json) is the route and payload reference. The running API serves its schema at `/openapi.json` when documentation is enabled. Set an OpenAI client's base URL to the gateway's `/v1` path and use a tenant key as its bearer token.
+The [OpenAPI schema](openapi.json) is the route and payload reference. The running API serves its schema at `/openapi.json` when documentation is enabled. Set an OpenAI client's base URL to the gateway's `/v1` path and use a generated gateway key as its bearer token. For the local BYOK profile this is `http://localhost:8001/v1`. See [SDK and command-line integration](api-integration.md).
 
 | Endpoint | Behavior |
 | --- | --- |

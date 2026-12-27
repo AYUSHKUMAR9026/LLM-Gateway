@@ -12,7 +12,7 @@ the two configurations. Only one mode runs at a time. They retain the
 PostgreSQL and Redis volumes, existing customers, gateway keys, provider
 credentials and history. PostgreSQL uses host port 15432; the API uses 8001,
 the dashboard 3101, and Redis uses 16379/16380. The scripts run
-`alembic upgrade head` before starting the API. Existing images are reused.
+`alembic upgrade head` before starting the API. Existing images are reused and missing application images are built automatically.
 
 The scripts recover the existing API's encryption keyring and save it under
 `%LOCALAPPDATA%\LLM-Gateway\gateway-byok-demo-keyring.json`. Keep this file
@@ -134,7 +134,7 @@ models. A verified connection alone does not create a fallback. Fallbacks must
 also be enabled in the registry and permitted by the workspace; there are no
 implicit cross-provider or mock fallbacks in real mode.
 
-Real-provider streaming allows up to 45 seconds for the initial chunk, within
+Explicit real-provider streaming allows up to 45 seconds for the initial chunk, within
 the gateway's 60-second total request deadline. Gemini 3.8 Flash is a reasoning
 model and may take longer before emitting its first chunk. The previous 10-second
 limit caused repeated cancellations even when the connection was verified.
@@ -180,7 +180,7 @@ The customer must retest a stale Groq connection, enable `groq-gpt-oss-120b`, an
 permit it in the fallback settings (or use eligible registry fallbacks). A saved
 connection by itself does not authorize inference or additional provider charges.
 
-The Playground offers provider-default, low, medium, and high reasoning effort.
+The Playground offers automatic, provider-default, low, medium and high reasoning effort. Automatic requests with a healthy compatible fallback use shorter complexity-dependent attempt budgets. See [adaptive routing](phase15-routing.md).
 Only the configured compatible Gemini 3.8 Flash and Groq GPT-OSS adapters forward
 this parameter. Explicit reasoning levels have separate cache identities.
 Default reasoning remains unchanged unless the customer selects a level.

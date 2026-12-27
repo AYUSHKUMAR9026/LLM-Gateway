@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Document the current self-service BYOK gateway, adaptive routing, automatic reasoning, verified semantic equivalence and provider recovery.
+- Add a documentation index and dashboard gallery, with measured results linked to historical evidence.
+- Use workspace-enabled model aliases in the developer integration page.
+- Build missing application images on first PowerShell startup while retaining existing data and encryption keys.
+
 ## 1.0.0
 
 - Documented supported features and experimental semantic serving and ML routing.

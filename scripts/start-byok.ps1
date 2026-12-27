@@ -96,6 +96,14 @@ try {
             if ($LASTEXITCODE -ne 0) { $UpdateApi = $true }
         }
     }
+    # A clean clone has no application images. Build missing images before stopping services.
+    foreach ($service in @('api', 'dashboard')) {
+        docker image inspect "$project-$service" --format '{{.Id}}' 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            if ($service -eq 'api') { $UpdateApi = $true }
+            else { $UpdateDashboard = $true }
+        }
+    }
     # Rebuild requested application images before stopping services.
     if ($UpdateApi) { Invoke-Compose build api }
     if ($UpdateDashboard) { Invoke-Compose build dashboard }

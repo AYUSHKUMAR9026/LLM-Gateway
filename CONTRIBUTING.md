@@ -1,6 +1,6 @@
 # Contributing
 
-Use Docker Compose with the Linux engine, uv, Python 3.12, and the Node and npm versions pinned in [dashboard/package.json](dashboard/package.json). From the repository root, run `uv sync --directory backend --frozen --python 3.12` and `npm --prefix dashboard ci`.
+For application startup, see the [local Windows guide](docs/byok-real.md). For development and regression tests, use Docker Compose with the Linux engine, uv, Python 3.12, and the Node and npm versions pinned in [dashboard/package.json](dashboard/package.json). From the repository root, run `uv sync --directory backend --frozen --python 3.12` and `npm --prefix dashboard ci`.
 
 Run `make lint typecheck` from the repository root. Before the first Docker backend test run, start the dependencies and create the test database once on the development Compose volume.
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 export default function Welcome() {
+  const url = (process.env.GATEWAY_PUBLIC_URL ?? "http://localhost:8000").replace(/\/$/, "") + "/v1";
   return <main className="workspace stack mx-auto">
     <header className="actions"><span className="brand">LLM Gateway</span>
       <Link className="button secondary" href="/customer-login">Sign in</Link>
@@ -17,10 +18,11 @@ export default function Welcome() {
     <section className="panel stack"><h2>How it works</h2><ol className="detail-list"><li>Create your isolated workspace.</li><li>Connect and verify your provider keys.</li><li>Select models and create a gateway API key.</li><li>Use the gateway from the playground or your applications.</li></ol>
       <Link href="https://github.com/AYUSHKUMAR9026/LLM-Gateway/tree/main/docs">Documentation</Link>
     </section>
-    <section className="panel stack"><h2>Developer integration</h2><pre>{`from openai import OpenAI
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="YOUR_GATEWAY_KEY")
+    <section className="panel stack"><h2>Developer integration</h2><pre>{`import os
+from openai import OpenAI
+client = OpenAI(base_url="${url}", api_key=os.environ["GATEWAY_API_KEY"])
 response = client.chat.completions.create(
-    model="gemini-flash",
+    model="auto",  # Enable automatic routing first
     messages=[{"role": "user", "content": "Hello"}]
 )`}</pre></section>
   </main>;
