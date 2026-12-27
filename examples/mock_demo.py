@@ -42,9 +42,7 @@ def streaming(gateway: OpenAI, prompt: str) -> None:
     with gateway.chat.completions.create(
         model="mock-echo", messages=[{"role": "user", "content": prompt}], stream=True
     ) as stream:
-        answer = "".join(
-            chunk.choices[0].delta.content or "" for chunk in stream if chunk.choices
-        )
+        answer = "".join(chunk.choices[0].delta.content or "" for chunk in stream if chunk.choices)
     require(prompt in answer, "Mock stream failed")
     print("PASS streaming")
 
@@ -87,9 +85,7 @@ def routing(admin: OpenAI, gateway: OpenAI, tenant_id: str) -> None:
         cast_to=dict[str, Any],
     )
     _, headers = complete(gateway, "auto", PROMPT)
-    require(
-        headers.get("X-Gateway-Route-Model") == "demo-small", "Rules route mismatch"
-    )
+    require(headers.get("X-Gateway-Route-Model") == "demo-small", "Rules route mismatch")
     _, headers = complete(gateway, "demo-fallback", PROMPT)
     require(headers.get("X-Gateway-Model") == "demo-small", "Mock fallback mismatch")
     admin.patch(
@@ -108,9 +104,7 @@ def routing(admin: OpenAI, gateway: OpenAI, tenant_id: str) -> None:
 def run(action: str) -> None:
     url = os.environ.get("GATEWAY_URL", "http://localhost:8000").rstrip("/")
     prompt = f"Hello mock gateway {uuid4().hex}"
-    if action in {"basic", "streaming"} and (
-        key := os.environ.get("GATEWAY_TENANT_KEY")
-    ):
+    if action in {"basic", "streaming"} and (key := os.environ.get("GATEWAY_TENANT_KEY")):
         with client(f"{url}/v1", key) as gateway:
             (basic if action == "basic" else streaming)(gateway, prompt)
         return
@@ -121,9 +115,7 @@ def run(action: str) -> None:
         print("PASS API and dashboard health")
     with client(url, os.environ["GATEWAY_ADMIN_TOKEN"]) as admin:
         system = admin.get("/admin/system", cast_to=dict[str, Any])
-        require(
-            isinstance(system.get("version"), str), "Admin system version was missing"
-        )
+        require(isinstance(system.get("version"), str), "Admin system version was missing")
         if action == "admin":
             print("PASS admin system status")
             return
