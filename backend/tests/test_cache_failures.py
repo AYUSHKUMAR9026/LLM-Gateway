@@ -513,3 +513,68 @@ async def test_byok_exact_storage_failure_is_observable(cache: Any) -> None:
         assert result.write_done is not None
         assert await result.write_done is False
     assert cache.counters["writer_redis_errors"] == 1
+
+
+async def test_byok_semantic_guard_and_promotion(cache: Any) -> None:
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    context = replace(cache.test_context, credential_mode="byok", cache_mode="semantic")
+
+    def probe(prompt: str) -> Any:
+        request = ChatRequest(**{**BODY, "messages": [{"role": "user", "content": prompt}]})
+        return cache.eligible(request, context, True, "")
+
+    seed = probe("What is a mutex?")
+    entry = record(cache).model_copy(
+        update={
+            "request_hash": seed.key,
+            "source_text": "What is a mutex?",
+            "context_fingerprint": seed.fingerprint,
+        }
+    )
+    row = SimpleNamespace(
+        **{
+            **entry.model_dump(),
+            "response": entry.response.model_dump(mode="json"),
+            "created_at": datetime.fromtimestamp(entry.created, UTC),
+            "expires_at": datetime.fromtimestamp(entry.expires, UTC),
+        }
+    )
+    with patch.object(cache.redis, "command", new=AsyncMock(return_value=None)):
+        with patch("app.services.cache.CacheRepository.nearest", new=AsyncMock(return_value=None)):
+            assert (await cache.lookup(seed)).reason == "no_semantic_candidate"
+        with patch(
+            "app.services.cache.CacheRepository.nearest", new=AsyncMock(return_value=(row, 0.99))
+        ):
+            hit = await cache.lookup(probe("What does a mutex mean?"))
+            assert hit.status == "hit_semantic"
+            rejected = await cache.lookup(probe("What is the purpose of a mutex?"))
+            assert rejected.reason == "guard_rejected:guard_definition_scope"
+    seed.entry = entry.model_copy(update={"mode": "exact"})
+    seed.status = "hit_exact"
+    with patch.object(cache, "enqueue") as enqueue:
+        cache.delivered(seed, entry.response, uuid4(), None, True, None)
+        enqueue.assert_called_once()
+        assert enqueue.call_args.args[2].mode == "semantic"
+
+
+async def test_byok_write_diagnostics(cache: Any) -> None:
+    from app.services.accounting import RequestAccounting
+
+    result, entry = state(cache, credential_mode="byok", cache_mode="exact"), record(cache)
+    accounting = RequestAccounting(cast(Any, None), result.context, uuid4(), result.request)
+    accounting.cache = result
+    with patch.object(cache.queue, "put_nowait", side_effect=asyncio.QueueFull):
+        cache.enqueue("store", result, entry)
+        await accounting.observe_cache_write()
+        assert result.write_status == "queue_full"
+    with patch.object(cache, "_persist", new=AsyncMock(side_effect=RuntimeError)):
+        cache.enqueue("store", result, entry)
+        await accounting.observe_cache_write()
+        assert result.write_status == "exact_failed"
+    result.write_done = asyncio.get_running_loop().create_future()
+    with patch("app.services.accounting.asyncio.wait_for", new=AsyncMock(side_effect=TimeoutError)):
+        await accounting.observe_cache_write()
+    assert result.write_status == "pending"
+    result.write_done.cancel()

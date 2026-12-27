@@ -501,6 +501,12 @@ def test_customer_workspace_policy_and_stale_principal(
     client.portal.call(legacy_settings)
     assert client.get("/customer/settings").json()["cache_mode"] == "semantic"
     assert client.get("/customer/cache/status").json()["embedding_available"] is False
+    assert client.get("/v1/models", headers=headers).status_code == 200
+    settings.cache_embedder = "sentence-transformers"
+    try:
+        assert client.get("/v1/models", headers=headers).status_code == 200
+    finally:
+        settings.cache_embedder = "fake"
     assert (
         client.post(
             "/customer/cache/invalidate", headers=ORIGIN, json={"scope": "tenant"}
@@ -518,6 +524,7 @@ def test_customer_workspace_policy_and_stale_principal(
     app.dependency_overrides[customer_user] = lambda: stale
     try:
         assert client.get("/customer/models").status_code == 404
+        assert client.get("/customer/cache/status").status_code == 404
         assert client.get("/customer/settings").status_code == 404
         assert (
             client.put(
@@ -1252,6 +1259,10 @@ def test_connection_verification_errors(
             assert response.status_code == 200
             assert response.json()["verification_error"] == code
             assert secret not in response.text
+        route.mock(return_value=Response(200, json={"data": {"id": "invalid"}}))
+        with patch("app.services.customer_auth.CustomerAuth.throttle", new=AsyncMock()):
+            response = client.post(f"/customer/providers/{conn['id']}/verify", headers=ORIGIN)
+        assert response.json()["verification_error"] == "verification_unavailable"
         route.mock(return_value=Response(200, json={"data": [{"id": "unsupported-model"}]}))
         response = client.post(f"/customer/providers/{conn['id']}/verify", headers=ORIGIN)
         assert response.json()["status"] == "verified"
@@ -1413,6 +1424,14 @@ def test_workspace_restrictions_and_keyring_rotation(
         invalid = {**preferences, name: "unknown" if name == "byok_default_model" else ["unknown"]}
         assert client.put("/customer/settings", headers=ORIGIN, json=invalid).status_code == 400
     assert client.put("/customer/settings", headers=ORIGIN, json=preferences).status_code == 200
+    for changes, expected in (
+        ({"cache_mode": "semantic", "similarity_threshold": "0.90"}, "platform_limit"),
+        ({"cache_mode": "semantic"}, "semantic_disabled"),
+        ({"cache_mode": "semantic_shadow"}, "semantic_unavailable"),
+    ):
+        rejected = client.put("/customer/settings", headers=ORIGIN, json={**preferences, **changes})
+        assert rejected.status_code == 400
+        assert rejected.json()["error"]["code"] == expected
     assert client.get("/customer/settings").json()["byok_default_model"] == "gemini-flash"
     assert (
         client.put(path, headers=admin, json={"byok_allowed_providers": ["groq"]}).status_code

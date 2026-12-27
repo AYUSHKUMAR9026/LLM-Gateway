@@ -9,7 +9,14 @@ from pydantic import SecretStr
 
 from app.core.config import Settings
 from app.providers.base import ProviderRequest
-from app.providers.compatible import CompatibleProvider
+from app.providers.compatible import (
+    ERROR_BODY_LIMIT,
+    CompatibleProvider,
+    attach_upstream_diagnostics,
+    classify_error,
+    parse_error_details,
+    read_error_details,
+)
 from app.providers.errors import (
     ProviderAuthError,
     ProviderBadRequest,
@@ -403,3 +410,43 @@ async def test_provider_registry() -> None:
             gemini_api_key=SecretStr("c"),
         )
         assert set(build_providers(settings, client)) == {"mock", "openai", "groq", "gemini"}
+
+
+@pytest.mark.parametrize(
+    "code,expected",
+    [
+        ("payment_required", ProviderBillingError),
+        ("rate_limit_exceeded", ProviderRateLimited),
+        ("authentication", ProviderAuthError),
+        ("deadline_exceeded", ProviderTimeout),
+    ],
+)
+def test_machine_readable_provider_error_codes(code: str, expected: type[ProviderError]) -> None:
+    assert isinstance(classify_error(400, {"code": code}), expected)
+
+
+@pytest.mark.parametrize(
+    "message,expected",
+    [
+        ("temporarily unavailable private-credential", "Provider reports service unavailability."),
+        ("quota private-credential", "Provider reports a quota or rate limit."),
+        ("billing private-credential", "Provider reports an account billing condition."),
+    ],
+)
+def test_provider_diagnostics_omit_raw_error_message(message: str, expected: str) -> None:
+    error = ProviderError()
+    attach_upstream_diagnostics(error, {"message": message})
+    assert error.upstream_error_summary == expected
+
+
+async def test_provider_error_body_is_bounded() -> None:
+    oversized = b"x" * (ERROR_BODY_LIMIT + 1)
+    assert parse_error_details(oversized) == {}
+    assert await read_error_details(httpx.Response(503, content=oversized)) == {}
+
+    class BrokenBody(httpx.AsyncByteStream):
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            yield b"{"
+            raise httpx.ReadError("connection ended")
+
+    assert await read_error_details(httpx.Response(503, stream=BrokenBody())) == {}

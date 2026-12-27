@@ -233,3 +233,19 @@ async def test_real_byok_transient_retry_uses_bounded_exponential_jitter() -> No
         ]
     assert fake.sleeps == [0.5, 1.0]
     assert [attempt.backoff_ms_before for attempt in report.attempts] == [None, 500, 1000]
+
+
+async def test_real_byok_saturated_connection_never_forces_billable_attempt() -> None:
+    fake, store, ex, target = setup()
+    lease = await store.acquire("a", 1)
+    assert lease is not None
+    context = AuthContext(uuid4(), "test", uuid4(), (target.name,), credential_mode="byok")
+    report = ExecutionReport()
+    try:
+        with pytest.raises(ProviderUnavailable):
+            _ = [item async for item in ex.execute(CHAT, [target], report, context=context)]
+        assert report.total_attempts == 0
+        assert not report.all_deployments_open
+        assert not fake.sleeps
+    finally:
+        await store.release(lease, Outcome())
